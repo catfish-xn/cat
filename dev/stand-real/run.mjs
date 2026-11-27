@@ -19,14 +19,19 @@ try {
   collectErrors(page, report.errors);
   for (let game = 1; game <= 2; game++) {
     const t0 = Date.now();
+    if (game > 1) { // the client keeps its last seat in web storage: forget it (IndexedDB, the envelope store, stays)
+      await page.goto(base); await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch {} });
+    }
     await joinOnline(page, `${onlineUrl(base, wsPort)}&render=3d&assets3d=${encodeURIComponent(assets)}`, `stand${game}`);
     await waitRead(page, s => s.m6.mode === 'active', 'match start', 120_000);
     const combats = [];
     let seen = 0;
-    while (combats.length < Number(perGame)) {
+    // Up to `perGame` combats against another player (the PvE rounds before them are recorded too), at most 10 combats.
+    while (combats.filter(c => c.opponentSeatId).length < Number(perGame) && combats.length < 10) {
       const s = await waitRead(page, s => s.m6.phase?.kind === 'combat' && s.m6.phase.round > seen, 'next combat', 240_000);
       seen = s.m6.phase.round;
       await page.waitForTimeout(7000); // the renderer's own 6 s snapshot after the combat start
+      if (combats.length >= 10) break;
       combats.push({ round: s.m6.phase.round, roundName: s.m6.phase.roundName ?? null, opponentSeatId: s.m6.opponentSeatId ?? null });
     }
     const real = await page.evaluate(() => globalThis.__standReal ?? null);
