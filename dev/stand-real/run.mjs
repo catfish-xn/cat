@@ -10,10 +10,11 @@ const [out, assetPort, perGame = '3'] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const assets = `http://127.0.0.1:${assetPort}/`;
 const report = { games: [], errors: [] };
+let browser = null;
 try {
   const wsPort = await startGameServer(8891, { CAT_PREP_SEC: '15', CAT_CHOICE_SEC: '4', CAT_SETTLE_SEC: '3', CAT_BOT_STEP_MS: '200' });
   const base = await startVite(5891);
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   collectErrors(page, report.errors);
@@ -46,4 +47,4 @@ try {
   }
   await browser.close();
 } catch (error) { report.failure = String(error?.stack ?? error); writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1)); console.error(error); process.exitCode = 1; }
-finally { stopAll(); }
+finally { await browser?.close().catch(() => undefined); stopAll(); setTimeout(() => process.exit(process.exitCode ?? 0), 5000).unref(); }
