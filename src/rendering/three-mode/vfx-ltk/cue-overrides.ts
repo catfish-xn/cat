@@ -199,6 +199,10 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // board, facing the other end. It opens just after his cast (fitted, 自定): its frame, crystals and ground band first, its
   // own close flash a moment later, after the damage the rules deal at the cast.
   'malzahar-gate': [{ system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: MALZAHAR_GATE_DELAY, duration: 2 }],
+  // Malzahar at 3 stars (placeholder-renderer.ts, malzahar-waves.ts): on every row a wave from each side edge runs to the
+  // middle; the play's delay times the row. Speed and length fitted to live-server footage (量自正式服画面，非原版数据).
+  'malzahar-wave-left': [{ system: '10e4e326', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: 1, travelSeconds: 0.4, rowSide: 1, rowCells: 3.5, rowSpeed: 9 }],
+  'malzahar-wave-right': [{ system: '10e4e326', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: 1, travelSeconds: 0.4, rowSide: -1, rowCells: 3.5, rowSpeed: 9 }],
   'drmundo-beam': [{ system: 'b8ba6c19', action: 'passive', event: 'link', delay: 0, duration: 0.6, bone: chest, targetBone: chest }],
   'drmundo-zap': [{ system: '56c38cb9', action: 'passive', event: 'hit', delay: 0, duration: 1.5, bone: chest }],
   // Nocturne (batch1-events.ts): his strike on each other enemy his empowered swing bleeds, when its first bleed tick lands

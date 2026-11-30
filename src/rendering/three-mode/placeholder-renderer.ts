@@ -77,6 +77,7 @@ import { createAnvilIdleLoop } from './anvil-idle-vfx';
 import { createBatch2VfxBridge } from './vfx-ltk/batch2-bridge';
 import { batch3ModelId, createBatch3Vfx } from './vfx-ltk/batch3/controller';
 import { gateEnds } from './vfx-ltk/gate-ends';
+import { MALZAHAR_WAVE, malzaharWaves } from './vfx-ltk/malzahar-waves';
 import { cellAt, rowStrikeCells } from './vfx-ltk/rumble-row';
 import { FX_SCALE } from './vfx-ltk/particles';
 import { ARENA_UNIT_SCALE, CHAMPION_SOURCE_SCALE, WEAPON_BONE } from './vfx-ltk/fx-size';
@@ -1679,8 +1680,16 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       // Malzahar's gate: its portal at each end of the line of cells his cast covers (CastReceipt.area, from one end to the
       // other), facing the other end (a one-cell line faces him). Display only; his hits stay with the cast's targets.
       if (event.type === 'cast' && event.area?.cells.length && grid && currentEffect && !reducedMotion() && pieces.get(event.sourceId)?.definitionId === 'malzahar') {
-        const caster = pieces.get(event.sourceId)?.root.position, board = grid;
-        for (const end of gateEnds(event.area.cells)) {
+        const view = pieces.get(event.sourceId), caster = view?.root.position, board = grid;
+        // At 3 stars the gate is drawn as waves on every row from both side edges instead (malzahar-waves.ts).
+        if (view?.starLevel === 3 && caster) {
+          const cell = hexCenter({ col: 1, row: 0 }, board).x - hexCenter({ col: 0, row: 0 }, board).x, row = cellAt(caster.x, caster.z, board).row;
+          for (const wave of malzaharWaves(row, board.rows)) {
+            const edge = hexCenter({ col: wave.side < 0 ? 0 : board.columns - 1, row: wave.row }, board);
+            const x = edge.x + wave.side * MALZAHAR_WAVE.outside * cell;
+            ltk?.play('malzahar', event.sourceId, [], 'cast', { skill: wave.side < 0 ? 'malzahar-wave-left' : 'malzahar-wave-right', board: [x, edge.y, edge.z], delay: wave.delay });
+          }
+        } else for (const end of gateEnds(event.area.cells)) {
           const at = hexCenter(end.cell, board), other = end.facing ? hexCenter(end.facing, board) : caster;
           ltk?.play('malzahar', event.sourceId, [], 'cast', { skill: 'malzahar-gate', board: [at.x, at.y, at.z], ...(other ? { boardFacing: [other.x, other.y, other.z] as const } : {}) });
         }

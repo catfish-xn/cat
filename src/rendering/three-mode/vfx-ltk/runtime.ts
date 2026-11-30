@@ -1152,7 +1152,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         // A row projectile (TimelineCue.rowSide) runs between two board points taken now: where its target stands (its
         // snapshot point once it is dead) and rowCells along the row. With neither it does not play: it never falls back
         // to a flight from the caster.
-        const rowStart = spawn.event === 'projectile' && spawn.rowSide ? snapshot ?? (target ? standingPoint(target.root) : undefined) : undefined;
+        const rowStart = spawn.event === 'projectile' && spawn.rowSide ? snapshot ?? (spawn.location === 'board' ? spawn.point : undefined) ?? (target ? standingPoint(target.root) : undefined) : undefined;
         if (spawn.event === 'projectile' && spawn.rowSide && !rowStart) continue;
         // How far it runs: to the end of its row when asked (and the board is known), at most rowCells; nothing to run, no run.
         const board = rowStart && spawn.rowToEnd ? options.board?.() ?? null : null;
