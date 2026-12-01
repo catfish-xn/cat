@@ -13,7 +13,8 @@ import { createLtkRuntime, LTK_RUN_STATS, MAX_LTK_SYSTEMS } from '../src/renderi
 import { createBatch2VfxBridge } from '../src/rendering/three-mode/vfx-ltk/batch2-bridge';
 import { JAYCE_RING_SKILL, jayceCrystalLandTick as renderLandTick, jayceSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jayce';
 import { JAYCE_RING_TIMING, gateRing, jayceRingPlan } from '../src/rendering/three-mode/vfx-ltk/jayce-ring';
-import { CUE_OVERRIDES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { CUE_EXTRA_SKILLS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { withCueOverrides } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { jayceCrystalLandTick } from '../src/simulation/cast-windup';
 import { syntheticSystem } from './vfx-ltk-synthetic';
 
@@ -61,7 +62,13 @@ describe("Jayce's 3-star gate ring", () => {
     // Without a plan nothing of the ring plays; the rest of the cast still maps.
     const bare = mapSkillTimeline(jayceSkills[JAYCE_RING_SKILL]!, 'jayce', ['a'], [0, 0, 0]);
     expect(bare.spawns.some(s => s.system === 'f7fa1af5' || s.system === 'ee2e840c')).toBe(false);
-    expect(CUE_OVERRIDES[JAYCE_RING_SKILL]).toBe(jayceSkills[JAYCE_RING_SKILL]);
+  });
+
+  it("joins the asset index's Jayce lists as a repository branch, so the page has it (the index has no such list)", () => {
+    expect(CUE_EXTRA_SKILLS[JAYCE_RING_SKILL]).toBe(jayceSkills[JAYCE_RING_SKILL]);
+    const systems = Object.fromEntries([...new Set(Object.values(jayceSkills).flat().map(cue => cue.system))].map(id => [id, `systems/${id}.json`]));
+    const index = withCueOverrides({ version: 1, systems, assets: {}, skills: { 'jayce-front': jayceSkills['jayce-front']!, 'jayce-back': jayceSkills['jayce-back']! } } as never);
+    expect(index.skills[JAYCE_RING_SKILL]).toEqual(jayceSkills[JAYCE_RING_SKILL]);
   });
 
   it('the bridge plays the ring on his 3-star back-row cast only, with a plan entry a crystal', () => {
@@ -101,7 +108,7 @@ async function setup() {
   const runtime = createLtkRuntime(library, scene, id => units.get(id), {});
   for (const skill of Object.keys(ringSkills)) await runtime.warm(skill);
   const camera = new Camera(), step = (seconds: number) => { for (let t = 0; t < seconds - 1e-9; t += 1 / 60) runtime.update(1 / 60, camera); };
-  return { runtime, step };
+  return { runtime, step, units };
 }
 
 describe("the ring's plan rows in the runtime", () => {
@@ -121,6 +128,16 @@ describe("the ring's plan rows in the runtime", () => {
     expect(built.filter(b => b.options.projectileSeconds === undefined)).toHaveLength(20 + MAX_LTK_SYSTEMS - 2);
     step(0.3);
     expect(dropped() - before).toBe(0);
+  });
+
+  it('the gates open and the crystals fly though Jayce dies before they leave (the rules threw them on his cast)', async () => {
+    const { runtime, step, units } = await setup();
+    const plan = jayceRingPlan(BOARD, 2, k => 0.6 + k * 0.05);
+    expect(runtime.play('ring', 'jy', ['t0', 't1'], 'cast', { strikePlan: plan })).toBe(true);
+    units.get('jy')!.alive = false;
+    step(0.8);
+    expect(built.filter(b => b.options.projectileSeconds !== undefined)).toHaveLength(2);
+    expect(built.filter(b => b.options.projectileSeconds === undefined)).toHaveLength(2);
   });
 
   it('each crystal flies from its own gate, not from Jayce', async () => {

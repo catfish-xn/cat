@@ -5113,9 +5113,9 @@
     "tests/vfx-ltk-jayce-ring.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 9751,
+      "currentBytes": 10964,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "811cdcbedf7e7771efe0b49e0eddb98d8ec121afc88670b95c41913d9b5d3ef0",
+      "currentSha256": "6804eb785d474ac493a1cd23e48217824c3925ffd68939c66ac71e15e04f6e78",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-jinx-events.test.ts": {
