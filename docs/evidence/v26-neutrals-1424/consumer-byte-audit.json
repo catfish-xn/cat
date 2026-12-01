@@ -3111,9 +3111,9 @@
     "tests/rendering3d-jayce-leap.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5778,
+      "currentBytes": 5538,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "b7b28c93c5f0f6845e8c5ac564fc866e00660e6851d0dc952203b8f672d3a479",
+      "currentSha256": "77668947dabd6d5d15bd5c99d2ab15318502beafed6063a11576bc48d9edfdb9",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-jinx-rocket-facing.test.ts": {

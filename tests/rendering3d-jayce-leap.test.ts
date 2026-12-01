@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { AnimationClip, Bone, Group, NumberKeyframeTrack } from 'three';
 import { UnitAnimationMixer } from '../src/rendering3d/animation-mixer';
 import { CODE_CLIP_SEGMENTS } from '../src/rendering3d/in-place-clips';
-import { JAYCE_LEAP, JAYCE_LEAP_BELOW_STAR, JAYCE_LEAP_LAND_TICKS, JAYCE_LEAP_STANDOFF, JAYCE_LEAP_TIMELINE, JAYCE_MAIN_HIT_TICKS as RENDER_MAIN_HIT, JayceLeap, LEAP_FLIGHT_SECONDS, LEAP_GHOST_LEAD, leapGhosted, leapOffset, leapReach } from '../src/rendering/three-mode/jayce-leap';
-import { JAYCE_MAIN_HIT_TICKS, jayceCrystalLandTick } from '../src/simulation/cast-windup';
+import { JAYCE_LEAP, JAYCE_LEAP_BELOW_STAR, JAYCE_LEAP_STANDOFF, JAYCE_LEAP_TIMELINE, JAYCE_MAIN_HIT_TICKS as RENDER_MAIN_HIT, JayceLeap, leapGhosted, leapOffset, leapReach } from '../src/rendering/three-mode/jayce-leap';
+import { JAYCE_MAIN_HIT_TICKS } from '../src/simulation/cast-windup';
 
 // Synthetic clips and bones (made-up lengths and frames), not any champion's data.
 function fixture(strikeAt = 0.5) {
@@ -22,15 +22,13 @@ function fixture(strikeAt = 0.5) {
 }
 
 describe("Jayce's back-row leap (jayce-leap.ts)", () => {
-  it("lands on the rules' landing impact and strikes on their main hit (render copies pinned to the rules)", () => {
+  it("strikes on the rules' main hit (render copy pinned to the rules); whitens, rises, then a visible flight to the enemy", () => {
     expect(RENDER_MAIN_HIT).toBe(JAYCE_MAIN_HIT_TICKS);
     expect(JAYCE_LEAP.strike).toBeCloseTo(JAYCE_MAIN_HIT_TICKS * 0.05, 9);
-    expect(JAYCE_LEAP_LAND_TICKS).toBe(jayceCrystalLandTick(1));
-    expect(JAYCE_LEAP.arrive).toBeCloseTo(jayceCrystalLandTick(1) * 0.05, 9);
-    // He rises one flight before it, and whitens just before he rises.
-    expect(JAYCE_LEAP.arrive - JAYCE_LEAP.rise).toBeCloseTo(LEAP_FLIGHT_SECONDS, 9);
-    expect(leapGhosted(JAYCE_LEAP.rise - LEAP_GHOST_LEAD / 2)).toBe(true);
-    expect(leapGhosted(JAYCE_LEAP.rise - LEAP_GHOST_LEAD * 2)).toBe(false);
+    expect(JAYCE_LEAP.ghost).toBeLessThan(JAYCE_LEAP.rise);
+    expect(JAYCE_LEAP.arrive - JAYCE_LEAP.rise).toBeGreaterThan(0.15); // seen flying, not a jump cut
+    expect(leapGhosted(JAYCE_LEAP.ghost)).toBe(true);
+    expect(leapGhosted(JAYCE_LEAP.ghost - 0.01)).toBe(false);
   });
   it('stands on his hex until rise, then leap out, knock with its strike on the main hit, leap back, ending on his hex at home time', () => {
     const { mixer } = fixture();

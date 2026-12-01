@@ -6,24 +6,14 @@ import type { CastTimeline } from '../../rendering3d/contracts';
  * again as the cast ends. Presentation only: the rules keep him on his hex; only the drawn body moves (placeholder-renderer.ts),
  * while his bars and selection ring stay on the hex. His 3-star cast (the gate ring) is drawn as before.
  *
- * Times are seconds after the cast. He lands (`arrive`) on the rules' landing impact (JAYCE_LEAP_LAND_TICKS, a crystal's
- * landing tick mirrored) and rises LEAP_FLIGHT_SECONDS before it; he strikes on `strike` (the rules' main hit,
- * JAYCE_MAIN_HIT_TICKS mirrored). The flight time, `leave` and `home` are measured from live-server footage
- * (量自正式服画面，非原版数据).
+ * Times are seconds after the cast. He whitens at `ghost`, leaves the ground at `rise` and lands beside the enemy at
+ * `arrive` (the rules have no tick for his landing: the crystals' landings are theirs, not his), strikes on `strike` (the
+ * rules' main hit, JAYCE_MAIN_HIT_TICKS mirrored), leaves again at `leave` and is home at `home`. All but the strike are
+ * measured from live-server footage (量自正式服画面，非原版数据).
  */
 /** The rules' main hit on the nearest enemy, in ticks after the cast (src/simulation/cast-windup.ts; a test keeps them equal). */
 export const JAYCE_MAIN_HIT_TICKS = 33;
-/**
- * The rules' landing impact he lands on: the second crystal's landing tick (cast-windup.ts jayceCrystalLandTick(1), whose
- * ring shows where he lands in the recordings; a test keeps them equal). Fable 12-01: read the rules' tick, not a fit.
- */
-export const JAYCE_LEAP_LAND_TICKS = 14;
-/** Seconds from leaving the ground to landing beside the enemy (量自正式服画面，非原版数据: about 0.18 s in the original). */
-export const LEAP_FLIGHT_SECONDS = 0.18;
-/** He whitens this long before he leaves the ground (just before, as in the original). */
-export const LEAP_GHOST_LEAD = 0.03;
-const ARRIVE = JAYCE_LEAP_LAND_TICKS * 0.05;
-export const JAYCE_LEAP = Object.freeze({ rise: ARRIVE - LEAP_FLIGHT_SECONDS, arrive: ARRIVE, strike: JAYCE_MAIN_HIT_TICKS * 0.05, leave: 2.2, home: 2.5 });
+export const JAYCE_LEAP = Object.freeze({ ghost: 0.63, rise: 0.7, arrive: 0.88, strike: JAYCE_MAIN_HIT_TICKS * 0.05, leave: 2.2, home: 2.5 });
 /** Below this star his back-row cast leaps (the 3-star cast opens the gate ring instead). */
 export const JAYCE_LEAP_BELOW_STAR = 3;
 /** How far short of the enemy he lands, in board units (about half a hex), on his own side of it: never inside its body. */
@@ -62,7 +52,7 @@ export function leapReach(elapsed: number): number {
   return 1 - easeInOut((elapsed - leave) / (home - leave));
 }
 /** Drawn faded from just before he rises to standing home again. */
-export const leapGhosted = (elapsed: number): boolean => elapsed > JAYCE_LEAP.rise - LEAP_GHOST_LEAD && elapsed < JAYCE_LEAP.home;
+export const leapGhosted = (elapsed: number): boolean => elapsed >= JAYCE_LEAP.ghost && elapsed < JAYCE_LEAP.home;
 
 /**
  * The world (x, z) offset from his hex to where he lands: toward the enemy, stopping JAYCE_LEAP_STANDOFF short of it.
