@@ -31,7 +31,7 @@ function run(state: CombatState, n: number) {
   return out;
 }
 // His target a (nearest him), then nearby enemies one, two and three hexes from it, and one farther that is not taken.
-const scene = (aHp?: number) => battle([swain(), foe('a', 3, 4, aHp), foe('b', 3, 3), foe('c', 3, 2), foe('d', 2, 1), foe('z', 6, 0)],
+const scene = () => battle([swain(), foe('a', 3, 4), foe('b', 3, 3), foe('c', 3, 2), foe('d', 2, 1), foe('z', 6, 0)],
   { strategy: { traits: [], units: [] }, combatId: 'swain-crows', rngState: 42 } as any);
 
 describe("Swain's back-row crows settle where they land", () => {
@@ -64,12 +64,19 @@ describe("Swain's back-row crows settle where they land", () => {
     let x = mid, y = JSON.parse(JSON.stringify(mid)) as CombatState;
     for (let n = 0; n < 30; n++) { const p = stepCombat(x), q = stepCombat(y); expect(q).toEqual(p); x = p.state; y = q.state; }
   });
-  it('a target that dies before its crows land takes nothing; the onward crows still fly on and land', () => {
-    const dying = run(scene(1), 40), at = dying.find(s => s.events.some(e => e.type === 'cast'))!.tick;
-    const killer = dying.flatMap(s => s.events.filter(e => e.type === 'abilityProjectileLanded')) as any[];
-    expect(killer.find(l => l.skill === 'swain-crow')).toMatchObject({ targetId: 'a' });
-    expect(killer.filter(l => l.skill === 'swain-crow-onward').map(l => l.targetId)).toEqual(['b', 'c', 'd']);
-    expect(at).toBe(cast);
+  it('a target that dies before its crows land takes nothing; the onward crows still fly on from where it fell and land', () => {
+    // His target is removed after the crows leave and before they land (as a death by another hand would).
+    const start = scene(); let mid = start;
+    for (let n = 0; n < cast - start.tick + SWAIN_CROW_TICKS.launch + 1; n++) mid = stepCombat(mid).state;
+    mid = structuredClone(mid); Object.assign(mid.units.find(u => u.id === 'a')!, { hp: 0, alive: false });
+    const after = run(mid, 30);
+    const landedEvents = after.flatMap(s => s.events.filter(e => e.type === 'abilityProjectileLanded')) as any[];
+    expect(landedEvents.find(l => l.skill === 'swain-crow')).toMatchObject({ targetId: 'a', hit: false, tick: landed });
+    expect(landedEvents.filter(l => l.skill === 'swain-crow-onward').map(l => [l.targetId, l.hit])).toEqual([['b', true], ['c', true], ['d', true]]);
+    const struck = after.flatMap(s => packets(s.events).filter(p => p.source.ownerId === 'p' && p.source.sourceKind === 'ability').map(p => [s.tick, p.unitId, p.raw]));
+    expect(struck.filter(([, id]) => id === 'a')).toEqual([]);
+    const from = { col: 3, row: 4 };
+    expect(struck).toEqual([['b', { col: 3, row: 3 }], ['c', { col: 3, row: 2 }], ['d', { col: 2, row: 1 }]].map(([id, cell]) => [landed + swainCrowOnwardTicks(hexDistance(from, cell as { col: number; row: number })), id, 60]));
   });
 });
 
