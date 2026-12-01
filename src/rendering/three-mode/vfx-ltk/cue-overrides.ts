@@ -1311,6 +1311,17 @@ export const WORLD_ACCELERATION_OFF: Readonly<Record<string, readonly string[]>>
 };
 
 /**
+ * Mel's bolt arc drawn wider: her plain cast's bolt trails (fe407ac6, 'mel-bolt' / 'mel-bolt-alt') read as thin lines beside
+ * the broad gold arcs of the official-server footage, so their width (`birthScale0.x`) is multiplied by this factor. A fitted
+ * value measured from official-server footage, not original data (拟合值，量自正式服画面，非原版数据): arc width over Mel's
+ * drawn height, about 0.10 in 9FBR0elekcU (1657.58 s) against about 0.07 on our board (12-01).
+ */
+export const MEL_ARC_WIDTH = 1.5;
+/** Trail emitters drawn wider, by system and emitter name: each particle's width is multiplied by the factor (fitted). */
+export const EMITTER_WIDTH: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  fe407ac6: Object.fromEntries(['tail1', 'darkTrail1', 'curveTrail1', 'Trail_Liquid_Purple', 'Trail_Glow_Purple'].map(name => [name, MEL_ARC_WIDTH])),
+};
+/**
  * Emitters drawn with another blend mode than their asset reads as, by system and emitter name. Garen's falling sword
  * (97c28077 sword_drop) writes no blend mode, which reads as additive: its saturated yellow blade, added onto the bright
  * board, drew lemon yellow. Drawn with ordinary alpha blending it takes the official game's orange gold (依据正式服画面取色
