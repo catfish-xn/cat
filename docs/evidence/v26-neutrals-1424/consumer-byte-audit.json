@@ -5602,6 +5602,14 @@
       "currentSha256": "a95060d600ceed7b394c51d1e1ac5e551e7ad04d2e010fffdf869530e1924e59",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-violet-jab.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 5911,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "3de15b02bc832c006b4ed97e08966914bc30e7baa34c11d375ea6a82894bbe37",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-vladimir-heal.test.ts": {
       "previousExists": false,
       "previousBytes": 0,

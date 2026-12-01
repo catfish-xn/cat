@@ -196,6 +196,9 @@ export function heimerRocketLandTick(k: number, n: number): number {
 }
 /** The rules' DRMUNDO_BLAST_AFTER_PULSE_TICKS (src/simulation/cast-windup.ts), mirrored like CAST_WINDUP_TICKS (rendering3d-timed-form checks it). */
 export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
+/** The rules' jab count of Violet's cast (src/simulation/cast-windup.ts VIOLET_JAB_TICKS.length), mirrored as CAST_WINDUP_TICKS
+ * is (tests/vfx-ltk-violet-jab.test.ts checks it): her cast's first damage packets are its jabs, the next its uppercut. */
+export const VIOLET_JABS = 2;
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
 export const CAMILLE_KICK_TICKS = 3;
 /**
@@ -329,6 +332,15 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   'blitzcrank-shock': [
     { system: '9d35c42d', action: 'passive', event: 'link', delay: 0, duration: 0.28, bone: chest, targetBone: chest },
     { system: '065c16b8', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest },
+  ],
+  // Violet: the pink hit on her target as each jab of her cast lands (batch2-bridge.ts, the rules' jab packets). Her cast's
+  // export plays this hit only with the uppercut; the original's footage flashes it on each jab as well.
+  'violet-jab': [{ system: '31193cf8', action: 'cast', event: 'hit', bone: chest, delay: 0, duration: 1.5 }],
+  // Her uppercut's two hits, on her target as the rules' uppercut lands (batch2-bridge.ts, her cast's packet after its jabs),
+  // no longer at the export's fixed time after the cast (Fable 12-01: the rules' time was approved, this one had not followed).
+  'violet-uppercut': [
+    { system: '31193cf8', action: 'cast', event: 'hit', delay: 0, duration: 1.5 },
+    { system: '1bcbe1b7', action: 'cast', event: 'hit', delay: 0, duration: 1.5 },
   ],
   // Vi: her landing group (her landing's light column, burst, hit and row shockwave) when the rules' slam lands
   // (batch2-bridge.ts), each at its own offset from the export's landing frame (none lands before it).
@@ -702,6 +714,9 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   ],
   // Smeech: his swings, their hit and his leap's trail moved from his cast (which names no target) to his stabs' damage
   // (CUE_EXTRA_SKILLS smeech-stab, smeech-leap); his cast keeps the launch and the trail on him.
+  // Violet: her attack's hit as exported; her uppercut's two hits moved from a fixed time after her cast to the rules' uppercut
+  // (CUE_EXTRA_SKILLS violet-uppercut), so her cast plays nothing of its own.
+  violet: [{ system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_Buffbone_Glb_Chest_Loc', delay: 0.2, duration: 1.5 }],
   smeech: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: chest, delay: 0.30833333333333335, duration: 1.5 },
     // The horizontal swing his attack clip carries, with that clip (the one our renderer plays for his attacks), at its
