@@ -237,6 +237,8 @@ export function parseIndex(raw: unknown): VfxIndex {
         || (cue.hide !== undefined && (!Array.isArray(cue.hide) || cue.hide.length === 0 || cue.hide.length > 8 || !cue.hide.every(name => typeof name === 'string' && name.length > 0 && name.length <= 64)))
         || (cue.scale !== undefined && !(finite(cue.scale) && Number(cue.scale) >= 0.05 && Number(cue.scale) <= 5))
         || (cue.density !== undefined && !(finite(cue.density) && Number(cue.density) >= 0.05 && Number(cue.density) <= 1))
+        || (cue.thin !== undefined && (typeof cue.thin !== 'object' || cue.thin === null || Array.isArray(cue.thin) || Object.keys(cue.thin).length === 0
+          || Object.keys(cue.thin).length > 8 || !Object.entries(cue.thin).every(([name, k]) => name.length > 0 && name.length <= 64 && finite(k) && Number(k) >= 0.05 && Number(k) <= 1)))
         || (cue.boardShift !== undefined && (cue.location !== 'board' || !finite(cue.boardShift) || Math.abs(Number(cue.boardShift)) > 8))
         // An attack's flying projectile may leave its flight out: the landing event or the default times it (withAttackFlight).
         || (cue.event === 'projectile' && (cue.travelSeconds !== undefined || cue.action !== 'attack' || cue.stationary === true)
