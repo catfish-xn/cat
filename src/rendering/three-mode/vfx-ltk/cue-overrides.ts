@@ -169,6 +169,23 @@ export function heimerRocketLandTick(k: number, n: number): number {
 export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
 export const CAMILLE_KICK_TICKS = 3;
+/**
+ * Seconds after Camille's cast at which she lands from the leap after her kick: measured from live footage (量自正式服画面，
+ * 非原版数据): she is down beside her target a few frames before her slam's burst shows, which our burst (its own timing)
+ * keeps; her clip, played at 1x after the kick, landed well after it.
+ */
+export const CAMILLE_LANDING_SECONDS = 0.64;
+/**
+ * Casts whose strike the rules settle a fixed number of ticks after the cast (rendering3d CastStrike): the frame of the cast's
+ * wind-up where the named part reaches farthest forward is played on that tick, and with a landing, the frame where the
+ * named part comes back down from the leap is played at its time. Camille's kick: the foot she kicks with, on
+ * CAMILLE_KICK_TICKS, so her kick follows the rules' kick tick wherever it moves; then her leap and flip, sped up so she
+ * lands at CAMILLE_LANDING_SECONDS; her recovery after landing plays at 1x. The original plays both faster than the clip
+ * (live footage: the damage number shows before she leaves the ground, and she is down before her slam's burst).
+ */
+export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; readonly ticks: number; readonly land?: { readonly bone: string; readonly seconds: number } }>> = Object.freeze({
+  camille: { bone: 'L_Foot', ticks: CAMILLE_KICK_TICKS, land: { bone: 'Pelvis', seconds: CAMILLE_LANDING_SECONDS } },
+});
 /** Tristana's shell flight in seconds (fitted, not original data). */
 const TRISTANA_SHELL_TRAVEL = 0.4;
 /**
