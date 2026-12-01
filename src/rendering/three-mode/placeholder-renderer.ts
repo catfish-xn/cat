@@ -109,6 +109,14 @@ const MODEL_HEIGHT = 92, MODEL_WIDTH = 110;
 const DEATH_FALLBACK_SECONDS = 1.2;
 /** Seconds for a piece to glide to a new token position; the 2D tween itself is 0.22 s. */
 const FOLLOW_SECONDS = 0.12;
+/**
+ * Leaps the rules time with an abilityMarker (its tick = take-off, arrivalTick = landing, cell = landing cell): the piece flies
+ * there over those ticks instead of standing still until the landing's movement and then gliding after it. Smeech's re-leap
+ * after a kill (rules: SMEECH_RELEAP_FLIGHT_TICKS). The arc's height, as a share of the body's drawn height, is our own value
+ * (自定), not original data. A leap whose token has not reached the landing cell this long after landing lets go anyway.
+ */
+const RULE_LEAPS: ReadonlySet<string> = new Set(['smeech-leap-again']);
+const RULE_LEAP = { liftShare: 0.6, holdSeconds: 0.6 } as const;
 const TEAM_COLOR = { player: '#3d8fd1', enemy: '#d1504a' } as const;
 const ANIMATION_EVENTS = new Set(['movement', 'death', 'unitRevived', 'attack', 'cast', 'packetDamage', 'heal', 'attackWindup', 'attackWindupCancelled']);
 /** CSS pixels before a press becomes a drag; BoardScene's own threshold is 6. */
@@ -372,6 +380,11 @@ interface PieceView {
   leanOffset: number;
   /** Seconds into a forced move's hop (pulled, grabbed, knocked back), null when none. */
   hop: number | null;
+  /**
+   * A leap the rules time with a marker (RULE_LEAPS): from where it stood to the landing cell, landing on the rules' landing
+   * tick, while the rules keep it on its old hex until then. Held on the landing cell until its token gets there.
+   */
+  leap: { readonly from: Vector3; readonly to: Vector3; readonly seconds: number; elapsed: number } | null;
   /** The world (x, z) the lunge has moved the body by (lungeOffset before it was turned into the body's frame). */
   lungeWorld: { x: number; z: number };
   /** Held up by another piece (unit-control.ts CarryMotion; presentation only), its holder's id, and the body-local (x, z) it has put on `body`. */
@@ -1126,7 +1139,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const view: PieceView = { root, stars: null, castIndex: 0, starHeight: PAWN_HEIGHT + STAR_GAP, overhead, state: new UnitActionState(piece.id, ACTION_CONFIG), body: null, lease: null, mixer: null, team: piece.team,
       definitionId: piece.definitionId, model, bodyRevision: 0, target: new Vector3(piece.x, 0, piece.y), placed: false, disposed: false, alive: true, dyingFor: null, modelScale: null,
       starLevel: piece.starLevel, form: 'back', attackCadence: new AttackCadence(), facing: null, facePoint: null, turn: new HeadingTurn(restHeading(piece.team)), onBench: false, dance: null, rise: false,
-      lunge: null, lungeOffset: { x: 0, z: 0 }, control: new ControlMotion(), halo: null, held: false, liftOffset: 0, leanOffset: 0, hop: null, starScale: 1,
+      lunge: null, lungeOffset: { x: 0, z: 0 }, control: new ControlMotion(), halo: null, held: false, liftOffset: 0, leanOffset: 0, hop: null, leap: null, starScale: 1,
       lungeWorld: { x: 0, z: 0 }, follow: new OverheadFollow(), bodyModelId: null, carry: new CarryMotion(), holdPose: new HolderPose(), carryHolder: null, carryApplied: { x: 0, z: 0 } };
     root.rotation.y = view.turn.heading;
     attachBody(view); syncStars(view, piece);
@@ -1698,6 +1711,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'death') jayceCrystals.death(event.unitId);
       if (event.type === 'abilityMarker' && grid) {
         const cell = hexCenter(event.cell, grid), owner = pieces.get(event.unitId);
+        if (RULE_LEAPS.has(event.marker) && currentEffect && owner?.alive)
+          owner.leap = { from: owner.root.position.clone().setY(owner.target.y), to: new Vector3(cell.x, owner.target.y, cell.z), seconds: Math.max(0.05, (event.arrivalTick - event.tick) / 20), elapsed: 0 };
         if (event.marker === 'powder-monkey-sent' && currentEffect && !reducedMotion()) {
           const hides = owner?.mixer?.castHides('Monkey'), cast = castAt.get(event.unitId);
           const swapIn = hides !== undefined && cast !== undefined ? cast + hides - clock : 0;
@@ -2243,7 +2258,14 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         view.root.rotation.y = view.turn.update(desiredHeading({ team: view.team,
           alive: view.alive, fighting: !!fighting, onBench: view.onBench, position: { x: view.root.position.x, z: view.root.position.z },
           destination: { x: view.target.x, z: view.target.z }, target }), seconds);
-        view.root.position.addScaledVector(step, follow);
+        if (view.leap) {
+          // A rule-timed leap: along the line to the landing cell on one arc, landing on the rules' landing tick; then held
+          // there until the token (the 2D tween after the landing's movement) gets there, so it never glides back.
+          const leap = view.leap, t = Math.min(1, (leap.elapsed += seconds) / leap.seconds);
+          view.root.position.lerpVectors(leap.from, leap.to, t);
+          view.root.position.y += Math.sin(Math.PI * t) * (view.starHeight - STAR_GAP) * RULE_LEAP.liftShare;
+          if (t >= 1 && (view.target.distanceTo(leap.to) < 1 || leap.elapsed >= leap.seconds + RULE_LEAP.holdSeconds || !view.alive)) view.leap = null;
+        } else view.root.position.addScaledVector(step, follow);
         if (view.alive && id === lastFrame?.selectedId) view.root.position.y += SELECT_LIFT;
         // Hop: two bounces a second, each dancer a little out of step with the next.
         if (view.dance === 'hop') view.root.position.y += Math.abs(Math.sin(now / 1000 * Math.PI * 2 + view.root.position.x / 40)) * MODEL_HEIGHT * 0.14;

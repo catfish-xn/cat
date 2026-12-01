@@ -3230,6 +3230,14 @@
       "currentSha256": "77f70c310f830f282c66f388c2abd5ab2fb8c6507243e3f40b4c417c88b24fb3",
       "firstDifferentByte": 0
     },
+    "tests/rendering3d-rule-leap.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 6780,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "5fed026b7dcc041372a01c02ca227e88eeaf75462e48c0ade62cbeede6b453df",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-scout-input.test.ts": {
       "previousBytes": 14336,
       "currentBytes": 17584,
