@@ -34,7 +34,7 @@ export const MALZAHAR_GATE_DELAY = 0.2;
  * (TimelineCue.density), the waves' heads and the crystals unchanged; the missiles keep enough of their trail to read as
  * in the footage. Fitted, not from the original.
  */
-export const MALZAHAR_WAVE_DENSITY = { missile: 0.4, wall: 0.15 } as const;
+export const MALZAHAR_WAVE_DENSITY = { missile: 1, wall: 0.15 } as const;
 /**
  * How much brighter the thinned waves draw their trail (TimelineCue.trailBrightness): the light the thinning took from its
  * overlapping additive trail, 1 / the missile density, so the trail reads as bright as the footage's. Fitted, not original.
