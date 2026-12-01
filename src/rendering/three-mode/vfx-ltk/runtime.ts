@@ -243,6 +243,13 @@ export interface LtkPlayOptions {
   flightSeconds?: number;
   /** Its projectile cues reach their target this share of the way through their flight and wait there (TimelineCue.arriveShare). */
   arriveShare?: number;
+  /**
+   * Every cue of the play ends `until` seconds after the play starts (the cue's own delay counted, `delay` not), fading out
+   * over its last `fade` seconds; its one-shot particles live that much longer (lifeStretch) so they last to the new end,
+   * streams and their particle counts unchanged. A cue that would end before its fade is left as it is. Malzahar's 3-star
+   * rows all end together. With arriveShare the play gives the share of the new length.
+   */
+  hold?: { readonly until: number; readonly fade: number };
   /** Its cast-start cues on the caster face this board point instead of the cast's primary target (TimelineSpawn.aimPoint). */
   aimPoint?: WorldPoint;
 }
@@ -495,6 +502,25 @@ export function withDensity(prepared: PreparedVfx, density: number | undefined):
   if (!view) {
     view = { ...prepared, model: { ...prepared.model, emitters: prepared.model.emitters.map(e => ({ ...e, rateScale: e.rateScale * density })) } };
     views.set(density, view);
+  }
+  return view;
+}
+/**
+ * A loaded system whose one-shot particles live `stretch` times as long (their over-life curves stretched with them); one
+ * view per stretch (TimelineCue.lifeStretch). Streams are unchanged, so no particle is added: a one-shot is one particle.
+ */
+const STRETCHED = new WeakMap<PreparedVfx, Map<number, PreparedVfx>>();
+export function withLifeStretch(prepared: PreparedVfx, stretch: number | undefined): PreparedVfx {
+  if (stretch === undefined || stretch <= 1) return prepared;
+  const key = Math.round(stretch * 100) / 100;
+  let views = STRETCHED.get(prepared);
+  if (!views) { views = new Map(); STRETCHED.set(prepared, views); }
+  let view = views.get(key);
+  if (!view) {
+    const longer = (curve: typeof prepared.model.emitters[number]['particleLifetime']) => ({ ...curve,
+      constant: curve.constant.map(v => v * key), keys: curve.keys.map(k => ({ ...k, values: k.values.map(v => v * key) })) });
+    view = { ...prepared, model: { ...prepared.model, emitters: prepared.model.emitters.map(e => e.singleParticle ? { ...e, particleLifetime: longer(e.particleLifetime) } : e) } };
+    views.set(key, view);
   }
   return view;
 }
@@ -898,6 +924,16 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         && (cue.branch === undefined || cue.branch === context.branch)
         && (!context.boardOnly || cue.location === 'board'));
       selected = selected?.map(cue => cue.ownLife ? withOwnLife(cue, catalog.get(cue.system)) : cue);
+      if (context.hold !== undefined) {
+        const { until, fade } = context.hold;
+        if (!(Number.isFinite(until) && Number.isFinite(fade) && fade > 0 && until > fade && until <= 10)) return false;
+        selected = selected?.map(cue => {
+          const end = until - cue.delay;
+          if (!(end > fade)) return cue;
+          return { ...cue, duration: end, stopAfter: end - fade, fadeOut: true, lifeStretch: Math.min(4, Math.max(1, end / cue.duration)),
+            ...(cue.event === 'projectile' && cue.travelSeconds !== undefined ? { travelSeconds: end } : {}) };
+        });
+      }
       if (context.channelSeconds !== undefined) {
         if (!Number.isFinite(context.channelSeconds) || context.channelSeconds <= 0 || context.channelSeconds > 10) return false;
         const end = context.channelSeconds;
@@ -1176,7 +1212,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         const lands = !!row.place && !snapshot && spawn.event === 'projectile' && !spawn.rowSide && !spawn.fromAbove && !row.from && row.part !== 'beam';
         const loaded = catalog.get(spawn.system); if (!loaded) continue;
         if (loaded.empty) { LTK_RUN_STATS.emptySkipped[spawn.system] = (LTK_RUN_STATS.emptySkipped[spawn.system] ?? 0) + 1; continue; }
-        const hidden = withDensity(spawn.hide ? withHidden(loaded, spawn.hide) : loaded, spawn.density), split = row.part ? beamSplit(hidden) : null;
+        const hidden = withLifeStretch(withDensity(spawn.hide ? withHidden(loaded, spawn.hide) : loaded, spawn.density), spawn.lifeStretch), split = row.part ? beamSplit(hidden) : null;
         const prepared = split ? (row.part === 'beam' ? split.beam : split.flight ?? hidden) : hidden;
         // A refreshing buff replaces its own earlier run from the same caster instead of drawing a second layer over it,
         // and frees that run's room before this one asks for its own.

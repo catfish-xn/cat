@@ -10,8 +10,12 @@ export const MALZAHAR_WAVE = {
   rowGap: 0.071,
   /** Seconds from a row's crystals rising to its waves setting out. */
   waveLead: 0.27,
-  /** Share of a wave's life it takes to reach the middle; it then waits there and fades out (TimelineCue.arriveShare). */
-  arrive: 0.6,
+  /** Seconds a wave takes from its edge to the middle; it then waits there (TimelineCue.arriveShare). */
+  arrive: 0.48,
+  /** Seconds after the first crystals that every row's waves are gone, and the fade before it. */
+  wavesEnd: 1.45, waveFade: 0.12,
+  /** Seconds after the first crystals that both walls are gone, after the waves, and the fade before it. */
+  wallsEnd: 1.55, wallFade: 0.15,
   /** Cells outside the edge cell's centre a wave starts from (the board's rim). */
   outside: 0.5,
   /** Cells from a row's left start to its right start: the board's seven columns, edge cell to edge cell, plus both rims. */
@@ -41,7 +45,16 @@ export function malzaharWaves(casterRow: number, rows: number): WaveRow[] {
   return out;
 }
 
-/** The extra skill (cue-overrides.ts CUE_EXTRA_SKILLS) that draws one row. */
-export function malzaharWaveSkill(row: WaveRow): string {
-  return row.wall ? 'malzahar-wave' : 'malzahar-wave-only';
+/**
+ * The plays of one row (CUE_EXTRA_SKILLS): its two waves and, on a wall row, its two edge walls, each held so that every
+ * row ends together (LtkPlayOptions.hold): the waves wait at the middle to MALZAHAR_WAVE.wavesEnd, the walls stand to
+ * wallsEnd, both counted from the first row's crystals. Fitted to live-server footage (量自正式服画面，非原版数据).
+ */
+export function malzaharRowPlays(row: WaveRow): { skill: string; delay: number; hold: { until: number; fade: number }; arriveShare?: number }[] {
+  const since = row.delay - MALZAHAR_WAVE.start, waves = MALZAHAR_WAVE.wavesEnd - since;
+  const plays: { skill: string; delay: number; hold: { until: number; fade: number }; arriveShare?: number }[] = [{
+    skill: 'malzahar-wave', delay: row.delay, hold: { until: waves, fade: MALZAHAR_WAVE.waveFade },
+    arriveShare: MALZAHAR_WAVE.arrive / (waves - MALZAHAR_WAVE.waveLead) }];
+  if (row.wall) plays.push({ skill: 'malzahar-wall', delay: row.delay, hold: { until: MALZAHAR_WAVE.wallsEnd - since, fade: MALZAHAR_WAVE.wallFade } });
+  return plays;
 }

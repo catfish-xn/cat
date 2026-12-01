@@ -59,6 +59,6 @@ describe('vfx-ltk trailBrightness: brighter trails, nothing else', () => {
   it("Malzahar's 3-star waves give their thinned trail back the light the thinning took", () => {
     expect(MALZAHAR_WAVE_TRAIL_BRIGHTNESS).toBeCloseTo(1 / MALZAHAR_WAVE_DENSITY.missile, 9);
     for (const cue of CUE_EXTRA_SKILLS['malzahar-wave']!.filter(c => c.system === '7d0f4b1e')) expect(cue.trailBrightness).toBe(MALZAHAR_WAVE_TRAIL_BRIGHTNESS);
-    for (const cue of CUE_EXTRA_SKILLS['malzahar-wave']!.filter(c => c.system !== '7d0f4b1e')) expect(cue.trailBrightness).toBeUndefined();
+    for (const cue of CUE_EXTRA_SKILLS['malzahar-wall']!) expect(cue.trailBrightness).toBeUndefined();
   });
 });
