@@ -487,7 +487,7 @@ function withHidden(prepared: PreparedVfx, names: readonly string[]): PreparedVf
  * the look are unchanged while streams and bursts of many thin out.
  */
 const DENSE = new WeakMap<PreparedVfx, Map<number, PreparedVfx>>();
-function withDensity(prepared: PreparedVfx, density: number | undefined): PreparedVfx {
+export function withDensity(prepared: PreparedVfx, density: number | undefined): PreparedVfx {
   if (density === undefined || density >= 1) return prepared;
   let views = DENSE.get(prepared);
   if (!views) { views = new Map(); DENSE.set(prepared, views); }

@@ -13,7 +13,7 @@ vi.mock('../src/rendering/three-mode/vfx-ltk/particles', async importOriginal =>
   } };
 });
 import { createVfxLibrary, parseIndex } from '../src/rendering/three-mode/vfx-ltk/loader';
-import { createLtkRuntime, MIN_RESERVE, needKey, PLAY_OUT_CAP, rowPath, rowReach, standingPoint } from '../src/rendering/three-mode/vfx-ltk/runtime';
+import { createLtkRuntime, MIN_RESERVE, needKey, PLAY_OUT_CAP, rowPath, rowReach, standingPoint, withDensity } from '../src/rendering/three-mode/vfx-ltk/runtime';
 import { FX_SCALE, measurePeak, ROOT_PARTICLES } from '../src/rendering/three-mode/vfx-ltk/particles';
 import { BOARD_CELL } from '../src/rendering/three-mode/vfx-ltk/fx-size';
 import { BOARD_LAYOUT } from '../src/rendering/layout-config';
@@ -104,6 +104,27 @@ describe('vfx-ltk row projectile (TimelineCue.rowSide)', () => {
     expect(() => parseIndex(index([{ ...cue, density: 0 }]))).toThrow();
     expect(() => parseIndex(index([{ ...cue, boardShift: 9 }]))).toThrow();
     expect(() => parseIndex(index([{ ...row(1), boardShift: 1 }]))).toThrow(); // board cues only
+  });
+
+  it('density: a cue without it plays its system exactly as before; with it, the emission thins and one-shots keep one', async () => {
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? index([row(1)]) : syntheticSystem(), readTexture: async () => new Texture() });
+    await library.ready;
+    const prepared = await library.load('sample');
+    // Omitted (or 1): the very same loaded system, so nothing about its emission can differ.
+    expect(withDensity(prepared, undefined)).toBe(prepared);
+    expect(withDensity(prepared, 1)).toBe(prepared);
+    expect(measurePeak(withDensity(prepared, undefined), 0.6)).toBe(measurePeak(prepared, 0.6));
+    // Halved: only the rate scale changes, and fewer particles live at the peak.
+    const half = withDensity(prepared, 0.5);
+    expect(half.model.emitters.map(e => e.rateScale)).toEqual(prepared.model.emitters.map(e => e.rateScale * 0.5));
+    expect(half.model.emitters.map(({ rateScale, ...rest }) => rest)).toEqual(prepared.model.emitters.map(({ rateScale, ...rest }) => rest));
+    expect(measurePeak(half, 0.6)).toBeLessThan(measurePeak(prepared, 0.6));
+    expect(withDensity(prepared, 0.5)).toBe(half);
+    // A one-shot of one particle keeps it.
+    const shot = await createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? index([row(1)])
+      : syntheticSystem({ isSingleParticle: num(1), rate: constant(num(1)) }), readTexture: async () => new Texture() }).load('sample');
+    expect(measurePeak(withDensity(shot, 0.1), 0.6)).toBe(measurePeak(shot, 0.6));
+    library.dispose();
   });
 
   it('starts where its target stands: a knocked-up body under the root does not lift the start', () => {
