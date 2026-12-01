@@ -2980,9 +2980,9 @@
     "tests/rendering3d-champion-arena-scale.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4262,
+      "currentBytes": 4438,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "1544e80ee69aa8c5ede2e5da60dc23a9e06ed859964ea485ba2abc8e6b32b806",
+      "currentSha256": "ac891336cb4a0ed6730b35485b1614ae6800aef3bdb339c09d672ac44d7e5811",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-champion-lighting.test.ts": {
@@ -4915,9 +4915,9 @@
     "tests/vfx-ltk-cue-overrides.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 23520,
+      "currentBytes": 23670,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "68940e93885db8eea3c9fd69bd74a8abd93c75ad593b1c8237958fa922ab8929",
+      "currentSha256": "676448a2508e892874a3c7b9e9d2cc8c2a568ee977dbdce9f2d38e16441457e2",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-cue-ranks-coverage.test.ts": {
