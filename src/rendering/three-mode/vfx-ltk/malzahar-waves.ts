@@ -4,10 +4,12 @@
  * and each next row a little later. Timings and sizes are fitted to live-server footage (量自正式服画面，非原版数据).
  */
 export const MALZAHAR_WAVE = {
-  /** Seconds after the cast that the first row's waves set out. */
+  /** Seconds after the cast that the first row's crystals rise. */
   start: 0.35,
-  /** Seconds between one row's waves and the next row's. */
-  rowGap: 0.065,
+  /** Seconds between one row and the next. */
+  rowGap: 0.071,
+  /** Seconds from a row's crystals rising to its waves setting out. */
+  waveLead: 0.27,
   /** Cells outside the edge cell's centre a wave starts from (the board's rim). */
   outside: 0.5,
   /** Cells from a row's left start to its right start: the board's seven columns, edge cell to edge cell, plus both rims. */

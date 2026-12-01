@@ -30,26 +30,27 @@ const chest = 'C_BUFFBONE_GLB_CHEST_LOC';
 /** Seconds after Malzahar's cast that his gate's end portals open (fitted, 自定，非原版). */
 export const MALZAHAR_GATE_DELAY = 0.2;
 /**
- * Malzahar's 3-star waves draw sixteen missiles and eight edge walls inside about a second, so their streams and bursts
- * run thinner (TimelineCue.density): the whole cast keeps to about 1500 of the shared particle budget against four
- * (coordinator 12-01), the waves' heads and the crystals unchanged. Fitted, not from the original.
+ * Malzahar's 3-star waves draw sixteen missiles and eight edge walls at once, so their streams and bursts run thinner
+ * (TimelineCue.density), the waves' heads and the crystals unchanged; the missiles keep enough of their trail to read as
+ * in the footage. Fitted, not from the original.
  */
-export const MALZAHAR_WAVE_DENSITY = { missile: 0.25, wall: 0.25 } as const;
+export const MALZAHAR_WAVE_DENSITY = { missile: 0.4, wall: 0.15 } as const;
 /**
  * One row of Malzahar's 3-star cast, played at the row's left start (malzahar-waves.ts): his missile from each side edge to
  * the middle (the right one MALZAHAR_WAVE.span cells over), the pair one together group so a row takes one system slot.
- * Speed, length and size fitted to live-server footage (量自正式服画面，非原版数据): there the waves are about a cell wide
- * and are gone once they reach the middle.
+ * Speed, length, size and life fitted to live-server footage (量自正式服画面，非原版数据): there the waves set out a little
+ * after their row's crystals, are about a cell wide, and fade at the middle about 0.8 s after setting out.
  */
 const MALZAHAR_WAVE_MISSILES: readonly TimelineCue[] = ([[1, 0], [-1, MALZAHAR_WAVE.span]] as const).map(([rowSide, boardShift]) => ({
-  system: '7d0f4b1e', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: 0.45, travelSeconds: 0.39,
-  rowSide, rowCells: 3.5, rowSpeed: 9, scale: 1.6, density: MALZAHAR_WAVE_DENSITY.missile, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
+  system: '7d0f4b1e', action: 'cast', event: 'projectile', location: 'board', delay: MALZAHAR_WAVE.waveLead, duration: 0.8, travelSeconds: 0.39,
+  rowSide, rowCells: 3.5, rowSpeed: 9, scale: 0.95, density: MALZAHAR_WAVE_DENSITY.missile, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
 /**
  * The crystals at both edges of a row (the gate system), a together group of their own ranked decorative: short of room they
- * give way before any wave does (coordinator 12-01), so a wave never goes missing for a wall.
+ * give way before any wave does (coordinator 12-01), so a wave never goes missing for a wall. Drawn larger so that every
+ * other row's crystals close up into one wall along each edge, standing about 1.1 s as in the footage (fitted).
  */
 const MALZAHAR_WAVE_WALLS: readonly TimelineCue[] = [0, MALZAHAR_WAVE.span].map(boardShift => ({
-  system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: 0, duration: 0.9, rank: 'decorative',
+  system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: 0, duration: 1.1, rank: 'decorative', scale: 1.4,
   density: MALZAHAR_WAVE_DENSITY.wall, together: 'wall', ...(boardShift ? { boardShift } : {}) }));
 /**
  * Seconds after Ambessa's chain cast that her chain swipe (3b4c15e0) starts. Fitted, measured on live-server 3-star footage,
