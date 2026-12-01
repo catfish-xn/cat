@@ -3413,6 +3413,14 @@
       "currentSha256": "0dc97d2043a79557c4c90c4acc508b4f99aca76510d6fb532c2b8d36eb9a10e6",
       "firstDifferentByte": 0
     },
+    "tests/rendering3d-warwick-claws.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 9227,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "68698ec872e3c77cbfa93baa2968d10b1777c06285be7fc28584407dfbd2034b",
+      "firstDifferentByte": 0
+    },
     "tests/renni-lift-channel.test.ts": {
       "previousExists": false,
       "previousBytes": 0,

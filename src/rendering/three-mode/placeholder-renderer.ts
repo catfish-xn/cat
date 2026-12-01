@@ -783,6 +783,20 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const batch2Vfx = createBatch2VfxBridge({ unit: id => pieces.get(id), board: () => lastFrame,
     facePoint: (id, point, seconds, after = 0, turnSeconds) => { const view = pieces.get(id); if (view) view.facePoint = point ? { x: point[0], z: point[2], from: clock + after, until: clock + seconds, ...(turnSeconds !== undefined ? { turnSeconds } : {}) } : null; },
     play: (...args) => !reducedMotion() && (ltk?.play(...args) ?? false), stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
+  /** The tick each Warwick last swung for a frenzy strike, so a strike on several enemies swings once. */
+  const clawTicks = new Map<string, number>();
+  const clawSwing = (unitId: string, targetId: string, always: boolean, tick?: number) => {
+    const view = pieces.get(unitId);
+    if (!view?.alive || view.definitionId !== 'warwick') return;
+    if (!always) {
+      if (tick === undefined || clawTicks.get(unitId) === tick) return;
+      const state = view.state.output.state;
+      if (state !== 'idle' && state !== 'hit') return;
+      clawTicks.set(unitId, tick);
+    }
+    face(unitId, targetId);
+    view.state.consume({ type: 'attack', attackerId: unitId } as unknown as AnimationEvent);
+  };
   const jayceCrystals = createJayceCrystals({ play: (...args) => ltk?.play(...args) ?? false, stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
   if (ltk) batch3 = createBatch3Vfx(ltk, scene, id => pieces.get(id), { load: loadModel ?? undefined, reduced: reducedMotion });
   // Powder's monkey on the board between her letting it go and its explosion (powder-monkey.ts); when each piece last cast.
@@ -1704,15 +1718,12 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         jayceCrystals.crystal(event, [at.x, at.y, at.z], currentEffect && !reducedMotion());
       }
       if (event.type === 'death') jayceCrystals.death(event.unitId);
-      // Warwick's devour (the rules put him beside a low enemy and finish it, with no attack of their own): his claws swing
-      // with the devour's claw marks, which played on the enemy alone before.
-      if (event.type === 'devoured' && currentEffect) {
-        const view = pieces.get(event.unitId);
-        if (view?.alive && view.definitionId === 'warwick') {
-          face(event.unitId, event.targetId);
-          view.state.consume({ type: 'attack', attackerId: event.unitId } as unknown as AnimationEvent);
-        }
-      }
+      // Warwick's claws swing (display only) where the rules strike with no attack of their own: his devour (beside a low
+      // enemy, which he finishes; its claw marks played on the enemy alone before) and, while frenzied, his once-a-second
+      // strike on the enemies next to him, when he is not already mid-swing or running (one swing a tick).
+      if (event.type === 'devoured' && currentEffect) clawSwing(event.unitId, event.targetId, true);
+      if (event.type === 'packetDamage' && currentEffect && (event as { delivery?: string }).delivery === 'ability-periodic'
+        && (event as { sourceKind?: string }).sourceKind === 'ability') clawSwing(event.sourceId, event.targetId, false, event.tick);
       if (event.type === 'abilityMarker' && grid) {
         const cell = hexCenter(event.cell, grid), owner = pieces.get(event.unitId);
         if (event.marker === 'powder-monkey-sent' && currentEffect && !reducedMotion()) {
