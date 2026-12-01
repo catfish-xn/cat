@@ -3162,6 +3162,14 @@
       "currentSha256": "2d3fc2a3ac908e12f10837be69e1e260af5bc4983d70e7122cb04ba84199e542",
       "firstDifferentByte": 0
     },
+    "tests/rendering3d-mordekaiser-slam.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 9211,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "4febd6949b8620e589d710ad9411ec7563d3442829c5f80072b9bc34f048b19b",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-overhead-follow.test.ts": {
       "previousExists": false,
       "previousBytes": 0,

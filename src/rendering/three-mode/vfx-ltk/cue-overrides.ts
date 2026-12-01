@@ -215,6 +215,20 @@ export const CAMILLE_LANDING_SECONDS = 0.64;
 export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; readonly ticks: number; readonly land?: { readonly bone: string; readonly seconds: number } }>> = Object.freeze({
   camille: { bone: 'L_Foot', ticks: CAMILLE_KICK_TICKS, land: { bone: 'Pelvis', seconds: CAMILLE_LANDING_SECONDS } },
 });
+/**
+ * Mordekaiser's empowered attack (batch1-events.ts: while his cast's empowered time runs, user 12-01: after his pull his
+ * attacks slam the mace down instead of swinging it sideways): its hit beat in seconds after the attack, shared by his slam's
+ * hit and ground burst cues and by the moment his slam clip's mace comes down (EMPOWERED_ATTACK_SWING), so the three land
+ * together. The beat his empowered hits already used, not original data.
+ */
+export const MORDEKAISER_SLAM_HIT_SECONDS = 0.6;
+/**
+ * Attacks played with their own clip while empowered (rendering3d AttackSwing), by model id: the clip, the bone whose
+ * downstroke is the hit, and the hit beat. A model without the clip plays its usual attack.
+ */
+export const EMPOWERED_ATTACK_SWING: Readonly<Record<string, { readonly clip: string; readonly bone: string; readonly hitSeconds: number }>> = Object.freeze({
+  mordekaiser: { clip: 'empowered_attack_new', bone: 'Buffbone_Glb_Mace_Loc', hitSeconds: MORDEKAISER_SLAM_HIT_SECONDS },
+});
 /** Tristana's shell flight in seconds (fitted, not original data). */
 const TRISTANA_SHELL_TRAVEL = 0.4;
 /**
@@ -570,11 +584,11 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '04ae533c', action: 'attack', variant: 'empowered', event: 'cast-start', delay: 0, duration: 0.7, bone: 'Buffbone_Glb_Mace_Loc', rank: 'decorative' },
     // An empowered attack plays only the empowered cues (a play selects by variant), so it carries its own copy of the attack
     // hit: without it his empowered attacks would show no hit at all. One hit per attack, not two.
-    { system: '0f2af66b', action: 'attack', variant: 'empowered', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.6, duration: 1.5 },
+    { system: '0f2af66b', action: 'attack', variant: 'empowered', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: MORDEKAISER_SLAM_HIT_SECONDS, duration: 1.5 },
     // His slam's red ground burst: once on each empowered attack's hit, on the ground at its main target, for the asset's own
     // time (ownLife); nothing held between hits (Fable 11-20, from the original's slams). The enemies the slam splashes get no
     // burst of their own. Its dark ground glow stays held off (DISABLED_EMITTERS).
-    { system: '938c104f', action: 'attack', variant: 'empowered', event: 'hit', bone: 'BUFFBONE_GLB_GROUND_LOC', delay: 0.6, duration: 1.5, ownLife: true, primary: true },
+    { system: '938c104f', action: 'attack', variant: 'empowered', event: 'hit', bone: 'BUFFBONE_GLB_GROUND_LOC', delay: MORDEKAISER_SLAM_HIT_SECONDS, duration: 1.5, ownLife: true, primary: true },
   ],
   // The index list without Q_tar: her hit plays at her kick's damage event instead, by damage type (CUE_EXTRA_SKILLS camille-q-*).
   camille: [
