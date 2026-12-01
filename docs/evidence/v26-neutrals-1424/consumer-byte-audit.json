@@ -5302,6 +5302,14 @@
       "currentSha256": "bf8a49318755fee06359e853d954d6c26d457bfa23a70e75d0e9b67ebed00143",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-mesh-bone-children.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 11439,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "8dbef1c5e2522708ef5d3eaef6f29dc3e10f4df846f2dcac8a6e4983f417ab60",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-mesh-pool-matrix.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
