@@ -61,7 +61,7 @@ function isMutationCell(cell: { readonly col: number; readonly row: number }, ma
 }
 import { DEFAULT_METER_COLORS, createUnitOverhead, type MeterColors, type UnitOverhead } from './unit-overhead';
 import { ENVELOPE_ACTIONS, LOOPING_ACTIONS, HOVERING_MODELS, animationEnvelope, animationEnvelopeSliced, fitModel, readUnitScale, standingFeet, standingSupport, starBodyScaleOf, STAGE_BODY_FACTOR, STAGE_SOURCE_SCALE, type Envelope } from './model-fit';
-import { rescaleModelGrounding, updateModelGrounding } from './model-grounding';
+import { FEET_IN_PLACE_CLIPS, feetInPlace, rescaleModelGrounding, updateModelGrounding } from './model-grounding';
 import { OverheadFollow, castMovesBars, missingCastTravelClips, overheadHeights } from './overhead-follow';
 import { CAST_AIMED_UNITS, HeadingTurn, desiredHeading, headingToward, restHeading } from './unit-facing';
 import { CastLunge, castLungeFor } from './cast-lunge';
@@ -2286,8 +2286,12 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         if (seen(view)) { view.mixer.update((step + (same ? kept!.seconds : 0)) * pace); held.set(view, { seconds: 0, revision: output.revision, mixer: view.mixer }); }
         else held.set(view, { seconds: same ? kept!.seconds + seconds : 0, revision: output.revision, mixer: view.mixer });
         if (view.dance !== 'clip') view.mixer.apply(actionOf(id, view, output)); // a dance clip runs outside the action state
-        if (view.body && (seen(view) || output.state !== 'idle' || view.dance))
-          updateModelGrounding(view.body, output.state === 'idle' && !view.dance, seconds);
+        if (view.body && (seen(view) || output.state !== 'idle' || view.dance)) {
+          // A listed cast clip keeps its feet where they stood (model-grounding.ts FEET_IN_PLACE_CLIPS); other models skip it.
+          const feet = view.bodyModelId && FEET_IN_PLACE_CLIPS[view.bodyModelId]
+            ? { pin: output.state === 'cast' && feetInPlace(view.bodyModelId, output.playback?.clips) } : undefined;
+          updateModelGrounding(view.body, output.state === 'idle' && !view.dance, seconds, feet);
+        }
       }
       // The bars, star row and stun ring stand over the piece's spot (its root, which slides to a new cell when the rules
       // move it: a step, a leap, a dash) plus the knock-up lift in `lift`. Only a listed cast clip (one whose body leaves
