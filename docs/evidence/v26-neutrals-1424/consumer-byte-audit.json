@@ -3063,9 +3063,9 @@
     "tests/rendering3d-jinx-rocket-facing.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 12273,
+      "currentBytes": 12982,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "428ea5e516ee520a32e87fa50b7603b8180ac6cd58dcc6bc9b8737d2333de760",
+      "currentSha256": "e22fd9648a781f6a8b101df3856c1df7d67636ca8828055153674c2ca3ad4496",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-landing-fallback.test.ts": {
@@ -5089,9 +5089,9 @@
     "tests/vfx-ltk-jinx-events.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 19998,
+      "currentBytes": 21132,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "9682bcd85ce7e2cdbba2f22e9d92ff09777b0d2eb733dd179bfef0a57c94d163",
+      "currentSha256": "e1e230b452f846fdc78891a9e649fe1bffa13bf40bb045acac070bf00a4fd2a7",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-jinx-rocket-render.test.ts": {
