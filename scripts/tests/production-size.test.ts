@@ -135,7 +135,8 @@ describe('production representation preserves runtime semantics', () => {
     // 金克丝大火箭镜像 v1 (2026-11-25): 85411c71 → 190a62ea (S13_COMBAT_RULES.jinxRocketMirror).
     // 史密奇击杀后再跳 v2 与刀间隔 v1 (2026-11-25): 190a62ea → 8ba38fcc (S13_COMBAT_RULES.smeechReleapAfterKill).
     // 图奇试验品比例 v1 (2026-11-28): 8ba38fcc → 02b6424a (S13_COMBAT_RULES.twitchExperimentShare).
-    expect(parsed.content).toBe('fnv1a32-utf16:02b6424a');
+    // 金克丝大火箭落地拍数 v2 (2026-12-01): 02b6424a → c5c7e7d4 (S13_COMBAT_RULES.jinxRocket).
+    expect(parsed.content).toBe('fnv1a32-utf16:c5c7e7d4');
     expect(parsed.loot).toBe('fnv1a32-utf16:9c98c8ef');
     for (const route of parsed.routes) expect(route.restored).toBe(route.serialized);
   }, 120_000);
