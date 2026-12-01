@@ -7,7 +7,7 @@ import { AXIS_SIGN } from './space';
 import { CRIT_ATTACK_HIT, ROOT_ROOM_MOST, SUSTAIN_CAPS, SUSTAIN_READMIT, UNPINNED_BEAM_SYSTEMS } from './cue-overrides';
 import { peak } from './engine/model/systemModel';
 import type { PreparedVfx, VfxLibrary } from './loader';
-import { DEFAULT_ATTACK_FLIGHT_SECONDS, mapSkillTimeline, selectTimeline, type TimelineAction, type TimelineCue, type TimelineVariant, type TimelineSpawn, type WorldPoint } from './timeline';
+import { DEFAULT_ATTACK_FLIGHT_SECONDS, mapSkillTimeline, selectTimeline, type StrikePlan, type TimelineAction, type TimelineCue, type TimelineVariant, type TimelineSpawn, type WorldPoint } from './timeline';
 import { createVfxPasses } from './rendering/passes';
 import { flushDrawBufferPool } from './rendering/utils/drawBufferPool';
 import { flushFrameTargetPool } from './rendering/utils/frame';
@@ -19,6 +19,8 @@ function needsLivingSource(spawn: TimelineSpawn): boolean {
   if (spawn.event === 'hit') return false;
   // A projectile from its play's primary target (TimelineCue.fromPrimary) does not leave the caster.
   if (spawn.fromId !== undefined) return false;
+  // A projectile from a plan's point (a gate) does not leave the caster either.
+  if (spawn.fromPoint) return false;
   return !(spawn.point && spawn.event !== 'projectile');
 }
 
@@ -243,6 +245,8 @@ export interface LtkPlayOptions {
   arriveShare?: number;
   /** Its cast-start cues on the caster face this board point instead of the cast's primary target (TimelineSpawn.aimPoint). */
   aimPoint?: WorldPoint;
+  /** Where and when each strike of a perStrike cue with a plan plays (TimelineCue.perStrike.plan): Jayce's 3-star gate ring. */
+  strikePlan?: readonly StrikePlan[];
 }
 interface Waiting { at: number; spawn: TimelineSpawn; library: VfxLibrary; snapshot?: WorldPoint; persistent?: boolean; group?: string; withSource?: boolean;
   /** Its projectile flies on without its caster (LtkPlayOptions.outlivesSource). */
@@ -912,7 +916,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         }
         return refuse('not-ready');
       }
-      const mapped = mapSkillTimeline(cues, sourceId, targetIds, context.board);
+      const mapped = mapSkillTimeline(cues, sourceId, targetIds, context.board, context.strikePlan);
       const facing = context.boardFacing;
       const faced = facing ? mapped.spawns.map(spawn => spawn.point && spawn.location === 'board' ? { ...spawn, facing } : spawn) : mapped.spawns;
       // A cue the timeline cannot map (timeline.ts unsupported) is played without; the rest of the cast plays (Fable 11-13:
@@ -960,11 +964,12 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       // One cue on several targets (a row each, two targets or more) is a fan-out: its rows after the first take no system slot
       // (OFF_SLOT_MAX). A perStrike cue's rows count one per strike, so strikes on one target fan out too.
       const fanned = new Map<string, Set<string>>();
-      for (const { spawn, together } of rows) if (spawn.targetId !== undefined && !together && !spawn.together) {
-        let targets = fanned.get(spawn.system); if (!targets) fanned.set(spawn.system, targets = new Set()); targets.add(spawn.strike !== undefined ? `${spawn.targetId}#${spawn.strike}` : spawn.targetId); }
+      // A plan's board rows (a gate each) have no target: they fan out by strike.
+      for (const { spawn, together } of rows) if ((spawn.targetId !== undefined || spawn.strike !== undefined) && !together && !spawn.together) {
+        let targets = fanned.get(spawn.system); if (!targets) fanned.set(spawn.system, targets = new Set()); targets.add(spawn.strike !== undefined ? `${spawn.targetId ?? ''}#${spawn.strike}` : spawn.targetId!); }
       for (const { spawn: cued, snapshot: taken, place, atPlace, part, together } of rows) {
         let spawn = cued;
-        const fan = spawn.targetId !== undefined && !together && !spawn.together && (fanned.get(spawn.system)?.size ?? 0) > 1 ? `${play}:${spawn.system}` : undefined;
+        const fan = (spawn.targetId !== undefined || spawn.strike !== undefined) && !together && !spawn.together && (fanned.get(spawn.system)?.size ?? 0) > 1 ? `${play}:${spawn.system}` : undefined;
         let snapshot = taken;
         if (!snapshot && spawn.lineCells && spawn.targetId) {
           // A ground line is cast at a place (TimelineCue.lineCells): where its target stands when the cast comes, kept,
@@ -975,7 +980,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         // A projectile from the primary target's place (TimelineCue.fromPrimary) takes that place now: the main bomb that lands
         // there may kill it first. Without that unit it does not play.
         const fromUnit = spawn.fromId !== undefined ? findUnit(spawn.fromId) : undefined;
-        const from = fromUnit && !fromUnit.disposed ? standingPoint(fromUnit.root) : undefined;
+        const from = spawn.fromPoint ?? (fromUnit && !fromUnit.disposed ? standingPoint(fromUnit.root) : undefined);
         if (spawn.fromId !== undefined && !from) continue;
         // A flight the rule timed (LtkPlayOptions.flightSeconds), else one by distance (TimelineCue.flightTicks), from where
         // caster and target stand now.

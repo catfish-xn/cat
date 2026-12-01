@@ -1,0 +1,168 @@
+import { Camera, Group, Scene, Texture } from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { mapSkillTimeline, type StrikePlan, type TimelineCue } from '../src/rendering/three-mode/vfx-ltk/timeline';
+
+// Every particle set the runtime builds, with the options it was built with.
+const built: { options: any }[] = [];
+vi.mock('../src/rendering/three-mode/vfx-ltk/particles', async importOriginal => {
+  const real: any = await importOriginal();
+  return { ...real, createLtkParticles: (prepared: unknown, options: any) => { built.push({ options }); return real.createLtkParticles(prepared, options); } };
+});
+import { createVfxLibrary } from '../src/rendering/three-mode/vfx-ltk/loader';
+import { createLtkRuntime, LTK_RUN_STATS, MAX_LTK_SYSTEMS } from '../src/rendering/three-mode/vfx-ltk/runtime';
+import { createBatch2VfxBridge } from '../src/rendering/three-mode/vfx-ltk/batch2-bridge';
+import { JAYCE_RING_SKILL, jayceCrystalLandTick as renderLandTick, jayceSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jayce';
+import { JAYCE_RING_TIMING, gateRing, jayceRingPlan } from '../src/rendering/three-mode/vfx-ltk/jayce-ring';
+import { CUE_EXTRA_SKILLS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { withCueOverrides } from '../src/rendering/three-mode/vfx-ltk/loader';
+import { jayceCrystalLandTick } from '../src/simulation/cast-windup';
+import { syntheticSystem } from './vfx-ltk-synthetic';
+
+// Synthetic boards, units and systems (made-up places and ids), not any original data.
+const BOARD = { columns: 7, rows: 8, hexRadius: 34, origin: { x: 50, y: 50 } };
+const land = (k: number) => renderLandTick(k) * 0.05;
+/** n made-up landing points on the board, one a crystal. */
+const cells = (n: number): [number, number, number][] => Array.from({ length: n }, (_, k) => [100 + (k % 5) * 40, 0, 120 + Math.floor(k / 5) * 40]);
+
+describe("Jayce's 3-star gate ring", () => {
+  it("lands each crystal on the rules' own landing tick (render copy pinned to the rules)", () => {
+    for (let i = 0; i < 30; i++) expect(renderLandTick(i)).toBe(jayceCrystalLandTick(i));
+  });
+
+  it('puts one gate a crystal around the board, outside every hex, facing its centre, the first nearest the caster', () => {
+    const caster: [number, number, number] = [60, 0, 300];
+    const gates = gateRing(BOARD, 20, caster);
+    expect(gates).toHaveLength(20);
+    const step = Math.sqrt(3) * BOARD.hexRadius, cx = BOARD.origin.x + step * (BOARD.columns - 0.5) / 2, cz = BOARD.origin.y + 1.5 * BOARD.hexRadius * (BOARD.rows - 1) / 2;
+    for (const { point, facing } of gates) {
+      expect(point[0] < BOARD.origin.x || point[0] > BOARD.origin.x + step * (BOARD.columns - 0.5) || point[2] < BOARD.origin.y || point[2] > BOARD.origin.y + 1.5 * BOARD.hexRadius * (BOARD.rows - 1)).toBe(true);
+      expect(facing[0]).toBeCloseTo(cx, 6); expect(facing[2]).toBeCloseTo(cz, 6);
+    }
+    const distance = (p: readonly number[]) => Math.hypot(p[0]! - caster[0], p[2]! - caster[2]);
+    expect(Math.min(...gates.map(g => distance(g.point)))).toBeCloseTo(distance(gates[0]!.point), 6);
+  });
+
+  it("times each gate and crystal to that crystal's landing (open, fly, land on the tick), and the whole ring closes together after the last", () => {
+    const plan = jayceRingPlan(BOARD, cells(20), land);
+    plan.forEach((entry, k) => {
+      expect(entry.launch + entry.flight).toBeCloseTo(land(k), 9);
+      expect(entry.flight).toBeCloseTo(JAYCE_RING_TIMING.flight, 9);
+      expect(entry.open).toBeLessThanOrEqual(entry.launch);
+      // Every gate stands until the volley is over: all close at once, past the last landing.
+      expect(entry.open + entry.gate).toBeCloseTo(Math.max(...plan.map((_, i) => land(i))) + JAYCE_RING_TIMING.closeAfterLast, 9);
+    });
+  });
+
+  it('maps a plan cue to one gate row and one crystal row a plan entry, the crystal flying from its gate onto its cell', () => {
+    const plan: StrikePlan[] = jayceRingPlan(BOARD, cells(3), land);
+    const mapped = mapSkillTimeline(jayceSkills[JAYCE_RING_SKILL]!, 'jayce', ['a', 'b', 'a'], [0, 0, 0], plan);
+    const gates = mapped.spawns.filter(s => s.system === 'f7fa1af5'), crystals = mapped.spawns.filter(s => s.system === 'ee2e840c');
+    expect(gates.map(g => g.point)).toEqual(plan.map(p => p.point));
+    expect(gates.map(g => g.delay)).toEqual(plan.map(p => p.open));
+    // A crystal lands on its cell, not on a unit: the receipt's targets play no part.
+    expect(crystals.map(c => c.point)).toEqual(cells(3));
+    expect(crystals.every(c => c.targetId === undefined)).toBe(true);
+    expect(crystals.map(c => c.fromPoint)).toEqual(plan.map(p => p.point));
+    expect(crystals.map(c => c.delay + c.travelSeconds!)).toEqual(plan.map((_, k) => expect.closeTo(land(k), 9)));
+    // Without a plan nothing of the ring plays; the rest of the cast still maps.
+    const bare = mapSkillTimeline(jayceSkills[JAYCE_RING_SKILL]!, 'jayce', ['a'], [0, 0, 0]);
+    expect(bare.spawns.some(s => s.system === 'f7fa1af5' || s.system === 'ee2e840c')).toBe(false);
+  });
+
+  it("joins the asset index's Jayce lists as a repository branch, so the page has it (the index has no such list)", () => {
+    expect(CUE_EXTRA_SKILLS[JAYCE_RING_SKILL]).toBe(jayceSkills[JAYCE_RING_SKILL]);
+    const systems = Object.fromEntries([...new Set(Object.values(jayceSkills).flat().map(cue => cue.system))].map(id => [id, `systems/${id}.json`]));
+    const index = withCueOverrides({ version: 1, systems, assets: {}, skills: { 'jayce-front': jayceSkills['jayce-front']!, 'jayce-back': jayceSkills['jayce-back']! } } as never);
+    expect(index.skills[JAYCE_RING_SKILL]).toEqual(jayceSkills[JAYCE_RING_SKILL]);
+  });
+
+  it("the bridge builds the ring from the crystals the rules threw on his 3-star back-row cast, one gate a crystal", () => {
+    const plays: { skill: string; plan?: readonly StrikePlan[] }[] = [];
+    let star = 3, form: 'front' | 'back' = 'back';
+    const bridge = createBatch2VfxBridge({
+      unit: id => id === 'jy' ? { definitionId: 'jayce', form, starLevel: star, alive: true, root: { position: { x: 60, y: 0, z: 300 } } } : { definitionId: 'amumu', form: 'front', starLevel: 2, alive: true },
+      board: () => BOARD as never, play: (_c, _s, _targets, _a, context) => { plays.push({ skill: context.skill!, plan: context.strikePlan }); return true; } });
+    // The receipt names only the nearest enemy, as the rules' does; the crystals come as their own events on the cast's tick.
+    const cast = { type: 'cast', sourceId: 'jy', tick: 1, eventSeq: 1, actionSeq: 7, completed: true, actualManaSpent: 60, refundedMana: 0, targetIds: ['e0'], completionCell: { col: 3, row: 6 } } as never;
+    const thrown = (n: number, total = n) => Array.from({ length: n }, (_, k) => ({ type: 'jayceCrystal', tick: 1, unitId: 'jy', phase: 'thrown', crystal: k, count: total, cell: { col: k % 7, row: 4 + (k % 4) } })) as never[];
+    const run = (events: never[]) => { plays.length = 0; bridge.begin([cast, ...events]); bridge.action('cast', 'jy', ['e0'], cast); };
+    run(thrown(20));
+    expect(plays[0]).toMatchObject({ skill: JAYCE_RING_SKILL });
+    expect(plays[0]!.plan).toHaveLength(20);
+    // Crystal k lands on its own cell's centre.
+    plays[0]!.plan!.forEach((entry, k) => expect(entry.to).toEqual([BOARD.origin.x + Math.sqrt(3) * BOARD.hexRadius * (k % 7 + ((4 + k % 4) % 2) / 2), 0, BOARD.origin.y + 1.5 * BOARD.hexRadius * (4 + k % 4)]));
+    // A part of the throw (or none) is no ring: his cast plays as at other stars.
+    run(thrown(19, 20)); expect(plays[0]).toMatchObject({ skill: 'jayce-back' }); expect(plays[0]!.plan).toBeUndefined();
+    run([]); expect(plays[0]).toMatchObject({ skill: 'jayce-back' });
+    star = 2; run(thrown(3)); expect(plays[0]).toMatchObject({ skill: 'jayce-back' }); expect(plays[0]!.plan).toBeUndefined();
+    star = 3; form = 'front'; run(thrown(3)); expect(plays[0]).toMatchObject({ skill: 'jayce-front' });
+  });
+});
+
+// The runtime: a plan's rows take no system slot past each cue's first, and still need particle room.
+const ringSkills: Record<string, TimelineCue[]> = {
+  ring: [
+    { system: 'gate', action: 'cast', event: 'hit', location: 'board', delay: 0, duration: 1, perStrike: { staggerTicks: 0, spreadTicks: 0, plan: true } },
+    { system: 'crystal', action: 'cast', event: 'projectile', delay: 0, duration: 0.3, travelSeconds: 0.3, perStrike: { staggerTicks: 0, spreadTicks: 0, plan: true } },
+  ],
+  other: [{ system: 'spark', action: 'cast', event: 'hit', delay: 0, duration: 2 }],
+};
+async function setup() {
+  built.length = 0;
+  const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
+    ? { version: 1, systems: { gate: 'systems/gate.json', crystal: 'systems/crystal.json', spark: 'systems/spark.json' }, assets: { 'synthetic.tex': 'texture.png' }, skills: ringSkills }
+    : syntheticSystem(), readTexture: async () => new Texture() });
+  const scene = new Scene(), units = new Map<string, { root: Group; body: null; alive: boolean }>();
+  ['jy', 'c2', ...Array.from({ length: 80 }, (_, i) => `t${i}`)].forEach((id, i) => { const root = new Group(); root.position.set(10 + i * 30, 0, 20); scene.add(root); root.updateMatrixWorld(); units.set(id, { root, body: null, alive: true }); });
+  const runtime = createLtkRuntime(library, scene, id => units.get(id), {});
+  for (const skill of Object.keys(ringSkills)) await runtime.warm(skill);
+  const camera = new Camera(), step = (seconds: number) => { for (let t = 0; t < seconds - 1e-9; t += 1 / 60) runtime.update(1 / 60, camera); };
+  return { runtime, step, units };
+}
+
+describe("the ring's plan rows in the runtime", () => {
+  it('twenty gates and twenty crystals run on two system slots, leaving the rest to everyone else, and none is dropped', async () => {
+    const { runtime, step } = await setup();
+    const dropped = () => Object.values(LTK_RUN_STATS.dropped).reduce((a, b) => a + b, 0), before = dropped();
+    const targets = Array.from({ length: 20 }, (_, i) => `t${i % 6}`);
+    const plan = jayceRingPlan(BOARD, cells(20), k => 0.2 + k * 0.01);
+    expect(runtime.play('ring', 'jy', targets, 'cast', { strikePlan: plan })).toBe(true);
+    step(0.25);
+    // Every gate and crystal is out by now, on one slot each cue.
+    expect(built.filter(b => b.options.projectileSeconds !== undefined)).toHaveLength(20);
+    expect(runtime.slots).toBe(2);
+    for (let i = 0; i < MAX_LTK_SYSTEMS - 2; i++) expect(runtime.play('other', 'c2', [`t${20 + i}`])).toBe(true);
+    step(0.15); // a few starts a frame
+    // Every other cast started beside the ring, none waiting or dropped.
+    expect(built.filter(b => b.options.projectileSeconds === undefined)).toHaveLength(20 + MAX_LTK_SYSTEMS - 2);
+    step(0.3);
+    expect(dropped() - before).toBe(0);
+  });
+
+  it('the gates open and the crystals fly though Jayce dies before they leave (the rules threw them on his cast)', async () => {
+    const { runtime, step, units } = await setup();
+    const plan = jayceRingPlan(BOARD, cells(2), k => 0.6 + k * 0.05);
+    expect(runtime.play('ring', 'jy', ['t0', 't1'], 'cast', { strikePlan: plan })).toBe(true);
+    units.get('jy')!.alive = false;
+    step(0.8);
+    expect(built.filter(b => b.options.projectileSeconds !== undefined)).toHaveLength(2);
+    expect(built.filter(b => b.options.projectileSeconds === undefined)).toHaveLength(2);
+  });
+
+  it('each crystal flies from its own gate, not from Jayce, onto its own cell', async () => {
+    const { runtime, step } = await setup();
+    const plan = jayceRingPlan(BOARD, cells(2), k => 0.4 + k * 0.05);
+    expect(runtime.play('ring', 'jy', ['t0', 't1'], 'cast', { strikePlan: plan })).toBe(true);
+    step(0.5);
+    const flights = built.filter(b => b.options.projectileSeconds !== undefined);
+    expect(flights).toHaveLength(2);
+    // Each crystal leaves from its own gate, not from Jayce.
+    const { FX_SCALE } = await import('../src/rendering/three-mode/vfx-ltk/particles'), { AXIS_SIGN } = await import('../src/rendering/three-mode/vfx-ltk/space');
+    flights.forEach((b, k) => {
+      const at = b.options.anchor.originAt(0), gate = plan[k]!.point;
+      expect([at[0] * FX_SCALE * AXIS_SIGN[0], at[1] * FX_SCALE, at[2] * FX_SCALE].map(n => Math.round(n))).toEqual(gate.map(n => Math.round(n)));
+      const end = b.options.target.originAt(0);
+      expect([end[0] * FX_SCALE * AXIS_SIGN[0], end[1] * FX_SCALE, end[2] * FX_SCALE].map(n => Math.round(n))).toEqual(plan[k]!.to.map(n => Math.round(n)));
+    });
+  });
+});

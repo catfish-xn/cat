@@ -4,12 +4,13 @@ import type { BoardFrame } from '../../board-feed';
 import type { LtkPlayOptions } from './runtime';
 import type { TimelineVariant, WorldPoint } from './timeline';
 import { CUE_RULE_STOPS, VI_HAND_TRAIL } from './cue-overrides';
-import { jayceSkill } from './champions/jayce';
+import { JAYCE_RING_SKILL, jayceCrystalLandTick, jayceSkill } from './champions/jayce';
+import { JAYCE_RING_STAR, jayceRingPlan } from './jayce-ring';
 import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, jinxRocketTimes } from './champions/jinx';
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
 import { melSkill } from './champions/mel';
 
-interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean; team?: 'player' | 'enemy' }
+interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean; team?: 'player' | 'enemy'; root?: { readonly position: { readonly x: number; readonly y: number; readonly z: number } } }
 type Cast = Extract<DisplayCombatEvent, { type: 'cast' }>;
 type Outcome = Extract<DisplayCombatEvent, { type: 'castOutcome' }>;
 interface Host {
@@ -29,6 +30,17 @@ export function batch2BoardPoint(frame: ReturnType<Host['board']>): WorldPoint |
   return batch2CellPoint(frame, { row: Math.floor((frame.rows - 1) / 2), col: Math.floor((frame.columns - 1) / 2) });
 }
 /** A board cell's centre on the ground, as the board lays pieces out (odd rows half a cell right). */
+/**
+ * The cells of the crystals the rules threw on a Jayce cast, in crystal order (jayceCrystal 'thrown' among the cast's own
+ * events): one a crystal, or none when the rules did not announce them all (no ring is better than a part of one).
+ */
+export function jayceThrown(events: readonly DisplayCombatEvent[], source: string): { row: number; col: number }[] {
+  const thrown = events.flatMap(event => event.type === 'jayceCrystal' && (event.phase as string) === 'thrown' && event.unitId === source ? [event] : []);
+  const count = thrown[0]?.count ?? 0, cells: { row: number; col: number }[] = [];
+  for (const event of thrown) if (event.count === count && event.crystal >= 0 && event.crystal < count) cells[event.crystal] = { row: event.cell.row, col: event.cell.col };
+  return count > 0 && thrown.length === count && Array.from({ length: count }, (_, k) => k).every(k => cells[k]) ? cells : [];
+}
+
 export function batch2CellPoint(frame: ReturnType<Host['board']>, cell: { readonly row: number; readonly col: number }): WorldPoint | undefined {
   if (!frame) return;
   return [frame.origin.x + Math.sqrt(3) * frame.hexRadius * (cell.col + (cell.row % 2) / 2), 0, frame.origin.y + frame.hexRadius * 1.5 * cell.row];
@@ -143,7 +155,15 @@ export function createBatch2VfxBridge(host: Host) {
         return handled;
       }
       if (champion === 'jayce') {
-        const handled = play(champion, source, targets, jayceSkill(unit.form), action);
+        // His 3-star back-row cast: the gate ring throws the crystals the rules announced on this cast's tick (jayceCrystal
+        // 'thrown', each with the cell it lands on; jayce-ring.ts). Without them or the board his cast plays as at other stars.
+        const frame = host.board(), at = host.unit(source)?.root?.position;
+        const thrown = action === 'cast' && cast ? jayceThrown(consequences.get(`${source}:${cast.actionSeq}`) ?? [], source) : [];
+        const ring = unit.form === 'back' && unit.starLevel >= JAYCE_RING_STAR && frame && thrown.length
+          ? jayceRingPlan(frame, thrown.map(cell => batch2CellPoint(frame, cell)!), k => jayceCrystalLandTick(k) * 0.05, at ? [at.x, at.y, at.z] : undefined) : undefined;
+        const handled = ring
+          ? host.play(champion, source, cast!.targetIds, action, { skill: JAYCE_RING_SKILL, board: batch2BoardPoint(frame), strikePlan: ring })
+          : play(champion, source, targets, jayceSkill(unit.form), action);
         if (action === 'cast' && cast) {
           const effects = consequences.get(`${source}:${cast.actionSeq}`) ?? [];
           // The action slice is bounded by the next attack/cast. These are actual
