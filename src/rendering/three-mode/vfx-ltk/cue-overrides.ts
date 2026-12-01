@@ -186,6 +186,17 @@ export const CAMILLE_LANDING_SECONDS = 0.64;
 export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; readonly ticks: number; readonly land?: { readonly bone: string; readonly seconds: number } }>> = Object.freeze({
   camille: { bone: 'L_Foot', ticks: CAMILLE_KICK_TICKS, land: { bone: 'Pelvis', seconds: CAMILLE_LANDING_SECONDS } },
 });
+/**
+ * Casts the rules end by an event rather than a fixed time (rendering3d CastFinish), by model id. Irelia: her guard clip
+ * holds its pose until her shield ends (shieldLayerChanged depleted or expired, batch1-events.ts), at most as long as her
+ * stance may last; there her strike and then her return to rest play from her model's own clips, her blades swinging out
+ * and coming back to her. Before, her guard clip ran out on its own time and her blades rose up through the board into
+ * the next clip, and her strike moved nothing. Which clips the original plays there is read from the clips her model
+ * carries, not seen in live footage (too crowded to tell).
+ */
+export const CAST_FINISH: Readonly<Record<string, { readonly after: string; readonly strike: string; readonly settle?: string; readonly waitSeconds: number }>> = Object.freeze({
+  irelia: { after: 'tft13_irelia_spell', strike: 'tft13_irelia_spellaction_attack', settle: 'tft13_irelia_spellaction_toidle', waitSeconds: IRELIA_STANCE_FALLBACK_SECONDS },
+});
 /** Tristana's shell flight in seconds (fitted, not original data). */
 const TRISTANA_SHELL_TRAVEL = 0.4;
 /**

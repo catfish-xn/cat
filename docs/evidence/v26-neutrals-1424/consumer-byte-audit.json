@@ -3070,6 +3070,14 @@
       "currentSha256": "345f566cd79e6fdb6e3209be9e0246d0002a0aab8d06ff623930ff74949e6285",
       "firstDifferentByte": 0
     },
+    "tests/rendering3d-irelia-cast-finish.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 9224,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "fa15f364191a54b7289e216911f6bfb8fd72fbc76a7cd64178e6daf89e4082a9",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-isolation.test.ts": {
       "previousBytes": 11507,
       "currentBytes": 15918,

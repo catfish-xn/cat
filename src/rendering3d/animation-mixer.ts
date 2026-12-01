@@ -127,6 +127,8 @@ export class UnitAnimationMixer {
   private stageIndex = 0;
   private readonly stages = new WeakMap<CastSequence, Map<string, ParallelStage>>();
   private lastResolved?: { clips: readonly string[]; sequence: CastSequence };
+  /** The clips of the last finish resolved (finishPlayback), told apart by identity in apply. */
+  private finishClips?: readonly string[];
   /** The status pose: wanted on/off, its current fraction, and its actions (built on first use). */
   private pose?: { on: boolean; fraction: number; parts: { action: AnimationAction; weight: number }[] };
   private baseState: ActionState = 'idle';
@@ -355,7 +357,8 @@ export class UnitAnimationMixer {
     for (const action of this.fadingLayers) action.stop();
     this.fadingLayers = [];
   }
-  resolvePlayback(state: 'cast' | 'attack' | 'spawn', castIndex = 0, context: CastSelection = {}): ActionPlayback | null {
+  resolvePlayback(state: 'cast' | 'attack' | 'spawn' | 'finish', castIndex = 0, context: CastSelection = {}): ActionPlayback | null {
+    if (state === 'finish') return this.finishPlayback();
     if (state === 'spawn') {
       const clip = this.names.spawn ? this.clips.get(this.names.spawn) : undefined;
       return clip && Number.isFinite(clip.duration) && clip.duration > 0 ? { clips: [this.names.spawn!], durationSeconds: clip.duration } : null;
@@ -390,7 +393,10 @@ export class UnitAnimationMixer {
     // Fit the whole swing between observed attacks, leaving recovery time for the idle blend.
     // Two intervals still let a long clip restart before its ending on every attack (Mordekaiser).
     // A held cast (manifest holdSeconds) keeps its pose for its rule effect instead of the 2.5 s cap; its out is compressed.
-    const hold = state === 'cast' ? sequence?.holdSeconds : undefined;
+    // A cast that a finish ends (CastFinish) holds its clip's last pose until the finish comes, at most waitSeconds.
+    const finish = this.metadata.castFinish;
+    const waits = state === 'cast' && !!finish && names.length === 1 && names[0] === finish.after && Number.isFinite(finish.waitSeconds);
+    const hold = state === 'cast' ? sequence?.holdSeconds ?? (waits ? Math.max(finish!.waitSeconds, duration) : undefined) : undefined;
     const outSeconds = hold !== undefined && sequence?.out && clips.length > 1 ? clips[clips.length - 1]!.duration / HELD_CAST_OUT_SPEED : 0;
     const durationSeconds = hold !== undefined ? hold + outSeconds : state === 'cast' ? Math.min(2.5, Math.max(0.3, duration))
       : interval !== undefined && Number.isFinite(interval) && interval > 0 ? Math.min(duration, interval * 0.9) : duration;
@@ -433,6 +439,18 @@ export class UnitAnimationMixer {
     if (!settle && !(hit > tick)) return undefined;
     const release = { atSeconds: at, headSpeed: at > 0 ? hit / at : 1, tailSpeed: 1, ...(settle ? { settle } : {}) };
     return { clips: names, durationSeconds: settle ? data.land!.seconds + (total - landing!) : at + (total - hit), release };
+  }
+  /** The clips of the cast's finish (CastFinish): the strike owns its window, the settle gives way (held-cast timing at 1x). */
+  private finishPlayback(): ActionPlayback | null {
+    const finish = this.metadata.castFinish;
+    if (!finish) return null;
+    const usable = (name?: string) => { const clip = name ? this.clips.get(name) : undefined; return clip && Number.isFinite(clip.duration) && clip.duration > 0 ? clip : undefined; };
+    const strike = usable(finish.strike), settle = usable(finish.settle);
+    if (!strike || (finish.settle && !settle)) return null;
+    const clips = settle ? [finish.strike, finish.settle!] : [finish.strike];
+    this.lastResolved = { clips, sequence: { main: finish.strike, ...(settle ? { out: finish.settle } : {}), holdSeconds: strike.duration } };
+    this.finishClips = clips;
+    return { clips, durationSeconds: strike.duration + (settle?.duration ?? 0), holdSeconds: strike.duration };
   }
   private play(clip: AnimationClip, loop: boolean, blend: number): void {
     const next = this.mixer.clipAction(clip), previous = this.active;
@@ -583,7 +601,10 @@ export class UnitAnimationMixer {
       this.stageLeft = sequence.length === 1 ? 0 : this.afterRelease(Math.max(0, clip.duration - release.atSeconds * release.headSpeed));
     }
     // A sped-up head is short (0.1–0.2 s): the crossfade from the previous pose may take at most half of it.
-    const blend = this.releaseLeft > 0 ? Math.min(output.blendSeconds, this.releaseLeft / 2) : output.blendSeconds;
+    // A finish's strike cuts in at once: Irelia's cast clip carries her blades under the board, and a crossfade from it drew
+    // them rising up through the board.
+    const blend = playback && playback.clips === this.finishClips ? 0
+      : this.releaseLeft > 0 ? Math.min(output.blendSeconds, this.releaseLeft / 2) : output.blendSeconds;
     this.play(atMain ? this.stage!.primary : clip, output.loop, blend);
     if (atMain) this.startLayers(this.stage!.extras);
     return true;
