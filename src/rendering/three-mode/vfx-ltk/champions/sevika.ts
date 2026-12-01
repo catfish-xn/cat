@@ -46,6 +46,8 @@ export const sevikaSkills: Record<string, readonly TimelineCue[]> = {
   ],
   // Her punch's hits play on the rules' landing of her fist (batch2-bridge.ts: the 'sevika-punch-thrown' marker's arrival
   // tick), where her punch's damage settles; they used to play a fixed time after the slot machine stopped, a little early.
+  // Known difference (Fable 12-01): which hit the original's punch shows is uncertain; clean original footage shows no clear
+  // hit effect there, and these two small ones are kept as they are until there is layer-by-layer evidence.
   'sevika-punch-hit': [
     { system: '8ccb497d', event: 'hit', delay: 0, duration: .8 },
     { system: '95fb90ce', event: 'hit', delay: 0, duration: .8 },
