@@ -60,7 +60,7 @@ for (const line of lines) {
   const hideWhy = o('hide-units') === undefined || o('hide-units') === '1' ? [] : [`--hide-units takes 1, got ${o('hide-units')}`];
   const modeTags = { ...(o('pin-foe') !== undefined ? { pinFoe: Number(o('pin-foe')) } : {}), ...(o('pin-foe2') !== undefined ? { pinFoe2: Number(o('pin-foe2')) } : {}), ...(o('hide-units') !== undefined ? { hideUnits: true } : {}) };
   if (pinWhy.length || hideWhy.length) { results.push({ name, unit, mode: o('real') ? 'real' : 'dummy', ok: false, why: [...pinWhy, ...hideWhy] }); continue; }
-  const realOnly = ['me-cell', 'from-start', 'lead-ms', 'cast-index', 'anchor', 'foe-offset', 'ally', 'ally-cell', 'foe-cell', 'foe2', 'foe2star', 'foe2-cell', 'ally2', 'ally2star', 'ally2-cell', 'items', 'foe-items', 'as-scale', 'after-end-ms'];
+  const realOnly = ['me-team', 'me-cell', 'from-start', 'lead-ms', 'cast-index', 'anchor', 'foe-offset', 'ally', 'ally-cell', 'foe-cell', 'foe2', 'foe2star', 'foe2-cell', 'ally2', 'ally2star', 'ally2-cell', 'items', 'foe-items', 'as-scale', 'after-end-ms'];
   if (realOnly.some(k => o(k) !== undefined) && (script !== 'v-capture.cjs' || !o('real'))) { results.push({ name, unit, mode: 'dummy', ok: false, why: [`${realOnly.map(k => '--' + k).join(' / ')} are for v-capture.cjs --real only`] }); continue; }
   if (script !== 'v-capture.cjs' || !o('real')) { results.push({ name, unit, mode: 'dummy', ok: true, ...(o('kill') ? { kill: o('kill') } : {}), ...modeTags }); continue; }
   // The recorded window's length, as v-capture.cjs takes it: the last --times point, else --ms (default 3000).
@@ -85,6 +85,7 @@ for (const line of lines) {
     // recording-only enemy items.
     ...(o('foe-items') !== undefined && 'why' in rc.parseFoeItems(o('foe-items')) ? [rc.parseFoeItems(o('foe-items')).why] : []),
     ...(o('as-scale') !== undefined && 'why' in rc.parseAsScale(o('as-scale')) ? [rc.parseAsScale(o('as-scale')).why] : []),
+    ...(o('me-team') !== undefined && 'why' in rc.parseMeTeam(o('me-team')) ? [rc.parseMeTeam(o('me-team')).why] : []),
     ...(o('foe-cell') !== undefined && o('foe-offset') !== undefined ? ['--foe-cell and --foe-offset: give one'] : []),
     // Rule (11-15): a real recording names the systems its gate judges (--systems), so a row whose effects never start fails.
     ...(o('systems') === undefined ? ['--systems is required for --real (the systems this row is about; none for a row that is about no system)'] : []),
@@ -96,6 +97,7 @@ for (const line of lines) {
     nfoes: Number(o('nfoes') ?? 4), foestar: Number(o('foestar') ?? 1), ...(o('foe-offset') !== undefined && Number(o('foe-offset')) !== 0 ? { foeOffset: Number(o('foe-offset')) } : {}),
     ...(o('ally') !== undefined ? { ally: o('ally'), allystar: Number(o('allystar') ?? 2) } : {}),
     ...(o('me-cell') !== undefined ? { meCell: rc.parseCell(o('me-cell')) } : {}),
+    ...(o('me-team') !== undefined && 'meTeam' in rc.parseMeTeam(o('me-team')) ? { meTeam: 'enemy' } : {}),
     ...(o('ally-cell') !== undefined ? { allyCell: rc.parseCell(o('ally-cell')) } : {}), ...(o('foe-cell') !== undefined ? { foeCell: rc.parseCell(o('foe-cell')) } : {}),
     ...(o('foe2') !== undefined ? { foe2: o('foe2') } : {}), ...(o('foe2star') !== undefined ? { foe2star: Number(o('foe2star')) } : {}),
     ...(o('foe2-cell') !== undefined ? { foe2Cell: rc.parseCell(o('foe2-cell')) } : {}),
