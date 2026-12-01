@@ -61,7 +61,15 @@ export interface StatusPose { clip: string; atSeconds: number; mask: Readonly<Re
  * difference, then the clips play at 1x (off by default).
  */
 export interface CastStrike { bone: string; ticks: number; land?: { bone: string; seconds: number }; clip?: string; later?: boolean }
-export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; statusPose?: StatusPose }
+/**
+ * How a cast ends when the rules, not a fixed time, end it (Irelia: her shield's end, where her strike lands). The cast
+ * clip `after` plays at its own speed and then holds its last pose for at most `waitSeconds`; when the rules end the
+ * effect, `strike` cuts in at once (no crossfade) and `settle`, when given, follows it back to rest. The strike owns its
+ * window; the settle gives way to the unit's next swing or run. Display only: the rules never read it. Without it the
+ * cast plays as before.
+ */
+export interface CastFinish { after: string; strike: string; settle?: string; waitSeconds: number }
+export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; castFinish?: CastFinish; statusPose?: StatusPose }
 /** Seconds after the attack starts at which it releases, for the observed interval (else the base one). */
 export function attackReleaseSeconds(release: AttackRelease | undefined, intervalSeconds?: number): number | undefined {
   if (!release) return undefined;
