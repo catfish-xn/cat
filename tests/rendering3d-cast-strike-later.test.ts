@@ -18,9 +18,11 @@ function fixture(strike: CastStrike | undefined, sequence: Record<string, string
     new AnimationClip('punch', 1, [new NumberKeyframeTrack('Glove.position[z]', [0, 0.3, 1], [1, 10, 1])]),
     new AnimationClip('slam', 0.4, [new NumberKeyframeTrack('Glove.position[z]', [0, 0.4], [1, 0])]),
     new AnimationClip('flame', 0.6, [new NumberKeyframeTrack('Glove.position[z]', [0, 0.6], [0, 2])]),
+    new AnimationClip('flinch', 0.3, [new NumberKeyframeTrack('Glove.position[z]', [0, 0.3], [0, -1])]),
+    new AnimationClip('fall', 0.8, [new NumberKeyframeTrack('Glove.position[z]', [0, 0.8], [0, -2])]),
   ];
   const metadata = { castSequence: sequence, ...(strike ? { castStrike: strike } : {}) };
-  const mixer = new UnitAnimationMixer(root, clips, { idle: 'rest', cast: 'punch' }, metadata as never);
+  const mixer = new UnitAnimationMixer(root, clips, { idle: 'rest', cast: 'punch', hit: 'flinch', death: 'fall' }, metadata as never);
   const state = new UnitActionState('a', { blendSeconds: 0, resolvePlayback: action => mixer.resolvePlayback(action, 0) });
   mixer.apply(state.output);
   const action = (name: string) => mixer.mixer.clipAction(clips.find(c => c.name === name)!);
@@ -44,6 +46,24 @@ describe('a cast strike that may come later (CastStrike `later`)', () => {
     expect(f.action('punch').time).toBeCloseTo(0.3, 6); expect(f.glove.position.z).toBeCloseTo(10, 6);
     f.mixer.update(0.8); // the rest of the punch, then the slam, at 1x
     expect(f.action('slam').time).toBeCloseTo(0.1, 6);
+  });
+  it.each(['stunned', 'killed'] as const)('%s while standing idle before the strike: the strike never plays afterwards', how => {
+    const f = fixture({ bone: 'Glove', ticks: 30, clip: 'punch', later: true });
+    f.mixer.apply(f.state.consume(cast));
+    f.mixer.update(0.4); // still standing: 0.3 s of the lead left
+    expect(f.action('rest').isRunning()).toBe(true);
+    f.mixer.apply(how === 'stunned' ? f.state.stun() : f.state.consume({ type: 'death', unitId: 'a' }));
+    expect(f.action(how === 'stunned' ? 'flinch' : 'fall').isRunning()).toBe(true);
+    for (let k = 0; k < 90; k++) {
+      f.mixer.update(1 / 30); // well past where the lead would have run out and the punch landed
+      for (const name of ['dash', 'punch', 'slam']) expect(f.action(name).isRunning()).toBe(false);
+    }
+    expect(f.glove.position.z).toBeLessThanOrEqual(0);
+  });
+  it('a strike clip without `later` plays as without a strike: it never stands idle first', () => {
+    const only = fixture({ bone: 'Glove', ticks: 30, clip: 'punch' }).state.consume(cast).playback!;
+    expect(only.leadSeconds).toBeUndefined();
+    expect(only).toEqual(fixture(undefined).state.consume(cast).playback!);
   });
   it('a strike already on or after its tick plays as without one; so does a sequence without the strike clip', () => {
     const late = fixture({ bone: 'Glove', ticks: 10, clip: 'punch', later: true }).state.consume(cast).playback!; // 0.5 s < 0.8 s

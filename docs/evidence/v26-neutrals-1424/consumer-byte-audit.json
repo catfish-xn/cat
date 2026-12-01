@@ -2965,9 +2965,9 @@
     "tests/rendering3d-cast-strike-later.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5548,
+      "currentBytes": 6977,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "dd041881111573461728aee27f6e0fd50044d74f2c55acfa1b445ef69b457931",
+      "currentSha256": "13dd4c32ee047109a34a540e9d77d997b2bced3a2f6fcadda895a91d32ad4302",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-cast-strike-mount.test.ts": {
