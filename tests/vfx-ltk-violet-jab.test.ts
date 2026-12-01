@@ -47,6 +47,15 @@ describe("Violet's jab hits", () => {
     bridge.clear(); bridge.event(packet(171), true);
     expect(played).toHaveLength(2);
   });
+  it('a new combat (the renderer clears between them) forgets a cast cut short: its packets before her next cast draw nothing', () => {
+    const { bridge, played } = harness();
+    bridge.event(cast(70), true); bridge.event(packet(71), true);
+    bridge.clear();
+    bridge.event(packet(75), true); bridge.event(packet(91), true);
+    expect(played.map(p => p.skill)).toEqual(['violet-jab']);
+    bridge.event(cast(150), true); bridge.event(packet(151), true);
+    expect(played.map(p => p.skill)).toEqual(['violet-jab', 'violet-jab']);
+  });
   it('the real rules: two jabs, then the uppercut at the rules\' tick after the cast, not the export\'s fixed 0.8 s', () => {
     const units = realUnits({ unit: 'violet', star: 1, form: null, foe: 'amumu', dist: 1, nfoes: 2, foestar: 2 } as never);
     const { bridge, played } = harness();
