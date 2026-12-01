@@ -70,7 +70,7 @@ import type { HexCell } from '../simulation/board';
 import type { ItemSummonView } from '../server/protocol';
 import { OrbDock, grantedOrbIds, orbVariant, readOrbClaimReceipts, readUnclaimedOrbs } from './online/orb-dock';
 import { readOrbLoot } from './online/loot-fields';
-import { OpeningEncounterHud } from './opening-encounter-hud';
+import { LazyOpeningEncounterHud } from './opening-encounter-hud-loader';
 import { readOpeningEncounterView, readOpeningForgeProgress, readOpeningMelProgress } from '../simulation/match';
 import { readOpeningDisplay } from '../presentation/opening-encounter-text';
 import { drawMutationCell, mutationCellForBoard } from './online/mutation-cell';
@@ -141,7 +141,7 @@ export class BoardScene extends Phaser.Scene {
   /** v15 (online): my unclaimed orbs in the board's right gutter. */
   private orbDock: OrbDock | null = null;
   /** PR8: offline, the opening-encounter HUD (online: OnlineApplication). */
-  private soloOpening: OpeningEncounterHud | null = null;
+  private soloOpening: LazyOpeningEncounterHud | null = null;
   private conquerorFlag: ReturnType<typeof createConquerorFlag> | null = null;
   private get state() { return this.session.preparation; }
   private layout = new HexLayout(this.state.board, BOARD_LAYOUT.hexRadius, BOARD_LAYOUT.origin);
@@ -335,7 +335,7 @@ export class BoardScene extends Phaser.Scene {
     });
     this.feedback = createCombatFeedbackRenderer(document.getElementById('feedback-root')!);
     const boardFrame = document.getElementById('board-frame') ?? document.getElementById('board-root')?.parentElement ?? document.body;
-    this.soloOpening = client ? null : new OpeningEncounterHud(boardFrame);
+    this.soloOpening = client ? null : new LazyOpeningEncounterHud(boardFrame);
     this.melSave = createMelSaveFeedback(document.body, publishPlayerSaved);
     const refresh = () => {
       this.clearCombatEffects(); this.selectedId = null; this.strategyPanel?.reset(); this.recentCombatEvents = []; this.renderedCastCount = 0; this.renderedUpgradeCount = 0;

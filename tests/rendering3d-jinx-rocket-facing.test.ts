@@ -114,16 +114,26 @@ describe("Jinx's rocket: she turns to where it lands while she fires it, in the 
   const cast = (tick: number, branch: string) => ({ type: 'cast', sourceId: 'jx', eventSeq: tick, tick, actionSeq: tick, completed: true, actualManaSpent: 60,
     refundedMana: 0, targetIds: ['f1'], completionCell: { col: 2, row: 3 }, branch: { branch } });
   const rocket = (type: string, tick: number) => ({ type, tick, eventSeq: tick, sourceId: 'jx', targetId: 'f1', skill: 'jinx-rocket', ordinal: 0, actionSeq: 1, count: 1, arrivalTick: tick + 10, hit: true });
-  async function setUp() {
+  // The board's centre cell on her enemies' side when she is on the enemy side: the centre's mirror (rules jinxRocketEpicenter).
+  const mirrored = { x: 50 + Math.sqrt(3) * 34 * 2, z: 50 + 34 * 1.5 * 2 };
+  async function setUp(team: 'player' | 'enemy' = 'player') {
     const leases = new Map([['jinx', model('jinx', { idle: 'idle' }, [['idle', 2]])], ['zeri', model('zeri', { idle: 'idle' }, [['idle', 2]])]]);
     vi.spyOn(core.ModelCache.prototype, 'load').mockImplementation(async id => leases.get(id)!);
     await mount();
-    listener.frame(frame([jinx, foe], true)); await Promise.resolve(); await Promise.resolve(); advance(1);
+    const other = team === 'player' ? 'enemy' : 'player';
+    listener.frame(frame([{ ...jinx, team }, { ...foe, team: other }], true)); await Promise.resolve(); await Promise.resolve(); advance(1);
     await vi.waitFor(() => { advance(1); expect(scene.getObjectByName('model-jinx')).toBeDefined(); });
     // She attacks the unit to her right and turns to it.
     await send([{ type: 'attack', attackerId: 'jx', targetId: 'f1', tick: 1, eventSeq: 1 }]); advance(500);
     expect(headingOf('jinx')).toBeCloseTo(toward(340, 260), 3);
   }
+
+  it('an enemy-side Jinx turns to the mirrored centre cell, her enemies\' side, on her rocket cast', async () => {
+    await setUp('enemy');
+    await send([cast(10, 'rocket')]); advance(600);
+    expect(headingOf('jinx')).toBeCloseTo(toward(mirrored.x, mirrored.z), 3);
+    expect(Math.abs(headingOf('jinx') - toward(centre.x, centre.z))).toBeGreaterThan(0.05);
+  }, 30000);
 
   it('turns smoothly to the landing point from her rocket cast, and back to her target once it lands', async () => {
     await setUp();
