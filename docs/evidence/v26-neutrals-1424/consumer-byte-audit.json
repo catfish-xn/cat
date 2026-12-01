@@ -4821,9 +4821,9 @@
     "tests/vfx-ltk-cass-bolt-events.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3353,
+      "currentBytes": 3570,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "9a32cacdab9111ebd2e53f55bfe31c2ac8aab31eefedf1d147a8299cba849514",
+      "currentSha256": "4ce51331318a7a973cdeab8191403808ae3ad11010e2320132b1f07e4c312019",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-cass-bolt-hit.test.ts": {
