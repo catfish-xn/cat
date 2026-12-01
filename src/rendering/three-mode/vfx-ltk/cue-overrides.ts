@@ -48,11 +48,12 @@ export const AMBESSA_CHAIN_SWIPE_ARC_FADE = 0.6;
 export const PLAY_OUT_AT_DEADLINE = 0.5;
 /**
  * Garen's falling sword (97c28077) starts GAREN_SWORD_DELAY after his cast, and his landing burst (5bbccb8c) starts
- * GAREN_SWORD_INTO_BODY after that: when the sword's tip comes down into Garen's height, before it reaches the ground, so the
- * burst covers the blade going in. Both measured from the official game's footage, not original data (量自正式服画面，非原版
- * 数据): there his sword shows a beat after the cast starts, and the burst flashes a moment after it comes into view.
+ * GAREN_SWORD_INTO_BODY after that, a moment after the sword reaches the ground. Both measured from the official game's
+ * footage, not original data (量自正式服画面，非原版数据): there his sword shows a beat after the cast starts, comes down about
+ * half a second after his mana empties, and the burst flashes brightest a little after it lands. 12-01: the sword starts
+ * earlier so it lands when the original's does; the burst keeps its time (its sum).
  */
-export const GAREN_SWORD_DELAY = 0.3, GAREN_SWORD_INTO_BODY = 0.28;
+export const GAREN_SWORD_DELAY = 0.21, GAREN_SWORD_INTO_BODY = 0.37;
 /**
  * Seconds Garen's landing burst (5bbccb8c) plays out after its cue ends: emission stops there and the particles already
  * out, the flying pebbles and dust among them, finish their own lives instead of the whole burst fading at the cut. By the
@@ -417,7 +418,7 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // The landing burst is authored far wider than the original's drawn burst (castcmp-1103); 0.45 keeps it on his feet.
   // 11-24: his package's cast burst (cbccc667: the energy rising off him and a glow at his feet) and its falling sword
   // (97c28077: the golden blade dropping from above onto his ground, with its glow) were never cued. The burst plays from the
-  // cast; the sword a beat later (GAREN_SWORD_DELAY), and the landing burst as the sword's tip comes down into him.
+  // cast; the sword a beat later (GAREN_SWORD_DELAY), and the landing burst a moment after it lands.
   garen: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: chest, delay: 0.3333333333333333, duration: 1.5 },
     { system: 'cbccc667', action: 'cast', event: 'cast-start', delay: 0, duration: 0.5, bone: ground },

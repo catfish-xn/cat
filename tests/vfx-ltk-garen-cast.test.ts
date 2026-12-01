@@ -19,11 +19,14 @@ describe("Garen's cast", () => {
     expect(GAREN_SWORD_DELAY).toBeGreaterThan(0);
     expect(CUE_OVERRIDES.garen!.filter(cue => cue.action === 'attack')).toHaveLength(1);
   });
-  it("starts the landing burst on the beat the sword's tip comes down into Garen, while the sword still plays", () => {
+  it('starts the landing burst a moment after the sword lands, while the sword still plays', () => {
     const cast = CUE_OVERRIDES.garen!.filter(cue => cue.action === 'cast');
     const sword = cast.find(cue => cue.system === '97c28077')!, burst = cast.find(cue => cue.system === '5bbccb8c')!;
     expect(burst.delay).toBeCloseTo(sword.delay + GAREN_SWORD_INTO_BODY, 10);
     expect(GAREN_SWORD_INTO_BODY).toBeGreaterThan(0);
+    // 12-01: the sword starts earlier to land when the original's does; the burst keeps its time after the cast.
+    expect(burst.delay).toBeCloseTo(0.58, 10);
+    expect(sword.delay).toBeLessThan(burst.delay);
     expect(sword.delay + sword.duration).toBeGreaterThan(burst.delay);
   });
   it('lets the landing burst take more than the usual skill room, and only it', () => {
