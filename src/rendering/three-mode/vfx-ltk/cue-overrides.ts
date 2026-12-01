@@ -40,15 +40,26 @@ export const MALZAHAR_GATE_DELAY = 0.2;
  */
 export const MALZAHAR_WAVE_DENSITY = { missile: 0.4, wall: 0.15 } as const;
 /**
+ * How much brighter the thinned waves draw their trail (TimelineCue.trailBrightness): the light the thinning took from its
+ * overlapping additive trail, 1 / the missile density, so the trail reads as bright as the footage's. Fitted, not original.
+ */
+export const MALZAHAR_WAVE_TRAIL_BRIGHTNESS = 1 / MALZAHAR_WAVE_DENSITY.missile;
+/**
+ * The waves' own play-out (TimelineCue.playOut): none to speak of. Each wave has already faded out by its end (the play's
+ * hold), so nothing of its trail is left to finish; the shortest play-out ends it there, as it ended before this was
+ * written down (a projectile cue that sets no playOut is listed in LINGER_PLAY_OUT instead).
+ */
+export const MALZAHAR_WAVE_PLAY_OUT = 0.05;
+/**
  * One row of Malzahar's 3-star cast, played at the row's left start (malzahar-waves.ts): his missile from each side edge to
  * the middle (the right one MALZAHAR_WAVE.span cells over), the pair one together group so a row takes one system slot.
  * Speed, length, size and life fitted to live-server footage (量自正式服画面，非原版数据): there the waves set out a little
- * after their row's crystals, are about a cell wide, and fade at the middle about 0.8 s after setting out: each reaches the middle MALZAHAR_WAVE.arrive of the way through its
- * life (the play's arriveShare), waits there and fades from stopAfter, so it does not vanish the moment it arrives.
+ * after their row's crystals, are about a cell wide, reach the middle in about half a second and wait there; every row's
+ * waves fade out together, a little before the walls (malzahar-waves.ts malzaharRowPlays, the play's hold and arriveShare).
  */
 const MALZAHAR_WAVE_MISSILES: readonly TimelineCue[] = ([[1, 0], [-1, MALZAHAR_WAVE.span]] as const).map(([rowSide, boardShift]) => ({
   system: '7d0f4b1e', action: 'cast', event: 'projectile', location: 'board', delay: MALZAHAR_WAVE.waveLead, duration: 0.8, travelSeconds: 0.8,
-  stopAfter: 0.55, fadeOut: true, rowSide, rowCells: 3.5, scale: 0.95, density: MALZAHAR_WAVE_DENSITY.missile, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
+  stopAfter: 0.55, fadeOut: true, rowSide, rowCells: 3.5, scale: 0.95, density: MALZAHAR_WAVE_DENSITY.missile, trailBrightness: MALZAHAR_WAVE_TRAIL_BRIGHTNESS, playOut: MALZAHAR_WAVE_PLAY_OUT, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
 /**
  * The crystals at both edges of a row (the gate system), a together group of their own ranked decorative: short of room they
  * give way before any wave does (coordinator 12-01), so a wave never goes missing for a wall. Drawn larger so that every
@@ -270,8 +281,8 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // Malzahar at 3 stars (placeholder-renderer.ts, malzahar-waves.ts): one play per row at its left start; on every row his
   // missile runs from each side edge to the middle, and every other row also raises the gate's crystals at both edges, which
   // stay there as a wall. The play's delay times the row.
-  'malzahar-wave': [...MALZAHAR_WAVE_MISSILES, ...MALZAHAR_WAVE_WALLS],
-  'malzahar-wave-only': MALZAHAR_WAVE_MISSILES,
+  'malzahar-wave': MALZAHAR_WAVE_MISSILES,
+  'malzahar-wall': MALZAHAR_WAVE_WALLS,
   'drmundo-beam': [{ system: 'b8ba6c19', action: 'passive', event: 'link', delay: 0, duration: 0.6, bone: chest, targetBone: chest }],
   'drmundo-zap': [{ system: '56c38cb9', action: 'passive', event: 'hit', delay: 0, duration: 1.5, bone: chest }],
   // Nocturne (batch1-events.ts): his strike on each other enemy his empowered swing bleeds, when its first bleed tick lands
