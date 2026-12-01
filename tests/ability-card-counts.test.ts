@@ -96,7 +96,7 @@ describe('ability card: how many enemies a real cast hits', () => {
   });
   // Known mismatch (12-01): the card sends its crow count of crows, each to a nearby enemy; the fight strikes the target and a
   // smaller number of other enemies. Reported to the coordinator; not changed here.
-  it.fails('swain (back-row form): one crow to a nearby enemy per crow on the card', () => {
+  it.fails('swain (back-row form), known mismatch pending a decision on card or rule: one crow to a nearby enemy per crow on the card', () => {
     const events = crowdedCast('swain', 'swain-ranged-ability', 2, 6, 5);
     expect(new Set(skillPackets(events).map(p => p.unitId)).size - 1).toBe(shown('swain-ranged', 2, 'NumOfCrows'));
   });
