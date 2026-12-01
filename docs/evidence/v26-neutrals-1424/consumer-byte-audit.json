@@ -2988,9 +2988,9 @@
     },
     "tests/rendering3d-catchup.test.ts": {
       "previousBytes": 25182,
-      "currentBytes": 55876,
+      "currentBytes": 57268,
       "previousSha256": "2255836a1fafe4766ebc69c57cd2c6ed11d6eb77defa8f83dc2486cd747c412c",
-      "currentSha256": "2f82ce6c33e658181156a14f04c3e42081b60a9ca73b9458971364dadc9e1843",
+      "currentSha256": "9b95ed1121ff1f89793798c1be0fe8ce54a973107b01acf2c18e286d4a0e96ef",
       "firstDifferentByte": 1280
     },
     "tests/rendering3d-champion-arena-scale.test.ts": {
@@ -3416,9 +3416,9 @@
     "tests/rendering3d-warwick-claws.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 9227,
+      "currentBytes": 9153,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "68698ec872e3c77cbfa93baa2968d10b1777c06285be7fc28584407dfbd2034b",
+      "currentSha256": "6fdc0620174b2e589b587480cbf93359082427fbb9b83a80ff7dbe0fdb74e86c",
       "firstDifferentByte": 0
     },
     "tests/renni-lift-channel.test.ts": {
@@ -5537,6 +5537,14 @@
       "currentBytes": 1154,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "a30ec18d0f5566bb07db20fab0bb3e1004e175c2faeea6aa954934cec7436954",
+      "firstDifferentByte": 0
+    },
+    "tests/vfx-ltk-swing-speed.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 4189,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "8e0f654a76cbd02a54e0029a2f026c52794c5c08ac06789fc7a80cfb78edb6ab",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-tail-fade.test.ts": {

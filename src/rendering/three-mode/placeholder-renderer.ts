@@ -1351,6 +1351,17 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const played = output.state === 'attack' ? output.playback?.release : undefined;
     return release && played ? { atSeconds: played.atSeconds, clipSeconds: release.clipSeconds, tailSpeed: played.tailSpeed } : undefined;
   };
+  /**
+   * How many times faster than authored this attack's swing plays (LtkPlayOptions.speed): its clips squeezed into the attack
+   * interval (UnitAnimationMixer.resolvePlayback). 1 for a swing at its own length or one retimed to its release.
+   */
+  const swingSpeedOf = (source: PieceView): number => {
+    const output = source.state.output, played = output.state === 'attack' ? output.playback : undefined;
+    if (!played || played.release || !(played.durationSeconds > 0) || !source.lease) return 1;
+    const clips = source.lease.animations;
+    const natural = played.clips.reduce((sum, name) => sum + (clips.find(clip => clip.name === name)?.duration ?? 0), 0);
+    return natural > played.durationSeconds ? natural / played.durationSeconds : 1;
+  };
   const attackTiming = (source: PieceView, variant: TimelineVariant | undefined, landing: AttackLanding | undefined, crit: boolean) => {
     return attackPlayOptions(variant, releaseOf(source), landing, crit);
   };
@@ -1365,7 +1376,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const landing = action === 'attack' && extra && typeof extra === 'object' && 'landing' in extra ? extra.landing : undefined;
     if (!reducedMotion()) {
       const handled = action === 'cast' ? batch3?.cast(sourceId, targetIds) : undefined;
-      if (handled === true || (handled === undefined && (batch2Vfx.action(action, sourceId, targetIds, cast, action === 'attack' ? releaseOf(source) : undefined, landing, action === 'attack' && crit)
+      if (handled === true || (handled === undefined && (batch2Vfx.action(action, sourceId, targetIds, cast, action === 'attack' ? releaseOf(source) : undefined, landing, action === 'attack' && crit,
+        action === 'attack' ? swingSpeedOf(source) : undefined)
         ?? ltk?.play(source.definitionId, sourceId, targetIds, action, action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch } : variant)))) return;
     }
     const owner = generation;

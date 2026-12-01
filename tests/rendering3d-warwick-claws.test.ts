@@ -6,7 +6,6 @@ import type { BoardControls, BoardFeedListener, BoardFrame, BoardPiece } from '.
 import type { Renderer3d } from '../src/rendering/three-mode/contract';
 import type { ModelLease } from '../src/rendering3d';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
-import type { ActionPlayback } from '../src/rendering3d/animation-state';
 
 /** Only the GPU/DOM and asset I/O are substituted. Mounting, actions, mixers and ray picking are production code. */
 class Canvas {

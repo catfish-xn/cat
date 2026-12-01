@@ -13,10 +13,10 @@ export const warwickSkills: Record<string, readonly TimelineCue[]> = {
     // Fable 11-20): empowered, then empowered-alt. Body rank, not critical: one plays on every frenzied hit.
     { system: '6b46d17d', action: 'attack', variant: 'empowered', event: 'cast-start', delay: 0, duration: .4 },
     { system: '9371a532', action: 'attack', variant: 'empowered', event: 'hit', bone: CHEST, delay: .2, duration: .5 },
-    { system: '0e816dad', action: 'attack', variant: 'empowered', event: 'hit', bone: CHEST, delay: .2, duration: 1, ownLife: true, rank: 'body' },
+    { system: '0e816dad', action: 'attack', variant: 'empowered', event: 'hit', bone: CHEST, delay: .2, duration: 1, ownLife: true, rank: 'body', swingSpeed: true },
     { system: '6b46d17d', action: 'attack', variant: 'empowered-alt', event: 'cast-start', delay: 0, duration: .4 },
     { system: '9371a532', action: 'attack', variant: 'empowered-alt', event: 'hit', bone: CHEST, delay: .2, duration: .5 },
-    { system: '5bc6c713', action: 'attack', variant: 'empowered-alt', event: 'hit', bone: CHEST, delay: .2, duration: 1, ownLife: true, rank: 'body' },
+    { system: '5bc6c713', action: 'attack', variant: 'empowered-alt', event: 'hit', bone: CHEST, delay: .2, duration: 1, ownLife: true, rank: 'body', swingSpeed: true },
   ],
   // A devoured receipt follows death: the renderer snapshots its actual endpoint.
   'warwick-devour': [

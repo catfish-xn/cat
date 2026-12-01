@@ -319,6 +319,22 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(stop).toHaveBeenCalledExactlyOnceWith('a', ['68e8ca37']);
   });
 
+  it('warwick: a frenzied attack whose swing is squeezed into its interval plays its claws at the swing\'s speed', async () => {
+    const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'warwick' }, { ...frame.pieces[0], id: 'b', team: 'enemy', x: 250 }] };
+    listener.frame({ ...board, fighting: false }); await debug().ltk.warm('warwick'); await flush(); listener.frame(board); await flush();
+    const play = vi.spyOn(debug().ltk, 'play');
+    const attack = (tick: number) => ({ type: 'attack', tick, eventSeq: tick, attackerId: 'a', targetId: 'b' }) as unknown as DisplayCombatEvent;
+    listener.events([{ type: 'bloodFrenzyChanged', tick: 1, eventSeq: 1, unitId: 'a', active: true, permanent: false } as unknown as DisplayCombatEvent]);
+    listener.events([attack(10)]); await advance(600);
+    listener.events([attack(20)]);
+    const attacks = play.mock.calls.filter(call => call[3] === 'attack').map(call => (call[4] as { speed?: number; variant?: string } | undefined));
+    expect(attacks).toHaveLength(2);
+    // The first has no observed interval yet: its 1 s clip plays at its own length. The second: 1 s squeezed into 0.9 of 0.5 s.
+    expect(attacks[0]!.speed).toBeUndefined();
+    expect(attacks[1]!.speed).toBeCloseTo(1 / (0.5 * 0.9), 6);
+    expect(attacks.map(options => options!.variant)).toEqual(['empowered', 'empowered-alt']);
+  });
+
   it.each([false, true])('batch 1: Lux self/ally shield uses one form and no self projectile (self=%s)', async self => {
     const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'lux' },
       { ...frame.pieces[0], id: 'b', x: 250 }] };
