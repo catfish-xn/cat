@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TimelineCue } from '../src/rendering/three-mode/vfx-ltk/timeline';
 
 // Each particle set the runtime builds, with the options it was built with.
-const built: { options: any }[] = [];
+const built: { prepared: any; options: any }[] = [];
 vi.mock('../src/rendering/three-mode/vfx-ltk/particles', async importOriginal => {
   const real: any = await importOriginal();
-  return { ...real, createLtkParticles: (prepared: unknown, options: unknown) => { built.push({ options }); return real.createLtkParticles(prepared, options); } };
+  return { ...real, createLtkParticles: (prepared: unknown, options: unknown) => { built.push({ prepared, options }); return real.createLtkParticles(prepared, options); } };
 });
 import { createVfxLibrary } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { createLtkRuntime, withLifeStretch } from '../src/rendering/three-mode/vfx-ltk/runtime';
@@ -52,5 +52,25 @@ describe('vfx-ltk play hold (LtkPlayOptions.hold) and lifeStretch', () => {
     expect(withLifeStretch(shot, 1)).toBe(shot);
     expect(withLifeStretch(shot, 2).model.emitters.map(e => e.particleLifetime.constant)).toEqual(shot.model.emitters.map(e => e.particleLifetime.constant.map(v => v * 2)));
     expect(withLifeStretch(stream, 2).model.emitters).toEqual(stream.model.emitters);
+  });
+
+  it('through the runtime: a held play stretches one-shot lives by end / duration and flies its projectile for the whole end', async () => {
+    built.length = 0;
+    const shot = () => syntheticSystem({ isSingleParticle: { type: 'bool', value: true }, rate: constant(num(1)), particleLifetime: constant(num(0.5)) });
+    const flight: TimelineCue = { system: 'sample', event: 'projectile', location: 'board', delay: 0.1, duration: 0.8, travelSeconds: 0.8, rowSide: 1, rowCells: 2 };
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? index([flight]) : shot(), readTexture: async () => new Texture() });
+    const runtime = createLtkRuntime(library, new Scene(), id => (id === 'c' ? { root: new Group(), body: null, alive: true } : undefined), {});
+    await runtime.warm('vi');
+    const until = 1.3, end = until - flight.delay;
+    expect(runtime.play('vi', 'c', [], 'cast', { board: [0, 0, 0], hold: { until, fade: 0.1 } })).toBe(true);
+    for (let f = 0; f < 8; f++) runtime.update(1 / 30, new Camera());
+    expect(built).toHaveLength(1);
+    const [{ prepared, options }] = built;
+    // The projectile flies the whole held length (so arriveShare times its arrival against it), and the run lasts to it.
+    expect(options.projectileSeconds).toBeCloseTo(end, 9);
+    expect(options.duration).toBeCloseTo(end, 9);
+    // Its one-shot lives in proportion: 0.5 s × end / duration.
+    expect(prepared.model.emitters[0].particleLifetime.constant[0]).toBeCloseTo(0.5 * end / flight.duration, 6);
+    runtime.dispose();
   });
 });

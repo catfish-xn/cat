@@ -8,6 +8,15 @@ vi.mock('../src/rendering/three-mode/vfx-ltk/engine/simulation/particleRead', as
   const real: any = await importOriginal();
   return { ...real, withDrawFade: (fade: number, draw: () => void, gain = 1) => { gains.push(gain); return real.withDrawFade(fade, draw, gain); } };
 });
+const reusedHook: { calls: unknown[] | null } = { calls: null };
+vi.mock('../src/rendering/three-mode/vfx-ltk/particles', async importOriginal => {
+  const real: any = await importOriginal();
+  return { ...real, createLtkParticles: (prepared: unknown, options: unknown) => {
+    const fx = real.createLtkParticles(prepared, options), reuse = fx.reuse.bind(fx);
+    fx.reuse = (next: unknown) => { reusedHook.calls?.push(next); return reuse(next); };
+    return fx;
+  } };
+});
 import { createVfxLibrary, parseIndex } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { createLtkRuntime } from '../src/rendering/three-mode/vfx-ltk/runtime';
 import { nameHash } from '../src/rendering/three-mode/vfx-ltk/binHash';
@@ -48,6 +57,26 @@ describe('vfx-ltk trailBrightness: brighter trails, nothing else', () => {
   it('with it only the trail draws are brighter, times the cue brightness', async () => {
     expect(new Set(await gainsOf(flight({ trailBrightness: 2 })))).toEqual(new Set([1, 2]));
     expect(new Set(await gainsOf(flight({ brightness: 1.5, trailBrightness: 2 })))).toEqual(new Set([1.5, 3]));
+  });
+
+  it('a reused particle set takes the new play\'s trail brightness, not the last one\'s', async () => {
+    const bright = flight({ trailBrightness: 2 }), plain = flight({});
+    const index2 = { version: 1, systems: { sample: 'systems/sample.json' }, assets: { 'synthetic.tex': 'texture.png' }, skills: { vi: [bright], 'vi-plain': [plain] } };
+    const reused: unknown[] = [];
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? index2 : system(), readTexture: async () => new Texture() });
+    const units = new Map(['caster', 'target'].map((id, i) => { const root = new Group(); root.position.set(i * 300, 0, 0); return [id, { root, body: null, alive: true }]; }));
+    const runtime = createLtkRuntime(library, new Scene(), id => units.get(id), {});
+    await runtime.warm('vi');
+    expect(runtime.play('vi', 'caster', ['target'])).toBe(true);
+    for (let f = 0; f < 40; f++) runtime.update(1 / 30, new Camera()); // runs to its end and goes back to the pool
+    reusedHook.calls = reused;
+    expect(runtime.play('vi', 'caster', ['target'], 'cast', { skill: 'vi-plain' })).toBe(true);
+    gains.length = 0;
+    for (let f = 0; f < 6; f++) runtime.update(1 / 30, new Camera());
+    reusedHook.calls = null;
+    expect(reused.length).toBeGreaterThan(0); // the pooled set was reused
+    expect(new Set(gains)).toEqual(new Set([1]));
+    runtime.dispose();
   });
 
   it('parses only a positive value up to 4', () => {

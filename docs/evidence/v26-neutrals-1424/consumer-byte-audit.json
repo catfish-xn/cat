@@ -5288,9 +5288,9 @@
     "tests/vfx-ltk-play-hold.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3694,
+      "currentBytes": 5297,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "df24ded76c4277e605ce3a0eaaa297b00b595dd6b5014dd522580d7f871b27b4",
+      "currentSha256": "d8cc02e85fa1d6bc8eb35e41a5e750bba084b03b84cc866961e22f227a36904e",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-play-out-deadline.test.ts": {
@@ -5557,9 +5557,9 @@
     "tests/vfx-ltk-trail-brightness.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4602,
+      "currentBytes": 6496,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "f58ddaa468b45729b971ee5978364b9b4111689c8b1ab555b4a3c1c42d056868",
+      "currentSha256": "728e9d6964b41386be2a7401314e4ae2cef2b503cf62221e7e63a31a02a7b3de",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-twitch-cast.test.ts": {
