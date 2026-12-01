@@ -5042,9 +5042,9 @@
     "tests/vfx-ltk-garen-cast.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 6581,
+      "currentBytes": 6733,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "8eb3bd3e672f4e82687bfd881761f49530eaa166d43ee5d2a3db1dc38a9212a2",
+      "currentSha256": "764111b18f1b75b69713e6fc99269ba9d202a57e6c6fbc667f9ce220937a5bad",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-give-way.test.ts": {

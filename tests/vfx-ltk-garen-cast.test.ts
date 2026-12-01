@@ -26,6 +26,8 @@ describe("Garen's cast", () => {
     expect(GAREN_SWORD_INTO_BODY).toBeGreaterThan(0);
     // 12-01: the sword starts earlier to land when the original's does; the burst keeps its time after the cast.
     expect(burst.delay).toBeCloseTo(0.58, 10);
+    // The sword itself comes down 0.09 s earlier than before (0.3 s), landing when the original's does.
+    expect(sword.delay).toBeCloseTo(0.21, 10);
     expect(sword.delay).toBeLessThan(burst.delay);
     expect(sword.delay + sword.duration).toBeGreaterThan(burst.delay);
   });
