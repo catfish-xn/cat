@@ -3713,6 +3713,13 @@
       "currentSha256": "7a1896030a2f1a5812c8914ba494782e7ab9a37a2da00cc15b0d1011e47f1522",
       "firstDifferentByte": 573
     },
+    "tests/server/batch5-h9-golden-room.test.ts": {
+      "previousBytes": 8438,
+      "currentBytes": 8875,
+      "previousSha256": "f330c16452e8fa30cc9193e721c1ef7fcfdc4089e520b13351687e7379779680",
+      "currentSha256": "e963aa21b533f479dfb50f92714e34de8effe8d493d8624cb826b5eb1dae9837",
+      "firstDifferentByte": 1109
+    },
     "tests/server/batch5-portfolio-room.test.ts": {
       "previousBytes": 5672,
       "currentBytes": 6028,
@@ -4049,9 +4056,9 @@
     "tests/server/room-checkpoint-seed-20261014.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3802,
+      "currentBytes": 4051,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "8060fd4056a4759ea5916973cb474de9945498deecabbcad7ba8f6e71d3e3190",
+      "currentSha256": "89619259ff060bb04499895bccca0785dd6144f4cf00f7a68cfc39f7fdf5b30a",
       "firstDifferentByte": 0
     },
     "tests/server/room-checkpoint.ts": {
