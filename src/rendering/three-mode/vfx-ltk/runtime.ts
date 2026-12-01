@@ -1122,6 +1122,14 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       for (const run of running) if (run.source === sourceId && run.action === action && !run.stopped) { run.fx.fade(seconds); run.fading = true; run.until = Math.min(run.until, clock + seconds); }
     },
     /** True while a cue of this action from the source is queued or running; a stopped or fading run does not count. */
+    /**
+     * Seconds from an attack's start to its impact in its effects: its first flying shot's departure, else its first hit;
+     * undefined when the champion's attack has neither (or its list is not loaded).
+     */
+    attackImpactSeconds(champion: string, variant?: TimelineVariant): number | undefined {
+      const cues = (catalogs.get(champion) ?? library).index?.skills[champion]?.filter(cue => cue.action === 'attack' && cue.variant === variant);
+      return (cues?.find(cue => cue.event === 'projectile' && !cue.stationary) ?? cues?.find(cue => cue.event === 'hit'))?.delay;
+    },
     playing(sourceId: string, action: TimelineAction = 'cast'): boolean {
       for (const row of waiting) if (row.spawn.sourceId === sourceId && (row.spawn.action ?? 'cast') === action) return true;
       for (const run of running) if (run.source === sourceId && run.action === action && !run.stopped && !run.fading && !run.ending) return true;

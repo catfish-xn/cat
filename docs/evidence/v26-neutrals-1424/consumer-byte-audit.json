@@ -2879,6 +2879,14 @@
       "currentSha256": "7435542dc624d69d127295b08c358d1020eb4a6c3b306a98b713368871f243f4",
       "firstDifferentByte": 0
     },
+    "tests/rendering3d-attack-hit-protect.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 9564,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "a545fc796668159bd73596c36442aadbfbff9ebc0f1c7263ed01f0c778ba8ad1",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-attack-hold.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
