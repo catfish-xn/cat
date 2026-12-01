@@ -10,7 +10,7 @@ import { planG23Cast, executeG23Task } from './combat-g2-3';
 import { planG22Cast, planG22Attack, executeG22Task } from './combat-g2-2';
 /** G2 finite skill extensions. All state is detached Combat JSON; source coefficients stay in abilities.ts. */
 import { hexCrossLine, hexDistance } from './board';
-import { MALZAHAR_3STAR_GATE_TICKS, MALZAHAR_LINE_HALF, VIOLET_JAB_TICKS, VIOLET_UPPERCUT_TICKS, POWDER_MONKEY_RELEASE_TICKS, POWDER_MONKEY_TICKS_PER_HEX, POWDER_MONKEY_WALK_BASE_TICKS } from './cast-windup';
+import { CAST_WINDUP_TICKS, MALZAHAR_3STAR_GATE_TICKS, MALZAHAR_LINE_HALF, VIOLET_JAB_TICKS, VIOLET_UPPERCUT_TICKS, POWDER_MONKEY_RELEASE_TICKS, POWDER_MONKEY_TICKS_PER_HEX, POWDER_MONKEY_WALK_BASE_TICKS } from './cast-windup';
 import type { CombatTask, ExpansionState } from './combat-types';
 import type { AbilityContext, S13Packet } from './combat-s13-abilities';
 import { amount, ap, applyStatus, areaEnemies, byDistance, champion, compareText, enemies, grantShield, heroLive, mechanic, origin, path, variable, type S13Unit } from './combat-s13-state';
@@ -102,13 +102,12 @@ export function planG2Cast(ctx: AbilityContext, unit: S13Unit, target: S13Unit, 
       break;
     }
     case 'ekko': {
+      // 12-01 (user acceptance via the coordinator): his afterimages strike CAST_WINDUP_TICKS.ekko after the cast (g2Landing, packet n:
+      // damage and the magic-resist shred together); who is struck and how much are taken now. As every wind-up landing, a target
+      // that died meanwhile takes nothing, and his death before it stops it.
       const targets = [target, ...byDistance(target, enemies(unit, ctx.units).filter(u => u.id !== target.id)).slice(0, v('NumBonusEnemies'))];
-      for (const t of targets) {
-        strike(t, mag(t.id === target.id ? 'TargetDamage' : 'SecondaryDamage'));
-        const e = stat(modifier('magicResist', -v('ShredAmount')));
-        if (e.kind !== 'modify-stat') throw new Error('Expected stat declaration');
-        effect(ctx, unit, t, { ...e, stackPolicy: { kind: 'add-stacks', cap: null } }, seq);
-      } break;
+      targets.forEach((t, n) => { task(unit, 'g2Landing', ctx.tick + CAST_WINDUP_TICKS.ekko, t.id, mag(t.id === target.id ? 'TargetDamage' : 'SecondaryDamage'), seq, n, targets.length); ids.push(t.id); });
+      break;
     }
     case 'powder': {
       // Wind-up batches 3–4: the landing cell (the centre of the most enemies within 2 hexes), the walk's hexes (total - 2),
@@ -266,7 +265,13 @@ export function executeG2Task(ctx: AbilityContext, unit: S13Unit, t: CombatTask)
     else if (name === 'renata') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', t.ordinal > 0, t.source);
     else if (name === 'nami') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her wave on its n-th enemy
     else if (name === 'zoe') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her star's n-th hit
-    else if (name === 'akali') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her dash-back strike // her missiles: target, then the blast's neighbours
+    else if (name === 'akali') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her dash-back strike
+    else if (name === 'ekko') { // his afterimages' strike on its n-th target, and the shred with it
+      hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source);
+      const e = stat(modifier('magicResist', -variable(unit, 'ShredAmount')));
+      if (e.kind !== 'modify-stat') throw new Error('Expected stat declaration');
+      effect(ctx, unit, target, { ...e, stackPolicy: { kind: 'add-stacks', cap: null } }, t.actionSeq);
+    } // her missiles: target, then the blast's neighbours
     else if (name === 'zyra') {
       hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source);
       if (t.ordinal === 0) applyStatus(target, t.source, 'stun', 0, Math.round(variable(unit, 'StunDuration', 1) * 20), ctx.tick, ctx.events);

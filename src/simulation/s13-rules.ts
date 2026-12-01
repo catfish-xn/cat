@@ -108,6 +108,8 @@ export const S13_COMBAT_RULES = Object.freeze({
   zoeStarLanding: 'zoe-star-hits-settle-where-it-lands-v1',
   // Akali's dash back (12-01, user acceptance via the coordinator): the second strike lands AKALI_DASH_HIT_TICKS after the cast (combat-g2-2.ts).
   akaliDashLanding: 'akali-dash-back-strike-settles-after-delay-v1',
+  // Ekko's afterimages (12-01, user acceptance via the coordinator): damage and shred land CAST_WINDUP_TICKS.ekko after the cast (combat-g2.ts).
+  ekkoAfterimageWindup: 'ekko-afterimage-strike-after-windup-v1',
   // The ranged attack wind-up's cancel cases (11-24 Fable): the wind-up holds only for the attacker's current target; when that target changes (dies,
   // turns unselectable, is forced away) or the attacker cannot act this tick, it is cancelled.
   rangedAttackWindupCancel: 'ranged-attack-windup-cancels-when-current-target-changes-or-attacker-idle-v1',
