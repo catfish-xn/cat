@@ -5546,6 +5546,14 @@
       "currentSha256": "fa8614844569c53352766576bb3d401f9b0ede9da8b5f685b9b10c25b8b0b0ab",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-trail-brightness.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 4639,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "6bbb95fcc1b9f531e8bc62cf19aaafa11e848397be4b30c1b2376ea339b89116",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-twitch-cast.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
