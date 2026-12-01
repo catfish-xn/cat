@@ -1120,9 +1120,9 @@
     "tests/fixtures/cue-dropped-systems.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3933,
+      "currentBytes": 3748,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "4325b96859db42368f3695f9a078d24df71856b325fbd96780bd7ecc0404012b",
+      "currentSha256": "a1e8481bd87950f353435e7e0d9898bc42a2d285169ccb5175487399137ba9b7",
       "firstDifferentByte": 0
     },
     "tests/fixtures/cue-index-systems.json": {
@@ -3114,6 +3114,14 @@
       "previousSha256": "af25d075603d832b2f377e7912a1185f530b96edcfb0b214a0d1c163e8e6b47a",
       "currentSha256": "7a6829069f056eaaea335b1b5b966bff008f901cbe6fc51f853848625b462bcf",
       "firstDifferentByte": 174
+    },
+    "tests/rendering3d-malzahar-waves.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 9188,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "1fc318ede91278dcc99ca8a169a82ec63f4137fdde5bb041c2ddebb862f50e62",
+      "firstDifferentByte": 0
     },
     "tests/rendering3d-mode.test.ts": {
       "previousBytes": 11429,
@@ -5198,6 +5206,14 @@
       "currentSha256": "faad29488527284df5e9ba87d733ebe5b553a94b77f1e7b303b14ed92c0269f7",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-malzahar-waves.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 4081,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "12428031f8742e711ffa274863e1285a8d00db5836e789d801920402db9cac4e",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-mel-barrage.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
@@ -5358,9 +5374,9 @@
     "tests/vfx-ltk-row-projectile.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 27472,
+      "currentBytes": 32031,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "59e64416e76bc5703162090d59a7cdf2131afed6b92c4c7a4667c7f5f413d585",
+      "currentSha256": "a6e92fae89da2c293741ba0845f821554e398cb415f32971c9b5277332e5a1f4",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-rumble-row.test.ts": {
