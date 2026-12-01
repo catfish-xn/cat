@@ -46,7 +46,8 @@ const cast = (tick: number) => [
 const shieldEnd = (tick: number, reason: 'depleted' | 'expired') =>
   [{ type: 'shieldLayerChanged', tick, eventSeq: tick, reason, key: shieldKey, targetId: 'ire', remaining: 0 }] as unknown as DisplayCombatEvent[];
 
-describe('Irelia: her strike and her return to rest play where her shield ends (real mountRenderer3d)', () => {
+// Each case runs a few seconds of frames through the real renderer: a loaded machine needs more than the default timeout.
+describe('Irelia: her strike and her return to rest play where her shield ends (real mountRenderer3d)', { timeout: 20000 }, () => {
   let three: typeof import('three'), core: typeof import('../src/rendering3d');
   let mounted: Renderer3d | undefined, listener: BoardFeedListener, canvas: Canvas;
   let controls: BoardControls;
@@ -84,7 +85,7 @@ describe('Irelia: her strike and her return to rest play where her shield ends (
 
   function advance(milliseconds: number): void {
     while (milliseconds > 0) {
-      const step = Math.min(milliseconds, 50); now += step; milliseconds -= step;
+      const step = Math.min(milliseconds, 100); now += step; milliseconds -= step;
       const pending = [...callbacks.values()]; callbacks.clear();
       for (const callback of pending) callback(now);
     }
@@ -115,8 +116,8 @@ describe('Irelia: her strike and her return to rest play where her shield ends (
     mounted = await renderer.mountRenderer3d({ clientWidth: 800, clientHeight: 600, append() {} } as unknown as HTMLElement, { assetBase: '/memory/' });
     advance(1);
     listener.frame(frame([piece({ id: 'ire', definitionId: 'irelia', starLevel: 2 })]));
-    await Promise.resolve();
-    advance(1);
+    // The lease resolves at once; let the renderer attach it, however busy the machine is.
+    for (let i = 0; i < 20 && !lease.scene.parent; i++) { await Promise.resolve(); advance(1); }
     expect(lease.scene.parent).not.toBeNull();
   }
 

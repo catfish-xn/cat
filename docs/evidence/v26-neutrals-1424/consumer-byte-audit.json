@@ -3073,9 +3073,9 @@
     "tests/rendering3d-irelia-cast-finish.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 10223,
+      "currentBytes": 10511,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "74739ec0ea8f84ec387a2fd698f9ddb25d8a29ce1a0bcf20ed9c6d2f0a9ff438",
+      "currentSha256": "4723fe424c8c3278ec422ff06a6f2e025eff1078830bb937587ebed2d29ecee4",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-isolation.test.ts": {
