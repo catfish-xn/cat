@@ -468,7 +468,9 @@ const CORNER = new Float32Array(3);
  * narrows and the particle's position leaks into the width. The texture's `u` spans the
  * width over `mBirthTilingSize.x` and its `v` the whole length over `.y`, a component at
  * or below zero spanning one, and the particle's transform scrolls its `u` along the
- * length, decision 2.34 of docs/plans/vfx-particle-renderer.md.
+ * length, decision 2.34 of docs/plans/vfx-particle-renderer.md. The multiply texture is not
+ * tiled: it spans the quad once each way before its own transform, so a layer that clamps
+ * it outside one repeat still covers the whole beam, as the game shows it.
  */
 export function writeBeam(
   ends: BeamEnds,
@@ -517,6 +519,8 @@ export function writeBeam(
     -width / 2,
     0,
     0,
+    0,
+    0,
     particle,
     layers,
   );
@@ -529,6 +533,8 @@ export function writeBeam(
     WIDE,
     width / 2,
     across,
+    0,
+    1,
     0,
     particle,
     layers,
@@ -543,6 +549,8 @@ export function writeBeam(
     width / 2,
     across,
     along,
+    1,
+    1,
     particle,
     layers,
   );
@@ -556,6 +564,8 @@ export function writeBeam(
     -width / 2,
     0,
     along,
+    0,
+    1,
     particle,
     layers,
   );
@@ -573,6 +583,8 @@ export function writeBeam(
 
 /**
  * One corner of a beam: `end + delta * share + wide * half`, mirrored, with its uvs and tint.
+ * `across` and `along` place the corner in repeats of the base texture, and `multAcross` and
+ * `multAlong` place it in the multiply texture, 0 or 1 each.
  *
  * Each layer's transform runs on the corner's place along the beam and then across it, and
  * the result lands transposed, so the texture's `v` runs along the beam as `u` scrolls it.
@@ -587,6 +599,8 @@ function cornerInto(
   half: number,
   across: number,
   along: number,
+  multAcross: number,
+  multAlong: number,
   particle: BeamParticle,
   layers: RibbonLayers,
 ): void {
@@ -598,7 +612,7 @@ function cornerInto(
   transposeInto(out.uv, vertex);
   transposeInto(out.alphaUv, vertex);
   if (layers.mult !== null) {
-    placedInto(out.multUv, out.multCell, vertex, along, across, particle.multUv, 0, layers.mult);
+    placedInto(out.multUv, out.multCell, vertex, multAlong, multAcross, particle.multUv, 0, layers.mult);
     transposeInto(out.multUv, vertex);
   }
   for (let channel = 0; channel < 4; channel += 1) {

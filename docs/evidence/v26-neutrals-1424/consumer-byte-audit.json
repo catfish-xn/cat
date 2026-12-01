@@ -4794,6 +4794,14 @@
       "currentSha256": "1cdf1be0669d123b882c8fe1db6815773db102128026a9e766accef4e8bac5d9",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-beam-mult-once.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 2329,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "1b0a485c88472363bd0318cd0fd115bf8da19e8f9daee57049ba954a20045c1c",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-beam-trim.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
