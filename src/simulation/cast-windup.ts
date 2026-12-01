@@ -135,9 +135,20 @@ export const MEL_DASH_LAND_TICKS = 10, MEL_RELEASE_TICKS = 15, MEL_BOLT_TICKS_PE
  * docs/S13_RULES_GAP.md 蔚奥莱连击). The uppercut's knock-up starts with it. */
 export const VIOLET_JAB_TICKS: readonly number[] = [1, 5], VIOLET_UPPERCUT_TICKS = 21;
 
-/** Jinx's rocket (11-21, authorization ②): it leaves JINX_ROCKET_LAUNCH_TICKS after the cast and explodes JINX_ROCKET_FLIGHT_TICKS
- * later (both aligned to the original frame by frame; docs/S13_RULES_GAP.md 金克丝飞弹). Who is hit is read where it explodes. */
-export const JINX_ROCKET_LAUNCH_TICKS = 27, JINX_ROCKET_FLIGHT_TICKS = 10;
+/** Jinx's rocket (11-21, authorization ②): it leaves JINX_ROCKET_LAUNCH_TICKS after the cast (aligned to the original frame by
+ * frame; docs/S13_RULES_GAP.md 金克丝飞弹) and explodes jinxRocketFlightTicks later. Who is hit is read where it explodes. */
+export const JINX_ROCKET_LAUNCH_TICKS = 27;
+/**
+ * Jinx's rocket flight by distance (12-01, user decision, timing only): ticks from its launch to its explosion, by hexes from
+ * her cell at the launch to the epicenter; the last entry for that many hexes and more. 量自正式服画面（三条样本，一条已核实
+ * 归属），非原版数据. Near (0-1 hexes) it keeps the earlier fixed flight; beyond three hexes it is extrapolated, with no sample.
+ * Integers only, read from the table, so every environment lands it on the same tick.
+ */
+export const JINX_ROCKET_FLIGHT_TICKS_BY_HEX: readonly number[] = Object.freeze([10, 10, 13, 17, 20, 24]);
+export function jinxRocketFlightTicks(hexes: number): number {
+  const at = Math.min(Math.max(0, Math.trunc(hexes)), JINX_ROCKET_FLIGHT_TICKS_BY_HEX.length - 1);
+  return JINX_ROCKET_FLIGHT_TICKS_BY_HEX[at]!;
+}
 
 /** Mel's normal cast fires MEL_BOLTS_PER_TARGET bolts at each target (11-21, authorization ②). Target k starts
  * MEL_TARGET_STAGGER_TICKS × k after her release and its bolts spread over MEL_BOLT_SPAN_TICKS, first to last (both aligned to

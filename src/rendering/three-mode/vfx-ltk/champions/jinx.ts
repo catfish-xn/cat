@@ -2,10 +2,17 @@ import type { TimelineCue } from '../timeline';
 import { S13_TIMELINES } from '../s13-timelines';
 import { CHEST } from '../timeline';
 /**
- * The rules' JINX_ROCKET_FLIGHT_TICKS (src/simulation/cast-windup.ts), mirrored like CAST_WINDUP_TICKS in cue-overrides.ts
- * (importing the rules module from the 3D code pulls it into the render3d chunk); tests/vfx-ltk-jinx-events.test.ts keeps them equal.
+ * The rules' JINX_ROCKET_FLIGHT_TICKS_BY_HEX / jinxRocketFlightTicks (src/simulation/cast-windup.ts), mirrored like
+ * CAST_WINDUP_TICKS in cue-overrides.ts (importing the rules module from the 3D code pulls it into the render3d chunk);
+ * tests/vfx-ltk-jinx-events.test.ts keeps them equal hex by hex. The drawn rocket takes the rules' landing tick from their
+ * events; this mirror gives the cue's own flight (its nearest).
  */
-export const JINX_ROCKET_FLIGHT_TICKS = 10;
+export const JINX_ROCKET_FLIGHT_TICKS_BY_HEX: readonly number[] = Object.freeze([10, 10, 13, 17, 20, 24]);
+export function jinxRocketFlightTicks(hexes: number): number {
+  const at = Math.min(Math.max(0, Math.trunc(hexes)), JINX_ROCKET_FLIGHT_TICKS_BY_HEX.length - 1);
+  return JINX_ROCKET_FLIGHT_TICKS_BY_HEX[at]!;
+}
+export const JINX_ROCKET_FLIGHT_TICKS = jinxRocketFlightTicks(0);
 /** Her rocket's cues that play when the rules report them (batch2-bridge.ts), not at fixed times after her cast. */
 export const JINX_EVENT_SYSTEMS: readonly string[] = ['449d6617', '8b59c09d', '809da1b1'];
 const exported = (system: string) => S13_TIMELINES.jinx.find(cue => cue.system === system)!;
