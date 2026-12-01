@@ -1013,6 +1013,24 @@ export function cueAdditions(champion: string, systems: Readonly<Record<string, 
 }
 
 /**
+ * Fields set on single cues of a list as the index ships it (exported, or replaced above), by list and system: the rest of
+ * the cue and of the list stays as shipped. For a fix to one cue where replacing the whole list from code would also drop
+ * what the shipped list carries (a cue's baked size).
+ */
+export const CUE_PATCHES: Readonly<Record<string, Readonly<Record<string, Partial<TimelineCue>>>>> = {
+  // Sevika's flamethrower (champions/sevika.ts): her claw burst plays its whole own life, and lands its big flash on the
+  // rules' first burst (TimelineCue.landsOn).
+  'sevika-flamethrower': { '2ef508db': { ownLife: true, landsOn: 'Flare' } },
+};
+
+/** `cues` with CUE_PATCHES applied for list `key`; the same array when nothing is patched. */
+export function withCuePatches(key: string, cues: readonly TimelineCue[] | undefined): readonly TimelineCue[] | undefined {
+  const patch = Object.hasOwn(CUE_PATCHES, key) ? CUE_PATCHES[key]! : undefined;
+  if (!patch || !cues?.some(cue => Object.hasOwn(patch, cue.system))) return cues;
+  return cues.map(cue => (Object.hasOwn(patch, cue.system) ? { ...cue, ...patch[cue.system] } : cue));
+}
+
+/**
  * Projectile systems whose beams keep flying with the system instead of being pinned between caster and target
  * (runtime beamSplit), each with why. The pin is the default for every projectile beam (Fable 11-13).
  * - 7029bc3c Sevika's chomp: its beam is a streamed mesh rope that may belong to the flying head rather than to her;

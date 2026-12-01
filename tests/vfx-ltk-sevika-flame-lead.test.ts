@@ -5,6 +5,8 @@ import { readVfxSystem } from '../src/rendering/three-mode/vfx-ltk/engine/parsin
 import { createDriver } from '../src/rendering/three-mode/vfx-ltk/engine/simulation/driver';
 import { pointAnchor, ROOT_PARTICLES } from '../src/rendering/three-mode/vfx-ltk/particles';
 import { landsOnPull, layerWait, ownSeconds } from '../src/rendering/three-mode/vfx-ltk/runtime';
+import { withCueOverrides } from '../src/rendering/three-mode/vfx-ltk/loader';
+import type { TimelineCue } from '../src/rendering/three-mode/vfx-ltk/timeline';
 import { SEVIKA_FLAME_FIRST_TICKS, SEVIKA_SLOT_SECONDS, sevikaSkills } from '../src/rendering/three-mode/vfx-ltk/champions/sevika';
 import type { SystemModel } from '../src/rendering/three-mode/vfx-ltk/engine/model/model';
 
@@ -31,11 +33,18 @@ describe('a play pulled forward so a layer lands when its delay ends (TimelineCu
 // With the assets (VFX_LTK_ROOT = an asset root's vfx-ltk folder).
 const root = process.env.VFX_LTK_ROOT;
 describe.skipIf(!root)("Sevika's flamethrower against its assets (VFX_LTK_ROOT)", () => {
-  const burst = sevikaSkills['sevika-flamethrower']!.find(cue => cue.landsOn !== undefined)!;
-  const load = (): SystemModel => {
-    const dir = join(root!, 'batch2/tft13_lieutenant'), index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
-    return readVfxSystem(JSON.parse(readFileSync(join(dir, index.systems[burst.system]), 'utf8')));
-  };
+  // The list as the game plays it: the shipped index with the repository's fixes (withCueOverrides), not the code list.
+  const dir = join(root!, 'batch2/tft13_lieutenant'), index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
+  const shipped = index.skills['sevika-flamethrower'] as TimelineCue[];
+  const played = withCueOverrides(index).skills['sevika-flamethrower']!;
+  const burst = played.find(cue => cue.landsOn !== undefined)!;
+  const load = (): SystemModel => readVfxSystem(JSON.parse(readFileSync(join(dir, index.systems[burst.system]), 'utf8')));
+  it('the played list is the shipped one with only the claw burst\'s two fields set, as in the code list', () => {
+    // (rank is the draw order other fixes set on every list.)
+    expect(played.map(({ ownLife: _o, landsOn: _l, rank: _r, ...rest }) => rest)).toEqual(shipped);
+    const code = sevikaSkills['sevika-flamethrower']!.find(cue => cue.system === burst.system)!;
+    expect({ ownLife: burst.ownLife, landsOn: burst.landsOn }).toEqual({ ownLife: code.ownLife, landsOn: code.landsOn });
+  });
   /** Each frame (1/30 s) of the burst's own run from its start: which layers have particles. */
   const run = (system: SystemModel, seconds: number) => {
     const anchor = pointAnchor([0, 0, 0]);

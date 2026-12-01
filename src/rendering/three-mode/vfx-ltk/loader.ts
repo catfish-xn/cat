@@ -10,7 +10,7 @@ import { readConvertedMesh, type ConvertedMesh } from './assets/mesh';
 import type { Pose } from './assets/pose';
 import { reflectionCube } from './assets/reflectionCube';
 import { ATTACK_HIT_SECONDS, ATTACK_HIT_SYSTEM, CAST_START_RANKS } from './cue-ranks';
-import { ATTACHED_HELD_BACK, ATTACHED_WHOLE_BODY, CRIT_SKILL_HIT, CUE_EXTRA_SKILLS, SUSTAIN_CAPS, SUSTAIN_RANKS, SUSTAIN_REFRESH, SUSTAIN_SKILL_CAPS, cueAdditions, cueOverride, DISABLED_EMITTERS, EMITTER_ALPHA, EMITTERS_HELD_ON, EMITTER_BLEND, WORLD_ACCELERATION_OFF, MUTED_EMITTERS, PLAY_OUT_SYSTEMS, TRAIL_END_FADE, withCueBranches, type PlayOut, LINGER_PLAY_OUT } from './cue-overrides';
+import { ATTACHED_HELD_BACK, ATTACHED_WHOLE_BODY, CRIT_SKILL_HIT, CUE_EXTRA_SKILLS, SUSTAIN_CAPS, SUSTAIN_RANKS, SUSTAIN_REFRESH, SUSTAIN_SKILL_CAPS, cueAdditions, cueOverride, DISABLED_EMITTERS, EMITTER_ALPHA, EMITTERS_HELD_ON, EMITTER_BLEND, WORLD_ACCELERATION_OFF, MUTED_EMITTERS, PLAY_OUT_SYSTEMS, TRAIL_END_FADE, withCueBranches, withCuePatches, type PlayOut, LINGER_PLAY_OUT } from './cue-overrides';
 import { convertedTimelines } from './s13-timelines';
 import { QUAD_TYPE, RENDER_PHASE, type BlendMode } from './engine/model/enums';
 import { readEmissionMesh } from './assets/emissionMesh';
@@ -314,6 +314,11 @@ export function withCueOverrides(index: VfxIndex): VfxIndex {
   for (const [key, cues] of Object.entries(CUE_EXTRA_SKILLS)) {
     if (Object.hasOwn(index.skills, key) || !champions.has(key.split('-')[0]!)) continue;
     if (cues.every(cue => Object.hasOwn(index.systems, cue.system))) (skills ??= { ...index.skills })[key] = cues;
+  }
+  // Single-cue fixes (CUE_PATCHES) over each list as it now stands.
+  for (const [key, cues] of Object.entries(skills ?? index.skills)) {
+    const patched = withCuePatches(key, cues);
+    if (patched !== cues) (skills ??= { ...index.skills })[key] = patched as typeof cues;
   }
   // An attack projectile without its own flight takes the default one (DEFAULT_ATTACK_FLIGHT_SECONDS): the landing event
   // times it when there is one.
