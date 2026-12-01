@@ -33,7 +33,7 @@ describe("Ekko's afterimages", () => {
   });
 
   it('they come one after another, the last landing on the given beat, each with a hit on the enemy it strikes; they last until it', () => {
-    const { images, hits, shown, step } = setUp();
+    const { images, hits, step } = setUp();
     images.play('e', ['a', 'b', 'c'], 0.8);
     // Four at his target, one at each other enemy hit, the hits in turn ending on the beat.
     step(1.2);
