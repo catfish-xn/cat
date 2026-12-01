@@ -40,15 +40,26 @@ export const MALZAHAR_GATE_DELAY = 0.2;
  */
 export const MALZAHAR_WAVE_DENSITY = { missile: 0.4, wall: 0.15 } as const;
 /**
+ * How much brighter the thinned waves draw their trail (TimelineCue.trailBrightness): the light the thinning took from its
+ * overlapping additive trail, 1 / the missile density, so the trail reads as bright as the footage's. Fitted, not original.
+ */
+export const MALZAHAR_WAVE_TRAIL_BRIGHTNESS = 1 / MALZAHAR_WAVE_DENSITY.missile;
+/**
+ * The waves' own play-out (TimelineCue.playOut): none to speak of. Each wave has already faded out by its end (the play's
+ * hold), so nothing of its trail is left to finish; the shortest play-out ends it there, as it ended before this was
+ * written down (a projectile cue that sets no playOut is listed in LINGER_PLAY_OUT instead).
+ */
+export const MALZAHAR_WAVE_PLAY_OUT = 0.05;
+/**
  * One row of Malzahar's 3-star cast, played at the row's left start (malzahar-waves.ts): his missile from each side edge to
  * the middle (the right one MALZAHAR_WAVE.span cells over), the pair one together group so a row takes one system slot.
  * Speed, length, size and life fitted to live-server footage (量自正式服画面，非原版数据): there the waves set out a little
- * after their row's crystals, are about a cell wide, and fade at the middle about 0.8 s after setting out: each reaches the middle MALZAHAR_WAVE.arrive of the way through its
- * life (the play's arriveShare), waits there and fades from stopAfter, so it does not vanish the moment it arrives.
+ * after their row's crystals, are about a cell wide, reach the middle in about half a second and wait there; every row's
+ * waves fade out together, a little before the walls (malzahar-waves.ts malzaharRowPlays, the play's hold and arriveShare).
  */
 const MALZAHAR_WAVE_MISSILES: readonly TimelineCue[] = ([[1, 0], [-1, MALZAHAR_WAVE.span]] as const).map(([rowSide, boardShift]) => ({
   system: '7d0f4b1e', action: 'cast', event: 'projectile', location: 'board', delay: MALZAHAR_WAVE.waveLead, duration: 0.8, travelSeconds: 0.8,
-  stopAfter: 0.55, fadeOut: true, rowSide, rowCells: 3.5, scale: 0.95, density: MALZAHAR_WAVE_DENSITY.missile, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
+  stopAfter: 0.55, fadeOut: true, rowSide, rowCells: 3.5, scale: 0.95, density: MALZAHAR_WAVE_DENSITY.missile, trailBrightness: MALZAHAR_WAVE_TRAIL_BRIGHTNESS, playOut: MALZAHAR_WAVE_PLAY_OUT, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
 /**
  * The crystals at both edges of a row (the gate system), a together group of their own ranked decorative: short of room they
  * give way before any wave does (coordinator 12-01), so a wave never goes missing for a wall. Drawn larger so that every
@@ -218,6 +229,9 @@ export const VIKTOR_FIELD_OWN_SECONDS = 2.1;
 export const viktorFieldEnd = (stormSeconds: number) => Math.max(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS, stormSeconds);
 /** The 3-star field runs at most to his 3-star storm's scheduled end (the strike ends it first: CUE_RULE_STOPS). */
 export const VIKTOR_FIELD_3STAR_SECONDS = VIKTOR_STORM_SECONDS[3] - VIKTOR_FIELD_DELAY;
+/** The rules' jab count of Violet's cast (src/simulation/cast-windup.ts VIOLET_JAB_TICKS.length), mirrored as CAST_WINDUP_TICKS
+ * is (tests/vfx-ltk-violet-jab.test.ts checks it): her cast's first damage packets are its jabs, the next its uppercut. */
+export const VIOLET_JABS = 2;
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
 export const CAMILLE_KICK_TICKS = 3;
 /**
@@ -268,6 +282,15 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   'gangplank-ranged-flight': [
     { system: 'bb62fca2', action: 'passive', event: 'projectile', bone: 'r_hand', targetBone: chest, delay: 0, duration: 0.3, travelSeconds: 0.3 },
   ],
+  // Cassiopeia (rules 'cassiopeia-bolt', batch2-bridge.ts): her comet leaves on the rules' launch and flies their flight
+  // (LtkPlayOptions.flightSeconds), so it lands on the tick her damage does; its hit plays on a landing that hit. The
+  // comet's travelSeconds is only its fallback length.
+  'cassiopeia-bolt': [
+    { system: '9f19f946', action: 'passive', event: 'projectile', delay: 0, duration: 0.7, travelSeconds: 0.4, bone: 'C_buffbone_Glb_Chest_Loc', targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
+  ],
+  'cassiopeia-bolt-hit': [
+    { system: '259c4cbc', action: 'passive', event: 'hit', delay: 0, duration: 1, ownLife: true, bone: 'C_BUFFBONE_GLB_CENTER_LOC' },
+  ],
   'gangplank-ranged-land': [
     { system: '0f2af66b', action: 'passive', event: 'hit', bone: chest, delay: 0, duration: 1.5 },
   ],
@@ -280,8 +303,8 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // Malzahar at 3 stars (placeholder-renderer.ts, malzahar-waves.ts): one play per row at its left start; on every row his
   // missile runs from each side edge to the middle, and every other row also raises the gate's crystals at both edges, which
   // stay there as a wall. The play's delay times the row.
-  'malzahar-wave': [...MALZAHAR_WAVE_MISSILES, ...MALZAHAR_WAVE_WALLS],
-  'malzahar-wave-only': MALZAHAR_WAVE_MISSILES,
+  'malzahar-wave': MALZAHAR_WAVE_MISSILES,
+  'malzahar-wall': MALZAHAR_WAVE_WALLS,
   'drmundo-beam': [{ system: 'b8ba6c19', action: 'passive', event: 'link', delay: 0, duration: 0.6, bone: chest, targetBone: chest }],
   'drmundo-zap': [{ system: '56c38cb9', action: 'passive', event: 'hit', delay: 0, duration: 1.5, bone: chest }],
   // Nocturne (batch1-events.ts): his strike on each other enemy his empowered swing bleeds, when its first bleed tick lands
@@ -349,6 +372,15 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // taken off when the storm ends (CUE_RULE_STOPS viktorSlamLanded), not cut like the shorter field.
   'viktor-field-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system === 'efdd9461')
     .map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY, duration: VIKTOR_FIELD_3STAR_SECONDS, stopAfter: undefined })),
+  // Violet: the pink hit on her target as each jab of her cast lands (batch2-bridge.ts, the rules' jab packets). Her cast's
+  // export plays this hit only with the uppercut; the original's footage flashes it on each jab as well.
+  'violet-jab': [{ system: '31193cf8', action: 'cast', event: 'hit', bone: chest, delay: 0, duration: 1.5 }],
+  // Her uppercut's two hits, on her target as the rules' uppercut lands (batch2-bridge.ts, her cast's packet after its jabs),
+  // no longer at the export's fixed time after the cast (Fable 12-01: the rules' time was approved, this one had not followed).
+  'violet-uppercut': [
+    { system: '31193cf8', action: 'cast', event: 'hit', delay: 0, duration: 1.5 },
+    { system: '1bcbe1b7', action: 'cast', event: 'hit', delay: 0, duration: 1.5 },
+  ],
   // Vi: her landing group (her landing's light column, burst, hit and row shockwave) when the rules' slam lands
   // (batch2-bridge.ts), each at its own offset from the export's landing frame (none lands before it).
   'vi-slam': S13_TIMELINES.vi.filter(cue => VI_SLAM_SYSTEMS.includes(cue.system))
@@ -721,6 +753,9 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   ],
   // Smeech: his swings, their hit and his leap's trail moved from his cast (which names no target) to his stabs' damage
   // (CUE_EXTRA_SKILLS smeech-stab, smeech-leap); his cast keeps the launch and the trail on him.
+  // Violet: her attack's hit as exported; her uppercut's two hits moved from a fixed time after her cast to the rules' uppercut
+  // (CUE_EXTRA_SKILLS violet-uppercut), so her cast plays nothing of its own.
+  violet: [{ system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_Buffbone_Glb_Chest_Loc', delay: 0.2, duration: 1.5 }],
   smeech: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: chest, delay: 0.30833333333333335, duration: 1.5 },
     // The horizontal swing his attack clip carries, with that clip (the one our renderer plays for his attacks), at its
@@ -757,17 +792,14 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '3b4c15e0', action: 'cast', event: 'cast-start', delay: AMBESSA_CHAIN_SWIPE_DELAY, duration: 0.7 },
     { system: '8a64f4dd', action: 'cast', event: 'hit', delay: 0.6, duration: 0.7 },
   ],
-  // The spell is a hand comet plus one primary splash. The third cast also splashes the next two receipt targets. There is
-  // no separate hand-glow system. Her bolt's hit lands on the primary target every cast, when the comet does. Her unplayed
-  // ground system stays out (purpose unverified, see tests/fixtures/cue-dropped-systems.ts).
+  // Her spell's comet and its hit are played from the rules' own projectile (CUE_EXTRA_SKILLS cassiopeia-bolt and
+  // cassiopeia-bolt-hit), so her cast list holds none. There is no separate hand-glow system. The exported list's ground
+  // hit is left out: it is her third cast's splash missile, which the export placed as a still hit on the
+  // ground; it waits for the original to show where it leaves from. Her ground system is left out too (both in
+  // tests/fixtures/cue-dropped-systems.ts).
   cassiopeia: [
     { system: '714bd6e8', action: 'attack', event: 'projectile', bone: 'L_Hand', delay: 0.31666666666666665, duration: 1.5, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.6166666666666667, duration: 1.5 },
-    { system: '9f19f946', action: 'cast', event: 'projectile', delay: 0.2, duration: 0.7, travelSeconds: 0.4, bone: 'C_buffbone_Glb_Chest_Loc', targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
-    // Branch from the rule's cast event (combat-g2-3.ts): `single` hits the primary target, `splash` every third cast.
-    { system: 'b124a9c5', action: 'cast', event: 'hit', delay: 0.6, duration: 1.2, bone: 'BUFFBONE_GLB_GROUND_LOC', primary: true, branch: 'single' },
-    { system: 'b124a9c5', action: 'cast', event: 'hit', delay: 0.6, duration: 1.2, bone: 'BUFFBONE_GLB_GROUND_LOC', branch: 'splash', targetLimit: 3 },
-    { system: '259c4cbc', action: 'cast', event: 'hit', delay: 0.6, duration: 1, ownLife: true, bone: 'C_BUFFBONE_GLB_CENTER_LOC', primary: true },
   ],
   // E: run/dash dust on self, fast shuriken, gold hit ~0.3s, mark on primary, blue dash hit ~1.1s (no back-dash motion in harness).
   akali: [
