@@ -319,6 +319,21 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(stop).toHaveBeenCalledExactlyOnceWith('a', ['68e8ca37']);
   });
 
+  it.each([1, 2])('viktor %i-star: his storm holds its enemies up from its forming tick and lands them on its settling tick', async star => {
+    const { VIKTOR_STORM_FORM_TICKS, VIKTOR_STORM_SECONDS } = await import('../src/rendering/three-mode/vfx-ltk/cue-overrides');
+    const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'viktor', starLevel: star }, { ...frame.pieces[0], id: 'b', team: 'enemy', x: 250 }] };
+    listener.frame({ ...board, fighting: false }); await flush(); listener.frame(board); await flush();
+    listener.events([{ ...cast(1), targetIds: ['b'] } as DisplayCombatEvent]);
+    const lift = () => (debug().pieces.get('b') as unknown as { control: { lift: number } }).control.lift;
+    const form = VIKTOR_STORM_FORM_TICKS / 20, settle = form + VIKTOR_STORM_SECONDS[star as 1 | 2];
+    let t = 0;
+    const until = async (seconds: number) => { while (t < seconds - 1e-9) { const step = Math.min(50, Math.round((seconds - t) * 1000)); await advance(step); t += step / 1000; } };
+    await until(form - 0.1); expect(lift()).toBe(0);
+    await until(form + 0.3); expect(lift()).toBeGreaterThan(0);
+    await until(settle - 0.3); expect(lift()).toBeGreaterThan(0);
+    await until(settle + 0.05); expect(lift()).toBe(0);
+  });
+
   it.each([false, true])('batch 1: Lux self/ally shield uses one form and no self projectile (self=%s)', async self => {
     const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'lux' },
       { ...frame.pieces[0], id: 'b', x: 250 }] };

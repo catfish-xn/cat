@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROL_3D, ControlMotion, GRAB_3D } from '../src/rendering/three-mode/unit-control';
+import { CONTROL_3D, ControlMotion, GRAB_3D, VIKTOR_STORM_HOLD } from '../src/rendering/three-mode/unit-control';
 import { VI_SLAM_TICKS } from '../src/simulation/combat-g2-2';
 
 // Vi holds her target up until her slam and slams it down to land on the slam tick (rules: VI_SLAM_TICKS).
@@ -34,5 +34,15 @@ describe('3D: Vi grab (held up, slammed down on the slam tick)', () => {
     m.grab(SLAM); frames(m, 0.3);
     expect(m.lift).toBeCloseTo(GRAB_3D.peakShare, 5);
     expect(m.lean).toBeCloseTo(CONTROL_3D.leanRadians, 5);
+  });
+  it.each([2, 3, 30])('Viktor\'s storm (%i s): rises, stays low, and lands exactly at its end; an arc shown with it starts none', seconds => {
+    const m = new ControlMotion(CONTROL_3D);
+    m.grab(seconds, VIKTOR_STORM_HOLD); m.set('airborne');
+    const lift = frames(m, seconds);
+    expect(Math.max(...lift)).toBeCloseTo(VIKTOR_STORM_HOLD.peakShare, 5);
+    expect(VIKTOR_STORM_HOLD.peakShare).toBeLessThan(1); // lower than a plain knock-up's top
+    expect(lift[Math.round(seconds / 2 * 60)]).toBeCloseTo(VIKTOR_STORM_HOLD.peakShare, 5); // still up mid-storm
+    expect(lift.at(-2)!).toBeGreaterThan(0);
+    expect(m.update(1 / 60)).toBe(0); expect(m.update(0.2)).toBe(0);
   });
 });
