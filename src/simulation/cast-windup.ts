@@ -261,3 +261,13 @@ export function zoeStarHitTicks(n: number): number {
  * evidence), not original data; to be re-checked. Her position does not change.
  */
 export const AKALI_DASH_HIT_TICKS = 17;
+/**
+ * Melee strikes that land a while after the attack starts (12-01, user acceptance via the coordinator; timing only), through the
+ * same attack wind-up as ranged attacks (cancelled the same way; never more than half the current attack interval, so the attack
+ * rate is unchanged): Vander's strike after his brace lands VANDER_STRIKE_HIT_TICKS after it starts (read on one 1★ sample, its
+ * official server attested only by side evidence: lift-off to the first damage number), and Mordekaiser's empowered slam
+ * MORDEKAISER_SLAM_HIT_TICKS after it starts (the mace lands with the number; the whole swing's length is worked out from our own
+ * animation at its natural speed). Provisional, not original data; to be re-checked.
+ */
+export const VANDER_STRIKE_HIT_TICKS = 11, MORDEKAISER_SLAM_HIT_TICKS = 16;
+export function meleeStrikeWindupTicks(ticks: number, intervalTicks: number): number { return Math.max(0, Math.min(ticks, Math.floor(intervalTicks / 2))); }

@@ -1,4 +1,4 @@
-import { rangedAttackFlightTicks, rangedAttackWindupTicks, releasedLanding } from './cast-windup';
+import { meleeStrikeWindupTicks, MORDEKAISER_SLAM_HIT_TICKS, rangedAttackFlightTicks, rangedAttackWindupTicks, releasedLanding, VANDER_STRIKE_HIT_TICKS } from './cast-windup';
 import { settleH11Deaths } from './augment-pool-batch5-h11';
 import { tracksCabalTakedowns, sampleCabalTakedowns } from './augment-pool-batch5-h9-cabal';
 import { startR2PortableCopies } from './augment-pool-batch5-r2-combat';
@@ -293,6 +293,13 @@ export function advanceS13Tick(state: CombatState): CombatStep {
     // combat-start actions nor belongs to another opening action's target pool.
     if(hasBanish)suspendBanished();
     for (const unit of units) emitMechanismSignal(ctx, { event: 'combat-start', tick: 0, actionSeq: 0, actorId: unit.id, targetId: unit.id, cast: null });
+    // Display only (12-01): a Tristana who carries kill growth into this fight (her persistent attack-damage source) shows its
+    // current total once at the start (the growth event's shape, amount 0); nothing reads it.
+    for (const unit of units) if (champion(unit) === 'tristana') {
+      const carried = (unit.sources ?? []).filter(x => x.source.sourceDefinitionId === 'tristana-ability' && x.effect.kind === 'statPercentBps' && x.effect.stat === 'attackDamage')
+        .reduce((n, x) => n + (x.effect.kind === 'statPercentBps' ? x.effect.bps : 0), 0);
+      if (carried > 0) events.push({ type: 'growth', tick: 0, unitId: unit.id, amountBps: 0, totalBps: carried });
+    }
     advanceSpectralCutlass(ctx);
     ctx.tick = tick;
     for (const unit of fullRoster) unit.mechanismState = { ...unit.mechanismState!, sampledAtTick: tick };
@@ -533,10 +540,10 @@ export function advanceS13Tick(state: CombatState): CombatStep {
         hooks(unit, 'onCast', seq);
         p3Cast(ctx, unit, target, seq, cost.actualManaSpent);
         emitMechanismSignal(ctx, { event: 'cast-completed', tick, actionSeq: seq, actorId: unit.id, targetId: target.id, cast: receipt });
-      } else if (!launching && !isMadChemist(unit) && inRange && unit.cooldownTicks === 0 && (shotKind(unit) !== undefined || champion(unit) === 'viktor')
-        && rangedAttackWindupTicks(champion(unit), interval(unit, tick, units)) > 0) {
-        // A ranged hero starts its attack: animation and cooldown now, the shot (and everything the attack does) on launch.
-        const oldInterval = interval(unit, tick, units), launchTick = tick + rangedAttackWindupTicks(champion(unit), oldInterval);
+      } else if (!launching && !isMadChemist(unit) && inRange && unit.cooldownTicks === 0 && attackWindupTicks(unit, interval(unit, tick, units), tick) > 0) {
+        // A ranged hero starts its attack: animation and cooldown now, the shot (and everything the attack does) on launch. So do
+        // Vander's strike and Mordekaiser's empowered slam (12-01): the blow lands on launch.
+        const oldInterval = interval(unit, tick, units), launchTick = tick + attackWindupTicks(unit, oldInterval, tick);
         unit.windup = { targetId: target.id, launchTick }; unit.cooldownTicks = oldInterval;
         events.push({ type: 'attackWindup', tick, attackerId: unit.id, targetId: target.id, launchTick });
       } else if (launching || (!isMadChemist(unit) && inRange && unit.cooldownTicks === 0)) {
@@ -707,6 +714,9 @@ export function advanceS13Tick(state: CombatState): CombatStep {
             owner.tasks.push({ key: `${owner.id}:${packet.actionSeq}:bounce`, kind: 'tristanaBounce', source: packet.source,
               executeAtTick: tick + 1, targetId: next.id, amount: outcome.overkill, ordinal: 0, total: 1, cancellable: false, actionSeq: packet.actionSeq,
               inherited: { parentPacketId: context.packetId, resolvedAtTick: tick, portion: 'overkill', critical } });
+            // Display only (12-01): the ricochet leaves the fallen target for the next one; its overkill still settles next tick.
+            events.push({ type: 'abilityProjectileLaunched', tick, sourceId: owner.id, targetId: next.id, arrivalTick: tick + 1, skill: 'tristana-ricochet',
+              ordinal: 0, actionSeq: packet.actionSeq, count: 1, fromId: target.id });
             const gain = Math.round(variable(owner, 'ASKillGain', 1.25) * 100); owner.runtime.permanentAdBps += gain;
             events.push({ type: 'growth', tick, unitId: owner.id, amountBps: gain, totalBps: owner.runtime.permanentAdBps });
           }
@@ -1002,4 +1012,12 @@ export function advanceS13Tick(state: CombatState): CombatStep {
     fullRoster.sort((a,b)=>(order.get(a.id)??state.units.length)-(order.get(b.id)??state.units.length));
   }
   return stampCombatStep({ ...state,...trenchMembership, ...(batch5RebelSummons?{batch5RebelSummons}:{}), ...(voidcaller.length?{voidcaller}:{}), ...(departedUnits.length?{departedUnits}:{}), ...(anomalyRemoved.length?{removedUnitIds:[...trenchMembership.removedUnitIds??state.removedUnitIds??[],...anomalyRemoved]}:{}), ...(itemGoldReceipts ? {itemGoldReceipts} : {}), ...(itemRandomStreams ? {itemRandomStreams} : {}), ...(openingState ? { openingState } : {}), ...(trackAssists ? { damageContributors } : {}), nextTriggerEventSeq: ctx.nextTriggerEventSeq, ...(companionState ? { companionState } : {}), units:fullRoster, tick, rngState, rngDraws, nextActionSeq: actionSeq, status: result ? 'finished' : 'running', result }, events);
+}
+/** An attack's wind-up from its start to its launch: a ranged hero's shot (rangedAttackWindupTicks), Vander's strike after his
+ * brace and Mordekaiser's empowered slam (meleeStrikeWindupTicks, 12-01); 0 for every other attack. */
+function attackWindupTicks(unit: S13Unit, intervalTicks: number, tick: number): number {
+  if (shotKind(unit) !== undefined || champion(unit) === 'viktor') return rangedAttackWindupTicks(champion(unit), intervalTicks);
+  if (champion(unit) === 'vander' && unit.runtime.nextAttackPhysical > 0) return meleeStrikeWindupTicks(VANDER_STRIKE_HIT_TICKS, intervalTicks);
+  if (champion(unit) === 'mordekaiser' && (unit.g22?.mordeUntilTick ?? 0) > tick) return meleeStrikeWindupTicks(MORDEKAISER_SLAM_HIT_TICKS, intervalTicks);
+  return 0;
 }

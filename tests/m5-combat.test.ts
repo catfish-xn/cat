@@ -167,9 +167,15 @@ describe('M5 independent finite combat rules', () => {
     const waiting = advance(initial.state, 49);
     expect(waiting.events.some(e => e.type === 'attack' && e.attackerId === 'p')).toBe(false);
     // Damage Mana gained while bracing may refill the bar; the promised next strike still takes priority.
+    // 12-01: the strike starts its wind-up on tick 51 (attackWindup) and lands on its launch (VANDER_STRIKE_HIT_TICKS at most); it
+    // still takes priority over the refilled bar (was: the attack on tick 51).
     const end = stepCombat({ ...waiting.state, units: waiting.state.units.map(u => u.id === 'p' ? { ...u, mana: 100 } : u) });
-    expect(end.events.some(e => e.type === 'attack' && e.attackerId === 'p')).toBe(true);
-    expect(end.state.units.find(u => u.id === 'p')!.runtime!.nextAttackPhysical).toBe(0);
+    const windup = end.events.find(e => e.type === 'attackWindup' && e.attackerId === 'p') as { launchTick: number } | undefined;
+    expect(windup).toBeDefined();
+    expect(end.events.some(e => e.type === 'cast')).toBe(false);
+    const landed = advance(end.state, windup!.launchTick - end.state.tick);
+    expect(landed.events.some(e => e.type === 'attack' && e.attackerId === 'p')).toBe(true);
+    expect(landed.state.units.find(u => u.id === 'p')!.runtime!.nextAttackPhysical).toBe(0);
   });
   it('Tristana overkill schedules one committed bounce and grants exactly 125 AD bps', () => {
     const initial = tristanaLanded(battle([hero('tristana'), dummy('e', 2, 3, { hp: 100 }), dummy('e2', 3, 3)]));

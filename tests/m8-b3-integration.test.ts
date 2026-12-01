@@ -1,4 +1,4 @@
-import { DARIUS_SPIN_TICKS, maddieShotFlightTicks, NAMI_WAVE, zoeStarHitTicks } from '../src/simulation/cast-windup';
+import { DARIUS_SPIN_TICKS, maddieShotFlightTicks, NAMI_WAVE, VANDER_STRIKE_HIT_TICKS, zoeStarHitTicks } from '../src/simulation/cast-windup';
 import { rangedAttackFlightTicks, rangedAttackWindupTicks } from '../src/simulation/cast-windup';
 import { describe, expect, it } from 'vitest';
 import { stepCombat, type CombatState, type CombatUnit, type CombatEvent } from '../src/simulation/combat';
@@ -66,7 +66,8 @@ describe('B3 existing nineteen champions on the G01–G03 pipeline', () => {
     expect(initial.units[0].hp).toBe(4000);
   });
   it('Vander replaces the basic attack, drawing once; his resists stay100 with spell authorization', () => {
-    const result = advance(battle([hero('vander', true), dummy()], { rngState: 42, rngDraws: 0 }), 51);
+    // 12-01: the strike lands on its wind-up's launch, VANDER_STRIKE_HIT_TICKS after it starts (the window was 51).
+    const result = advance(battle([hero('vander', true), dummy()], { rngState: 42, rngDraws: 0 }), 51 + VANDER_STRIKE_HIT_TICKS);
     // replay2 pre-crit raw: old post-crit 560 = floor(400×14000/10000).
     expect(packets(result.events).map(e => [e.source.sourceKind, e.raw, e.critical])).toEqual([['attack', 400, true]]);
     expect(result.state.rngDraws).toBe(1);

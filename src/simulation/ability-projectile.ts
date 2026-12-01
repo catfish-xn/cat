@@ -11,12 +11,12 @@ import { byDistance, enemies, grantShield, origin, path, variable, type S13Unit 
  * (abilityProjectileLaunched) and settles on its arrival tick (abilityProjectileLanded, then its effect). A target that died
  * in flight takes nothing and no other one is picked (hit false), as ranged basic attacks do.
  */
-export type AbilityProjectileSkill = 'maddie-shot' | 'heimerdinger-rocket' | 'lux-shield' | 'mordekaiser-claw' | 'mel-barrage' | 'jinx-rocket' | 'mel-bolt' | 'cassiopeia-bolt' | 'swain-crow' | 'swain-crow-onward' | 'nami-wave' | 'zoe-star';
-export const ABILITY_PROJECTILE_SKILLS: readonly AbilityProjectileSkill[] = ['maddie-shot', 'heimerdinger-rocket', 'lux-shield', 'mordekaiser-claw', 'mel-barrage', 'jinx-rocket', 'mel-bolt', 'cassiopeia-bolt', 'swain-crow', 'swain-crow-onward', 'nami-wave', 'zoe-star'];
+export type AbilityProjectileSkill = 'maddie-shot' | 'heimerdinger-rocket' | 'lux-shield' | 'mordekaiser-claw' | 'mel-barrage' | 'jinx-rocket' | 'mel-bolt' | 'cassiopeia-bolt' | 'swain-crow' | 'swain-crow-onward' | 'nami-wave' | 'zoe-star' | 'tristana-ricochet';
+export const ABILITY_PROJECTILE_SKILLS: readonly AbilityProjectileSkill[] = ['maddie-shot', 'heimerdinger-rocket', 'lux-shield', 'mordekaiser-claw', 'mel-barrage', 'jinx-rocket', 'mel-bolt', 'cassiopeia-bolt', 'swain-crow', 'swain-crow-onward', 'nami-wave', 'zoe-star', 'tristana-ricochet'];
 /** The champion each projectile belongs to. */
 export const ABILITY_PROJECTILE_OWNER: Readonly<Record<AbilityProjectileSkill, string>> =
   { 'maddie-shot': 'maddie', 'heimerdinger-rocket': 'heimerdinger', 'lux-shield': 'lux', 'mordekaiser-claw': 'mordekaiser', 'mel-barrage': 'mel', 'jinx-rocket': 'jinx', 'mel-bolt': 'mel', 'cassiopeia-bolt': 'cassiopeia',
-    'swain-crow': 'swain-ranged', 'swain-crow-onward': 'swain-ranged', 'nami-wave': 'nami', 'zoe-star': 'zoe' };
+    'swain-crow': 'swain-ranged', 'swain-crow-onward': 'swain-ranged', 'nami-wave': 'nami', 'zoe-star': 'zoe', 'tristana-ricochet': 'tristana' };
 /** A skillShot task: before launch (arrivalTick absent) it runs on its launch tick; after, on arrivalTick (= executeAtTick).
  * fromId: the unit a projectile flies on from (Swain's onward crows: his target), else it leaves from its caster. */
 export interface SkillShotState { readonly skill: AbilityProjectileSkill; readonly arrivalTick?: number; readonly fromId?: string }
