@@ -1,5 +1,5 @@
 import { rangedAttackWindupTicks } from '../src/simulation/cast-windup';
-import { MEL_RELEASE_TICKS } from '../src/simulation/cast-windup';
+import { MEL_RELEASE_TICKS, VIKTOR_STORM_FORM_TICKS } from '../src/simulation/cast-windup';
 import { describe, it, expect } from 'vitest';
 import { createMatch, claimOrb } from '../src/simulation/match';
 import { getUnitStats } from '../src/simulation/unit-stats';
@@ -96,7 +96,8 @@ describe('v19 six costs',()=>{
     expect(r.events.filter(e=>e.type==='packetDamage').map(e=>e.type==='packetDamage'&&e.outcome.context.damageType)).toEqual(['magic','true']);
     c={...r.state,units:r.state.units.map(u=>u.id==='viktor'?{...u,cooldownTicks:0,mana:8,sixCost:{...u.sixCost!,energy:8}}:{...u,hp:100000,maxHp:100000})};
     const cast=stepCombat(c);expect(unit(cast.state,'viktor').mana).toBe(0);expect(cast.events.some(e=>e.type==='cast')).toBe(true);
-    expect(unit(cast.state,'viktor').sixCost?.storm?.due).toBe(cast.state.tick+40);
+    // 12-01 re-pin: the storm forms VIKTOR_STORM_FORM_TICKS after the cast and settles 40 ticks (1★ StunSeconds) later (was due = cast + 40).
+    expect(unit(cast.state,'viktor').sixCost?.storm).toMatchObject({formAt:cast.state.tick+VIKTOR_STORM_FORM_TICKS,due:cast.state.tick+VIKTOR_STORM_FORM_TICKS+40});
   });
   it('Viktor converts target-dependent extra attack speed at its actual current value while retaining 0.55 AS',()=>{
     let c=idle(start(army(['viktor'])).state,['viktor']);

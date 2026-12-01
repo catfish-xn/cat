@@ -99,6 +99,8 @@ export const S13_COMBAT_RULES = Object.freeze({
   heimerRocketTiming: 'heimer-rockets-launch-stagger-flight-fitted-to-official-footage-v1',
   // Swain's back-row crows (12-01, Fable; the 11-19 approved landing reading): his target's and each nearby enemy's damage settle where their crows land (ability-projectile.ts).
   swainCrowLanding: 'swain-back-row-crows-settle-on-landing-v1',
+  // Viktor's storm (12-01, Fable, authorization ②): it forms VIKTOR_STORM_FORM_TICKS after the cast; the knock-up and the settle follow (combat-six-cost.ts).
+  viktorStormForm: 'viktor-storm-forms-before-knock-up-v1',
   // The ranged attack wind-up's cancel cases (11-24 Fable): the wind-up holds only for the attacker's current target; when that target changes (dies,
   // turns unselectable, is forced away) or the attacker cannot act this tick, it is cancelled.
   rangedAttackWindupCancel: 'ranged-attack-windup-cancels-when-current-target-changes-or-attacker-idle-v1',
