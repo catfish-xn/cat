@@ -3,7 +3,7 @@ import type { DisplayCombatEvent } from '../../../presentation/combat-display';
 import type { BoardFrame } from '../../board-feed';
 import type { LtkPlayOptions } from './runtime';
 import type { TimelineVariant, WorldPoint } from './timeline';
-import { CUE_RULE_STOPS, VI_HAND_TRAIL } from './cue-overrides';
+import { CUE_RULE_STOPS, VI_HAND_TRAIL, VIOLET_JABS } from './cue-overrides';
 import { jayceSkill } from './champions/jayce';
 import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, jinxRocketTimes } from './champions/jinx';
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
@@ -76,6 +76,8 @@ export function createBatch2VfxBridge(host: Host) {
   // Vi casters' grabbed target (the cast's first target), for her slam; and the tick each slam was drawn on (one per tick).
   const viTargets = new Map<string, string>();
   const viSlamTicks = new Map<string, number>();
+  // Violet casters: the jabs of their latest cast drawn so far (its first VIOLET_JABS damage packets are its jabs).
+  const violetJabs = new Map<string, number>();
   // Jinx casters' cells at their latest cast (cast.completionCell): where her rocket is drawn leaving from.
   const jinxCells = new Map<string, Cell>();
   // Where each Jinx rocket explodes, by `<jinx>:<landing tick>`: the rules' 'jinx-rocket-epicenter' marker, which comes on its
@@ -241,7 +243,14 @@ export function createBatch2VfxBridge(host: Host) {
       const viSlam = event.type === 'packetDamage' && event.sourceKind === 'ability' && event.delivery === 'ability-direct' && event.definitionId === 'vi-ability'
         && host.unit(event.sourceId)?.definitionId === 'vi' && viSlamTicks.get(event.sourceId) !== event.tick;
       if (viSlam) viSlamTicks.set(event.sourceId, event.tick);
+      // Violet's jabs land (combat-g2.ts g2Landing): her cast's first VIOLET_JABS packets, counted in catch-up too.
+      if (event.type === 'cast' && host.unit(event.sourceId)?.definitionId === 'violet') violetJabs.set(event.sourceId, 0);
+      const jabs = event.type === 'packetDamage' && event.sourceKind === 'ability' && event.delivery === 'ability-direct'
+        && event.definitionId === 'violet-ability' ? violetJabs.get(event.sourceId) : undefined;
+      const violetJab = jabs !== undefined && jabs < VIOLET_JABS;
+      if (violetJab) violetJabs.set((event as { sourceId: string }).sourceId, jabs + 1);
       if (!current) return;
+      if (violetJab && event.type === 'packetDamage' && event.hit) play('violet', event.sourceId, [event.targetId], 'violet-jab', 'cast', true);
       if (melDash) play('mel', event.unitId, [], 'mel-dash');
       if (melBolt) {
         const record = melCasts.get(event.sourceId)?.get(event.actionSeq), third = record?.third === true;
@@ -308,7 +317,7 @@ export function createBatch2VfxBridge(host: Host) {
       }
     },
     save(battleId: string) { return play('mel', `@mel-save:${battleId}`, [], 'mel-save'); },
-    clear() { outcomes.clear(); consequences.clear(); attacks.clear(); storms.clear(); frenzied.clear(); melCasts.clear(); melDashing.clear(); viTargets.clear(); viSlamTicks.clear(); jinxCells.clear(); rocketCells.clear(); },
+    clear() { outcomes.clear(); consequences.clear(); attacks.clear(); storms.clear(); frenzied.clear(); melCasts.clear(); melDashing.clear(); viTargets.clear(); viSlamTicks.clear(); violetJabs.clear(); jinxCells.clear(); rocketCells.clear(); },
   };
   return bridge;
 }
