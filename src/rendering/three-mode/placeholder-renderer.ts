@@ -35,7 +35,7 @@ import {
 } from '../../rendering3d';
 import type { BoardDropHint, BoardFeed, BoardFrame, BoardLegendWalk, BoardPiece, BoardScreenBox } from '../board-feed';
 import type { DisplayCombatEvent } from '../../presentation/combat-display';
-import { createBatch1VfxEvents, playBatch1Visual, SOFT_STOP_SECONDS } from './vfx-ltk/batch1-events';
+import { createBatch1VfxEvents, playBatch1Visual, SOFT_STOP_SECONDS, type Batch1Visual } from './vfx-ltk/batch1-events';
 import { createStatusPoseEvents } from './status-pose-events';
 import { createControlEndStops, createSustainStops } from './vfx-ltk/sustain-stops';
 import { createTimedFormEvents } from './timed-form-events';
@@ -790,6 +790,9 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const monkeys = createPowderMonkeys(scene, loadLit), castAt = new Map<string, number>();
   // Tristana's stacks as the rules report them (growth events): her skill's cannonball grows with them (tristana-stacks.ts).
   const tristana = createTristanaStacks();
+  // Her ricochet is her skill's cannonball again: it and its blast grow with her stacks too.
+  const ricochetScale = (fx: Batch1Visual): Batch1Visual => fx.champion === 'tristana' && fx.skill?.startsWith('tristana-ricochet') && tristana.stacks(fx.sourceId) > 0
+    ? { ...fx, projectileScale: tristanaShellScale(tristana.stacks(fx.sourceId)) } : fx;
   const castScale = (source: PieceView, id: string) => source.definitionId === 'tristana' && tristana.stacks(id) > 0 ? { projectileScale: tristanaShellScale(tristana.stacks(id)) } : {};
   // Anvils keep their own idle particles running (the support anvil's blue glow tells it from the completed one).
   const anvilIdle = ltk ? createAnvilIdleLoop({
@@ -1641,7 +1644,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (pose) pieces.get(pose.id)?.mixer?.setStatusPose(pose.on);
       const form = timedForms.next(event);
       if (form) setForm(form);
-      if (currentEffect && !reducedMotion()) for (const fx of planned.extra) if (ltk) playBatch1Visual(ltk, fx);
+      if (currentEffect && !reducedMotion()) for (const fx of planned.extra) if (ltk) playBatch1Visual(ltk, ricochetScale(fx));
       // Observe old casts/landings as well; only particle playback uses this window.
       batch2Vfx.event(event, currentEffect);
       batch3?.event(event, currentEffect);

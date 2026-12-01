@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
-import { createBatch1VfxEvents } from '../src/rendering/three-mode/vfx-ltk/batch1-events';
+import { createBatch1VfxEvents, playBatch1Visual } from '../src/rendering/three-mode/vfx-ltk/batch1-events';
 import { CUE_EXTRA_SKILLS, CUE_OVERRIDES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { createTristanaStacks, TRISTANA_SHELL_GROWTH, tristanaShellScale } from '../src/rendering/three-mode/vfx-ltk/tristana-stacks';
 import { mapSkillTimeline } from '../src/rendering/three-mode/vfx-ltk/timeline';
@@ -35,6 +35,14 @@ describe('Tristana stacks', () => {
     expect(plans([{ ...launched, type: 'abilityProjectileLanded', tick: 46 }]).map(fx => fx.skill)).toEqual(['tristana-ricochet-hit']);
     const { spawns } = mapSkillTimeline(CUE_EXTRA_SKILLS['tristana-ricochet']!, 't', ['a', 'b']);
     expect(spawns.map(s => [s.event, s.targetId, s.fromId])).toEqual([['projectile', 'b', 'a']]);
+  });
+  it('passes a grown ricochet on to the play: its cannonball and blast drawn at her stacks\' size', () => {
+    const calls: unknown[] = [];
+    const ltk = { play: (...args: unknown[]) => { calls.push(args[4]); return true; }, playing: () => false };
+    playBatch1Visual(ltk, { champion: 'tristana', sourceId: 't', targets: ['a', 'b'], action: 'passive', skill: 'tristana-ricochet', projectileScale: 1.5 });
+    playBatch1Visual(ltk, { champion: 'tristana', sourceId: 't', targets: ['b'], action: 'passive', skill: 'tristana-ricochet-hit' });
+    expect(calls[0]).toMatchObject({ skill: 'tristana-ricochet', projectileScale: 1.5 });
+    expect(calls[1]).not.toHaveProperty('projectileScale');
   });
   it('the growth only touches her skill cannonball and its blast; the ricochet reuses her own cannonball', () => {
     const shell = CUE_OVERRIDES.tristana!.find(c => c.action === 'cast' && c.event === 'projectile')!;

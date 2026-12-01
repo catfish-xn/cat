@@ -5,11 +5,12 @@ import type { TimelineAction, TimelineVariant } from './timeline';
 export const SOFT_STOP_SECONDS = 0.6;
 
 /** Play one extra visual; a `once` visual is skipped while its source already runs that action at full strength. */
-export function playBatch1Visual(ltk: { play(champion: string, sourceId: string, targets: readonly string[], action: TimelineAction, options?: TimelineVariant | { variant?: TimelineVariant; skill?: string; snapshotTargets?: boolean; flightSeconds?: number }): boolean; playing(sourceId: string, action: TimelineAction): boolean }, fx: Batch1Visual): boolean {
+export function playBatch1Visual(ltk: { play(champion: string, sourceId: string, targets: readonly string[], action: TimelineAction, options?: TimelineVariant | { variant?: TimelineVariant; skill?: string; snapshotTargets?: boolean; flightSeconds?: number; projectileScale?: number }): boolean; playing(sourceId: string, action: TimelineAction): boolean }, fx: Batch1Visual): boolean {
   if (fx.once && ltk.playing(fx.sourceId, fx.action)) return false;
   return ltk.play(fx.champion, fx.sourceId, fx.targets, fx.action,
-    fx.skill || fx.snapshotTargets || fx.flightSeconds !== undefined ? { variant: fx.variant, skill: fx.skill, snapshotTargets: fx.snapshotTargets,
-      ...(fx.flightSeconds !== undefined ? { flightSeconds: fx.flightSeconds } : {}) } : fx.variant);
+    fx.skill || fx.snapshotTargets || fx.flightSeconds !== undefined || fx.projectileScale !== undefined ? { variant: fx.variant, skill: fx.skill, snapshotTargets: fx.snapshotTargets,
+      ...(fx.flightSeconds !== undefined ? { flightSeconds: fx.flightSeconds } : {}),
+      ...(fx.projectileScale !== undefined ? { projectileScale: fx.projectileScale } : {}) } : fx.variant);
 }
 
 export interface Batch1Visual {
@@ -22,6 +23,8 @@ export interface Batch1Visual {
   snapshotTargets?: boolean;
   /** A projectile cue flies this long (LtkPlayOptions.flightSeconds): the rules' own flight, from their launch. */
   flightSeconds?: number;
+  /** Its projectile and hit cues drawn this many times their size (LtkPlayOptions.projectileScale). */
+  projectileScale?: number;
 }
 export interface Batch1EventPlan {
   /** fresh gates batch 1 VFX selection only; animation and lifecycle consumers always receive event. */
