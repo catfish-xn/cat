@@ -3440,9 +3440,9 @@
     "tests/rendering3d-vi-grab.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 2756,
+      "currentBytes": 3321,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "0409fb1da436e69989c1a5126c97eaacb039a3dce656e7a2720660b3f3d61b5a",
+      "currentSha256": "8a9705871edaa8db666ecd8ca48c9692f0e5c6cff5996485483b79d6281f0b0e",
       "firstDifferentByte": 0
     },
     "tests/renni-lift-channel.test.ts": {
