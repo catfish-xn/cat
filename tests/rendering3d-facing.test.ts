@@ -53,6 +53,15 @@ describe('unit facing rule', () => {
     expect(frames(turn, Math.PI, 0.5).every(angle => Math.abs(Math.abs(angle) - Math.PI) < 1e-9)).toBe(true); // and stays
   });
 
+  it('a turn asked to take less time lands there in that time, and the next turn takes the usual time again', () => {
+    const quick = new HeadingTurn(0), stepQuick = (seconds: number) => { const seen: number[] = []; for (let left = seconds; left > 1e-9; left -= 1 / 60) seen.push(quick.update(Math.PI / 2, Math.min(1 / 60, left), 0.1)); return seen; };
+    const seen = stepQuick(0.1);
+    expect(seen[0]).toBeGreaterThan(0); expect(seen[0]).toBeLessThan(Math.PI / 2);
+    expect(seen.at(-1)!).toBeCloseTo(Math.PI / 2, 9);
+    const after = frames(quick, 0, TURN_SECONDS / 2);
+    expect(after.at(-1)!).toBeGreaterThan(0); // the usual turn back is only half done
+  });
+
   it('crosses the ±π seam the short way, and finishes the turn in progress when nothing new is asked', () => {
     const turn = new HeadingTurn(Math.PI - 0.2), seen = frames(turn, -Math.PI + 0.2, TURN_SECONDS);
     expect(seen.every(angle => Math.abs(angle) > Math.PI - 0.2 - 1e-9)).toBe(true); // never sweeps back through 0
