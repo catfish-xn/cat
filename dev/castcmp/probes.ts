@@ -76,6 +76,12 @@ export function installProbes(clock: () => number) {
   // sets of the same records (new Set(...) calls add, e.g. the runs that take no system slot this frame); counted, each
   // looked like a fresh start and kept its run "running" after it was gone (11-14).
   let owner: Set<unknown> | null = null;
+  // A system's draws can be built after it joins the running set (its first frame), which the add hook below cannot see:
+  // with a filter, every running system's draws are filtered again on each animation frame (12-01: --solo did nothing).
+  if (filtering(filter) && typeof requestAnimationFrame === 'function') {
+    const reapply = () => { for (const rec of live) applyDrawFilter(filter, rec as any); requestAnimationFrame(reapply); };
+    requestAnimationFrame(reapply);
+  }
   Set.prototype.add = function (this: Set<unknown>, value: unknown) {
     if (looksRunning(value) && this !== (live as unknown) && (owner ??= this) === this) {
       live.add(value); started.push({ t: clock(), system: value.system, source: value.source, action: value.action });
