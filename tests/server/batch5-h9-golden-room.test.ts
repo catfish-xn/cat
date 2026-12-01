@@ -12,8 +12,12 @@ import {goldenFindGoldPlan,GOLDEN_FIND_SOURCE} from '../../src/simulation/augmen
 import {getDeploymentCap} from '../../src/simulation/match';
 import {isAnvil} from '../../src/simulation/content/anvils';
 import {ITEM_DEFINITIONS} from '../../src/simulation/content/items';
-/** First seed in 0..100 whose Room reaches 4-2 and offers a-golden-find via public rerolls (batch-5 pool drift; HISTORY seed 3 no longer qualifies). */
-const GOLDEN_FIND_ROOM_SEED = 37;
+/** First seed in 0..100 whose Room reaches 4-2 and offers a-golden-find via public rerolls (batch-5 pool drift; HISTORY seed 3 no longer qualifies).
+ * Rule chain #877 (2026-12-01; scene change only, premises and assertions unchanged): on seed 37 the Golden Find target picked at
+ * round 22 (the unit with the most kills) scores none from round 23 on, so round 30 pays nothing. Searched seeds 38..91 in order
+ * (non-streamed rooms) for the first on which this whole file holds: seed 91 (it reaches 4-2, offers a-golden-find, and its
+ * target's kills pay at least twice by round 30). */
+const GOLDEN_FIND_ROOM_SEED = 91;
 for(const streaming of [false,true])describe(`a-golden-find streaming=${streaming}`,()=>{
 const clock=new ManualClock();
 const room=new Room(Array.from({length:8},(_,i)=>({seatId:`s${i}`,name:`s${i}`,kind:'human' as const})),

@@ -9,7 +9,7 @@ import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, jinxRocketTimes } from './champi
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
 import { melSkill } from './champions/mel';
 
-interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean }
+interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean; team?: 'player' | 'enemy' }
 type Cast = Extract<DisplayCombatEvent, { type: 'cast' }>;
 type Outcome = Extract<DisplayCombatEvent, { type: 'castOutcome' }>;
 interface Host {
@@ -36,6 +36,16 @@ export function batch2CellPoint(frame: ReturnType<Host['board']>, cell: { readon
 type Cell = { readonly row: number; readonly col: number };
 /** The board's centre cell (the rules' rocket landing before they name a cell). */
 const boardCentre = (frame: ReturnType<Host['board']>): Cell | undefined => frame ? { row: Math.floor((frame.rows - 1) / 2), col: Math.floor((frame.columns - 1) / 2) } : undefined;
+/**
+ * Where a Jinx's Death Rocket explodes, before the rules name the cell at its launch: the board's centre cell on her enemies'
+ * side, the centre for a player-side Jinx and its mirror (columns-1-col, rows-1-row) for an enemy-side one. A copy of the
+ * rules' jinxRocketEpicenter (ability-projectile.ts), which the renderer does not import; tests pin the two together.
+ */
+export function jinxRocketCell(frame: ReturnType<Host['board']>, team: 'player' | 'enemy' = 'player'): Cell | undefined {
+  const centre = boardCentre(frame);
+  if (!frame || !centre || team === 'player') return centre;
+  return { row: frame.rows - 1 - centre.row, col: frame.columns - 1 - centre.col };
+}
 /** Hex steps between two cells of the board (odd rows half a cell right). */
 function hexCells(a: Cell, b: Cell): number {
   const cube = (c: Cell) => { const x = c.col - (c.row - (c.row & 1)) / 2, z = c.row; return [x, z, -x - z]; };
@@ -196,9 +206,9 @@ export function createBatch2VfxBridge(host: Host) {
       // Where each Jinx stands when she casts (its completion cell), for her rocket's drawn flight.
       if (event.type === 'cast' && host.unit(event.sourceId)?.definitionId === 'jinx') {
         jinxCells.set(event.sourceId, event.completionCell);
-        // Her rocket cast: she turns to where it will land (the board's centre until the rules name the cell at its launch)
-        // while she fires it, not to the unit she targets (JINX_ROCKET_FACING).
-        const centre = boardCentre(host.board()), at = centre ? batch2CellPoint(host.board(), centre) : undefined;
+        // Her rocket cast: she turns to where it will land (the centre cell on her enemies' side, jinxRocketCell, until the
+        // rules name the cell at its launch) while she fires it, not to the unit she targets (JINX_ROCKET_FACING).
+        const cell = jinxRocketCell(host.board(), host.unit(event.sourceId)?.team), at = cell ? batch2CellPoint(host.board(), cell) : undefined;
         // Only on a current event: a replayed old cast (joining or seeking) would turn her to a rocket long since landed.
         if (current && event.branch?.branch === 'rocket' && at) host.facePoint?.(event.sourceId, at, JINX_ROCKET_FACING.holdSeconds);
       }

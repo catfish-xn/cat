@@ -34,6 +34,13 @@ export const MALZAHAR_GATE_DELAY = 0.2;
  * later than the original's arc. The swipe's own emitters still start after their authored wait.
  */
 export const AMBESSA_CHAIN_SWIPE_DELAY = 0.1;
+/** Alpha factor for the chain swipe's layers the live-server footage does not show (EMITTER_ALPHA). Fitted, not original data. */
+export const AMBESSA_CHAIN_SWIPE_FADE = 0.25;
+/**
+ * Alpha factor for the dark red layer under the swipe's thin arc itself (same arc, not the wide fan): fainter by less, so the
+ * arc keeps the original's red instead of reading orange from its edge alone. Fitted, not original data.
+ */
+export const AMBESSA_CHAIN_SWIPE_ARC_FADE = 0.6;
 /**
  * Seconds a cue that plays out at its end (TimelineCue.playOut) may keep its particles after it, at most: our own cap
  * (自定，非原版, Fable 11-19), only on the cues the 11-19 cut-off evidence found cut while still thick.
@@ -162,6 +169,23 @@ export function heimerRocketLandTick(k: number, n: number): number {
 export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
 export const CAMILLE_KICK_TICKS = 5;
+/**
+ * Seconds after Camille's cast at which she lands from the leap after her kick: measured from live footage (量自正式服画面，
+ * 非原版数据): she is down beside her target a few frames before her slam's burst shows, which our burst (its own timing)
+ * keeps; her clip, played at 1x after the kick, landed well after it.
+ */
+export const CAMILLE_LANDING_SECONDS = 0.64;
+/**
+ * Casts whose strike the rules settle a fixed number of ticks after the cast (rendering3d CastStrike): the frame of the cast's
+ * wind-up where the named part reaches farthest forward is played on that tick, and with a landing, the frame where the
+ * named part comes back down from the leap is played at its time. Camille's kick: the foot she kicks with, on
+ * CAMILLE_KICK_TICKS, so her kick follows the rules' kick tick wherever it moves; then her leap and flip, sped up so she
+ * lands at CAMILLE_LANDING_SECONDS; her recovery after landing plays at 1x. The original plays both faster than the clip
+ * (live footage: the damage number shows before she leaves the ground, and she is down before her slam's burst).
+ */
+export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; readonly ticks: number; readonly land?: { readonly bone: string; readonly seconds: number } }>> = Object.freeze({
+  camille: { bone: 'L_Foot', ticks: CAMILLE_KICK_TICKS, land: { bone: 'Pelvis', seconds: CAMILLE_LANDING_SECONDS } },
+});
 /** Tristana's shell flight in seconds (fitted, not original data). */
 const TRISTANA_SHELL_TRAVEL = 0.4;
 /**
@@ -1139,6 +1163,14 @@ export const EMITTER_ALPHA: Readonly<Record<string, Readonly<Record<string, numb
   // Irelia's shield bubble read as a solid ball over her at full strength; half lets her body show through it (Fable 11-20,
   // three-column toggle: this is that column as recorded, the swirl meshes included).
   '67665513': { Add_Shield: 0.5, Swirl_Mesh: 0.5, Swirl_Mesh1: 0.5 },
+  // Ambessa's chain swipe: the original shows only its thin red arc with an orange edge, then a faint trace. Its backing
+  // fan, its chain blur and its grey ground scratch drew a solid red fan and dark bands that the live-server 3-star footage
+  // does not show (11-27 layer-by-layer review): those are much fainter (AMBESSA_CHAIN_SWIPE_FADE). The dark red layer under
+  // the arc itself is fainter by less (AMBESSA_CHAIN_SWIPE_ARC_FADE), so the arc stays red rather than orange. Fainter, not
+  // off; the arc's bright layer, its edge and the short red scratch keep full strength. Fitted, measured on live-server
+  // footage, not original data; the cause of the difference is unknown (known difference).
+  '3b4c15e0': { Alpha_leadSwipe: AMBESSA_CHAIN_SWIPE_ARC_FADE, Alpha_bodySwipe_coreBacker: AMBESSA_CHAIN_SWIPE_FADE,
+    blurChains: AMBESSA_CHAIN_SWIPE_FADE, groundScratch: AMBESSA_CHAIN_SWIPE_FADE },
 };
 
 /**
