@@ -1,5 +1,5 @@
 import { scheduleShot } from './ability-projectile';
-import { HEIMER_FOCUS_SHARE_BPS, heimerRocketLaunchTick, JINX_ROCKET_LAUNCH_TICKS, MORDEKAISER_CLAW_TICKS } from './cast-windup';
+import { HEIMER_FOCUS_SHARE_BPS, heimerRocketLaunchTick, JINX_ROCKET_LAUNCH_TICKS, MORDEKAISER_CLAW_TICKS, STEB_HEAL_TICKS } from './cast-windup';
 import { recordBatch5RebelPulse } from './augment-pool-batch5-g2-rebel';
 import { CAST_WINDUP_TICKS } from './cast-windup';
 import { isAttackProxy } from './anomalies/availability';
@@ -22,12 +22,12 @@ export const VI_ROW_KNOCKUP_TICKS = 10;
  */
 export const VI_SLAM_TICKS = 17;
 /**
- * User-approved 2026-11-15 (original footage: the damage number shows when the kick lands, not on the cast):
- * Camille's kick lands 5 ticks (0.25 s) after the cast. It follows the rising kick of our cast animation
- * (tft13_camille_spell1), as the original's damage number does; fitted, not original data. The damage type is picked
- * when the kick lands. See docs/S13_RULES_GAP.md (卡蜜尔).
+ * User-approved 2026-11-15 (the damage number shows when the kick lands, not on the cast); re-timed 12-01 (user decision):
+ * Camille's kick lands CAMILLE_KICK_TICKS after the cast, 量自正式服画面（两条样本，其中一条版本未核实），非原版数据
+ * (it was fitted to our cast animation's rising kick). The damage type is picked when the kick lands. See
+ * docs/S13_RULES_GAP.md (卡蜜尔).
  */
-export const CAMILLE_KICK_TICKS = 5;
+export const CAMILLE_KICK_TICKS = 3;
 /** User-approved 10-24: Ambessa's gauntlet slam stuns its target for 1 s (was 0.25 s); the slam↔gauntlet link is inferred (P). */
 export const AMBESSA_SLAM_STUN_TICKS = 20;
 import { DISPLACEMENT_POLICY, grabAdjacent, pullToward, rawRangeToHexes } from './combat-displacement';
@@ -45,7 +45,6 @@ function schedule(u:S13Unit,kind:CombatTask['kind'],at:number,target:S13Unit,val
 export function planG22Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):string[] {
   const v=(k:string)=>variable(u,k),mag=(k:string)=>amount(u,ctx.tick,{ap:v(k)}),ad=(k:string,a?:string)=>amount(u,ctx.tick,{ad:v(k),ap:a?v(a):0});
   const ids:string[]=[],strike=(target:S13Unit,value:number,type:S13Packet['damageType']='magic',area=false)=>{hit(ctx,u,target,value,seq,ids.length,type,area);ids.push(target.id);};
-  const heal=(value:number)=>ctx.heals.push({source:origin(u),targetId:u.id,amount:value});
   const foes=()=>byDistance(u,enemies(u,ctx.units));
   switch(champion(u)) {
     case 'camille':
@@ -98,7 +97,9 @@ export function planG22Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):s
       // Field Medic (P): no heal; HITS strikes of HitBps × Damage on the current target in this cast.
       const hero=heroLive(u);
       if(hero){const each=Math.floor(mag('Damage')*hero.hitBps/10000);for(let i=0;i<hero.hits;i++)strike(t,each);}
-      else{heal(mag('Heal'));strike(t,mag('Damage'));}
+      // His heal (11-24, authorization ②, timing only) lands STEB_HEAL_TICKS after the cast (the amount taken now); the strike stays
+      // on the cast. He takes no heal if he dies first.
+      else{schedule(u,'g23Heal',ctx.tick+STEB_HEAL_TICKS,u,mag('Heal'),seq,0,1);strike(t,mag('Damage'));}
       break;
     }
     case 'vex':strike(t,mag('Damage'));schedule(u,'g22Vex',ctx.tick+Math.round(v('DOTDuration')*20),t,mag('SecondaryDamage'),seq,0,1,t.cell);break;
@@ -115,7 +116,7 @@ export function planG22Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):s
       else if(phase===1){const centers=foes().slice(0,v('NumOfFlameChompers'));for(const x of foes().filter(x=>centers.some(c=>hexDistance(c.cell,x.cell)<=1)))strike(x,ad('FlameChompersPercentAD'),'physical',true);}
       else {
         // 11-21 (authorization ②): the rocket leaves JINX_ROCKET_LAUNCH_TICKS after the cast and explodes at the board's centre
-        // JINX_ROCKET_FLIGHT_TICKS later (abilityProjectile 'jinx-rocket'), where who is hit and the falloff are read. The amount
+        // jinxRocketFlightTicks later (abilityProjectile 'jinx-rocket'), where who is hit and the falloff are read. The amount
         // before falloff is taken now. She channels until it leaves (self-chosen, not original data); if she dies first, it never leaves.
         scheduleShot(u,'jinx-rocket',ctx.tick+JINX_ROCKET_LAUNCH_TICKS,t.id,ad('DeathRocketPercentAD','DeathRocketAP'),seq,0,1);
         applyStatus(u,origin(u),'channel',0,JINX_ROCKET_LAUNCH_TICKS,ctx.tick,ctx.events,true,'',seq);ids.push(t.id);

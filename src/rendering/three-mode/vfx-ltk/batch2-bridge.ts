@@ -5,10 +5,11 @@ import type { LtkPlayOptions } from './runtime';
 import type { TimelineVariant, WorldPoint } from './timeline';
 import { CUE_RULE_STOPS, VI_HAND_TRAIL } from './cue-overrides';
 import { jayceSkill } from './champions/jayce';
+import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, jinxRocketTimes } from './champions/jinx';
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
 import { melSkill } from './champions/mel';
 
-interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean }
+interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean; team?: 'player' | 'enemy' }
 type Cast = Extract<DisplayCombatEvent, { type: 'cast' }>;
 type Outcome = Extract<DisplayCombatEvent, { type: 'castOutcome' }>;
 interface Host {
@@ -17,12 +18,46 @@ interface Host {
   play(champion: string, source: string, targets: readonly string[], action: 'cast' | 'attack' | 'passive', context: LtkPlayOptions): boolean;
   /** Ends the source's runs of these systems (cue-overrides.ts CUE_RULE_STOPS); absent where nothing runs them. */
   stopSystems?(source: string, systems: readonly string[]): void;
+  /**
+   * Turns the unit (smoothly, as any turn) to look at a board point for at most `seconds`, or back to its target with null;
+   * absent where nothing draws units turning.
+   */
+  facePoint?(unitId: string, point: WorldPoint | null, seconds: number): void;
 }
 export function batch2BoardPoint(frame: ReturnType<Host['board']>): WorldPoint | undefined {
   if (!frame) return;
-  const row = Math.floor((frame.rows - 1) / 2), col = Math.floor((frame.columns - 1) / 2);
-  return [frame.origin.x + Math.sqrt(3) * frame.hexRadius * (col + (row % 2) / 2), 0, frame.origin.y + frame.hexRadius * 1.5 * row];
+  return batch2CellPoint(frame, { row: Math.floor((frame.rows - 1) / 2), col: Math.floor((frame.columns - 1) / 2) });
 }
+/** A board cell's centre on the ground, as the board lays pieces out (odd rows half a cell right). */
+export function batch2CellPoint(frame: ReturnType<Host['board']>, cell: { readonly row: number; readonly col: number }): WorldPoint | undefined {
+  if (!frame) return;
+  return [frame.origin.x + Math.sqrt(3) * frame.hexRadius * (cell.col + (cell.row % 2) / 2), 0, frame.origin.y + frame.hexRadius * 1.5 * cell.row];
+}
+type Cell = { readonly row: number; readonly col: number };
+/** The board's centre cell (the rules' rocket landing before they name a cell). */
+const boardCentre = (frame: ReturnType<Host['board']>): Cell | undefined => frame ? { row: Math.floor((frame.rows - 1) / 2), col: Math.floor((frame.columns - 1) / 2) } : undefined;
+/**
+ * Where a Jinx's Death Rocket explodes, before the rules name the cell at its launch: the board's centre cell on her enemies'
+ * side, the centre for a player-side Jinx and its mirror (columns-1-col, rows-1-row) for an enemy-side one. A copy of the
+ * rules' jinxRocketEpicenter (ability-projectile.ts), which the renderer does not import; tests pin the two together.
+ */
+export function jinxRocketCell(frame: ReturnType<Host['board']>, team: 'player' | 'enemy' = 'player'): Cell | undefined {
+  const centre = boardCentre(frame);
+  if (!frame || !centre || team === 'player') return centre;
+  return { row: frame.rows - 1 - centre.row, col: frame.columns - 1 - centre.col };
+}
+/** Hex steps between two cells of the board (odd rows half a cell right). */
+function hexCells(a: Cell, b: Cell): number {
+  const cube = (c: Cell) => { const x = c.col - (c.row - (c.row & 1)) / 2, z = c.row; return [x, z, -x - z]; };
+  const [p, q] = [cube(a), cube(b)];
+  return Math.max(Math.abs(p[0]! - q[0]!), Math.abs(p[1]! - q[1]!), Math.abs(p[2]! - q[2]!));
+}
+/**
+ * The rules' marker naming where Jinx's Death Rocket explodes: on its launch tick, the cell and the landing tick. It comes
+ * with the rules change that adds it (same name and fields); until then no event carries it, and the rocket lands at the
+ * board's centre, where the rules explode it today.
+ */
+export const JINX_ROCKET_EPICENTER = 'jinx-rocket-epicenter';
 /** No target search, RNG or rule calculation: branches and recipients come from display receipts. */
 export function createBatch2VfxBridge(host: Host) {
   const outcomes = new Map<string, Outcome>();
@@ -41,6 +76,11 @@ export function createBatch2VfxBridge(host: Host) {
   // Vi casters' grabbed target (the cast's first target), for her slam; and the tick each slam was drawn on (one per tick).
   const viTargets = new Map<string, string>();
   const viSlamTicks = new Map<string, number>();
+  // Jinx casters' cells at their latest cast (cast.completionCell): where her rocket is drawn leaving from.
+  const jinxCells = new Map<string, Cell>();
+  // Where each Jinx rocket explodes, by `<jinx>:<landing tick>`: the rules' 'jinx-rocket-epicenter' marker, which comes on its
+  // launch tick (read in begin(), so the launch already knows it) and is kept until the rocket lands.
+  const rocketCells = new Map<string, Cell>();
   // Warwicks whose frenzy runs (the rules' bloodFrenzyChanged), with the frenzied attacks drawn so far: their strikes take turns.
   const frenzied = new Map<string, number>();
   // The timeline variant of the attack being played (Warwick's frenzy strikes); only attack plays carry it.
@@ -70,6 +110,7 @@ export function createBatch2VfxBridge(host: Host) {
         if (event.type === 'attackLaunched') launchers.add(event.attackerId);
         if (event.type === 'castOutcome' && event.castVariant) outcomes.set(`${event.unitId}:${event.castVariant.actionSeq}`, event);
         if (event.type === 'attack') attacks.add(`${event.attackerId}:${event.tick}`);
+        if (event.type === 'abilityMarker' && (event.marker as string) === JINX_ROCKET_EPICENTER) rocketCells.set(`${event.unitId}:${event.arrivalTick}`, event.cell);
         if (event.type !== 'cast') return;
         let end = at + 1;
         while (end < events.length && events[end].type !== 'cast' && events[end].type !== 'attack') end++;
@@ -162,6 +203,15 @@ export function createBatch2VfxBridge(host: Host) {
           }
         }
       }
+      // Where each Jinx stands when she casts (its completion cell), for her rocket's drawn flight.
+      if (event.type === 'cast' && host.unit(event.sourceId)?.definitionId === 'jinx') {
+        jinxCells.set(event.sourceId, event.completionCell);
+        // Her rocket cast: she turns to where it will land (the centre cell on her enemies' side, jinxRocketCell, until the
+        // rules name the cell at its launch) while she fires it, not to the unit she targets (JINX_ROCKET_FACING).
+        const cell = jinxRocketCell(host.board(), host.unit(event.sourceId)?.team), at = cell ? batch2CellPoint(host.board(), cell) : undefined;
+        // Only on a current event: a replayed old cast (joining or seeking) would turn her to a rocket long since landed.
+        if (current && event.branch?.branch === 'rocket' && at) host.facePoint?.(event.sourceId, at, JINX_ROCKET_FACING.holdSeconds);
+      }
       // Mel (rules 'mel-barrage'): her dash lands, then her bolts leave and land, each reported by the rules; observed in
       // catch-up too, so a later bolt still knows its cast.
       if (event.type === 'cast' && host.unit(event.sourceId)?.definitionId === 'mel') {
@@ -216,10 +266,32 @@ export function createBatch2VfxBridge(host: Host) {
         host.stopSystems?.(event.sourceId, [VI_HAND_TRAIL]);
         play('vi', event.sourceId, [viTargets.get(event.sourceId) ?? event.targetId], 'vi-slam', 'cast', true);
       }
-      // Jinx (11-21, rules 'jinx-rocket'): her rocket plays from the rules' launch and landing.
+      // Jinx (11-21, rules 'jinx-rocket'): her rocket plays from the rules' launch and landing, to and on the cell the rules land
+      // it on (the rules' 'jinx-rocket-epicenter' marker; a replay without one lands at the board's centre, as the rules did). The landing tick is the
+      // rules'; its flash, when it leaves the barrel and how it flies in are timed back from it (jinxRocketTimes).
       if ((event.type === 'abilityProjectileLaunched' || event.type === 'abilityProjectileLanded') && event.skill === 'jinx-rocket') {
-        // The rocket's flash and flight as it leaves; its explosion at the board's centre where it lands.
-        play('jinx', event.sourceId, [event.targetId], event.type === 'abilityProjectileLaunched' ? 'jinx-rocket-fire' : 'jinx-rocket-boom', 'cast', true);
+        const key = `${event.sourceId}:${event.type === 'abilityProjectileLaunched' ? event.arrivalTick : event.tick}`;
+        const frame = host.board(), landing = rocketCells.get(key) ?? boardCentre(frame);
+        if (event.type === 'abilityProjectileLanded') rocketCells.delete(key);
+        const board = landing ? batch2CellPoint(frame, landing) : undefined;
+        if (event.type === 'abilityProjectileLanded') {
+          host.play('jinx', event.sourceId, [event.targetId], 'cast', { skill: 'jinx-rocket-boom', board, snapshotTargets: true });
+          host.facePoint?.(event.sourceId, null, 0);
+        }
+        else {
+          const from = jinxCells.get(event.sourceId), total = Math.max(0, event.arrivalTick - event.tick) * 0.05;
+          const cells = from && landing ? hexCells(from, landing) : 0;
+          const { flashAt, leaves, flight, arriveShare } = jinxRocketTimes(host.unit(event.sourceId)?.starLevel ?? 1, cells, total);
+          const delayed = (seconds: number) => seconds > 0 ? { delay: seconds, cancelWithSource: true } : {};
+          // She looks at the landing point until it lands, and her muzzle flash (its smoke with it) points there too.
+          if (current && board) host.facePoint?.(event.sourceId, board, total + JINX_ROCKET_FACING.afterLanding);
+          host.play('jinx', event.sourceId, [event.targetId], 'cast', { skill: 'jinx-rocket-flash', board, snapshotTargets: true, ...(board ? { aimPoint: board } : {}), ...delayed(flashAt) });
+          // The rules fired it already and resolve it on landing: it flies even if she dies before it is drawn leaving, from
+          // where her barrel was (outlivesSource). Only its muzzle flash goes with her.
+          // Flown in at a steady pace, it waits at the landing point for the landing tick (JINX_ROCKET_FLOWN).
+          host.play('jinx', event.sourceId, [event.targetId], 'cast', { skill: 'jinx-rocket-flight', snapshotTargets: true, flightSeconds: flight, arriveShare,
+            board: board ? [board[0], JINX_ROCKET_DRAWN.aimLift, board[2]] : undefined, outlivesSource: true, ...(leaves > 0 ? { delay: leaves } : {}) });
+        }
       }
       if (event.type === 'devoured' && host.unit(event.unitId)?.definitionId === 'warwick') play('warwick', event.unitId, [event.targetId], 'warwick-devour', 'cast', true);
       if (event.type === 'bloodFrenzyChanged' && event.active && event.permanent) play('warwick', event.unitId, [], 'warwick-permanent');
@@ -236,7 +308,7 @@ export function createBatch2VfxBridge(host: Host) {
       }
     },
     save(battleId: string) { return play('mel', `@mel-save:${battleId}`, [], 'mel-save'); },
-    clear() { outcomes.clear(); consequences.clear(); attacks.clear(); storms.clear(); frenzied.clear(); melCasts.clear(); melDashing.clear(); viTargets.clear(); viSlamTicks.clear(); },
+    clear() { outcomes.clear(); consequences.clear(); attacks.clear(); storms.clear(); frenzied.clear(); melCasts.clear(); melDashing.clear(); viTargets.clear(); viSlamTicks.clear(); jinxCells.clear(); rocketCells.clear(); },
   };
   return bridge;
 }

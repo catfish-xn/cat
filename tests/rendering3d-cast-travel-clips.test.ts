@@ -5,7 +5,7 @@ import { CAST_TRAVEL_CLIPS, castMovesBars, missingCastTravelClips } from '../src
 
 // #657: the cast clips whose travel the bars follow, listed by model and clip name (our own judgement, not original data).
 describe('cast clips that move the bars', () => {
-  it('is the reviewed list: Ambessa both branches, Smeech, Sevika punch branch only, Mel unchanged, Vi, Renni, Jayce back jump, Zoe, LeBlanc, Garen, Trundle', () => {
+  it('is the reviewed list: Ambessa both branches, Smeech, Sevika punch branch only, Mel unchanged, Vi, Renni, Jayce back jump, Zoe, LeBlanc, Garen', () => {
     expect(CAST_TRAVEL_CLIPS).toEqual({
       ambessa: ['tft13_ambessa_spellfist_dash', 'tft13_ambessa_spellfist_throw', 'tft13_ambessa_spellchain_strike'],
       smeech: ['spell'],
@@ -17,7 +17,6 @@ describe('cast clips that move the bars', () => {
       zoe: ['spell1_base'],
       leblanc: ['tft13_leblanc_spell'],
       garen: ['tft13_garen_spell'],
-      trundle: ['bite'],
     });
   });
 
@@ -34,7 +33,9 @@ describe('cast clips that move the bars', () => {
     expect(castMovesBars('sett', ['tft13_sett_spell3_back_start', 'tft13_sett_spell3_back_end'])).toBe(false); // the rules never pick this branch yet
     expect(castMovesBars('jayce', ['tft13_jayce_spell2_knockhexcrystals', 'tft13_jayce_spell2_ranged_jump'])).toBe(true);
     expect(castMovesBars('jayce', ['tft13_jayce_spell1_right', 'tft13_jayce_spell1_gainshield'])).toBe(false); // front form
-    for (const [id, clip] of [['zoe', 'spell1_base'], ['leblanc', 'tft13_leblanc_spell'], ['garen', 'tft13_garen_spell'], ['trundle', 'bite']]) expect(castMovesBars(id, [clip!])).toBe(true);
+    for (const [id, clip] of [['zoe', 'spell1_base'], ['leblanc', 'tft13_leblanc_spell'], ['garen', 'tft13_garen_spell']]) expect(castMovesBars(id, [clip!])).toBe(true);
+    // Trundle's bite keeps its feet on the cell (model-grounding.ts FEET_IN_PLACE_CLIPS): the bars stay over the spot.
+    expect(castMovesBars('trundle', ['bite'])).toBe(false);
     expect(castMovesBars('vi', ['vi_spell4_hit'])).toBe(true);
     expect(castMovesBars('renni', ['spell1_stun', 'spell1_throw'])).toBe(true);
     expect(castMovesBars('rell', ['tft13_rell_spell', 'tft13_rell_spell_out'])).toBe(false);
