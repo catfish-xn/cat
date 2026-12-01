@@ -2901,9 +2901,9 @@
     "tests/rendering3d-cast-travel-clips.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4971,
+      "currentBytes": 5096,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a4d494fce77ba90f2b61033f802af540fda4646917f631f089e3db93d04ebd8a",
+      "currentSha256": "65ef52f7242bd04b3f115edd272889421c4ac7ec9011ee2c50c60fa731741c84",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-catchup.test.ts": {
@@ -2967,12 +2967,20 @@
       "currentSha256": "8d9b21eae8430626b5c1930e3e7c13d2e9617b78e04347e01585618c153e8381",
       "firstDifferentByte": 1539
     },
+    "tests/rendering3d-feet-in-place-mount.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 8856,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "380f813c3bcdd82c580c33d25f09f5640f9a1c0adb760eff65a68e65f5d90a9a",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-foot-support.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 13448,
+      "currentBytes": 16355,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "ca4858e3f3033a27add7541cf59a7869722d5ab65708518c53c5adad5392a5e5",
+      "currentSha256": "41755f5bf21c7adf980a12b40d23a34020fb0a3fb21cfcf41927f6e17481c36d",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-gold-mines.test.ts": {
