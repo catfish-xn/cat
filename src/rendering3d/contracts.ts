@@ -46,7 +46,13 @@ export interface AttackRelease { clipSeconds: number; windupRatio: number; baseI
  * any reason or the unit dies, and yields to attacks and casts while they play.
  */
 export interface StatusPose { clip: string; atSeconds: number; mask: Readonly<Record<string, number>>; status: string; blendSeconds?: number }
-export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; statusPose?: StatusPose }
+/**
+ * Where a cast strikes, when the rules settle it a fixed number of ticks after the cast: the frame of the cast's first clip
+ * at which `bone` reaches farthest forward is played `ticks` rule ticks (20 a second) after the cast starts, its head sped
+ * up to it; the rest of the cast plays at 1x. Display only: the rules never read it. Without it the cast plays as before.
+ */
+export interface CastStrike { bone: string; ticks: number }
+export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; statusPose?: StatusPose }
 /** Seconds after the attack starts at which it releases, for the observed interval (else the base one). */
 export function attackReleaseSeconds(release: AttackRelease | undefined, intervalSeconds?: number): number | undefined {
   if (!release) return undefined;

@@ -71,7 +71,7 @@ import { createEffectLibrary } from './effect-library';
 import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
 import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, windupLanding } from './vfx-ltk/attack-landing';
-import { CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
+import { CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
 import { createAnvilIdleLoop } from './anvil-idle-vfx';
 import { createBatch2VfxBridge } from './vfx-ltk/batch2-bridge';
@@ -129,6 +129,9 @@ const MAX_STARTS_PER_FRAME = 6, MAX_QUEUED = 64, STALE_SECONDS = 0.3;
 const EFFECT_TICKS = 2;
 /** A combat step lands every MOVE_INTERVAL_TICKS (250 ms): a run must outlast it, or the piece drops to idle between cells. */
 const ACTION_CONFIG = { durations: { move: 0.3 } };
+/** A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE). */
+const castMetadata = (definitionId: string, lease: ModelLease) =>
+  Object.hasOwn(CAST_STRIKE, definitionId) ? { ...lease, castStrike: CAST_STRIKE[definitionId] } : lease;
 /** League game units -> board units for particle effects, the same for every champion so a shared effect keeps its
  * authored size. The median of the drawn height over the models' own heights, taken from the assets as they are, not
  * hand-tuned (2026-10-20).
@@ -1080,7 +1083,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       stand?.removeFromParent();
       view.root.add(lease.scene);
       lighting.registerBody(lease.scene);
-      view.mixer = new UnitAnimationMixer(lease.scene, lease.animations, lease.animationNames, lease);
+      view.mixer = new UnitAnimationMixer(lease.scene, lease.animations, lease.animationNames, castMetadata(definitionId, lease));
       view.mixer.setForm(view.form);
       view.follow = OverheadFollow.of(lease.scene, lease.animations, lease.animationNames.idle);
       view.bodyModelId = definitionId;
@@ -1147,7 +1150,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     view.state.setCastBlend(CAST_AIMED_UNITS.has(view.definitionId) ? 0 : undefined);
     view.mixer?.dispose(); view.mixer = null;
     if (view.lease && !view.lease.placeholder) {
-      view.mixer = new UnitAnimationMixer(view.lease.scene, view.lease.animations, view.lease.animationNames, view.lease);
+      view.mixer = new UnitAnimationMixer(view.lease.scene, view.lease.animations, view.lease.animationNames, castMetadata(view.definitionId, view.lease));
       view.mixer.setForm(view.form);
       view.state.setPlaybackResolver(action => view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
         { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds }));

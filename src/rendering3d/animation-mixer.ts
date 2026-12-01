@@ -1,4 +1,4 @@
-import { AnimationClip, AnimationMixer, LoopOnce, LoopRepeat, PropertyBinding, type AnimationAction, type KeyframeTrack, type Object3D } from 'three';
+import { AnimationClip, AnimationMixer, LoopOnce, LoopRepeat, Matrix4, PropertyBinding, Vector3, type AnimationAction, type KeyframeTrack, type Object3D } from 'three';
 import type { ActionOutput, ActionPlayback } from './animation-state';
 import { attackReleaseSeconds, type StatusPose, type ActionState, type AnimationNames, type CastMetadata, type CastSequence, type FormAnimations, type SubmeshVisibility, type TimedFormClips, type TimedFormAnimations } from './contracts';
 import { SUBMESH_EVENT_FPS, SubmeshSwitch, type TIMED_FORMS } from './submesh-visibility';
@@ -191,6 +191,33 @@ export class UnitAnimationMixer {
   }
   private readonly lows = new Map<string, number | undefined>();
   /**
+   * Seconds into clip `clipName` at which `boneName` reaches farthest forward (the model faces +z), sampled at 30 frames a
+   * second on a copy, or undefined when the clip or bone is missing.
+   */
+  farthestSeconds(clipName: string, boneName: string): number | undefined {
+    const key = `${clipName}\n${boneName}`;
+    if (this.forwards.has(key)) return this.forwards.get(key);
+    const clip = this.clips.get(clipName);
+    let at: number | undefined;
+    if (clip && Number.isFinite(clip.duration) && clip.duration > 0) try {
+      const copy = this.root.clone(true), mixer = new AnimationMixer(copy), bone = copy.getObjectByName(boneName);
+      if (bone) {
+        mixer.clipAction(clip).play();
+        const toModel = new Matrix4(), point = new Vector3();
+        let far = -Infinity;
+        for (let t = 0; t <= clip.duration + 1e-6; t += 1 / 30) {
+          mixer.setTime(t); copy.updateMatrixWorld(true); toModel.copy(copy.matrixWorld).invert();
+          const z = point.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(toModel).z;
+          if (z > far + 1e-6) { far = z; at = t; }
+        }
+      }
+      mixer.stopAllAction(); mixer.uncacheRoot(copy);
+    } catch { at = undefined; } // a model that cannot be copied or sampled: no strike, the cast plays as before
+    this.forwards.set(key, at);
+    return at;
+  }
+  private readonly forwards = new Map<string, number | undefined>();
+  /**
    * Seconds into its cast clip at which that clip hides submesh `name` after showing it (manifest submesh visibility; the
    * frame the clip's own switch hides it, Powder's monkey leaving her hand), or undefined when it does not.
    */
@@ -330,6 +357,8 @@ export class UnitAnimationMixer {
       : interval !== undefined && Number.isFinite(interval) && interval > 0 ? Math.min(duration, interval * 0.9) : duration;
     if (sequence) this.lastResolved = { clips: names, sequence };
     if (hold !== undefined) return { clips: names, durationSeconds, holdSeconds: hold };
+    const strike = state === 'cast' ? this.strike(clips as AnimationClip[], names) : undefined;
+    if (strike) return strike;
     const release = state === 'attack' && !sequence && !(formAttack && this.clips.has(formAttack)) ? this.release(clips[0]!, interval) : undefined;
     if (release) return { clips: names, durationSeconds: release.durationSeconds, release: release.release };
     return { clips: names, durationSeconds };
@@ -345,6 +374,19 @@ export class UnitAnimationMixer {
     const room = (interval !== undefined && Number.isFinite(interval) && interval > 0 ? interval : data.baseIntervalSeconds) * 0.9 - at;
     const tailSpeed = room > 0 ? Math.max(1, tail / room) : Math.max(1, tail / 0.05);
     return { durationSeconds: at + tail / tailSpeed, release: { atSeconds: at, headSpeed: data.clipSeconds / at, tailSpeed } };
+  }
+  /**
+   * A cast whose strike the rules settle a fixed number of ticks after it (CastStrike): the first clip's head runs up to the
+   * strike frame in that time, then the rest of the cast plays at 1x. Only a speed-up: a strike already on or before its tick
+   * plays as before.
+   */
+  private strike(clips: readonly AnimationClip[], names: readonly string[]): ActionPlayback | undefined {
+    const data = this.metadata.castStrike, first = clips[0];
+    if (!data || !first || !(data.ticks > 0)) return undefined;
+    const hit = this.farthestSeconds(first.name, data.bone), at = data.ticks / 20;
+    if (hit === undefined || !(hit > at) || !(hit < first.duration)) return undefined;
+    const total = clips.reduce((n, c) => n + c.duration, 0);
+    return { clips: names, durationSeconds: at + (total - hit), release: { atSeconds: at, headSpeed: hit / at, tailSpeed: 1 } };
   }
   private play(clip: AnimationClip, loop: boolean, blend: number): void {
     const next = this.mixer.clipAction(clip), previous = this.active;
@@ -485,9 +527,11 @@ export class UnitAnimationMixer {
       this.stageLeft = this.stageSeconds(0, atMain ? this.stage!.duration : clip.duration);
     }
     const release = playback?.release;
-    if (release && sequence?.length === 1 && !this.stage) {
+    if (release && sequence?.length && !this.stage && !this.timing) {
       this.speed = release.headSpeed; this.tailSpeed = release.tailSpeed;
-      this.releaseLeft = release.atSeconds; this.stageLeft = 0;
+      this.releaseLeft = release.atSeconds;
+      // A cast's first clip of several (CastStrike): after its head, the rest of it plays at the tail speed, then the next clip.
+      this.stageLeft = sequence.length === 1 ? 0 : Math.max(0, clip.duration - release.atSeconds * release.headSpeed) / release.tailSpeed;
     }
     // A sped-up head is short (0.1–0.2 s): the crossfade from the previous pose may take at most half of it.
     const blend = this.releaseLeft > 0 ? Math.min(output.blendSeconds, this.releaseLeft / 2) : output.blendSeconds;
