@@ -10,7 +10,7 @@
  * measured against footage at the older 0.44 base, drawn as it was: a range in cells (ground rings, blasts, swipes).
  * `hugged(x)` is such a size that wraps or hugs a body (shields, binds, per-target splashes): it shrinks with the body.
  */
-import { strikeOffsetTicks, type TimelineCue } from './timeline';
+import { strikeOffsetTicks, type StrikeCurve, type TimelineCue } from './timeline';
 import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
 import { BLEND_MODE, type BlendMode } from './engine/model/enums';
 import { BATCH1_TIMELINES } from './batch1-timelines';
@@ -385,14 +385,31 @@ export const AKALI_EXPOSURE = Object.freeze({ fromTick: 1, ticks: 80, ticksPerSe
  * replaces the mark: SUSTAIN_REFRESH); the target's death takes the mark at once (SUSTAIN_CAPS).
  */
 export const AKALI_MARK_SECONDS = (AKALI_EXPOSURE.fromTick + AKALI_EXPOSURE.ticks) / AKALI_EXPOSURE.ticksPerSecond - AKALI_MARK_DELAY;
+/**
+ * Swain's back-row crows: the curved flights the original's crows take from him to his target, one crow on each, as start
+ * and end tangents in the target-facing frame (shares of the distance; timeline.ts StrikeCurve). The original's own
+ * curves, not designed ones (Fable 12-01).
+ */
+export const SWAIN_CROW_CURVES: readonly StrikeCurve[] = [
+  { control1: [-1.635, 0, -1.066], control2: [0.124, 0, 0.902] },
+  { control1: [-0.627, 0, -1.357], control2: [0.35, 0, 0.821] },
+  { control1: [1.133, 0, -1.184], control2: [0.124, 0, 0.902] },
+  { control1: [1.33, 0, 0.092], control2: [-0.371, 0, 1.119] },
+  { control1: [0.915, 0, 1.101], control2: [0.203, 0, 0.862] },
+  { control1: [-1.143, 0, 1.744], control2: [-0.282, 0, 0.991] },
+];
 export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // Elise's front-row cast as exported (batch3/elise.ts, baked into the asset index), with the Cocoon hit 6d6525e8 playing to its
   // system's own end instead of the default: no rule event ends it (11-15).
   'elise-front': eliseBatch3['elise-front']!.map(cue => cue.system === '6d6525e8' ? { ...cue, duration: 2.1 } : cue),
   // Swain's back-row cast as exported (batch3/swain.ts, baked into the asset index), its crow flying as the whole crow
-  // system 3d2697ac (its smoke and red flash, with the crow 9ad716c2 that system carries) rather than the bare crow, and
-  // to the primary target only for now; the nearby targets get none until the look is judged (Fable 11-21).
-  'swain-back': swainBatch3['swain-back']!.map(cue => cue.system === '9ad716c2' ? { ...cue, system: '3d2697ac', primary: true } : cue),
+  // system 3d2697ac (its smoke and red flash, with the trail 9ad716c2 that system carries) rather than the bare trail
+  // (Fable 11-21). A flock, not one crow (Fable 12-01): one crow on each of the original's own curved flights
+  // (SWAIN_CROW_CURVES), all leaving and landing on the primary target together, so they fan out from him and close in.
+  // One flock: they start together or not at all and take one system slot between them (TimelineCue.together).
+  'swain-back': swainBatch3['swain-back']!.flatMap(cue => cue.system === '9ad716c2'
+    ? SWAIN_CROW_CURVES.map(curve => ({ ...cue, system: '3d2697ac', primary: true, curve, together: 'crows' }))
+    : [cue]),
   // Rell's list as exported (her defence-steal hit 5fe3dc8a plays once per hit, as the asset does: a resistance cut shows
   // nothing more in the original, 11-25), her basic-attack hit on the target's chest like every attack hit named here (#627).
   rell: rellBatch3.rell!.map(cue => cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest } : cue),
