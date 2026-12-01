@@ -3,7 +3,7 @@ import type { DisplayCombatEvent } from '../../../presentation/combat-display';
 import type { BoardFrame } from '../../board-feed';
 import type { LtkPlayOptions } from './runtime';
 import type { TimelineVariant, WorldPoint } from './timeline';
-import { CUE_RULE_STOPS, VI_HAND_TRAIL } from './cue-overrides';
+import { CUE_RULE_STOPS, VI_HAND_TRAIL, VIKTOR_FIELD_DELAY, VIKTOR_FIELD_OWN_SECONDS, VIKTOR_STORM_SECONDS, viktorFieldEnd } from './cue-overrides';
 import { jayceSkill } from './champions/jayce';
 import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, jinxRocketTimes } from './champions/jinx';
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
@@ -185,7 +185,11 @@ export function createBatch2VfxBridge(host: Host) {
         if (unit?.definitionId === 'viktor') {
           storms.set(event.sourceId, { tick: event.tick, targets: event.targetIds, star: unit.starLevel });
           // His storm field on the board, a moment after the cast (cue-overrides.ts VIKTOR_FIELD_DELAY), through the storm.
-          if (current) play('viktor', event.sourceId, [], unit.starLevel >= 3 ? 'viktor-field-3star' : 'viktor-field', 'cast', false, undefined, true);
+          // A storm longer than the field's own length holds it to the storm's end (viktorFieldEnd); the 3-star field runs its
+          // own long length to its storm's end (VIKTOR_FIELD_3STAR_SECONDS), or the strike ends it first.
+          const star = Math.min(3, Math.max(1, unit.starLevel)) as 1 | 2 | 3, end = viktorFieldEnd(VIKTOR_STORM_SECONDS[star]);
+          const held = star < 3 && end > VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS ? end : undefined;
+          if (current) play('viktor', event.sourceId, [], star >= 3 ? 'viktor-field-3star' : 'viktor-field', 'cast', false, held, true);
         }
       }
       if (event.type === 'packetDamage') {

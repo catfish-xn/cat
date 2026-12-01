@@ -174,8 +174,21 @@ export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
  * official-server footage, not original data. It played at the storm's end before.
  */
 export const VIKTOR_FIELD_DELAY = 1.05;
-/** The longest the 3-star field may run: past his 3-star storm (the rules' 30 s), which ends it first (CUE_RULE_STOPS). */
-export const VIKTOR_FIELD_3STAR_SECONDS = 31;
+/**
+ * How long his storm holds the enemies up, by star (the rules' StunSeconds; combat-six-cost.ts: the storm ends that many
+ * seconds after his cast and strikes then). Mirrored as CAST_WINDUP_TICKS is (tests/vfx-ltk-batch2.test.ts checks it against
+ * the rules): the field is ended at this time at the latest, even when no strike comes (every enemy fell first).
+ */
+export const VIKTOR_STORM_SECONDS: Readonly<Record<1 | 2 | 3, number>> = { 1: 2, 2: 3, 3: 30 };
+/** The shorter field's own length (its cut, as approved 11-08): it is never taken off before this. */
+export const VIKTOR_FIELD_OWN_SECONDS = 2.1;
+/**
+ * When the field ends, in seconds after his cast: its own length, or the storm's end when that is later (it never leaves the
+ * board empty before the strike), and never later than the storm's scheduled end beyond its own length.
+ */
+export const viktorFieldEnd = (stormSeconds: number) => Math.max(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS, stormSeconds);
+/** The 3-star field runs at most to his 3-star storm's scheduled end (the strike ends it first: CUE_RULE_STOPS). */
+export const VIKTOR_FIELD_3STAR_SECONDS = VIKTOR_STORM_SECONDS[3] - VIKTOR_FIELD_DELAY;
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
 export const CAMILLE_KICK_TICKS = 3;
 /**
