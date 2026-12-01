@@ -11,6 +11,7 @@
  * `hugged(x)` is such a size that wraps or hugs a body (shields, binds, per-target splashes): it shrinks with the body.
  */
 import { strikeOffsetTicks, type TimelineCue } from './timeline';
+import { MALZAHAR_WAVE } from './malzahar-waves';
 import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
 import { BLEND_MODE, type BlendMode } from './engine/model/enums';
 import { BATCH1_TIMELINES } from './batch1-timelines';
@@ -26,8 +27,36 @@ import { swain as swainBatch3 } from './batch3/swain';
 import { rell as rellBatch3 } from './batch3/rell';
 
 const chest = 'C_BUFFBONE_GLB_CHEST_LOC';
+/** Seconds after Zeri's main-target spark that her bounces' sparks and arcs go off (fitted, not original data). */
+export const ZERI_BOUNCE_SECONDS = 0.07;
+/** Her bounce arc's missile part, drawn for one rule tick like her main-target arc's (runtime.ts BEAM_FLIGHT_SECONDS). */
+export const ZERI_BOUNCE_FLIGHT_SECONDS = 0.05;
 /** Seconds after Malzahar's cast that his gate's end portals open (fitted, 自定，非原版). */
 export const MALZAHAR_GATE_DELAY = 0.2;
+/**
+ * Malzahar's 3-star waves draw sixteen missiles and eight edge walls at once, so their streams and bursts run thinner
+ * (TimelineCue.density), the waves' heads and the crystals unchanged; the missiles keep enough of their trail to read as
+ * in the footage. Fitted, not from the original.
+ */
+export const MALZAHAR_WAVE_DENSITY = { missile: 0.4, wall: 0.15 } as const;
+/**
+ * One row of Malzahar's 3-star cast, played at the row's left start (malzahar-waves.ts): his missile from each side edge to
+ * the middle (the right one MALZAHAR_WAVE.span cells over), the pair one together group so a row takes one system slot.
+ * Speed, length, size and life fitted to live-server footage (量自正式服画面，非原版数据): there the waves set out a little
+ * after their row's crystals, are about a cell wide, and fade at the middle about 0.8 s after setting out: each reaches the middle MALZAHAR_WAVE.arrive of the way through its
+ * life (the play's arriveShare), waits there and fades from stopAfter, so it does not vanish the moment it arrives.
+ */
+const MALZAHAR_WAVE_MISSILES: readonly TimelineCue[] = ([[1, 0], [-1, MALZAHAR_WAVE.span]] as const).map(([rowSide, boardShift]) => ({
+  system: '7d0f4b1e', action: 'cast', event: 'projectile', location: 'board', delay: MALZAHAR_WAVE.waveLead, duration: 0.8, travelSeconds: 0.8,
+  stopAfter: 0.55, fadeOut: true, rowSide, rowCells: 3.5, scale: 0.95, density: MALZAHAR_WAVE_DENSITY.missile, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
+/**
+ * The crystals at both edges of a row (the gate system), a together group of their own ranked decorative: short of room they
+ * give way before any wave does (coordinator 12-01), so a wave never goes missing for a wall. Drawn larger so that every
+ * other row's crystals close up into one wall along each edge, standing about 1.1 s as in the footage (fitted).
+ */
+const MALZAHAR_WAVE_WALLS: readonly TimelineCue[] = [0, MALZAHAR_WAVE.span].map(boardShift => ({
+  system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: 0, duration: 1.1, rank: 'decorative', scale: 1.4,
+  density: MALZAHAR_WAVE_DENSITY.wall, together: 'wall', ...(boardShift ? { boardShift } : {}) }));
 /**
  * Seconds after Ambessa's chain cast that her chain swipe (3b4c15e0) starts. Fitted, measured on live-server 3-star footage,
  * not original data: neither her character data nor her animation graph times it, and the export's estimate drew it
@@ -205,6 +234,9 @@ const TRISTANA_SHELL_TRAVEL = 0.4;
  * damage's own tick.
  */
 export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const } as const;
+
+/** Zyra's vines on the targets they root (CUE_EXTRA_SKILLS zyra-vines): sizes fitted to a live-server 2-star cast, not original data. */
+export const ZYRA_VINE_SIZE = { vines: 0.2, roots: 0.6, spikes: 0.5 } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
   // Rumble's missiles (RUMBLE_MISSILE; placeholder-renderer.ts): on each cell of his row the renderer picks (rumble-row.ts
   // rowStrikeCells), its explosion on the ground and, before each but the first, its missile's short fall onto that cell.
@@ -226,21 +258,37 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // board, facing the other end. It opens just after his cast (fitted, 自定): its frame, crystals and ground band first, its
   // own close flash a moment later, after the damage the rules deal at the cast.
   'malzahar-gate': [{ system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: MALZAHAR_GATE_DELAY, duration: 2 }],
+  // Malzahar at 3 stars (placeholder-renderer.ts, malzahar-waves.ts): one play per row at its left start; on every row his
+  // missile runs from each side edge to the middle, and every other row also raises the gate's crystals at both edges, which
+  // stay there as a wall. The play's delay times the row.
+  'malzahar-wave': [...MALZAHAR_WAVE_MISSILES, ...MALZAHAR_WAVE_WALLS],
+  'malzahar-wave-only': MALZAHAR_WAVE_MISSILES,
   'drmundo-beam': [{ system: 'b8ba6c19', action: 'passive', event: 'link', delay: 0, duration: 0.6, bone: chest, targetBone: chest }],
   'drmundo-zap': [{ system: '56c38cb9', action: 'passive', event: 'hit', delay: 0, duration: 1.5, bone: chest }],
   // Nocturne (batch1-events.ts): his strike on each other enemy his empowered swing bleeds, when its first bleed tick lands
   // (the swing's own target takes it with the swing's hit). Played to its own end (ownLife), like the swing's (C71).
   'nocturne-tar': [{ system: '6fb6c5e5', action: 'passive', event: 'hit', delay: 0, duration: 1, ownLife: true, bone: chest }],
   'drmundo-zap-body': [{ system: 'b8021b81', action: 'passive', event: 'cast-start', delay: 0, duration: 2, bone: chest }],
+  // Zeri's spark bounces (batch1-events.ts): on each enemy her empowered attack's bounce damage strikes (the rules' 'attack-extra'
+  // packets of that attack's tick), her empowered hit, and her empowered arc from her main target's chest to it, a moment after
+  // her main target's (ZERI_BOUNCE_SECONDS). Her own empowered pair, as she plays it on her main target, reused: her assets hold no
+  // other system that could draw a bounce. The arc's beam plays its own life (runtime.ts beamSeconds), as hers does.
+  'zeri-bounce': BATCH1_TIMELINES.zeri.filter(cue => cue.variant === 'empowered').map(({ variant: _variant, bone, ...cue }) =>
+    cue.event === 'projectile'
+      ? { ...cue, action: 'passive' as const, everyReceipt: true, fromPrimary: true, fromBone: chest, delay: ZERI_BOUNCE_SECONDS,
+        travelSeconds: ZERI_BOUNCE_FLIGHT_SECONDS, duration: ZERI_BOUNCE_FLIGHT_SECONDS }
+      : { ...cue, bone, action: 'passive' as const, everyReceipt: true, delay: ZERI_BOUNCE_SECONDS }),
   // Trundle's bite and Zyra's vines (batch1-events.ts): their hits play when the damage lands, CAST_WINDUP_TICKS after the cast,
   // on every enemy hit that tick (Zyra's first is her primary target). Cues as in their cast lists before.
   'trundle-bite': [{ system: '8bb9f6ab', action: 'passive', event: 'hit', delay: 0, duration: 1 }],
+  // Sizes fitted to a live-server 2-star cast (量自正式服画面，非原版数据; 12-01 same-star compare): there the root mass on the
+  // rooted target is about 1.1 cells wide and the spikes about 0.6 cells high, where ours drew about 3 and 1.2.
   'zyra-vines': [
-    { system: '7ce6b652', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, primary: true, scale: kept(0.5) },
-    { system: '7ce6b652', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, others: true, targetLimit: 2, optional: true, scale: kept(0.5) },
-    { system: 'b888a24f', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, primary: true, scale: kept(1.6) },
-    { system: '9d413df0', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest, primary: true, scale: hugged(1) },
-    { system: '9d413df0', action: 'passive', event: 'hit', delay: 0, duration: 0.6, bone: chest, others: true, scale: hugged(1) },
+    { system: '7ce6b652', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, primary: true, scale: kept(ZYRA_VINE_SIZE.vines) },
+    { system: '7ce6b652', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, others: true, targetLimit: 2, optional: true, scale: kept(ZYRA_VINE_SIZE.vines) },
+    { system: 'b888a24f', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, primary: true, scale: kept(ZYRA_VINE_SIZE.roots) },
+    { system: '9d413df0', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest, primary: true, scale: hugged(ZYRA_VINE_SIZE.spikes) },
+    { system: '9d413df0', action: 'passive', event: 'hit', delay: 0, duration: 0.6, bone: chest, others: true, scale: hugged(ZYRA_VINE_SIZE.spikes) },
   ],
   // Draven (batch1-events.ts): an empowered axe that lands bounces off the enemy it hit and comes down into his hand in a
   // high arc. Travel and arc are our own (自定，非原版); decoration, never taking a slot from a skill; it goes at once when either
@@ -721,8 +769,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   ],
   // The gate (11-21): its portal (10e4e326) opens at the two ends of the line of cells the rules' cast names
   // (CastReceipt.area), facing each other, from the renderer (placeholder-renderer.ts, CUE_EXTRA_SKILLS malzahar-gate);
-  // nothing flies from him to it (Windows review 11-21: the gate appears on the ground straight away), so its bolt system
-  // (7d0f4b1e) is not played. Then the spell ring on targets and the infection, as before.
+  // nothing flies from him to it (Windows review 11-21: the gate appears on the ground straight away), so his missile
+  // (7d0f4b1e) is not played on his cast; at 3 stars it is the waves along the rows (CUE_EXTRA_SKILLS malzahar-wave-*). Then the spell ring on targets and the infection, as before.
   // The E mark (88a717e0, looping emitters) ends when the target's shred does (CUE_RULE_STOPS); its duration is only a cap.
   malzahar: [
     { system: '3c65ee71', action: 'attack', event: 'projectile', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.8666666666666667, duration: 1.5, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
