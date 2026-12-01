@@ -71,7 +71,7 @@ import { createEffectLibrary } from './effect-library';
 import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
 import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, windupLanding } from './vfx-ltk/attack-landing';
-import { CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
+import { CAST_FINISH, CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
 import { createAnvilIdleLoop } from './anvil-idle-vfx';
 import { createBatch2VfxBridge } from './vfx-ltk/batch2-bridge';
@@ -138,9 +138,13 @@ const MAX_STARTS_PER_FRAME = 6, MAX_QUEUED = 64, STALE_SECONDS = 0.3;
 const EFFECT_TICKS = 2;
 /** A combat step lands every MOVE_INTERVAL_TICKS (250 ms): a run must outlast it, or the piece drops to idle between cells. */
 const ACTION_CONFIG = { durations: { move: 0.3 } };
-/** A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE). */
-const castMetadata = (definitionId: string, lease: ModelLease) =>
-  Object.hasOwn(CAST_STRIKE, definitionId) ? { ...lease, castStrike: CAST_STRIKE[definitionId] } : lease;
+/**
+ * A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE) and the finish
+ * the rules' event ends its cast with (CAST_FINISH).
+ */
+const castMetadata = (definitionId: string, lease: ModelLease) => ({ ...lease,
+  ...(Object.hasOwn(CAST_STRIKE, definitionId) ? { castStrike: CAST_STRIKE[definitionId] } : {}),
+  ...(Object.hasOwn(CAST_FINISH, definitionId) ? { castFinish: CAST_FINISH[definitionId] } : {}) });
 /** League game units -> board units for particle effects, the same for every champion so a shared effect keeps its
  * authored size. The median of the drawn height over the models' own heights, taken from the assets as they are, not
  * hand-tuned (2026-10-20).
@@ -1643,7 +1647,11 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       const { event } = planned;
       ltkTick = tickOf(event) ?? ltkTick;
       const currentEffect = (tickOf(event) ?? latest) > latest - EFFECT_TICKS;
-      if (planned.stopCast) ltk?.stopAction(planned.stopCast, 'cast');
+      if (planned.stopCast) {
+        ltk?.stopAction(planned.stopCast, 'cast');
+        // Where the rules end the cast's effect its model's finish plays (CAST_FINISH; none for most units).
+        pieces.get(planned.stopCast)?.state.finishCast();
+      }
       if (planned.fadeCast) ltk?.fadeAction(planned.fadeCast, 'cast', SOFT_STOP_SECONDS);
       // A held status pose (Singed's shield while his damage reduction lasts) follows the same cast and status events.
       const pose = statusPoses.next(event);
