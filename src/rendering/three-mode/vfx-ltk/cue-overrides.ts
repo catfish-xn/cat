@@ -273,6 +273,9 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
     { system: '9d35c42d', action: 'passive', event: 'link', delay: 0, duration: 0.28, bone: chest, targetBone: chest },
     { system: '065c16b8', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest },
   ],
+  // REC ONLY (claude/rec-mel-arc, never merged): the gold swing candidate on Mel's casting hand, played with each bolt
+  // under ?melarc=swing (batch2-bridge.ts).
+  'mel-swing': [{ system: '941fdf12', action: 'cast', event: 'cast-start', bone: 'L_Buffbone_Glb_Hand_Loc', delay: 0, duration: 0.6 }],
   // Vi: her landing group (her landing's light column, burst, hit and row shockwave) when the rules' slam lands
   // (batch2-bridge.ts), each at its own offset from the export's landing frame (none lands before it).
   'vi-slam': S13_TIMELINES.vi.filter(cue => VI_SLAM_SYSTEMS.includes(cue.system))

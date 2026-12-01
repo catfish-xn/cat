@@ -249,6 +249,9 @@ export function createBatch2VfxBridge(host: Host) {
         // small arc per bolt of her plain cast.
         // Consecutive plain-cast bolts swing to opposite sides (champions/mel.ts MEL_BOLT_CURVE), by their place in the cast.
         if (event.type === 'abilityProjectileLaunched') play('mel', event.sourceId, [event.targetId], third ? 'mel-third-bolt' : event.ordinal % 2 ? 'mel-bolt-alt' : 'mel-bolt');
+        // REC ONLY (claude/rec-mel-arc): ?melarc=swing also plays the gold swing candidate on her hand with each plain bolt.
+        if (event.type === 'abilityProjectileLaunched' && !third && typeof location !== 'undefined' && new URLSearchParams(location.search).get('melarc') === 'swing')
+          play('mel', event.sourceId, [event.targetId], 'mel-swing');
         // Its hit when it lands on a target still there (a bolt whose target died in flight lands on nothing). A plain cast's
         // hit plays once per target, as its first bolt lands; its later bolts land with their arcs only (self-chosen: a hit
         // for every bolt would crowd the board: self-chosen, not original, for the on-screen cap; a known-difference candidate, Fable 11-21).

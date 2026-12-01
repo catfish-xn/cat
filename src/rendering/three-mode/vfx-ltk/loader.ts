@@ -363,6 +363,9 @@ export function createVfxLibrary(root: string, reader: VfxReader, options: VfxLi
         : unpushed?.includes(e.name ?? '') ? reblended({ ...e, worldAcceleration: { ...e.worldAcceleration, constant: [0, 0, 0], keys: [], tables: [] } }, blended)
         : faint?.[e.name ?? ''] !== undefined ? reblended({ ...e, modulation: fainter(e.modulation, faint[e.name ?? '']!) }, blended)
         : reblended(e, blended)) } : parsed;
+      // REC ONLY (claude/rec-mel-arc, never merged): ?melarc=w2|w3 draws Mel's bolt trails (fe407ac6) 2 or 3 times as wide.
+      const arc = id === 'fe407ac6' && typeof location !== 'undefined' ? ({ w2: 2, w3: 3 } as Record<string, number>)[new URLSearchParams(location.search).get('melarc') ?? ''] : undefined;
+      if (arc) (model as { emitters: unknown }).emitters = model.emitters.map(e => e.trail ? { ...e, birthScale0: { ...e.birthScale0, constant: e.birthScale0.constant.map((v, i) => i === 0 ? v * arc : v) } } : e);
       const listed = drawnEmitters(model, true);
       // A mesh primitive that names no mesh draws nothing in the game either (Darius's Q_Heal FunnelTop1, 11-06).
       // After the phase checks below, it is left undrawn instead of failing the whole system back to the legacy ring.
