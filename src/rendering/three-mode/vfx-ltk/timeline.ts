@@ -145,6 +145,9 @@ export interface TimelineCue {
   /** A projectile that starts where the play's primary target (its first receipt target) stands when the play comes, not at
    * its caster: Ziggs's split bombs leave his main bomb's crater. It plays even once that target is gone. */
   readonly fromPrimary?: boolean;
+  /** With `fromPrimary`: the bone of the primary target it leaves from (its place taken when the play comes), instead of
+   * where that target stands. Zeri's bounced arcs leave her main target's chest. */
+  readonly fromBone?: string;
   /**
    * A target cue the cast can do without: with no living recipient it is left out instead of
    * refusing the whole plan (Darius's spin with nobody adjacent, Nunu's cloud whose receipt names no one).
@@ -166,6 +169,18 @@ export interface TimelineCue {
    * (Vi's row shockwave). Both points are taken when it spawns.
    */
   readonly rowSide?: -1 | 1;
+  /**
+   * Its system's emission times this, 0.05–1 (a one-shot keeps at least its one particle): a run drawn many times at once
+   * (Malzahar's 3-star waves) keeps its shape with thinner streams and bursts, and reserves that much less of the shared
+   * particle budget (runtime needKey). Omitted means 1.
+   */
+  readonly density?: number;
+  /**
+   * With `location: 'board'`: it plays this many board cells along the row (world X, + to the right, −8 to 8) from the play's
+   * board point, so one play can place cues at both ends of a row (Malzahar's 3-star waves from both side edges, one
+   * together group per row).
+   */
+  readonly boardShift?: number;
   /** With `rowSide`: how many cells the row projectile runs (with `rowToEnd`, at most this many). */
   readonly rowCells?: number;
   /**
