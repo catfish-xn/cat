@@ -111,7 +111,9 @@ export const LTK_WARMING = { pending: 0 };
  * its warm pass: the most systems running at once, and starts and drops by system. A drop is a cue that missed its
  * moment (overdue) or found no room and could not wait. Counting only; nothing reads them to decide.
  */
-export const LTK_RUN_STATS = { peakRunning: 0, started: {} as Record<string, number>, dropped: {} as Record<string, number>,
+export const LTK_RUN_STATS = { peakRunning: 0,
+  /** The most system slots (MAX_LTK_SYSTEMS) and the most shared-budget particles reserved at once (dev reading only). */
+  peakSlots: 0, peakReserved: 0, started: {} as Record<string, number>, dropped: {} as Record<string, number>,
   /** Cues a cast played without, by `${system} ${reason}` (LtkSkipReason): the rest of that cast still played. */
   skipped: {} as Record<string, number>,
   /** Casts play() or playVariant() left whole to the host's own effect, by reason. */
@@ -1358,6 +1360,8 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           if (atPlace) LTK_RUN_STATS.placeStarted[spawn.system] = (LTK_RUN_STATS.placeStarted[spawn.system] ?? 0) + 1;
           else LTK_RUN_STATS.started[spawn.system] = (LTK_RUN_STATS.started[spawn.system] ?? 0) + 1;
           LTK_RUN_STATS.peakRunning = Math.max(LTK_RUN_STATS.peakRunning, running.size);
+          LTK_RUN_STATS.peakSlots = Math.max(LTK_RUN_STATS.peakSlots, slotsNow());
+          LTK_RUN_STATS.peakReserved = Math.max(LTK_RUN_STATS.peakReserved, reservedNow());
         } catch { fx?.dispose(); /* Prepared definitions were checked; context loss/resource failure drops only this visual. */ }
       }
       // Host-body overlays across every running system: off when the host says so, else at most ATTACHED_LAYER_CAP on screen.

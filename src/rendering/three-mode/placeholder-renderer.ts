@@ -77,7 +77,7 @@ import { createAnvilIdleLoop } from './anvil-idle-vfx';
 import { createBatch2VfxBridge } from './vfx-ltk/batch2-bridge';
 import { batch3ModelId, createBatch3Vfx } from './vfx-ltk/batch3/controller';
 import { gateEnds } from './vfx-ltk/gate-ends';
-import { MALZAHAR_WAVE, malzaharWaves } from './vfx-ltk/malzahar-waves';
+import { MALZAHAR_WAVE, malzaharWaveSkill, malzaharWaves } from './vfx-ltk/malzahar-waves';
 import { cellAt, rowStrikeCells } from './vfx-ltk/rumble-row';
 import { FX_SCALE } from './vfx-ltk/particles';
 import { ARENA_UNIT_SCALE, CHAMPION_SOURCE_SCALE, WEAPON_BONE } from './vfx-ltk/fx-size';
@@ -1687,7 +1687,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
           for (const wave of malzaharWaves(row, board.rows)) {
             const edge = hexCenter({ col: wave.side < 0 ? 0 : board.columns - 1, row: wave.row }, board);
             const x = edge.x + wave.side * MALZAHAR_WAVE.outside * cell;
-            ltk?.play('malzahar', event.sourceId, [], 'cast', { skill: wave.side < 0 ? 'malzahar-wave-left' : 'malzahar-wave-right', board: [x, edge.y, edge.z], delay: wave.delay });
+            ltk?.play('malzahar', event.sourceId, [], 'cast', { skill: malzaharWaveSkill(wave), board: [x, edge.y, edge.z], delay: wave.delay });
           }
         } else for (const end of gateEnds(event.area.cells)) {
           const at = hexCenter(end.cell, board), other = end.facing ? hexCenter(end.facing, board) : caster;

@@ -67,6 +67,22 @@ describe('vfx-ltk row projectile (TimelineCue.rowSide)', () => {
     runtime.dispose();
   });
 
+  it('a board-placed row projectile starts at its board point, with no target (Malzahar 3-star waves)', async () => {
+    built.length = 0;
+    const cue: TimelineCue = { system: 'sample', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: 0.6, travelSeconds: 0.3, rowSide: 1, rowCells: 3 };
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? index([cue]) : syntheticSystem(), readTexture: async () => new Texture() });
+    const units = new Map([['caster', { root: new Group(), body: null, alive: true }]]);
+    const runtime = createLtkRuntime(library, new Scene(), id => units.get(id), {});
+    await runtime.warm('vi');
+    expect(runtime.play('vi', 'caster', [], 'cast', { board: [40, 0, 70] })).toBe(true);
+    runtime.update(1 / 30, new Camera());
+    expect(built).toHaveLength(1);
+    const toSystem = (x: number, y: number, z: number) => [x * AXIS_SIGN[0] / FX_SCALE, y / FX_SCALE, z / FX_SCALE];
+    expect(built[0]!.options.anchor.originAt(0)).toEqual(toSystem(40, 0, 70));
+    expect(built[0]!.options.target.originAt(0)).toEqual(toSystem(40 + 3 * cell, 0, 70));
+    runtime.dispose();
+  });
+
   it('starts where its target stands: a knocked-up body under the root does not lift the start', () => {
     const root = new Group(), body = new Group(); root.add(body); root.position.set(5, 0, 7);
     body.position.y = 40; // the renderer lifts the body, never the root (placeholder-renderer setLiftOffset)

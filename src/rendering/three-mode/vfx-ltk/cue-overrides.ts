@@ -28,6 +28,13 @@ import { rell as rellBatch3 } from './batch3/rell';
 const chest = 'C_BUFFBONE_GLB_CHEST_LOC';
 /** Seconds after Malzahar's cast that his gate's end portals open (fitted, 自定，非原版). */
 export const MALZAHAR_GATE_DELAY = 0.2;
+/** One wave of Malzahar's 3-star cast, run along its row toward the middle (rowSide +1 from the left edge). Fitted to footage. */
+const MALZAHAR_WAVE_MISSILE = (rowSide: -1 | 1): TimelineCue => ({ system: '7d0f4b1e', action: 'cast', event: 'projectile', location: 'board', delay: 0,
+  duration: 0.45, travelSeconds: 0.39, rowSide, rowCells: 3.5, rowSpeed: 9, scale: 1.6 });
+/** The crystals at a wave's edge (the gate system, played where the wave starts). */
+// Ranked decorative so that, short of room, the crystals give way before any wave does (coordinator 12-01): a wave never goes
+// missing for a wall.
+const MALZAHAR_WAVE_WALL: TimelineCue = { system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: 0, duration: 0.9, rank: 'decorative' };
 /**
  * Seconds after Ambessa's chain cast that her chain swipe (3b4c15e0) starts. Fitted, measured on live-server 3-star footage,
  * not original data: neither her character data nor her animation graph times it, and the export's estimate drew it
@@ -199,10 +206,14 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // board, facing the other end. It opens just after his cast (fitted, 自定): its frame, crystals and ground band first, its
   // own close flash a moment later, after the damage the rules deal at the cast.
   'malzahar-gate': [{ system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: MALZAHAR_GATE_DELAY, duration: 2 }],
-  // Malzahar at 3 stars (placeholder-renderer.ts, malzahar-waves.ts): on every row a wave from each side edge runs to the
-  // middle; the play's delay times the row. Speed and length fitted to live-server footage (量自正式服画面，非原版数据).
-  'malzahar-wave-left': [{ system: '10e4e326', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: 1, travelSeconds: 0.4, rowSide: 1, rowCells: 3.5, rowSpeed: 9 }],
-  'malzahar-wave-right': [{ system: '10e4e326', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: 1, travelSeconds: 0.4, rowSide: -1, rowCells: 3.5, rowSpeed: 9 }],
+  // Malzahar at 3 stars (placeholder-renderer.ts, malzahar-waves.ts): on every row his missile runs from each side edge to
+  // the middle, and every other row also raises the gate's crystals at its edge, which stay there as a wall. The play's delay
+  // times the row. Speed, length, size and life are fitted to live-server footage (量自正式服画面，非原版数据): there the
+  // waves are about a cell wide and are gone once they reach the middle.
+  'malzahar-wave-left': [MALZAHAR_WAVE_MISSILE(1), MALZAHAR_WAVE_WALL],
+  'malzahar-wave-right': [MALZAHAR_WAVE_MISSILE(-1), MALZAHAR_WAVE_WALL],
+  'malzahar-wave-left-only': [MALZAHAR_WAVE_MISSILE(1)],
+  'malzahar-wave-right-only': [MALZAHAR_WAVE_MISSILE(-1)],
   'drmundo-beam': [{ system: 'b8ba6c19', action: 'passive', event: 'link', delay: 0, duration: 0.6, bone: chest, targetBone: chest }],
   'drmundo-zap': [{ system: '56c38cb9', action: 'passive', event: 'hit', delay: 0, duration: 1.5, bone: chest }],
   // Nocturne (batch1-events.ts): his strike on each other enemy his empowered swing bleeds, when its first bleed tick lands
@@ -686,8 +697,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   ],
   // The gate (11-21): its portal (10e4e326) opens at the two ends of the line of cells the rules' cast names
   // (CastReceipt.area), facing each other, from the renderer (placeholder-renderer.ts, CUE_EXTRA_SKILLS malzahar-gate);
-  // nothing flies from him to it (Windows review 11-21: the gate appears on the ground straight away), so its bolt system
-  // (7d0f4b1e) is not played. Then the spell ring on targets and the infection, as before.
+  // nothing flies from him to it (Windows review 11-21: the gate appears on the ground straight away), so his missile
+  // (7d0f4b1e) is not played on his cast; at 3 stars it is the waves along the rows (CUE_EXTRA_SKILLS malzahar-wave-*). Then the spell ring on targets and the infection, as before.
   // The E mark (88a717e0, looping emitters) ends when the target's shred does (CUE_RULE_STOPS); its duration is only a cap.
   malzahar: [
     { system: '3c65ee71', action: 'attack', event: 'projectile', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.8666666666666667, duration: 1.5, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
