@@ -2010,9 +2010,9 @@
     },
     "tests/m6-playback-checkpoints.test.ts": {
       "previousBytes": 7455,
-      "currentBytes": 22767,
+      "currentBytes": 22935,
       "previousSha256": "081c1baa395fb4be4a879018c09a577893092f6a508254c8b2a1da01c6af0ab7",
-      "currentSha256": "7248991ac84c3bba7d062d939e1fc703437b1f288a514a5d817c4145e508892d",
+      "currentSha256": "40019c8f61e020cee784496d0b04192d18ebfcb7ebf2dbfb1ccebece392b81d9",
       "firstDifferentByte": 732
     },
     "tests/m6-save-format-v9.test.ts": {
