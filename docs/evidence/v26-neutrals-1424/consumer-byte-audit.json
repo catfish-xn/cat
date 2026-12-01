@@ -338,9 +338,9 @@
     },
     "tests/augment-pool-batch5-g4-swarm.test.ts": {
       "previousBytes": 11599,
-      "currentBytes": 16942,
+      "currentBytes": 17128,
       "previousSha256": "6de4ab0abe4dec13ff7a5c7067c40998128e721b01c266802e979da77a7be653",
-      "currentSha256": "4ada99af9a30a8b59a8241715f0af7f561be1bcbba01bbeb77638c18910a995a",
+      "currentSha256": "f3dc81a9a7ee2a31382acf26f3d2750c15002c17c72c0971e4906829091f524f",
       "firstDifferentByte": 1726
     },
     "tests/augment-pool-batch5-g5-pipeline-claims.test.ts": {
@@ -1104,9 +1104,9 @@
     },
     "tests/fixtures/compat/README.md": {
       "previousBytes": 3112,
-      "currentBytes": 15045,
+      "currentBytes": 15479,
       "previousSha256": "de949903c9e6ce684a551c7df84b1feede2aed3c8bff84aa13196c5bee89ec4d",
-      "currentSha256": "270e4843409c0cf372a490ab015700c107d2a26e528ebbecbd4e0836775f6748",
+      "currentSha256": "15564b544ab70198437b2ac937bb8e3e39d6f0fb17c8a5d60cbc1df4e9cc133a",
       "firstDifferentByte": 3112
     },
     "tests/fixtures/compat/pre-spoils-v26-seed42.json": {
@@ -1114,7 +1114,7 @@
       "previousBytes": 0,
       "currentBytes": 28449,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "fc7477f23e56cb1fdeed61df8b2c1a00f4862e72bad80257f2727229a8314b4d",
+      "currentSha256": "46c661c4d746c1d8ddb4a928f0b9e75c4fe89969dd988fa2b3ad42df371fb5e0",
       "firstDifferentByte": 0
     },
     "tests/fixtures/cue-dropped-systems.ts": {
@@ -1272,15 +1272,15 @@
       "previousBytes": 0,
       "currentBytes": 17784,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "7c49d670a1390cc895a715b6850dfad27dfbc9c08d8f81ea166e971390d3ce29",
+      "currentSha256": "be3f47972f53da0c8520c3a30aada7f82cad3d40ae66b0fec4e7b4e79d434693",
       "firstDifferentByte": 0
     },
     "tests/fixtures/m8-b8-terminal-2253.json.gz": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 23787,
+      "currentBytes": 23788,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "af80f736514e23a9e3e33473bb9ed2825c5fa1cd9e633f65b66f092ac52f86f9",
+      "currentSha256": "574c5ccc153e76943f5c47096506a12ae86dd7c62080c25f22499b5cf7057980",
       "firstDifferentByte": 0
     },
     "tests/fixtures/m8-golden-states.cjs": {
@@ -1532,9 +1532,9 @@
     },
     "tests/g2-2-skills.test.ts": {
       "previousBytes": 3718,
-      "currentBytes": 5672,
+      "currentBytes": 5902,
       "previousSha256": "7b64a4592789651488c8c2571fc853c890c5fbb37877d67eb5d765deb7add0b8",
-      "currentSha256": "2491e1cb62ffef9d23349bacb2d0eb8c922c496461ca5a187be036ff6755becc",
+      "currentSha256": "83d771cb6b6e8927e0c8df72d4ba3bd72caf9c0b33eb5fbdddb6fb092d32649c",
       "firstDifferentByte": 9
     },
     "tests/g2-2-traits.test.ts": {
@@ -1742,6 +1742,14 @@
       "currentBytes": 2221,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "9b020f92dbb4241562ad127127f744d5ee311277b292f613d529fc073bb7123e",
+      "firstDifferentByte": 0
+    },
+    "tests/heimer-rocket-timing.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 3282,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "ee2d0b943d49c285c80ec8c234e6aa327a93e4b186165c09cdd92a101a7f9098",
       "firstDifferentByte": 0
     },
     "tests/helpers/g24-forge-states.ts": {
@@ -2018,9 +2026,9 @@
     },
     "tests/m6-playback-checkpoints.test.ts": {
       "previousBytes": 7455,
-      "currentBytes": 22935,
+      "currentBytes": 23060,
       "previousSha256": "081c1baa395fb4be4a879018c09a577893092f6a508254c8b2a1da01c6af0ab7",
-      "currentSha256": "40019c8f61e020cee784496d0b04192d18ebfcb7ebf2dbfb1ccebece392b81d9",
+      "currentSha256": "21f4f5774db81811371e929d882aebcda90959cebb237ccebd4c03ed7026a957",
       "firstDifferentByte": 732
     },
     "tests/m6-save-format-v9.test.ts": {
@@ -5073,9 +5081,9 @@
     "tests/vfx-ltk-heimer-rockets.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4659,
+      "currentBytes": 5352,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "8f7dfd2e631c324556b9edeb5bf3a8f0da85be17fa7fa44222637c96b1854540",
+      "currentSha256": "4dd6abd4d9f7ed6b521d693e6cb8a3766e75ca9cdc6d485f84f4b401398cd3c6",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-hit-cue-own-fade.test.ts": {
