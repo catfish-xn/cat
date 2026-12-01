@@ -875,9 +875,9 @@
     "tests/castcmp-gate-empty.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 1627,
+      "currentBytes": 2486,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "d37ddf101e2588da7f38c9d27c2b536539d77ac647bada4331355f34330b5486",
+      "currentSha256": "2edb9ffbed071516b4353f6c34e30beaa95f5225147d12c73c1e6d5a17f66f89",
       "firstDifferentByte": 0
     },
     "tests/castcmp-items.test.ts": {
@@ -3165,9 +3165,9 @@
     "tests/rendering3d-mordekaiser-slam.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 10265,
+      "currentBytes": 10512,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "720ab3a40c3cb6127dcb594d6a33650edcc6fd79ca5a57dfef4dd440db059617",
+      "currentSha256": "d5f53bab24afebdd8c4dbc85c3c48abe64a746a96c28e28f95caf90585ae1a8f",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-overhead-follow.test.ts": {

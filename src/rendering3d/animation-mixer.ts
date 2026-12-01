@@ -3,6 +3,11 @@ import type { ActionOutput, ActionPlayback } from './animation-state';
 import { attackReleaseSeconds, type AttackSwing, type StatusPose, type ActionState, type AnimationNames, type CastMetadata, type CastSequence, type FormAnimations, type SubmeshVisibility, type TimedFormClips, type TimedFormAnimations } from './contracts';
 import { SUBMESH_EVENT_FPS, SubmeshSwitch, type TIMED_FORMS } from './submesh-visibility';
 
+/**
+ * Attack clips asked for (AttackSwing) that a model does not carry, as `model clip` lines: the attack then fell back to the
+ * model's usual swing. Read by the recording gate (dev/castcmp), so a fallback is never silent there; nothing else uses it.
+ */
+export const MISSING_SWING_CLIPS = new Set<string>();
 export interface CastSelection { starLevel?: number; hero?: boolean; form?: 'front' | 'back'; branch?: string; attackIntervalSeconds?: number; attackSwing?: AttackSwing }
 /**
  * Select only supplied display context; never infer a random ability or hero augment. `castIndex` is the rule's cast
@@ -368,9 +373,11 @@ export class UnitAnimationMixer {
       // clip, so the form's idle goes on (fitted, Fable 2026-11-24).
       return entering ? { clips: [enter], durationSeconds: this.clips.get(enter)!.duration } : null;
     }
-    // An attack with its own clip (an empowered one), when the model has that clip; else the usual attack.
-    if (state === 'attack' && context.attackSwing && this.clipSeconds(context.attackSwing.clip) !== undefined)
-      return this.swing(context.attackSwing, context.attackIntervalSeconds);
+    // An attack with its own clip (an empowered one), when the model has that clip; else the usual attack (noted).
+    if (state === 'attack' && context.attackSwing) {
+      if (this.clipSeconds(context.attackSwing.clip) !== undefined) return this.swing(context.attackSwing, context.attackIntervalSeconds);
+      MISSING_SWING_CLIPS.add(`${this.root.name || '(model)'} ${context.attackSwing.clip}`);
+    }
     const form = context.form ?? this.form;
     const timedAttack = state === 'attack' ? this.timedFormName('attack') : undefined;
     if (timedAttack) this.formAttacks++;
