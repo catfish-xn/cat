@@ -48,6 +48,19 @@ describe('a cast strike lands on the rules tick (CastStrike)', () => {
     f.mixer.update(0.5); expect(f.action('land').time).toBeCloseTo(0.55);
   });
 
+  it('from the strike to the end of the cast takes the clips\' own time: the time the head saves moves the landing earlier', () => {
+    const f = fixture(), plain = fixture(10); // 10 ticks: no speed-up, the clips at 1x
+    const sped = f.state.consume(cast).playback!, slow = plain.state.consume(cast).playback!;
+    expect(sped.durationSeconds - sped.release!.atSeconds).toBeCloseTo((0.6 + 1) - 0.4, 9);
+    expect(slow.durationSeconds - sped.durationSeconds).toBeCloseTo(0.4 - 4 / 20, 9);
+    // The second clip starts the saved time earlier than at 1x, and plays at 1x.
+    f.mixer.apply(f.state.output); plain.mixer.apply(plain.state.output);
+    f.mixer.update(0.4); plain.mixer.update(0.4);
+    expect(f.action('land').time).toBeCloseTo(0, 9); // 0.2 s head + 0.2 s rest of the wind-up: the second clip just starts
+    f.mixer.update(0.3); plain.mixer.update(0.3);
+    expect(f.action('land').time - plain.action('land').time).toBeCloseTo(0.2, 9);
+  });
+
   it('one update across the strike frame splits at it', () => {
     const f = fixture();
     f.mixer.apply(f.state.consume(cast));
