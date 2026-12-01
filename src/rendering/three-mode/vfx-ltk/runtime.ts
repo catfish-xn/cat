@@ -347,9 +347,9 @@ export function groundLine(from: WorldPoint, toward: WorldPoint, cells: number, 
   const ux = dx / length, uz = dz / length, sx = from[0] - ux * back * cell, sz = from[2] - uz * back * cell;
   return [[sx, from[1], sz], [sx + ux * cells * cell, from[1], sz + uz * cells * cell]];
 }
-/** Rule ticks a flight by distance takes (TimelineCue.flightTicks): `cells` is the hex distance, in cells. */
-export function flightTicksFor(cells: number, perCell: number, min: number): number {
-  return Math.max(min, Math.ceil(cells * perCell - 1e-9));
+/** Rule ticks a flight by distance takes (TimelineCue.flightTicks): `cells` is the hex distance, in cells; `max` caps it. */
+export function flightTicksFor(cells: number, perCell: number, min: number, max = Infinity): number {
+  return Math.min(max, Math.max(min, Math.ceil(cells * perCell - 1e-9)));
 }
 /** A board cell, as the rules name it (column, row). */
 export interface HexCell { readonly col: number; readonly row: number }
@@ -376,7 +376,7 @@ export function flightCells(from: WorldPoint, to: WorldPoint, board: RowBoard | 
  */
 export function withFlight<T extends TimelineCue>(cue: T, cells: number | null): T {
   if (!cue.flightTicks) return cue;
-  const { perCell, min } = cue.flightTicks, seconds = (cells === null ? min : flightTicksFor(cells, perCell, min)) * 0.05;
+  const { perCell, min, max } = cue.flightTicks, seconds = (cells === null ? min : flightTicksFor(cells, perCell, min, max)) * 0.05;
   if (cue.event === 'projectile') return { ...cue, travelSeconds: seconds, duration: seconds + cue.duration - (cue.travelSeconds ?? 0) };
   return { ...cue, delay: cue.delay + seconds };
 }
@@ -978,22 +978,24 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           if (unit && !unit.disposed) snapshot = standingPoint(unit.root);
         }
         // A projectile from the primary target's place (TimelineCue.fromPrimary) takes that place now: the main bomb that lands
-        // there may kill it first. Without that unit it does not play.
+        // there may kill it first. Without that unit it does not play. A hit from the primary target only times its flight
+        // from there (TimelineCue.flightTicks) and still plays on its own target, with the shortest flight once that unit is gone.
         const fromUnit = spawn.fromId !== undefined ? findUnit(spawn.fromId) : undefined;
         const from = spawn.fromPoint ?? (fromUnit && !fromUnit.disposed ? standingPoint(fromUnit.root) : undefined);
-        if (spawn.fromId !== undefined && !from) continue;
+        if (spawn.fromId !== undefined && !from && spawn.event === 'projectile') continue;
         // A flight the rule timed (LtkPlayOptions.flightSeconds), else one by distance (TimelineCue.flightTicks), from where
-        // caster and target stand now.
+        // caster (or, for a cue from the primary target, that target) and target stand now.
         if (context.flightSeconds !== undefined) spawn = withFlightSeconds(spawn, context.flightSeconds);
         else if (spawn.flightTicks) {
           const caster = findUnit(spawn.sourceId), aimed = spawn.targetId ? findUnit(spawn.targetId) : undefined;
           const to = snapshot ?? (aimed && !aimed.disposed ? standingPoint(aimed.root) : undefined);
-          spawn = withFlight(spawn, caster && !caster.disposed && to ? flightCells(standingPoint(caster.root), to, options.board?.() ?? null) : null);
+          const start = spawn.fromId !== undefined ? from : caster && !caster.disposed ? standingPoint(caster.root) : undefined;
+          spawn = withFlight(spawn, start && to ? flightCells(start, to, options.board?.() ?? null) : null);
         }
         // Flown in and waiting (TimelineCue.arriveShare), whatever timed the flight.
         if (context.arriveShare !== undefined && spawn.event === 'projectile') spawn = { ...spawn, arriveShare: context.arriveShare };
         if (context.aimPoint && spawn.event === 'cast-start') spawn = { ...spawn, aimPoint: context.aimPoint };
-        waiting.push({ at: clock + spawn.delay, spawn, seed: seedOf(spawn), library: catalog, snapshot, persistent: independent && context.persistAcrossPhase, ...(context.cancelWithSource ? { withSource: true } : {}), ...(context.outlivesSource && spawn.event === 'projectile' ? { outlives: true } : {}), ...(from ? { from } : {}),
+        waiting.push({ at: clock + spawn.delay, spawn, seed: seedOf(spawn), library: catalog, snapshot, persistent: independent && context.persistAcrossPhase, ...(context.cancelWithSource ? { withSource: true } : {}), ...(context.outlivesSource && spawn.event === 'projectile' ? { outlives: true } : {}), ...(from && spawn.event === 'projectile' ? { from } : {}),
           ...(spawn.together ? { together: `${play}:${spawn.together}` } : together ? { together: `${play}:${together}` } : {}), ...(part ? { part } : {}),
           ...(place ? { place } : {}), ...(atPlace ? { atPlace } : {}), ...(fan ? { fan } : {}) });
       }
@@ -1167,7 +1169,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         // dead) or above its board point, taken now. With neither it does not play: like a row, it never falls back to a flight from the caster.
         const dropAt = spawn.event === 'projectile' && spawn.fromAbove ? snapshot ?? spawn.point ?? (target ? standingPoint(target.root) : undefined) : undefined;
         if (spawn.event === 'projectile' && spawn.fromAbove && !dropAt) continue;
-        if (spawn.fromId !== undefined && !row.from) continue;
+        if (spawn.fromId !== undefined && spawn.event === 'projectile' && !row.from) continue;
         // A projectile from the primary target's place (TimelineCue.fromPrimary) starts there, like a falling one starts above.
         const dropFrom = row.from ?? (dropAt ? dropStart(dropAt, spawn.fromAbove!) : null);
         // A ground line (TimelineCue.lineCells) runs on the floor from where its caster stands toward where its target stands

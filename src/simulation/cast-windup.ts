@@ -95,10 +95,12 @@ export const MADDIE_SHOT_TICKS_PER_HEX = 2, MADDIE_SHOT_MIN_TICKS = 4;
 export function maddieShotFlightTicks(hexes: number): number { return Math.max(MADDIE_SHOT_MIN_TICKS, hexes * MADDIE_SHOT_TICKS_PER_HEX); }
 /**
  * Heimerdinger's rockets (the rules' copy of the render's HEIMER_ROCKETS timing in cue-overrides.ts; a test keeps the two
- * equal): the k-th of n leaves launchTicks plus its stagger after the cast and lands flightTicks later. Designed display
- * values (Fable 11-19), not original data.
+ * equal): the k-th of n leaves launchTicks plus its stagger after the cast and lands flightTicks later. Fitted (12-01, Fable)
+ * to one official-server sample read at 30 fps in a crowded fight (first rocket out about 0.1 s after the mana bar empties,
+ * the last gone about 1.45 s after it; single rockets not trackable), not original data; see docs/S13_RULES_GAP.md
+ * (黑默丁格火箭时刻). The volley leaves over at most spreadTicks.
  */
-export const HEIMER_ROCKET_TIMING = Object.freeze({ launchTicks: 4, flightTicks: 10, staggerTicks: 1, spreadTicks: 9 } as const);
+export const HEIMER_ROCKET_TIMING = Object.freeze({ launchTicks: 2, flightTicks: 17, staggerTicks: 2.5, spreadTicks: 10 } as const);
 export function heimerRocketLaunchTick(k: number, n: number): number {
   const t = HEIMER_ROCKET_TIMING;
   return t.launchTicks + (n <= 1 || k <= 0 ? 0 : Math.round(k * Math.min(t.staggerTicks, t.spreadTicks / (n - 1))));
