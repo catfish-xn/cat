@@ -34,7 +34,7 @@ export const MALZAHAR_GATE_DELAY = 0.2;
  * (TimelineCue.density), the waves' heads and the crystals unchanged; the missiles keep enough of their trail to read as
  * in the footage. Fitted, not from the original.
  */
-export const MALZAHAR_WAVE_DENSITY = { missile: 0.4, wall: 0.15 } as const;
+export const MALZAHAR_WAVE_DENSITY = { missile: 0.3, wall: 0.25 } as const;
 /**
  * One row of Malzahar's 3-star cast, played at the row's left start (malzahar-waves.ts): his missile from each side edge to
  * the middle (the right one MALZAHAR_WAVE.span cells over), the pair one together group so a row takes one system slot.
