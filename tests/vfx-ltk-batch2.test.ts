@@ -73,6 +73,8 @@ describe('batch 2 exact display stages', () => {
     // itself starts at the pull.
     const lands = move === 'flamethrower' ? 1.25 + SEVIKA_FLAME_FIRST_TICKS * .05 : 1.25;
     expect(play.mock.calls[0]?.[4].delay).toBeCloseTo(lands);
+    // The flame's small start may come earlier than its big flash, but never before the slot machine stops.
+    expect(play.mock.calls[0]?.[4].earliest).toBe(move === 'flamethrower' ? SEVIKA_SLOT_SECONDS : undefined);
     expect(play.mock.calls.slice(1).map(x=>x[4].delay)).toEqual([undefined,undefined]);
     expect(SEVIKA_FLAME_FIRST_TICKS).toBe(RULES_FLAME_FIRST_TICKS);
     expect(play.mock.calls[0]?.[4].cancelWithSource).toBe(true);

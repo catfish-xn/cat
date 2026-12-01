@@ -93,8 +93,8 @@ export function createBatch2VfxBridge(host: Host) {
   let crit = false;
   // The rule branch of the cast being played (cast.branch.branch); a branched cue plays only with its own branch.
   let branch: string | undefined;
-  const play = (champion: string, source: string, targets: readonly string[], skill: string, action: 'cast' | 'attack' = 'cast', snapshotTargets = false, channelSeconds?: number, boardOnly = false, delay?: number) =>
-    host.play(champion, source, targets, action, { skill, board: batch2BoardPoint(host.board()), snapshotTargets, channelSeconds, boardOnly, persistAcrossPhase: skill === 'mel-save', ...(delay ? { delay, cancelWithSource: true } : {}),
+  const play = (champion: string, source: string, targets: readonly string[], skill: string, action: 'cast' | 'attack' = 'cast', snapshotTargets = false, channelSeconds?: number, boardOnly = false, delay?: number, earliest?: number) =>
+    host.play(champion, source, targets, action, { skill, board: batch2BoardPoint(host.board()), snapshotTargets, channelSeconds, boardOnly, persistAcrossPhase: skill === 'mel-save', ...(delay ? { delay, cancelWithSource: true } : {}), ...(earliest !== undefined ? { earliest } : {}),
       ...(action === 'attack' && release ? { release } : {}), ...(action === 'attack' && landing ? { landing } : {}), ...(action === 'attack' && crit ? { crit } : {}), ...(action === 'attack' && variant ? { variant } : {}), ...(action === 'cast' && branch ? { branch } : {}) });
   const bridge = {
     branch(cast: Cast): string | undefined {
@@ -136,11 +136,12 @@ export function createBatch2VfxBridge(host: Host) {
         if (!skill) return false; // Never guess a random move from the cast count.
         const flame = outcome!.castVariant!.move === 'flamethrower';
         const channel = flame ? outcome!.castVariant!.channelTicks : 0;
-        // The rolled spell and its mod land when the slot machine stops, as the rules do; the flamethrower comes out with its first
-        // burst, SEVIKA_FLAME_FIRST_TICKS after the stop, and still ends with the channel that began at the stop.
+        // The rolled spell and its mod land when the slot machine stops, as the rules do; the flamethrower's big flash comes out
+        // with its first burst, SEVIKA_FLAME_FIRST_TICKS after the stop (its small flame before it, but not before the stop), and
+        // it still ends with the channel that began at the stop.
         const first = flame ? SEVIKA_FLAME_FIRST_TICKS : 0;
         const handled = play(champion, source, targets, skill, 'cast', false, channel > 0 ? Math.max(channel - first, 1) * .05 : undefined, false,
-          SEVIKA_SLOT_SECONDS + first * .05);
+          SEVIKA_SLOT_SECONDS + first * .05, flame ? SEVIKA_SLOT_SECONDS : undefined);
         if (handled && ['rocket', 'shield', 'coin'].includes(outcome!.outcome)) play(champion, source, targets, `sevika-${outcome!.outcome}`, 'cast', false, undefined, false, SEVIKA_SLOT_SECONDS);
         // The slot machine is decoration over the cast: a catalogue without it keeps the cast as it was.
         if (handled) for (const slot of sevikaSlotSkills(outcome!.castVariant!.move, outcome!.outcome)) play(champion, source, targets, slot);

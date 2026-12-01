@@ -144,6 +144,12 @@ export interface TimelineCue {
    */
   readonly ownLife?: boolean;
   /**
+   * A layer of this cue's system (its emitter name). With LtkPlayOptions.delay, the whole play starts earlier by the time the
+   * system takes before that layer's first particle (read from the asset: the layer's wait before it first emits), so the
+   * layer comes out when the delay ends; never earlier than LtkPlayOptions.earliest. A channel still ends where it would.
+   */
+  readonly landsOn?: string;
+  /**
    * One row for each receipt target after the first, in receipt order and repeats kept: one per projectile the rules sent
    * (Ziggs's split bombs may strike one enemy twice, or his primary target again). Not with `others`, `primary` or `targetLimit`.
    */

@@ -26,7 +26,8 @@ export const SLOT_LIFT = -19;
 export const SEVIKA_SLOT_SECONDS = 1.25;
 /**
  * Her flamethrower's first burst lands this many ticks after the slot machine stops (mirrors the rules'
- * SEVIKA_FLAME_FIRST_TICKS; a test keeps the two equal). The flame comes out on that tick, with the first damage number.
+ * SEVIKA_FLAME_FIRST_TICKS; a test keeps the two equal). The flame's big flash comes out on that tick, with the first damage
+ * number; the small flame before it starts earlier, but never before the slot machine stops.
  */
 export const SEVIKA_FLAME_FIRST_TICKS = 12;
 const SLOT_LAYERS = { flamethrower: '75cc1285', punch: '5875fa39', thrash: '85a3c691',
@@ -36,7 +37,9 @@ const SPELL_RIGHT_REEL = ['Alpha_Right_Slot', 'Alpha_Right_Slot2', 'Alpha_Right_
 export const sevikaSkills: Record<string, readonly TimelineCue[]> = {
   sevika: [{ system: '0f2af66b', action: 'attack', event: 'hit', bone: CHEST, delay: .3, duration: .5 }],
   'sevika-flamethrower': [
-    { system: '2ef508db', event: 'cast-start', bone: 'L_ClampB', delay: 0, duration: .4 },
+    // Her claw's burst plays its whole own life (it was cut short before its big flash), and the flamethrower starts early
+    // enough that this flash comes out on the rules' first burst (landsOn: the wait is the asset's own, read when it plays).
+    { system: '2ef508db', event: 'cast-start', bone: 'L_ClampB', delay: 0, duration: .4, ownLife: true, landsOn: 'Flare' },
     // The flame cone reaches across the board at the arena size; held on the claw, it takes the body's, which is the same (fx-size.ts).
     { system: '5d6a1033', event: 'cast-start', bone: 'L_ClampB', delay: 0, duration: 3, stopAfter: 2, fadeOut: true },
     { system: 'e4e1dab4', event: 'hit', delay: .2, duration: 2, stopAfter: 1.5 },
