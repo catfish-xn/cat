@@ -133,6 +133,12 @@ export interface TimelineCue {
    */
   readonly brightness?: number;
   /**
+   * Like `brightness`, only for its system's trails: the emitters whose emission follows the distance the system travels.
+   * Multiplies with `brightness`. A thinned run (`density`) draws its trail with fewer overlapping additive particles, so it
+   * reads shorter and darker; this gives that light back without adding particles. Omitted means 1.
+   */
+  readonly trailBrightness?: number;
+  /**
    * It plays as long as its system does on its own (runtime.ts ownSeconds, read from the asset) and is not cut short:
    * `duration` is only what it keeps where the asset gives no end. Never with `stopAfter`.
    */
