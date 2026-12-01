@@ -40,6 +40,12 @@ describe("Swain's back-row crows settle where they land", () => {
     expect(hits.filter(h => h.at === 0)).toEqual([]);
     expect(hits.filter(h => h.target === 'a')).toEqual([{ at: landed - cast, target: 'a', raw: 465 }]);
   });
+  it("his target's packet is single-target and magic, the nearby enemies' packets are area and magic (as when they settled on the cast)", () => {
+    const contexts = out.flatMap(s => s.events.filter(e => e.type === 'packetDamage').map(e => (e as any).outcome.context))
+      .filter(c => c.source.ownerId === 'p' && c.source.sourceKind === 'ability');
+    expect(contexts.filter(c => c.targetId === 'a').map(c => [c.area, c.damageType])).toEqual([[false, 'magic']]);
+    expect(contexts.filter(c => c.targetId !== 'a').map(c => [c.targetId, c.area, c.damageType])).toEqual([['b', true, 'magic'], ['c', true, 'magic'], ['d', true, 'magic']]);
+  });
   it('each nearby enemy takes its damage when its onward crow lands, flown on from his target by hexes', () => {
     const from = { col: 3, row: 4 };
     for (const [id, cell] of [['b', { col: 3, row: 3 }], ['c', { col: 3, row: 2 }], ['d', { col: 2, row: 1 }]] as const)

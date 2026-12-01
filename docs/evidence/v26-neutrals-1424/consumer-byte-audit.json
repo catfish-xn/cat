@@ -4315,9 +4315,9 @@
     "tests/swain-crow-landing.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 8827,
+      "currentBytes": 9476,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "58190d17f6b1734a8ab87ba93f2bfc729b488bbe19999172d53eeccab749b396",
+      "currentSha256": "0b14ea472657a0fdff88002a0bedd895cd5d0072dba44f054da23276eeb20fc4",
       "firstDifferentByte": 0
     },
     "tests/swain-drain.test.ts": {
