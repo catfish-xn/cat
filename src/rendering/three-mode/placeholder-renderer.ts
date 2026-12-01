@@ -1664,6 +1664,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         ltk?.stopSystems(event.unitId, [DRAVEN_AXE]);
       }
       if (event.type === 'death') ltk?.stopUnit(event.unitId);
+      // An enemy that dies held up by Viktor's storm comes down now, not at the storm's settling.
+      if (event.type === 'death') pieces.get(event.unitId)?.control.dropHold(VIKTOR_STORM_HOLD);
       // Powder's monkey (powder-monkey.ts): sent, it swaps in from her hand when her cast clip hides the hand one and runs to
       // its cell by the arrival tick; arrived, it goes and her explosion plays on its cell.
       if (event.type === 'cast') {

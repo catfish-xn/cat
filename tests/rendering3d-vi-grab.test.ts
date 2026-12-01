@@ -45,4 +45,15 @@ describe('3D: Vi grab (held up, slammed down on the slam tick)', () => {
     expect(lift.at(-2)!).toBeGreaterThan(0);
     expect(m.update(1 / 60)).toBe(0); expect(m.update(0.2)).toBe(0);
   });
+  it('a unit that dies held up by Viktor\'s storm comes down in the slam time, not at the storm\'s end; a Vi grab is not touched', () => {
+    const m = new ControlMotion(CONTROL_3D);
+    m.grab(30, VIKTOR_STORM_HOLD); frames(m, 1);
+    expect(m.lift).toBeGreaterThan(0);
+    m.dropHold(VIKTOR_STORM_HOLD);
+    frames(m, VIKTOR_STORM_HOLD.slamSeconds + 0.02);
+    expect(m.lift).toBe(0);
+    const vi = new ControlMotion(CONTROL_3D);
+    vi.grab(SLAM); frames(vi, 0.4); vi.dropHold(VIKTOR_STORM_HOLD); frames(vi, 0.2);
+    expect(vi.lift).toBeGreaterThan(0);
+  });
 });

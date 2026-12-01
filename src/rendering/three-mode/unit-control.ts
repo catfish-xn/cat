@@ -254,6 +254,12 @@ export class ControlMotion {
     if (!(Number.isFinite(seconds) && seconds > 0)) return;
     this.grabAt = 0; this.grabSeconds = seconds; this.grabShape = shape; this.arc = null; this.landing = null;
   }
+  /** A hold of this shape that is still up comes down now, in its own slam time (its unit died in the air). */
+  dropHold(shape: HoldShape): void {
+    if (this.grabAt === null || this.grabShape !== shape) return;
+    const slam = Math.min(shape.slamSeconds, this.grabSeconds / 2), end = this.grabAt + slam;
+    if (end < this.grabSeconds) this.grabSeconds = end;
+  }
   /** The control shown now; returns true when one has just started (the host stops the piece's action). */
   set(kind: ControlKind | null): boolean {
     if (kind === null && this.kind !== null && this.shown < (this.spec.minShownSeconds ?? 0)) { this.releasePending = true; return false; }
