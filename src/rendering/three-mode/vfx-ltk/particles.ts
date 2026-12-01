@@ -239,6 +239,8 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
   tailFade?: { from: number; to: number };
   /** Cue scale about the anchor. Omitted means 1. Not applied to the root group's FX_SCALE. */
   scale?: number;
+  /** The bound object's bounding radius in League units (scaleBirthScaleByBoundObjectSize); omitted or 0 for none. */
+  bound?: number;
   /** The run's child room (measureChildren); DEFAULT_CHILD_ROOM when omitted. Fixed for the life of the driver. */
   childRoom?: ChildRoom;
   /** Root places for this run (rootRoomOf); omitted means ROOT_PARTICLES. */
@@ -264,7 +266,7 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
   const object = new Group(); object.name = 'ltk-vfx'; object.scale.setScalar(FX_SCALE);
   const room = options.childRoom ?? DEFAULT_CHILD_ROOM;
   const driver = createDriver(spec.seed, { capacity: options.rootRoom ?? ROOT_PARTICLES, seekable: false, childBudget: room.budget, maxChildren: room.most });
-  driver.setScale(spec.scale);
+  driver.setScale(spec.scale); driver.setBound(spec.bound ?? 0);
   let rig = rigFor();
   driver.swap(prepared.model);
   if (prepared.surfaces) driver.setSurfaces(prepared.surfaces);
@@ -339,7 +341,7 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
       if (closed) return;
       spec.anchor = next.anchor; spec.target = next.target; spec.joints = next.joints; spec.attachment = next.attachment;
       spec.projectileSeconds = next.projectileSeconds; spec.fixedTime = next.fixedTime; spec.arc = next.arc; spec.curve = next.curve; spec.arriveShare = next.arriveShare; spec.brightness = next.brightness; spec.duration = next.duration; spec.stopAfter = next.stopAfter; spec.seed = next.seed; spec.fadeOut = next.fadeOut; spec.fadeFrom = resolveFadeFrom(next); spec.tailFade = next.tailFade;
-      spec.scale = next.scale ?? 1; driver.setScale(spec.scale);
+      spec.scale = next.scale ?? 1; driver.setScale(spec.scale); spec.bound = next.bound; driver.setBound(spec.bound ?? 0);
       elapsed = 0; peak = 0; childPeak = 0; ending = null; driver.reseed(next.seed); rig = rigFor(); driver.steer(rig);
     },
     get finished() { return closed || elapsed >= spec.duration; },

@@ -198,6 +198,10 @@ export function emit(
     if (flex !== null) {
       const scaled = flexScaleOf(pool.flex, flex.birthScale);
       for (let axis = 0; axis < 3; axis += 1) pool.birthScale[slot + axis] *= scaled;
+      // scaleBirthScaleByBoundObjectSize: the bound object's radius times the factor (step.bound is 0 unless the switch is on).
+      if (flex.boundBirthScale !== null && flex.boundBirthScale > 0 && (step.bound ?? 0) > 0) {
+        for (let axis = 0; axis < 3; axis += 1) pool.birthScale[slot + axis] *= step.bound! * flex.boundBirthScale;
+      }
     }
     drawChannelsInto(
       emitter.birthRotationalAcceleration,

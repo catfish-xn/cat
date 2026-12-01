@@ -991,4 +991,9 @@ export interface FlexModel {
   readonly birthTranslation: FlexValue | null;
   /** `FlexShapeDefinition.flexScaleEmitOffset`. */
   readonly emitOffsetScale: FlexScale | null;
+  /**
+   * `FlexShapeDefinition.scaleBirthScaleByBoundObjectSize`, null where unset: the birth scale times the bound object's
+   * bounding radius times this (SystemStep.bound). Read only while BOUND_OBJECT_BIRTH_SCALE is on (a verification switch).
+   */
+  readonly boundBirthScale: number | null;
 }

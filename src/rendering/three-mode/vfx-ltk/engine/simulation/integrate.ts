@@ -78,6 +78,8 @@ export interface SystemStep extends Step {
    * It does not scale `origin` or `moved`.
    */
   readonly scale?: number;
+  /** The bound object's bounding radius in League units, 0 or omitted for none (FlexModel.boundBirthScale). */
+  readonly bound?: number;
 }
 
 /** The definition's `transform` as a particle takes it: a basis, and an offset after it. */

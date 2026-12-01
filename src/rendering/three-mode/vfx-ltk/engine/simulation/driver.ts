@@ -258,6 +258,8 @@ export interface Driver extends Source {
    * across two scales.
    */
   setScale(scale: number): void;
+  /** The bound object's bounding radius in League units, 0 for none (SystemStep.bound). */
+  setBound(radius: number): void;
   /**
    * The live children of the child definition at `path`.
    *
@@ -358,6 +360,7 @@ export function createDriver(
         pinned: lineage.pinned,
         surfaces: lineage.surfaces.get(""),
         scale: lineage.scale,
+        bound: lineage.bound,
       };
 
       stepEmitters(pool, system, placed, rng, states);
@@ -472,6 +475,7 @@ export function createDriver(
         pinned: lineage.pinned,
         surfaces: lineage.surfaces.get(""),
         scale: lineage.scale,
+        bound: lineage.bound,
       };
       stepEmitters(pool, system, placed, rng, states);
       children.step(driver, system, SEEK_STEP, now);
@@ -536,6 +540,9 @@ export function createDriver(
     },
     setScale(next) {
       lineage.scale = next;
+    },
+    setBound(radius) {
+      lineage.bound = Number.isFinite(radius) && radius > 0 ? radius : 0;
     },
     histogram: lanes,
     advance: run,

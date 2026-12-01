@@ -24,6 +24,7 @@ const FLEX = {
   shape: nameHash("FlexShapeDefinition"),
   birthTranslation: nameHash("flexBirthTranslation"),
   emitOffsetScale: nameHash("flexScaleEmitOffset"),
+  boundBirthScale: nameHash("scaleBirthScaleByBoundObjectSize"),
 } as const;
 
 /** `FlexValueFloat` and its vector twins, and `FlexTypeFloat`, by their own fields. */
@@ -48,6 +49,7 @@ export function readFlex(node: VfxValue): FlexModel | null {
     instanceScale: flexScale(field(node, FLEX.instanceScale)),
     birthTranslation: flexValue(field(shape, FLEX.birthTranslation), DEFAULT.zero3),
     emitOffsetScale: flexScale(field(shape, FLEX.emitOffsetScale)),
+    boundBirthScale: number(field(shape, FLEX.boundBirthScale)) ?? null,
   };
 
   return Object.values(flex).some((each) => each !== null) ? flex : null;

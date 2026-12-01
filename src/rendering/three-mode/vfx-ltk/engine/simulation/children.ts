@@ -127,6 +127,8 @@ export interface Lineage {
   pinned: number | null;
   /** Cue scale shared by the opened system and every child it spawns. */
   scale: number;
+  /** The bound object's bounding radius in League units, 0 for none (SystemStep.bound). */
+  bound: number;
 }
 
 /** A lineage with no children in it, seeded off the viewport's own seed, riding no skeleton. */
@@ -143,6 +145,7 @@ export function createLineage(seed: number, budget = CHILD_BUDGET, maxChildren =
     joints: null,
     pinned: null,
     scale: 1,
+    bound: 0,
     surfaces: new Map(),
     meshJoints: new Map(),
     flex: new Float32Array(FLEX_CHANNELS),
@@ -650,6 +653,7 @@ function advance(child: Child, dt: number, now: number, lineage: Lineage): void 
     pinned: lineage.pinned,
     surfaces: lineage.surfaces.get(child.path),
     scale: lineage.scale,
+    bound: lineage.bound,
   };
   stepEmitters(child.pool, child.system, step, child.rng, child.states);
   child.children.step(child, child.system, dt, now);

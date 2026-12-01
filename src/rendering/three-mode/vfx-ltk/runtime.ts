@@ -1,6 +1,6 @@
-import { Object3D, Vector3, type Camera, type Material, type Scene, type WebGLRenderer } from 'three';
+import { Box3, Object3D, Sphere, Vector3, type Camera, type Material, type Scene, type WebGLRenderer } from 'three';
 import { applyStencil, stencilStates, type StencilClaim } from './rendering/utils/stencil';
-import { BOARD_CELL, cueSize } from './fx-size';
+import { ARENA_UNIT_SCALE, BOARD_CELL, cueSize } from './fx-size';
 import { createLtkParticles, measurePeak, measureChildren, childRoomOf, pointAnchor, rootRoomOf, unitAnchor, unitJoints, FX_SCALE, ROOT_PARTICLES, ROOT_PARTICLES_ATTACK_MOST, ROOT_PARTICLES_MOST, CHILD_PARTICLES, type ChildRoom, type LtkParticles } from './particles';
 import type { Anchor } from './engine/model/rig';
 import { AXIS_SIGN } from './space';
@@ -585,6 +585,21 @@ function holdable(live: Anchor): { anchor: Anchor; hold: () => void } {
     hold: () => { if (at) return; at = live.originAt(0); basis = live.basisInto(0, new Float32Array(9)); },
   };
 }
+/**
+ * VERIFICATION SWITCH (Fable 12-01, recording branches only, not for integration): scaleBirthScaleByBoundObjectSize. On,
+ * a run attached to a unit tells its system that unit's bounding radius in League units (its body's bounding sphere over
+ * ARENA_UNIT_SCALE, the arena's League-unit scale the bodies are drawn at), and an emitter carrying the field is born
+ * that radius times the field larger (emit.ts). Off, nothing changes.
+ */
+export const BOUND_OBJECT_BIRTH_SCALE = false;
+const BOUND_BOX = new Box3(), BOUND_SPHERE = new Sphere();
+/** A unit's bounding radius in League units: its body's (or root's) bounding sphere over the arena's League-unit scale. */
+export function boundRadiusOf(unit: { readonly root: Object3D; readonly body?: Object3D | null }): number {
+  BOUND_BOX.setFromObject(unit.body ?? unit.root);
+  if (BOUND_BOX.isEmpty()) return 0;
+  return BOUND_BOX.getBoundingSphere(BOUND_SPHERE).radius / ARENA_UNIT_SCALE;
+}
+
 export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit: (id: string) => VfxUnit | undefined, options: { budget?: { live: number; max: number }; renderer?: WebGLRenderer; floors?: () => readonly Object3D[];
   /** The board's cell geometry, for a row projectile that runs to the end of its row (TimelineCue.rowToEnd). */
   board?: () => RowBoard | null;
@@ -1358,7 +1373,8 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         if (flightSeed !== undefined) flightSeeds.delete(row.together!);
         const runSeed = flightSeed !== undefined ? beamSeed(flightSeed) : row.seed;
         if (row.part === 'flight' && row.together) flightSeeds.set(row.together, runSeed);
-        const nextOptions = { anchor, attachment,
+        const bound = BOUND_OBJECT_BIRTH_SCALE && attachment ? boundRadiusOf(attachment) : 0;
+        const nextOptions = { anchor, attachment, bound,
           target: held ? held.anchor : rowEnds ? pointAnchor(rowEnds[1]) : fixed ? pointAnchor(fixed, snapshot ? undefined : spawn.facing) : target ? unitAnchor(target.root, target.body, spawn.targetBone) : null,
           joints: rowEnds || dropFrom || (fixed && spawn.event !== 'projectile') ? () => anchor : unitJoints(host!.root, host!.body),
           duration: runFor, projectileSeconds: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? flight : undefined, fixedTime: !!dropFrom,
