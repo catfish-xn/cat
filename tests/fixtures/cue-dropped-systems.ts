@@ -40,6 +40,7 @@ export const CUE_DROPPED_SYSTEMS: Readonly<Record<string, Readonly<Record<string
   },
   cassiopeia: {
     c83f1f21: { status: 'pending', reason: 'purpose not verified: the asset is a large red light column that matches none of the original footage we have (11-21 per-layer render); not played until its use is found' },
+    b124a9c5: { status: 'pending', reason: 'her third cast\'s splash missile, which the export placed as a still hit on the ground; not played until the original shows where it leaves from (11-24)' },
   },
   scar: {
     '95d62c6a': { status: 'dropped', reason: 'not seen in the original cast footage (11-21 review): left out' },
