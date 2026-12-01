@@ -5,7 +5,7 @@ import type { LtkPlayOptions } from './runtime';
 import type { TimelineVariant, WorldPoint } from './timeline';
 import { CUE_RULE_STOPS, VI_HAND_TRAIL, VIKTOR_FIELD_DELAY, VIKTOR_FIELD_OWN_SECONDS, VIKTOR_STORM_SECONDS, viktorFieldEnd } from './cue-overrides';
 import { jayceSkill } from './champions/jayce';
-import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, jinxRocketTimes } from './champions/jinx';
+import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, JINX_ROCKET_LAUNCH_TICKS, jinxRocketTimes } from './champions/jinx';
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
 import { melSkill } from './champions/mel';
 
@@ -20,9 +20,10 @@ interface Host {
   stopSystems?(source: string, systems: readonly string[]): void;
   /**
    * Turns the unit (smoothly, as any turn) to look at a board point for at most `seconds`, or back to its target with null;
-   * absent where nothing draws units turning.
+   * with `afterSeconds`, it keeps looking at its target that long first (the `seconds` count from now); with `turnSeconds`, the
+   * turn to the point takes that long instead of the usual. Absent where nothing draws units turning.
    */
-  facePoint?(unitId: string, point: WorldPoint | null, seconds: number): void;
+  facePoint?(unitId: string, point: WorldPoint | null, seconds: number, afterSeconds?: number, turnSeconds?: number): void;
 }
 export function batch2BoardPoint(frame: ReturnType<Host['board']>): WorldPoint | undefined {
   if (!frame) return;
@@ -214,11 +215,12 @@ export function createBatch2VfxBridge(host: Host) {
       // Where each Jinx stands when she casts (its completion cell), for her rocket's drawn flight.
       if (event.type === 'cast' && host.unit(event.sourceId)?.definitionId === 'jinx') {
         jinxCells.set(event.sourceId, event.completionCell);
-        // Her rocket cast: she turns to where it will land (the centre cell on her enemies' side, jinxRocketCell, until the
-        // rules name the cell at its launch) while she fires it, not to the unit she targets (JINX_ROCKET_FACING).
+        // Her rocket cast: shortly before the rules launch it she turns to where it will land (the centre cell on her enemies'
+        // side, jinxRocketCell, until the rules name the cell at its launch), not to the unit she targets (JINX_ROCKET_FACING).
         const cell = jinxRocketCell(host.board(), host.unit(event.sourceId)?.team), at = cell ? batch2CellPoint(host.board(), cell) : undefined;
+        const turnAt = Math.max(0, JINX_ROCKET_LAUNCH_TICKS * 0.05 - JINX_ROCKET_FACING.turnBeforeLaunch);
         // Only on a current event: a replayed old cast (joining or seeking) would turn her to a rocket long since landed.
-        if (current && event.branch?.branch === 'rocket' && at) host.facePoint?.(event.sourceId, at, JINX_ROCKET_FACING.holdSeconds);
+        if (current && event.branch?.branch === 'rocket' && at) host.facePoint?.(event.sourceId, at, JINX_ROCKET_FACING.holdSeconds, turnAt, JINX_ROCKET_FACING.turnSeconds);
       }
       // Mel (rules 'mel-barrage'): her dash lands, then her bolts leave and land, each reported by the rules; observed in
       // catch-up too, so a later bolt still knows its cast.

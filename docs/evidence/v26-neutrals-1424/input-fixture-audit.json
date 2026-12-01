@@ -19,7 +19,7 @@
     "scripts/verify-m8-herald-fixtures.cjs": "7443428a08538ebbb72c1c2b019962b9b357b569d85b9dc070110de3c3b021fa",
     "scripts/verify-v26-neutrals-1424-epoch.cjs": "d49dd679d9bdc213819617c345a338f96f7e3cc870ac39a8e4e118908f797087",
     "src/simulation/ability-display-source.ts": "320132c6ec4be8a8e149be979e16539488ee676a31b8b95c87df1512849e60bb",
-    "src/simulation/ability-display.ts": "13292b832a0e201ae70b202e08ff742bb56bd975c322ed8450b6022320014312",
+    "src/simulation/ability-display.ts": "c32f60bd6a200e683cf621d074ae9ddd0ac5256f3666bf314155fbdbc6d60f33",
     "src/simulation/ability-projectile.ts": "1ed770d4e15774e4f1347b0d4d7283f525031fd390e6e16581a412af6ba6f127",
     "src/simulation/ability-types.ts": "ddffe56e06983345d2bd677466f232bada82236f4fc0fbe837c9ea0f39fe16c5",
     "src/simulation/anomalies/availability.ts": "ef9b07c61873878c909ba026366b19d6936df200d8870c29c7a0e48b63fb2634",
@@ -187,11 +187,11 @@
     "src/simulation/combat-movement.ts": "41c3672b88c2e47b560964a0fa1c5a310478ca2a1cd24af767bb19ec849dfa0e",
     "src/simulation/combat-opening-crabs.ts": "c1d00a0a86a411c35a744f45587a89dd350dddfd5ee8d801247ab1e15c8c793f",
     "src/simulation/combat-overtime.ts": "d0fc70ea91bb542106b2a0f15d107dfb2b1d65dc036594311d006133dc1e3660",
-    "src/simulation/combat-replay-view.ts": "0b6d61b9ccf899c0fae292826852ef2deda360288663d9ff06e5935907abf5d4",
+    "src/simulation/combat-replay-view.ts": "e0be406c61fe7a44152fefb992b055ee5674eee3950d8b80891a4df44f747fc9",
     "src/simulation/combat-runtime-facts.ts": "85c302e788c1b4b311066c1dff5f37a11bd1f84eabf18b9454c9a45785f48b6d",
     "src/simulation/combat-s13-abilities.ts": "218fe6f1cdea218393ee7d4405a4188ca684503c97113291375116414ca3b132",
     "src/simulation/combat-s13-state.ts": "74355dd524a62a597dcb057f7938e834b2185f778f8f0444a11c22e4b14c8123",
-    "src/simulation/combat-s13.ts": "699f1566067f809e6c699a93ae0e3e98063ec4841320e34749e17c2e9fad7bb8",
+    "src/simulation/combat-s13.ts": "74e20d0f105b5165ec81affdea01e4428520a8caeef5b75d6eb0b5865b4ac78e",
     "src/simulation/combat-six-cost.ts": "04c46180f9f883aaefb99b11750fa521541088f9ba0baa470b0c2deb918fffb8",
     "src/simulation/combat-skill-lines.ts": "f4d0ad24426f392fae085fad0c4b86240c772b17259992b33898ba093f9585c1",
     "src/simulation/combat-static.ts": "a6c5ee286fde279f313a56ce6a43aae3c9e280dca0f2ce27aeb59bac6829fd16",
@@ -199,7 +199,7 @@
     "src/simulation/combat-summary.ts": "35203c097ff09c1a92a982df89a37d58cf14443c001f506ae21a034eceebc93d",
     "src/simulation/combat-targeting.ts": "88392e74ecad17c1f8813ad581edaa52aea41c003c35701c0558471731723b3d",
     "src/simulation/combat-tick.ts": "35e1663fb67c49d39a02cea1d4c19e859d1faef4ad53310a37734d37c5a0e486",
-    "src/simulation/combat-types.ts": "08dcc5df3ce4802338517e3a6cfa7a45deefaa49d878078db7f1a56a893c1d77",
+    "src/simulation/combat-types.ts": "86a61fa739eb8962740cd251ce9cbcf1a89bae1fb2c3085d915b0c3b866e8aee",
     "src/simulation/combat-v19.ts": "ef5d9f4b57557e3f0b849f8273275181e9f330691a09f0d96237b97e494f74ba",
     "src/simulation/combat-v20-traits.ts": "b1427e6b7d1e21ab11d602a1b965332d23c86748ed2cfb056b93e352d8317c98",
     "src/simulation/combat.ts": "812792cf31746e20006da6c8efd1b9db814c92b2ab7e22f58dd09c12e47bd559",
@@ -420,7 +420,7 @@
     "src/simulation/g2-2-pvp-history.ts": "c498804852c30ea08b76c2fccccf377f0f40b60805ee9f31a4954992fbc45354",
     "src/simulation/g2-3-combat.ts": "98a7cae5f1e4922d6d91517fefeae317d6943dd5ea42cf64190e2735d5965c71",
     "src/simulation/g2-3-economy.ts": "6278df733ce87483f09583b0c6a98656ba54f2c85b8d0b24c460eebf1aae84aa",
-    "src/simulation/g2-3-experiment.ts": "93a91144197b71d440c5380dd676f984f5988d0fef2a3e0123abc3d9f9954ca2",
+    "src/simulation/g2-3-experiment.ts": "9be3f15ba5092e3e4a51a5c780474bb316eb6c0d6ff34c9ee025eabe26a07d4f",
     "src/simulation/g2-3-forms.ts": "70053b00690e8813a09085dd99ec67fb5a6ef7a7b834b5c9877fef0dba47fb63",
     "src/simulation/g2-3-grant-evidence.ts": "167122ad4f2b97aea38a373b60287441e25118967d9fd7aa037afc9ab0931124",
     "src/simulation/g2-3-junker.ts": "984653e96e620221e4ab0325bf041205a449a8590e95fc858ab9af9ce366bb04",
@@ -588,7 +588,7 @@
     "src/simulation/s13-p3-programs.ts": "5368142348225dfe8d63b5913481192c4bf49d8fc7028b534d93e2e28c467769",
     "src/simulation/s13-rules.ts": "be2628a6998365784e564b167c4bff12a64dabdc69c42515f9ac692145e27094",
     "src/simulation/seat-mechanics/choices.ts": "f68964fa36561844dc5524632ef78fb4c86cc22f305579d62fcc08c5ba7d2c60",
-    "src/simulation/seat-mechanics/combat-events.ts": "944619c281072c4e099322481f362f1f136d9e6684ae3a9138dee11641af6bc0",
+    "src/simulation/seat-mechanics/combat-events.ts": "58a7c5ef305e8fbb31d4d2130925ef13add07c13af839da1f2e51cf7da9a1579",
     "src/simulation/seat-mechanics/forms.ts": "4d6e378e85e942d5922cfb75d2c09a5d4e242f97af26728aba51b7f69eb2b90a",
     "src/simulation/seat-mechanics/grants.ts": "bd52f4a2c36074b81ebd80b2d4006b8decae95a20a23f369ab1d0c0d1f5fc48e",
     "src/simulation/seat-mechanics/index.ts": "ef94f045bdaf1944daed9329d2297514c3bc56f005c348c8480fa3d44dfa610b",
@@ -676,7 +676,7 @@
       "previousBytes": 474,
       "currentBytes": 474,
       "previousSha256": "20fc86ce164415c0c1d7fe5018cf5c088717c8d35cf30f84047efe3e72936f06",
-      "currentSha256": "0383dfebf5d239bac1ba79d43b055ae8c5baa15591e13607d94d751ddf0a2438",
+      "currentSha256": "58ebfd6da970e57a544ca3bb56ebeeee1ee0f217d682bc64a48c1dc71c8c10a0",
       "firstDifferentByte": 173
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/ionic-spark.json": {
@@ -718,14 +718,14 @@
       "previousBytes": 66919,
       "currentBytes": 70028,
       "previousSha256": "befb5f0ec11c561dd1231936cb2f640cb9a5250b06a59679e4a4ab70beccaacb",
-      "currentSha256": "885e234e6839078c9c100f58ab7169e89c892b0e0c21c113acb3490cfb575621",
+      "currentSha256": "7bbf028629aac001719cb0599b33799e769a6576200eb49d218c23ebdb67f0e0",
       "firstDifferentByte": 137
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/trajectory.json": {
       "previousBytes": 328556,
       "currentBytes": 335738,
       "previousSha256": "b031eaa686e577b32a517374fdb9452107679a68d42ba23096b165b4123b19fd",
-      "currentSha256": "d68b185d5755f29576b5737912f2ec8c80309771d367c56d0d8f59f061d1acfa",
+      "currentSha256": "f57c28ab508e0b4954d46b4ecb997f92ab95d5f244f1debf949b6aeb7f348ed2",
       "firstDifferentByte": 42
     }
   },
@@ -863,7 +863,7 @@
       "unit-48": 350
     },
     "terminalHash": "848451d234882f28b90a3d008bd538ad65ad48b5a7d9af044df61ed6ef3a3e61",
-    "eventsHash": "4df6c0b9eead6695c69dc74b5376653a77620489d7752b818054f749f8ebc8e7",
+    "eventsHash": "b869a204ea91a58567ecf05b0181c4db44a24aaf6c5648cb665efb40a1c75045",
     "truePulseHash": "c2987727c55abba762205284ed3f927de1b392b6b7a6c65ac2b342bfd504f859",
     "independentBurnIntervalChecks": true
   }
