@@ -44,3 +44,29 @@ describe('card-acceptance rules: files written before them', () => {
     expect(() => restoreMatch(JSON.stringify({ ...state, contentDigest: BEFORE_DIGEST }))).toThrow('content-digest');
   });
 });
+
+// The caster's death (12-01): what has left (Nami's wave, Zoe's star) still lands, as skill projectiles do; a strike still winding
+// up (Akali's dash back, Ekko's afterimages) is stopped by the caster's death, as every wind-up landing is.
+import { stepCombat, type CombatState } from '../src/simulation/combat';
+import { resolveAbility } from '../src/simulation/combat-abilities';
+import { EMPTY_RUNTIME } from '../src/simulation/combat-s13-state';
+import { releasedLanding } from '../src/simulation/cast-windup';
+import { battle, unit } from './combat-helpers';
+import { packets } from './helpers/replay2-views';
+describe('a caster who dies before a wind-up strike lands', () => {
+  for (const [name, ticks] of [['akali', AKALI_DASH_HIT_TICKS], ['ekko', CAST_WINDUP_TICKS.ekko]] as const) it(`${name}: no strike lands after the death`, () => {
+    const scene = () => battle([unit('p', 'player', 1, 3, { definitionId: name, ability: resolveAbility(`${name}-ability`, 1), hp: 4000, maxHp: 5000, armor: 0, magicResist: 0,
+      mana: 100, maxMana: 100, attackDamage: 100, attackRange: 6, abilityPower: 100, baseAttackSpeedBps: 1, cooldownTicks: 2000, moveCooldownTicks: 2000,
+      runtime: { ...EMPTY_RUNTIME }, statuses: [], shieldLayers: [], tasks: [], mechanics: [] }),
+      { ...unit('ally', 'player', 6, 7, { definitionId: 'neutral-stage-2', ability: resolveAbility('neutral-attack', 1), hp: 100000, maxHp: 100000, mana: 0, maxMana: 1, attackDamage: 0, cooldownTicks: 100000, moveCooldownTicks: 100000, runtime: { ...EMPTY_RUNTIME }, statuses: [], shieldLayers: [], tasks: [] }) },
+      unit('e', 'enemy', 2, 3, { definitionId: 'neutral-stage-2', ability: resolveAbility('neutral-attack', 1), hp: 100000, maxHp: 100000, mana: 0, maxMana: 1,
+        attackDamage: 0, cooldownTicks: 100000, moveCooldownTicks: 100000, runtime: { ...EMPTY_RUNTIME }, statuses: [], shieldLayers: [], tasks: [] })], { rngState: 42 });
+    let state: CombatState = scene(); state = stepCombat(state).state; // the cast
+    state = structuredClone(state);
+    const her = state.units.find(u => u.id === 'p')! as any, at = state.tick;
+    Object.assign(her, { hp: 0, alive: false, tasks: her.tasks.filter((t: any) => !t.cancellable && (t.attachedDot || releasedLanding(t, at))) });
+    let hits = 0;
+    for (let i = 0; i < ticks + 5; i++) { const r = stepCombat(state); state = r.state; hits += packets(r.events).filter(p => p.source.ownerId === 'p' && p.source.sourceKind === 'ability').length; }
+    expect(hits).toBe(0);
+  });
+});

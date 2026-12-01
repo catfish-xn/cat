@@ -763,9 +763,9 @@
     "tests/card-rules-1201.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3311,
+      "currentBytes": 5831,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "7288d3f977720d22083b0421b376a56293cd4367368f8a78dd4b55955b68a040",
+      "currentSha256": "df4d69544cfc4ab01e2502a51e2fd3234ba670baf63ec92ef543d0ddec6e3cf5",
       "firstDifferentByte": 0
     },
     "tests/carousel-composition.test.ts": {
