@@ -47,7 +47,8 @@ const easeInOut = (t: number) => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2
 export function leapReach(elapsed: number): number {
   const { rise, arrive, leave, home } = JAYCE_LEAP;
   if (!(elapsed > rise) || elapsed >= home) return 0;
-  if (elapsed < arrive) return easeInOut((elapsed - rise) / (arrive - rise));
+  // Out at an even pace over the whole flight (an eased curve was all but there well before he lands); back eased.
+  if (elapsed < arrive) return (elapsed - rise) / (arrive - rise);
   if (elapsed <= leave) return 1;
   return 1 - easeInOut((elapsed - leave) / (home - leave));
 }

@@ -64,6 +64,8 @@ describe("Jayce's back-row leap (jayce-leap.ts)", () => {
     expect(leapReach(0)).toBe(0);
     expect(leapReach(JAYCE_LEAP.rise)).toBe(0);
     expect(leapReach(JAYCE_LEAP.arrive)).toBe(1);
+    // The flight out goes at an even pace: halfway through it he is halfway there.
+    expect(leapReach((JAYCE_LEAP.rise + JAYCE_LEAP.arrive) / 2)).toBeCloseTo(0.5, 9);
     expect(leapReach((JAYCE_LEAP.arrive + JAYCE_LEAP.leave) / 2)).toBe(1);
     expect(leapReach(JAYCE_LEAP.home)).toBe(0);
     expect(leapGhosted(0.1)).toBe(false); expect(leapGhosted(1.2)).toBe(true); expect(leapGhosted(JAYCE_LEAP.home)).toBe(false);
