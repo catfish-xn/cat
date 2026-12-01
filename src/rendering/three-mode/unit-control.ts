@@ -59,6 +59,15 @@ export const CONTROL_3D = {
  * VI_SLAM_TICKS (a 3D module must not import the rules); tests/rendering3d-vi-grab.test.ts keeps the two equal.
  */
 export const GRAB_3D = { riseSeconds: 0.2, slamSeconds: 0.08, peakShare: 2, viSlamTicks: 17 } as const;
+/** How a held lift (ControlMotion.grab) rises, holds and comes down: seconds up, seconds down (ending on its end), peak share. */
+export interface HoldShape { readonly riseSeconds: number; readonly slamSeconds: number; readonly peakShare: number }
+/**
+ * Viktor's storm (rules: it forms VIKTOR_STORM_FORM_TICKS after his cast and holds every enemy up until it settles): each enemy
+ * rises as the knock-up rises (CONTROL_3D riseSeconds), stays up, and comes down as a knock-up falls (fallSeconds) to land on
+ * the settling tick, with the strike and its damage. Kept low: the original's height cannot be read from the footage.
+ * Self-chosen (自定，非原版).
+ */
+export const VIKTOR_STORM_HOLD: HoldShape = { riseSeconds: 0.18, slamSeconds: 0.22, peakShare: 0.6 };
 /**
  * Held up by another unit (presentation only; the rules keep the unit on its cell): the body goes up to the holder's grip
  * point (a bone, CARRY_BONES) in `riseSeconds`, follows it while held, and comes back down onto its own spot in
@@ -228,6 +237,7 @@ export class ControlMotion {
   /** A grab (grab()): seconds into it and its length; null when none. It owns the lift until it lands. */
   private grabAt: number | null = null;
   private grabSeconds = 0;
+  private grabShape: HoldShape = GRAB_3D;
   constructor(private readonly spec: { readonly riseSeconds: number; readonly fallSeconds: number; readonly arcSeconds?: number; readonly minShownSeconds?: number; readonly leanRadians?: number } = CONTROL_3D) {}
   get control(): ControlKind | null { return this.kind; }
   /** Lift share now: 0 on the floor, 1 at the top. */
@@ -240,9 +250,9 @@ export class ControlMotion {
    * Held up for `seconds` and slammed down to land as they end (GRAB_3D): replaces a knock-up arc already in flight, and
    * a knock-up shown during the grab starts no arc of its own.
    */
-  grab(seconds: number): void {
+  grab(seconds: number, shape: HoldShape = GRAB_3D): void {
     if (!(Number.isFinite(seconds) && seconds > 0)) return;
-    this.grabAt = 0; this.grabSeconds = seconds; this.arc = null; this.landing = null;
+    this.grabAt = 0; this.grabSeconds = seconds; this.grabShape = shape; this.arc = null; this.landing = null;
   }
   /** The control shown now; returns true when one has just started (the host stops the piece's action). */
   set(kind: ControlKind | null): boolean {
@@ -270,12 +280,12 @@ export class ControlMotion {
     }
     if (this.grabAt !== null) {
       this.grabAt += seconds;
-      const total = this.grabSeconds, slam = Math.min(GRAB_3D.slamSeconds, total / 2), rise = Math.min(GRAB_3D.riseSeconds, total - slam);
+      const shape = this.grabShape, total = this.grabSeconds, slam = Math.min(shape.slamSeconds, total / 2), rise = Math.min(shape.riseSeconds, total - slam);
       const t = this.grabAt;
       if (t >= total) { this.grabAt = null; this.share = 0; }
-      else if (t < rise) this.share = GRAB_3D.peakShare * easeOutCubic(t / rise);
-      else if (t < total - slam) this.share = GRAB_3D.peakShare;
-      else this.share = GRAB_3D.peakShare * (1 - easeInQuad((t - (total - slam)) / slam));
+      else if (t < rise) this.share = shape.peakShare * easeOutCubic(t / rise);
+      else if (t < total - slam) this.share = shape.peakShare;
+      else this.share = shape.peakShare * (1 - easeInQuad((t - (total - slam)) / slam));
       return this.share;
     }
     const arcSeconds = this.spec.arcSeconds;
