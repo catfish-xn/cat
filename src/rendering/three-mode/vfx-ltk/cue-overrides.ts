@@ -189,6 +189,13 @@ export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 
  */
 export const HEIMER_ROCKETS = Object.freeze({ launchTicks: 4, flightTicks: 10, staggerTicks: 1, spreadTicks: 9, tickCap: 8, rocketScale: 1.5, rocketBrightness: 2,
   hitTickCap: 8, hitMergeTicks: 3 } as const);
+/**
+ * How Heimerdinger's rockets fan out (timeline.ts strikeCurve): each leaves sideways and a little back, alternately left and
+ * right, at its own height, then curves in onto its own target, so a volley of seven or eight reads as that many rockets
+ * rather than one stream (12-01). Self-chosen display values (自定，非原版), after the look of live footage (the rockets loop
+ * out near him, then curve in); no value read from the original. Before: { side: 0.9, lift: 0.6 }, default forward and climbs.
+ */
+export const HEIMER_ROCKET_FAN = Object.freeze({ side: 2.4, lift: 1.2, forward: -0.2, vary: 0.9 } as const);
 /** The rule tick, counted from the cast, on which Heimerdinger's k-th of n rockets lands (HEIMER_ROCKETS). */
 export function heimerRocketLandTick(k: number, n: number): number {
   return HEIMER_ROCKETS.launchTicks + HEIMER_ROCKETS.flightTicks + strikeOffsetTicks(k, n, HEIMER_ROCKETS.staggerTicks, HEIMER_ROCKETS.spreadTicks);
@@ -954,7 +961,7 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
       // A rocket that has left lands even if he dies (the rules' skill shot): it flies on; one not launched yet goes with him.
       flightOutlivesSource: true,
       brightness: HEIMER_ROCKETS.rocketBrightness,
-      perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks, fan: { side: 0.9, lift: 0.6 },
+      perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks, fan: HEIMER_ROCKET_FAN,
         tickCap: HEIMER_ROCKETS.tickCap } },
     { system: '07c9833a', action: 'cast', event: 'hit', delay: (HEIMER_ROCKETS.launchTicks + HEIMER_ROCKETS.flightTicks) * 0.05, duration: 1,
       rank: 'decorative', perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks,

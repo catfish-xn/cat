@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CUE_OVERRIDES, HEIMER_ROCKETS, heimerRocketLandTick } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { CUE_OVERRIDES, HEIMER_ROCKET_FAN, HEIMER_ROCKETS, heimerRocketLandTick } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { mapSkillTimeline, strikeCurve, strikeOffsetTicks, STRIKE_TICK_SECONDS } from '../src/rendering/three-mode/vfx-ltk/timeline';
 
 // Heimerdinger's cast: one rocket and one hit a rule strike (the cast's targets keep one entry a strike, repeats included),
@@ -56,6 +56,21 @@ describe('Heimerdinger rockets (perStrike)', () => {
     expect(rockets[0]!.perStrike?.tickCap).toBe(HEIMER_ROCKETS.tickCap); expect(hits[0]!.perStrike?.tickCap).toBe(HEIMER_ROCKETS.hitTickCap);
     expect(rockets[0]!.scale).toBe(HEIMER_ROCKETS.rocketScale); expect(rockets[0]!.brightness).toBe(HEIMER_ROCKETS.rocketBrightness);
     expect(hits[0]!.brightness).toBeUndefined();
+  });
+
+  it('fans a volley of eight out so each rocket keeps clear of the others on its way (self-chosen fan, 12-01)', () => {
+    // Hermite flight in shares of the caster-target distance (engine fixedTimeSpline): start at 0, end at (0, 0, 1).
+    const at = (k: number, n: number, t: number) => { const { control1: a, control2: b } = strikeCurve(k, n, HEIMER_ROCKET_FAN), t2 = t * t, t3 = t2 * t;
+      const w = [t3 - 2 * t2 + t, 3 * t2 - 2 * t3, t3 - t2]; return [0, 1, 2].map(i => w[0]! * a[i]! + w[1]! * (i === 2 ? 1 : 0) + w[2]! * b[i]!); };
+    const n = 8, wide = { side: 0, high: 0 };
+    let closest = Infinity;
+    for (const t of [0.2, 0.35, 0.5]) for (let i = 0; i < n; i++) {
+      const p = at(i, n, t); wide.side = Math.max(wide.side, Math.abs(p[0]!)); wide.high = Math.max(wide.high, p[1]!);
+      for (let j = i + 1; j < n; j++) { const q = at(j, n, t); closest = Math.min(closest, Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!)); }
+    }
+    // Before (side 0.9, lift 0.6) the eight flew within about an eighth of the distance of the line, 0.03 apart at closest.
+    expect(wide.side).toBeGreaterThan(0.3); expect(wide.high).toBeGreaterThan(0.3); expect(closest).toBeGreaterThan(0.09);
+    expect(at(0, n, 1).map(v => Math.round(v * 1e9) / 1e9)).toEqual([0, 0, 1]);
   });
 
   it('leaves out strike entries that name the caster and keeps other cues per distinct target', () => {
