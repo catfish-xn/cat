@@ -52,8 +52,9 @@ describe('carousel, scout stage and legends (off by default, Fable 11-12)', () =
     expect(scaleOf('nunu', '78d04f27')).toEqual([measuredAtFxScale(0.43)]);
     // Nunu's blast at the default skill size (11-16 review), its pool at its fit.
     expect(CUE_EXTRA_SKILLS['nunu-blast']!.filter(cue => cue.system === '8c256426').map(cue => cue.scale)).toEqual([undefined]);
-    // Irelia's swipe plays at her shield's end (#677: CUE_EXTRA_SKILLS 'irelia-swipe'), still sized in cells.
-    expect(CUE_EXTRA_SKILLS['irelia-swipe']!.filter(cue => cue.system === '08b7a939').map(cue => cue.scale)).toEqual([measuredAtFxScale(1)]);
+    // Irelia's swipe plays at her shield's end (#677: CUE_EXTRA_SKILLS 'irelia-swipe'), at the arena scale (12-01 footage:
+    // the older size drew it about twice as far as the original).
+    expect(CUE_EXTRA_SKILLS['irelia-swipe']!.filter(cue => cue.system === '08b7a939').map(cue => cue.scale)).toEqual([undefined]);
     expect(scaleOf('garen', '5bbccb8c')).toEqual([measuredAtFxScale(0.45)]);
   });
 });

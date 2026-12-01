@@ -2980,9 +2980,9 @@
     "tests/rendering3d-champion-arena-scale.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4262,
+      "currentBytes": 4331,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "1544e80ee69aa8c5ede2e5da60dc23a9e06ed859964ea485ba2abc8e6b32b806",
+      "currentSha256": "9ecdc66a826c6fad57be85058e363e2d2258cadf9e91f26ffb77c70b72fd1689",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-champion-lighting.test.ts": {
