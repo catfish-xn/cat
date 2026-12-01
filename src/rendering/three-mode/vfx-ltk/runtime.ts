@@ -591,7 +591,7 @@ function holdable(live: Anchor): { anchor: Anchor; hold: () => void } {
  * ARENA_UNIT_SCALE, the arena's League-unit scale the bodies are drawn at), and an emitter carrying the field is born
  * that radius times the field larger (emit.ts). Off, nothing changes.
  */
-export const BOUND_OBJECT_BIRTH_SCALE = false;
+export const BOUND_OBJECT_BIRTH_SCALE = true;
 const BOUND_BOX = new Box3(), BOUND_SPHERE = new Sphere();
 /** A unit's bounding radius in League units: its body's (or root's) bounding sphere over the arena's League-unit scale. */
 export function boundRadiusOf(unit: { readonly root: Object3D; readonly body?: Object3D | null }): number {
