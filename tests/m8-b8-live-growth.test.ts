@@ -25,7 +25,8 @@ function bounceFacts(before:MatchState, after:MatchState, events:readonly MatchE
   expect(task.amount).toBe(packet.outcome.overkill);
   expect(task.executeAtTick).toBe(packet.tick+1);
   expect(task.targetId).not.toBe(packet.outcome.context.targetId);
-  return {type:'growth' as const,unitId:unit.id,tick:packet.tick,amountBps:GAIN,domain:'combat' as const,combatId:packet.combatId,eventSeq:packet.eventSeq!+2};
+  // 12-01: the ricochet's display-only departure event now comes between the kill and the growth (was eventSeq + 2).
+  return {type:'growth' as const,unitId:unit.id,tick:packet.tick,amountBps:GAIN,domain:'combat' as const,combatId:packet.combatId,eventSeq:packet.eventSeq!+3};
  }));
 }
 const priorFacts:ReturnType<typeof bounceFacts>=[];
@@ -111,7 +112,12 @@ describe('B8 live growth plus immediate randomized loot merge',()=>{
  it('pins natural v25 seed3 prior stock and original-source current delta independently',()=>{
   expect(prepared.persistentGrowth).toEqual(priorBySource);
   const totals=new Map<string,number>();
-  expect(live.events.filter(e=>e.type==='growth')).toEqual(currentFacts.map(f=>{const total=(totals.get(f.unitId)??0)+GAIN;totals.set(f.unitId,total);return {...f,totalBps:total};}));
+  // 12-01: each Tristana carrying growth also shows her carried total once at the start (display only, amount 0, tick 0); the
+  // kill-growth events below are unchanged.
+  const startTotals=live.events.filter(e=>e.type==='growth'&&e.amountBps===0);
+  expect(startTotals.every(e=>e.type==='growth'&&e.tick===0)).toBe(true);
+  expect(startTotals.map(e=>e.type==='growth'?[e.unitId,e.totalBps]:[]).sort()).toEqual(priorBySource.map(g=>[g.unitId,g.attackDamageBps]).filter(([id])=>live.ended.combat!.units.some(u=>u.id===id)).sort());
+  expect(live.events.filter(e=>e.type==='growth'&&e.amountBps!==0)).toEqual(currentFacts.map(f=>{const total=(totals.get(f.unitId)??0)+GAIN;totals.set(f.unitId,total);return {...f,totalBps:total};}));
   const stock=prepared.persistentGrowth.reduce((n,g)=>n+g.attackDamageBps,0);
   const delta=live.ended.combat!.units.filter(u=>[SURVIVOR,DONOR].includes(u.id)).reduce((n,u)=>n+u.runtime!.permanentAdBps,0);
   expect({stock,delta,total:stock+delta}).toEqual({stock:STOCK,delta:DELTA,total:TOTAL});
