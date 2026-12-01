@@ -214,6 +214,22 @@ describe("Jayce's back-row leap in the real mountRenderer3d", () => {
     advance(1);
     expect(bodyAt(lease).distanceTo(home)).toBeLessThan(1e-6);
   });
+  it('after the leap his idle runs on at once: the impact pause his timeline skipped is not left to freeze what follows', async () => {
+    const lease = await setup();
+    const mixerOf = () => apply.mock.contexts.find(context => (context as unknown as { root: unknown }).root === lease.scene) as unknown as { active?: { getClip(): { name: string }; time: number } };
+    cast();
+    advance(Math.round((JAYCE_LEAP.home - 0.1) * 1000));
+    // Frame by frame across his return: once his idle plays, every frame moves it on (nothing freezes it).
+    let last: number | undefined, idleFrames = 0;
+    for (let frame = 0; frame < 20; frame++) {
+      advance(16);
+      const active = mixerOf().active!;
+      if (active.getClip().name !== 'j_idle') { last = undefined; continue; }
+      if (last !== undefined) { expect(active.time).toBeGreaterThan(last + 0.01); idleFrames++; }
+      last = active.time;
+    }
+    expect(idleFrames).toBeGreaterThan(5);
+  });
   it("another champion's cast keeps its impact hold: its clip still stops for the hold, as before", async () => {
     const lease = model('renata', { idle: 'r_idle', cast: 'r_cast' }, [['r_idle', 2], ['r_cast', 2]]), dummy = model('dummy', { idle: 'd_idle' }, [['d_idle', 2]]);
     vi.spyOn(core.ModelCache.prototype, 'load').mockImplementation(async id => id === 'renata' ? lease : dummy);

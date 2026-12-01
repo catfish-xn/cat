@@ -3103,9 +3103,9 @@
     "tests/rendering3d-jayce-leap-mount.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 14820,
+      "currentBytes": 15779,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "4eebb564c6df13bb3c069eb76dbd436e52b9814e91243dbd4458f75c4ade043b",
+      "currentSha256": "558897e46fffb5511fec3dfd3f3ff1bdd02127e067d14aecc61163c30c0569ba",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-jayce-leap.test.ts": {

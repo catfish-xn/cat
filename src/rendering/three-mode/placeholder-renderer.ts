@@ -2352,7 +2352,9 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         const pace = view.control.control ? CONTROL_3D.clipTimeScale : 1;
         // A cast's impact hold: the pose stays put and the held time is skipped, not caught up. Not for a cast drawn as a
         // timeline (CastTimeline: Jayce's leap), whose stages are placed on the cast's own clock and on rule ticks.
-        const timed = !!output.playback?.stages, hold = timed ? undefined : holds.get(view), step = hold === undefined ? seconds : 0;
+        const timed = !!output.playback?.stages;
+        if (timed) holds.delete(view); // dropped, not kept for whatever plays after the cast
+        const hold = holds.get(view), step = hold === undefined ? seconds : 0;
         if (hold !== undefined) { if (hold - seconds > 0) holds.set(view, hold - seconds); else holds.delete(view); }
         if (seen(view)) { view.mixer.update((step + (same ? kept!.seconds : 0)) * pace); held.set(view, { seconds: 0, revision: output.revision, mixer: view.mixer }); }
         else held.set(view, { seconds: same ? kept!.seconds + seconds : 0, revision: output.revision, mixer: view.mixer });
