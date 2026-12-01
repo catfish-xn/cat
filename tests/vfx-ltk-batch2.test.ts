@@ -18,7 +18,7 @@ import { jinxSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jinx';
 import { melSkills } from '../src/rendering/three-mode/vfx-ltk/champions/mel';
 import { warwickSkills } from '../src/rendering/three-mode/vfx-ltk/champions/warwick';
 import { binaryFixture } from './vfx-ltk-binary-fixture';
-import { syntheticSystem } from './vfx-ltk-synthetic';
+import { constant, num, syntheticSystem } from './vfx-ltk-synthetic';
 
 const profiles = { ...jayceSkills, ...sevikaSkills, ...viktorSkills, ...jinxSkills, ...melSkills, ...warwickSkills };
 const board = { columns: 7, rows: 8, hexRadius: 34, origin: { x: 10, y: 20 } };
@@ -275,6 +275,29 @@ describe('batch 2 runtime boundaries', () => {
     expect(play.mock.calls[0]?.[4]).toMatchObject({ skill, boardOnly: true });
     expect(runtime.queued).toBe(0);
     runtime.dispose(); expect(runtime.active).toBe(0); expect(runtime.queued).toBe(0);
+  });
+  it('keeps Viktor\'s 3-star field up through his long storm and takes it off when the storm ends', async () => {
+    const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
+    // A field whose own layers outlive the storm (like the 3-star asset's).
+    const long = syntheticSystem({ particleLifetime: constant(num(40)), lifetime: num(40), rate: constant(num(1)) });
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
+      ? { version: 1, systems, assets: { 'synthetic.tex': 'a.png' }, skills } : long, readTexture: async () => new Texture() });
+    const unit = () => ({ root: new Group(), body: null, alive: true, disposed: false, definitionId: 'viktor', form: 'front' as const, starLevel: 3 as const });
+    const units = new Map([['v', unit()], ['target', unit()]]);
+    const scene = new Scene(), runtime = createLtkRuntime(library, scene, id => units.get(id));
+    const stops: string[][] = [];
+    const b = createBatch2VfxBridge({ unit: id => units.get(id), board: () => board, play: runtime.play,
+      stopSystems: (source, ids) => { stops.push([...ids]); runtime.stopSystems(source, ids); } });
+    await runtime.warm('viktor');
+    const c = { ...cast('v'), targetIds: ['target'] }, field = () => scene.children.some(child => child.userData.ltkSystem === 'efdd9461');
+    b.begin([c]); b.event(c, true);
+    runtime.update(VIKTOR_FIELD_DELAY + .05, new Camera()); expect(field()).toBe(true);
+    for (let second = 0; second < 25; second++) runtime.update(1, new Camera());
+    expect(field()).toBe(true); // 25 s into his 3-star storm, still there
+    b.begin([stormDamage(600)]); b.event(stormDamage(600), true);
+    expect(stops).toEqual([['12ac9712', 'efdd9461']]);
+    runtime.update(.3, new Camera()); runtime.update(.3, new Camera()); expect(field()).toBe(false); // off within the stop's half second
+    runtime.dispose();
   });
   it('drops a Sevika spell still waiting on the slot machine, target hits included, when she dies first', async () => {
     const skills = sevikaSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));

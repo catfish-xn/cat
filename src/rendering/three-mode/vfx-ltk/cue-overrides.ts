@@ -174,6 +174,8 @@ export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
  * official-server footage, not original data. It played at the storm's end before.
  */
 export const VIKTOR_FIELD_DELAY = 1.05;
+/** The longest the 3-star field may run: past his 3-star storm (the rules' 30 s), which ends it first (CUE_RULE_STOPS). */
+export const VIKTOR_FIELD_3STAR_SECONDS = 31;
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
 export const CAMILLE_KICK_TICKS = 3;
 /**
@@ -282,7 +284,10 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   ],
   // Viktor (batch2-bridge.ts): his storm field, VIKTOR_FIELD_DELAY after his cast, on the board (the 3-star one its own).
   'viktor-field': viktorSkills['viktor-slam'].filter(cue => cue.system === 'c4ef93f3').map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY })),
-  'viktor-field-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system === 'efdd9461').map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY })),
+  // The 3-star field's own layers live as long as his 3-star storm holds the enemies up, so it plays at its own length and is
+  // taken off when the storm ends (CUE_RULE_STOPS viktorSlamLanded), not cut like the shorter field.
+  'viktor-field-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system === 'efdd9461')
+    .map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY, duration: VIKTOR_FIELD_3STAR_SECONDS, stopAfter: undefined })),
   // Vi: her landing group (her landing's light column, burst, hit and row shockwave) when the rules' slam lands
   // (batch2-bridge.ts), each at its own offset from the export's landing frame (none lands before it).
   'vi-slam': S13_TIMELINES.vi.filter(cue => VI_SLAM_SYSTEMS.includes(cue.system))
@@ -1309,7 +1314,7 @@ export const CUE_RULE_STOPS = {
   // when her own layer ends (the runtime's stopSystemsOnSelf). Her bubbles on allies are not touched.
   abilityShieldEndedOnSelf: { systems: { 'lux-ability': ['44c9516a'] }, on: 'self' },
   // Viktor's board-wide warning goes when his slam lands (the ability's later direct magic hit, batch2-bridge.ts).
-  viktorSlamLanded: { systems: ['12ac9712'], on: 'source' },
+  viktorSlamLanded: { systems: ['12ac9712', 'efdd9461'], on: 'source' },
   // Malzahar's E mark goes when its target's shred ends (statusChanged kind shred, an end reason).
   shredEnded: { systems: ['88a717e0'], on: 'target' },
   // A champion's own status from its cast ends (statusChanged on that unit, an end reason): Leona's damage reduction.
