@@ -791,7 +791,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   // Tristana's stacks as the rules report them (growth events): her skill's cannonball grows with them (tristana-stacks.ts).
   const tristana = createTristanaStacks();
   // Her ricochet is her skill's cannonball again: it and its blast grow with her stacks too.
-  const ricochetScale = (fx: Batch1Visual): Batch1Visual => fx.champion === 'tristana' && fx.skill?.startsWith('tristana-ricochet') && tristana.stacks(fx.sourceId) > 0
+  const ricochetScale = (fx: Batch1Visual): Batch1Visual => fx.champion === 'tristana' && fx.skill === 'tristana-ricochet' && tristana.stacks(fx.sourceId) > 0
     ? { ...fx, projectileScale: tristanaShellScale(tristana.stacks(fx.sourceId)) } : fx;
   const castScale = (source: PieceView, id: string) => source.definitionId === 'tristana' && tristana.stacks(id) > 0 ? { projectileScale: tristanaShellScale(tristana.stacks(id)) } : {};
   // Anvils keep their own idle particles running (the support anvil's blue glow tells it from the completed one).

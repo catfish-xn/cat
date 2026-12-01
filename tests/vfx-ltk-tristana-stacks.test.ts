@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import { createBatch1VfxEvents, playBatch1Visual } from '../src/rendering/three-mode/vfx-ltk/batch1-events';
-import { CUE_EXTRA_SKILLS, CUE_OVERRIDES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { CUE_EXTRA_SKILLS, CUE_OVERRIDES, TRISTANA_RICOCHET_FLIGHT } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { createTristanaStacks, TRISTANA_SHELL_GROWTH, tristanaShellScale } from '../src/rendering/three-mode/vfx-ltk/tristana-stacks';
 import { mapSkillTimeline } from '../src/rendering/three-mode/vfx-ltk/timeline';
 
@@ -29,18 +29,25 @@ describe('Tristana stacks', () => {
     expect(plans([{ type: 'growth', tick: 5, unitId: 't', amountBps: 125, totalBps: 125 }])).toEqual([]);
     expect(CUE_EXTRA_SKILLS['tristana-levelup']).toBeUndefined();
   });
-  it('flies the ricochet from the enemy it killed to the next on the rules\' launch, and hits on landing', () => {
-    const launched = { type: 'abilityProjectileLaunched', tick: 40, sourceId: 't', targetId: 'b', fromId: 'a', arrivalTick: 46, skill: 'tristana-ricochet', ordinal: 0, actionSeq: 3, count: 1 };
-    expect(plans([launched])).toEqual([{ champion: 'tristana', sourceId: 't', targets: ['a', 'b'], action: 'passive', skill: 'tristana-ricochet', snapshotTargets: true, flightSeconds: expect.closeTo(0.3, 9) }]);
-    expect(plans([{ ...launched, type: 'abilityProjectileLanded', tick: 46 }]).map(fx => fx.skill)).toEqual(['tristana-ricochet-hit']);
+  it('shoots the ricochet from the enemy it killed to the next on the rules\' launch: a quick shot and its blast as it lands', () => {
+    const launched = { type: 'abilityProjectileLaunched', tick: 40, sourceId: 't', targetId: 'b', fromId: 'a', arrivalTick: 40, skill: 'tristana-ricochet', ordinal: 0, actionSeq: 3, count: 1 };
+    expect(plans([launched])).toEqual([{ champion: 'tristana', sourceId: 't', targets: ['a', 'b'], action: 'passive', skill: 'tristana-ricochet', snapshotTargets: true }]);
+    expect(plans([{ ...launched, fromId: undefined }])).toEqual([]);
     const { spawns } = mapSkillTimeline(CUE_EXTRA_SKILLS['tristana-ricochet']!, 't', ['a', 'b']);
-    expect(spawns.map(s => [s.event, s.targetId, s.fromId])).toEqual([['projectile', 'b', 'a']]);
+    expect(spawns.map(s => [s.event, s.targetId, s.fromId ?? null, s.delay])).toEqual([
+      ['projectile', 'b', 'a', 0], ['hit', 'b', null, TRISTANA_RICOCHET_FLIGHT], ['hit', 'b', null, TRISTANA_RICOCHET_FLIGHT]]);
+    expect(CUE_EXTRA_SKILLS['tristana-ricochet']![0]!.travelSeconds).toBe(TRISTANA_RICOCHET_FLIGHT);
+    // Quick enough that its blast and the kill's damage number read as one moment.
+    expect(TRISTANA_RICOCHET_FLIGHT).toBeLessThanOrEqual(0.2);
+    // Its blast is her skill's own.
+    expect(CUE_EXTRA_SKILLS['tristana-ricochet']!.filter(c => c.event === 'hit').map(c => c.system))
+      .toEqual(CUE_OVERRIDES.tristana!.filter(c => c.action === 'cast' && c.event === 'hit').map(c => c.system));
   });
   it('passes a grown ricochet on to the play: its cannonball and blast drawn at her stacks\' size', () => {
     const calls: unknown[] = [];
     const ltk = { play: (...args: unknown[]) => { calls.push(args[4]); return true; }, playing: () => false };
     playBatch1Visual(ltk, { champion: 'tristana', sourceId: 't', targets: ['a', 'b'], action: 'passive', skill: 'tristana-ricochet', projectileScale: 1.5 });
-    playBatch1Visual(ltk, { champion: 'tristana', sourceId: 't', targets: ['b'], action: 'passive', skill: 'tristana-ricochet-hit' });
+    playBatch1Visual(ltk, { champion: 'tristana', sourceId: 't', targets: ['a', 'b'], action: 'passive', skill: 'tristana-ricochet' });
     expect(calls[0]).toMatchObject({ skill: 'tristana-ricochet', projectileScale: 1.5 });
     expect(calls[1]).not.toHaveProperty('projectileScale');
   });

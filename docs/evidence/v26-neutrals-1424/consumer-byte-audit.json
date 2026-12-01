@@ -5573,9 +5573,9 @@
     "tests/vfx-ltk-tristana-stacks.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4201,
+      "currentBytes": 4761,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "4c7e5b697bdb38535a282baa08fe2de5cf286c24e8fa24ee27d7aa0b288e1844",
+      "currentSha256": "9bb57a0ce19e962d854dc55359bb27be9d55331bf5ceb35e967d4c5325055be7",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-twitch-cast.test.ts": {

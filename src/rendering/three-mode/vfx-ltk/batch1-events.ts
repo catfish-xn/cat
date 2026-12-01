@@ -224,15 +224,12 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
           plan.extra.push({ champion: 'smeech', sourceId: event.sourceId, targets: [event.targetId], action: 'passive', skill: 'smeech-stab' });
           smeech.set(event.sourceId, { stabs: seen.stabs + 1, target: event.targetId });
         }
-        // Tristana: her ricochet's cannonball from the enemy it killed (the launch event's fromId) to the next on the rules'
-        // launch, flying their flight, and its hit when it lands.
+        // Tristana: her ricochet's cannonball from the enemy it killed (the launch event's fromId) to the next, on the rules'
+        // display launch (they settle it on the kill's tick): a quick shot and its blast, timed by its cues.
         if (event.type === 'abilityProjectileLaunched' && (event.skill as string) === 'tristana-ricochet' && definition(event.sourceId) === 'tristana') { // the rules' ricochet launch (L2, to come)
           const from = (event as { fromId?: string }).fromId;
-          if (from) plan.extra.push({ champion: 'tristana', sourceId: event.sourceId, targets: [from, event.targetId], action: 'passive', skill: 'tristana-ricochet',
-            snapshotTargets: true, flightSeconds: Math.max(0, event.arrivalTick - event.tick) * 0.05 });
+          if (from) plan.extra.push({ champion: 'tristana', sourceId: event.sourceId, targets: [from, event.targetId], action: 'passive', skill: 'tristana-ricochet', snapshotTargets: true });
         }
-        if (event.type === 'abilityProjectileLanded' && (event.skill as string) === 'tristana-ricochet' && definition(event.sourceId) === 'tristana')
-          plan.extra.push({ champion: 'tristana', sourceId: event.sourceId, targets: [event.targetId], action: 'passive', skill: 'tristana-ricochet-hit', snapshotTargets: true });
         // Maddie: each shot leaves on the rules' launch and flies their flight to the enemy it will hit; its hit plays with its
         // damage, which the rules settle when it lands.
         if (event.type === 'abilityProjectileLaunched' && event.skill === 'maddie-shot' && definition(event.sourceId) === 'maddie')
