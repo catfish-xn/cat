@@ -10,8 +10,9 @@ import { mapSkillTimeline } from '../src/rendering/three-mode/vfx-ltk/timeline';
 import { readEmissionMesh } from '../src/rendering/three-mode/vfx-ltk/assets/emissionMesh';
 import { Rng } from '../src/rendering/three-mode/vfx-ltk/engine/utils/Rng';
 import { jayceSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jayce';
-import { SEVIKA_SLOT_SECONDS, SLOT_BONE, SLOT_LIFT, sevikaSkills, sevikaSlotSkills } from '../src/rendering/three-mode/vfx-ltk/champions/sevika';
+import { SEVIKA_FLAME_FIRST_TICKS, SEVIKA_SLOT_SECONDS, SLOT_BONE, SLOT_LIFT, sevikaSkills, sevikaSlotSkills } from '../src/rendering/three-mode/vfx-ltk/champions/sevika';
 import { G23_POLICY } from '../src/simulation/content/g2-3-policy';
+import { SEVIKA_FLAME_FIRST_TICKS as RULES_FLAME_FIRST_TICKS } from '../src/simulation/cast-windup';
 import { viktorSkills } from '../src/rendering/three-mode/vfx-ltk/champions/viktor';
 import { jinxSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jinx';
 import { melSkills } from '../src/rendering/three-mode/vfx-ltk/champions/mel';
@@ -62,12 +63,18 @@ describe('batch 2 exact display stages', () => {
     const outcome: DisplayCombatEvent = {type:'castOutcome',eventSeq:2,tick:0,unitId:'s',abilityKey:'sevika-ability',outcome:'none',subOutcomes:[],castVariant:{actionSeq:42,move,channelTicks:40,enhanced:false,heroAugmentIds:[]}};
     b.begin([c,outcome]); b.action('cast','s',['target'],c);
     expect(play.mock.calls[0]?.[4]).toMatchObject({skill:`sevika-${move}`});
-    expect(play.mock.calls[0]?.[4].channelSeconds).toBe(move === 'flamethrower' ? 2 : undefined);
+    // The flame comes out with the rules' first burst and still ends with the channel that began at the stop.
+    if (move === 'flamethrower') expect(play.mock.calls[0]?.[4].channelSeconds).toBeCloseTo((40 - SEVIKA_FLAME_FIRST_TICKS) * .05);
+    else expect(play.mock.calls[0]?.[4].channelSeconds).toBeUndefined();
     expect(b.branch(c)).toBe(({flamethrower:'one',punch:'two',chomp:'three'} as Record<string,string>)[move]);
     // The High Roller slot machine rides over the cast with the rolled spell's reels (no mod layer for this outcome).
     expect(play.mock.calls.map(x=>x[4].skill)).toEqual([`sevika-${move}`,'sevika-slots',`sevika-slots-${move==='chomp'?'thrash':move}`]);
-    // The spell lands when the slot machine stops (G23 slotTicks 25); the machine itself starts at the pull.
-    expect(play.mock.calls.map(x=>x[4].delay)).toEqual([1.25,undefined,undefined]);
+    // The spell lands when the slot machine stops (G23 slotTicks 25), the flamethrower on its first burst; the machine
+    // itself starts at the pull.
+    const lands = move === 'flamethrower' ? 1.25 + SEVIKA_FLAME_FIRST_TICKS * .05 : 1.25;
+    expect(play.mock.calls[0]?.[4].delay).toBeCloseTo(lands);
+    expect(play.mock.calls.slice(1).map(x=>x[4].delay)).toEqual([undefined,undefined]);
+    expect(SEVIKA_FLAME_FIRST_TICKS).toBe(RULES_FLAME_FIRST_TICKS);
     expect(play.mock.calls[0]?.[4].cancelWithSource).toBe(true);
     expect(SEVIKA_SLOT_SECONDS).toBe(G23_POLICY.highRoller.slotTicks*.05);
     b.begin([c]); expect(b.action('cast','s',['target'],c)).toBe(false);

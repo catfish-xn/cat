@@ -24,6 +24,11 @@ export const SLOT_BONE = OVERHEAD_TOP;
 export const SLOT_LIFT = -19;
 /** The rolled spell lands when the right reel stops: G23_POLICY.highRoller.slotTicks (25) × 0.05 s. */
 export const SEVIKA_SLOT_SECONDS = 1.25;
+/**
+ * Her flamethrower's first burst lands this many ticks after the slot machine stops (mirrors the rules'
+ * SEVIKA_FLAME_FIRST_TICKS; a test keeps the two equal). The flame comes out on that tick, with the first damage number.
+ */
+export const SEVIKA_FLAME_FIRST_TICKS = 12;
 const SLOT_LAYERS = { flamethrower: '75cc1285', punch: '5875fa39', thrash: '85a3c691',
   rocket: '5dbfcb42', shield: 'e9258aa9', coin: 'ba45e98d', jackpot: '066fd22b' } as const;
 /** Each spell layer's right-reel emitters (Flamethrower: Alpha_Right_Slot, Punch: _Slot2, Thrash: _Slot3; all: Add_Right_Slot). */

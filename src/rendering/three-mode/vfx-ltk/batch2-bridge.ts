@@ -6,7 +6,7 @@ import type { TimelineVariant, WorldPoint } from './timeline';
 import { CUE_RULE_STOPS, VI_HAND_TRAIL } from './cue-overrides';
 import { jayceSkill } from './champions/jayce';
 import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, jinxRocketTimes } from './champions/jinx';
-import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
+import { SEVIKA_FLAME_FIRST_TICKS, SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
 import { melSkill } from './champions/mel';
 
 interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean; team?: 'player' | 'enemy' }
@@ -134,9 +134,13 @@ export function createBatch2VfxBridge(host: Host) {
         const outcome = cast && outcomes.get(`${source}:${cast.actionSeq}`);
         const skill = outcome?.castVariant && sevikaSkill(outcome.castVariant.move, outcome.outcome);
         if (!skill) return false; // Never guess a random move from the cast count.
-        const channel = outcome!.castVariant!.move === 'flamethrower' ? outcome!.castVariant!.channelTicks : 0;
-        // The rolled spell and its mod land when the slot machine stops, as the rules do.
-        const handled = play(champion, source, targets, skill, 'cast', false, channel > 0 ? channel * .05 : undefined, false, SEVIKA_SLOT_SECONDS);
+        const flame = outcome!.castVariant!.move === 'flamethrower';
+        const channel = flame ? outcome!.castVariant!.channelTicks : 0;
+        // The rolled spell and its mod land when the slot machine stops, as the rules do; the flamethrower comes out with its first
+        // burst, SEVIKA_FLAME_FIRST_TICKS after the stop, and still ends with the channel that began at the stop.
+        const first = flame ? SEVIKA_FLAME_FIRST_TICKS : 0;
+        const handled = play(champion, source, targets, skill, 'cast', false, channel > 0 ? Math.max(channel - first, 1) * .05 : undefined, false,
+          SEVIKA_SLOT_SECONDS + first * .05);
         if (handled && ['rocket', 'shield', 'coin'].includes(outcome!.outcome)) play(champion, source, targets, `sevika-${outcome!.outcome}`, 'cast', false, undefined, false, SEVIKA_SLOT_SECONDS);
         // The slot machine is decoration over the cast: a catalogue without it keeps the cast as it was.
         if (handled) for (const slot of sevikaSlotSkills(outcome!.castVariant!.move, outcome!.outcome)) play(champion, source, targets, slot);
