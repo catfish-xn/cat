@@ -98,8 +98,8 @@ export interface TimelineCue {
     readonly tickCap?: number;
     /**
      * Rows placed by the play's strike plan (LtkPlayOptions.strikePlan) instead of the stagger: a board cue plays one row a
-     * plan entry at its point, facing its `facing`, from `open` for `gate` seconds; a projectile one row a strike, flying from
-     * the entry's point to that strike's target, leaving at `launch` and flying `flight`. Without a plan the cue plays nothing.
+     * plan entry at its point, facing its `facing`, from `open` for `gate` seconds; a projectile one row an entry, flying from
+     * the entry's point to its board point `to`, leaving at `launch` and flying `flight`. Without a plan the cue plays nothing.
      */
     readonly plan?: true;
   };
@@ -247,7 +247,10 @@ export interface TimelineSpawn extends TimelineCue {
 }
 /** One strike of a play's strike plan (TimelineCue.perStrike.plan, LtkPlayOptions.strikePlan): seconds are after the cue's delay. */
 export interface StrikePlan {
+  /** Where the entry's board row stands and its projectile leaves from, and what that row faces. */
   readonly point: WorldPoint; readonly facing: WorldPoint;
+  /** The board point its projectile lands on (a place the rules named, not a unit: it does not follow anyone). */
+  readonly to: WorldPoint;
   readonly open: number; readonly gate: number; readonly launch: number; readonly flight: number;
 }
 /** How far a perStrike projectile's curve swings: `side` at most to either side and `lift` up, as shares of its flight. */
@@ -297,12 +300,12 @@ export function mapSkillTimeline(cues: readonly TimelineCue[], sourceId: string,
   for (const cue of cues) {
     if (cue.perStrike?.plan) {
       if (!plan?.length) { if (!cue.optional) unsupported.push({ cue, reason: 'missing-point' }); continue; }
-      const strikes = targets.filter(id => id !== sourceId), { shown } = cue.perStrike;
+      const { shown } = cue.perStrike;
       plan.forEach((entry, k) => {
         if (shown !== undefined && k >= shown) return;
         if (cue.location === 'board') spawns.push({ ...cue, sourceId, point: entry.point, facing: entry.facing, strike: k, delay: cue.delay + entry.open, duration: entry.gate });
-        else if (cue.event === 'projectile' && strikes[k] !== undefined)
-          spawns.push({ ...cue, sourceId, targetId: strikes[k], strike: k, fromPoint: entry.point, delay: cue.delay + entry.launch, travelSeconds: entry.flight, duration: entry.flight });
+        else if (cue.event === 'projectile')
+          spawns.push({ ...cue, sourceId, point: entry.to, strike: k, fromPoint: entry.point, delay: cue.delay + entry.launch, travelSeconds: entry.flight, duration: entry.flight });
       });
       continue;
     }

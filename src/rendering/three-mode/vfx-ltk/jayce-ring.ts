@@ -2,10 +2,11 @@ import type { StrikePlan, WorldPoint } from './timeline';
 
 /**
  * Jayce's 3-star back-row cast as the original shows it: a ring of Hexgates opens around the board, one a crystal, and each
- * throws its crystal at that crystal's target (presentation only, Fable 11-11 option A). The crystals' number and targets
- * are the cast receipt's own (one target id a crystal, in the rules' crystal order); each lands on the rules' landing tick
- * for its crystal (jayceCrystalLandTick, mirrored as JAYCE_CRYSTAL_LANDS in champions/jayce.ts). The gate places come from
- * the board's geometry, not from original coordinates. Designed display values, not original data.
+ * throws its crystal onto that crystal's cell (presentation only, Fable 11-11 option A). The crystals' number and cells are
+ * the rules' own, announced on the cast's tick (jayceCrystal 'thrown', one a crystal, the cell its landing will use); each
+ * lands on the rules' landing tick for its crystal (jayceCrystalLandTick, mirrored as JAYCE_CRYSTAL_LANDS in
+ * champions/jayce.ts). The gate places come from the board's geometry, not from original coordinates. Designed display
+ * values, not original data.
  */
 export const JAYCE_RING_STAR = 3;
 /** Seconds a crystal flies from its gate, and how long before it leaves its gate opens; the gate closes after its landing. */
@@ -50,14 +51,14 @@ export function gateRing(board: RingBoard, count: number, from?: WorldPoint): { 
 }
 
 /**
- * The ring's strike plan for one cast of `count` crystals: crystal k's gate opens `openBefore` before it leaves, it flies
- * `flight` and lands on `landSeconds(k)` after the cast (never leaving before the cast), and its gate closes `closeAfter`
- * past its landing.
+ * The ring's strike plan for one cast whose crystal k lands on `cells[k]` (a board point): crystal k's gate opens
+ * `openBefore` before it leaves, it flies `flight` and lands on `landSeconds(k)` after the cast (never leaving before the
+ * cast), and its gate closes `closeAfter` past its landing.
  */
-export function jayceRingPlan(board: RingBoard, count: number, landSeconds: (k: number) => number, from?: WorldPoint): StrikePlan[] {
+export function jayceRingPlan(board: RingBoard, cells: readonly WorldPoint[], landSeconds: (k: number) => number, from?: WorldPoint): StrikePlan[] {
   const { flight, openBefore, closeAfter } = JAYCE_RING_TIMING;
-  return gateRing(board, count, from).map((gate, k) => {
+  return gateRing(board, cells.length, from).map((gate, k) => {
     const land = landSeconds(k), launch = Math.max(0, land - flight), open = Math.max(0, launch - openBefore);
-    return { ...gate, open, gate: land + closeAfter - open, launch, flight: land - launch };
+    return { ...gate, to: cells[k]!, open, gate: land + closeAfter - open, launch, flight: land - launch };
   });
 }

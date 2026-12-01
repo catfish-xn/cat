@@ -21,6 +21,8 @@ import { syntheticSystem } from './vfx-ltk-synthetic';
 // Synthetic boards, units and systems (made-up places and ids), not any original data.
 const BOARD = { columns: 7, rows: 8, hexRadius: 34, origin: { x: 50, y: 50 } };
 const land = (k: number) => renderLandTick(k) * 0.05;
+/** n made-up landing points on the board, one a crystal. */
+const cells = (n: number): [number, number, number][] => Array.from({ length: n }, (_, k) => [100 + (k % 5) * 40, 0, 120 + Math.floor(k / 5) * 40]);
 
 describe("Jayce's 3-star gate ring", () => {
   it("lands each crystal on the rules' own landing tick (render copy pinned to the rules)", () => {
@@ -41,7 +43,7 @@ describe("Jayce's 3-star gate ring", () => {
   });
 
   it("times each gate and crystal to that crystal's landing: open, then fly, then land on the tick", () => {
-    const plan = jayceRingPlan(BOARD, 20, land);
+    const plan = jayceRingPlan(BOARD, cells(20), land);
     plan.forEach((entry, k) => {
       expect(entry.launch + entry.flight).toBeCloseTo(land(k), 9);
       expect(entry.flight).toBeCloseTo(JAYCE_RING_TIMING.flight, 9);
@@ -50,13 +52,15 @@ describe("Jayce's 3-star gate ring", () => {
     });
   });
 
-  it('maps a plan cue to one gate row a plan entry and one crystal row a strike, flying from its gate', () => {
-    const plan: StrikePlan[] = jayceRingPlan(BOARD, 3, land);
+  it('maps a plan cue to one gate row and one crystal row a plan entry, the crystal flying from its gate onto its cell', () => {
+    const plan: StrikePlan[] = jayceRingPlan(BOARD, cells(3), land);
     const mapped = mapSkillTimeline(jayceSkills[JAYCE_RING_SKILL]!, 'jayce', ['a', 'b', 'a'], [0, 0, 0], plan);
     const gates = mapped.spawns.filter(s => s.system === 'f7fa1af5'), crystals = mapped.spawns.filter(s => s.system === 'ee2e840c');
     expect(gates.map(g => g.point)).toEqual(plan.map(p => p.point));
     expect(gates.map(g => g.delay)).toEqual(plan.map(p => p.open));
-    expect(crystals.map(c => c.targetId)).toEqual(['a', 'b', 'a']);
+    // A crystal lands on its cell, not on a unit: the receipt's targets play no part.
+    expect(crystals.map(c => c.point)).toEqual(cells(3));
+    expect(crystals.every(c => c.targetId === undefined)).toBe(true);
     expect(crystals.map(c => c.fromPoint)).toEqual(plan.map(p => p.point));
     expect(crystals.map(c => c.delay + c.travelSeconds!)).toEqual(plan.map((_, k) => expect.closeTo(land(k), 9)));
     // Without a plan nothing of the ring plays; the rest of the cast still maps.
@@ -71,22 +75,26 @@ describe("Jayce's 3-star gate ring", () => {
     expect(index.skills[JAYCE_RING_SKILL]).toEqual(jayceSkills[JAYCE_RING_SKILL]);
   });
 
-  it('the bridge plays the ring on his 3-star back-row cast only, with a plan entry a crystal', () => {
-    const plays: { skill: string; targets: readonly string[]; plan?: readonly StrikePlan[] }[] = [];
+  it("the bridge builds the ring from the crystals the rules threw on his 3-star back-row cast, one gate a crystal", () => {
+    const plays: { skill: string; plan?: readonly StrikePlan[] }[] = [];
     let star = 3, form: 'front' | 'back' = 'back';
     const bridge = createBatch2VfxBridge({
       unit: id => id === 'jy' ? { definitionId: 'jayce', form, starLevel: star, alive: true, root: { position: { x: 60, y: 0, z: 300 } } } : { definitionId: 'amumu', form: 'front', starLevel: 2, alive: true },
-      board: () => BOARD as never, play: (_c, _s, targets, _a, context) => { plays.push({ skill: context.skill!, targets, plan: context.strikePlan }); return true; } });
-    const cast = (n: number) => ({ type: 'cast', sourceId: 'jy', tick: 1, eventSeq: 1, actionSeq: n, completed: true, actualManaSpent: 60, refundedMana: 0,
-      targetIds: Array.from({ length: n }, (_, i) => `e${i % 4}`), completionCell: { col: 3, row: 6 } }) as never;
-    bridge.action('cast', 'jy', ['e0'], cast(20));
+      board: () => BOARD as never, play: (_c, _s, _targets, _a, context) => { plays.push({ skill: context.skill!, plan: context.strikePlan }); return true; } });
+    // The receipt names only the nearest enemy, as the rules' does; the crystals come as their own events on the cast's tick.
+    const cast = { type: 'cast', sourceId: 'jy', tick: 1, eventSeq: 1, actionSeq: 7, completed: true, actualManaSpent: 60, refundedMana: 0, targetIds: ['e0'], completionCell: { col: 3, row: 6 } } as never;
+    const thrown = (n: number, total = n) => Array.from({ length: n }, (_, k) => ({ type: 'jayceCrystal', tick: 1, unitId: 'jy', phase: 'thrown', crystal: k, count: total, cell: { col: k % 7, row: 4 + (k % 4) } })) as never[];
+    const run = (events: never[]) => { plays.length = 0; bridge.begin([cast, ...events]); bridge.action('cast', 'jy', ['e0'], cast); };
+    run(thrown(20));
     expect(plays[0]).toMatchObject({ skill: JAYCE_RING_SKILL });
     expect(plays[0]!.plan).toHaveLength(20);
-    expect(plays[0]!.targets).toHaveLength(20);
-    plays.length = 0; star = 2; bridge.action('cast', 'jy', ['e0'], cast(3));
-    expect(plays[0]).toMatchObject({ skill: 'jayce-back' }); expect(plays[0]!.plan).toBeUndefined();
-    plays.length = 0; star = 3; form = 'front'; bridge.action('cast', 'jy', ['e0'], cast(3));
-    expect(plays[0]).toMatchObject({ skill: 'jayce-front' });
+    // Crystal k lands on its own cell's centre.
+    plays[0]!.plan!.forEach((entry, k) => expect(entry.to).toEqual([BOARD.origin.x + Math.sqrt(3) * BOARD.hexRadius * (k % 7 + ((4 + k % 4) % 2) / 2), 0, BOARD.origin.y + 1.5 * BOARD.hexRadius * (4 + k % 4)]));
+    // A part of the throw (or none) is no ring: his cast plays as at other stars.
+    run(thrown(19, 20)); expect(plays[0]).toMatchObject({ skill: 'jayce-back' }); expect(plays[0]!.plan).toBeUndefined();
+    run([]); expect(plays[0]).toMatchObject({ skill: 'jayce-back' });
+    star = 2; run(thrown(3)); expect(plays[0]).toMatchObject({ skill: 'jayce-back' }); expect(plays[0]!.plan).toBeUndefined();
+    star = 3; form = 'front'; run(thrown(3)); expect(plays[0]).toMatchObject({ skill: 'jayce-front' });
   });
 });
 
@@ -116,7 +124,7 @@ describe("the ring's plan rows in the runtime", () => {
     const { runtime, step } = await setup();
     const dropped = () => Object.values(LTK_RUN_STATS.dropped).reduce((a, b) => a + b, 0), before = dropped();
     const targets = Array.from({ length: 20 }, (_, i) => `t${i % 6}`);
-    const plan = jayceRingPlan(BOARD, 20, k => 0.2 + k * 0.01);
+    const plan = jayceRingPlan(BOARD, cells(20), k => 0.2 + k * 0.01);
     expect(runtime.play('ring', 'jy', targets, 'cast', { strikePlan: plan })).toBe(true);
     step(0.25);
     // Every gate and crystal is out by now, on one slot each cue.
@@ -132,7 +140,7 @@ describe("the ring's plan rows in the runtime", () => {
 
   it('the gates open and the crystals fly though Jayce dies before they leave (the rules threw them on his cast)', async () => {
     const { runtime, step, units } = await setup();
-    const plan = jayceRingPlan(BOARD, 2, k => 0.6 + k * 0.05);
+    const plan = jayceRingPlan(BOARD, cells(2), k => 0.6 + k * 0.05);
     expect(runtime.play('ring', 'jy', ['t0', 't1'], 'cast', { strikePlan: plan })).toBe(true);
     units.get('jy')!.alive = false;
     step(0.8);
@@ -140,9 +148,9 @@ describe("the ring's plan rows in the runtime", () => {
     expect(built.filter(b => b.options.projectileSeconds === undefined)).toHaveLength(2);
   });
 
-  it('each crystal flies from its own gate, not from Jayce', async () => {
+  it('each crystal flies from its own gate, not from Jayce, onto its own cell', async () => {
     const { runtime, step } = await setup();
-    const plan = jayceRingPlan(BOARD, 2, k => 0.4 + k * 0.05);
+    const plan = jayceRingPlan(BOARD, cells(2), k => 0.4 + k * 0.05);
     expect(runtime.play('ring', 'jy', ['t0', 't1'], 'cast', { strikePlan: plan })).toBe(true);
     step(0.5);
     const flights = built.filter(b => b.options.projectileSeconds !== undefined);
@@ -152,6 +160,8 @@ describe("the ring's plan rows in the runtime", () => {
     flights.forEach((b, k) => {
       const at = b.options.anchor.originAt(0), gate = plan[k]!.point;
       expect([at[0] * FX_SCALE * AXIS_SIGN[0], at[1] * FX_SCALE, at[2] * FX_SCALE].map(n => Math.round(n))).toEqual(gate.map(n => Math.round(n)));
+      const end = b.options.target.originAt(0);
+      expect([end[0] * FX_SCALE * AXIS_SIGN[0], end[1] * FX_SCALE, end[2] * FX_SCALE].map(n => Math.round(n))).toEqual(plan[k]!.to.map(n => Math.round(n)));
     });
   });
 });
