@@ -63,7 +63,7 @@ const foes = opt('foes') ?? board, star = opt('star') ?? '3';
     const events = await import('/src/rendering/three-mode/vfx-ltk/batch1-events.ts').catch(() => null);
     const quality = (await import('/src/rendering/three-mode/render-quality.ts').catch(() => null))?.RENDER_QUALITY_STATS;
     const run = runtime?.LTK_RUN_STATS, shots = events?.CAITLYN_SHOT_STATS;
-    if (clear) { if (run) Object.assign(run, { peakRunning: 0, started: {}, dropped: {}, placeStarted: {}, placeDropped: {}, yielded: {}, yieldTimes: [], refused: {}, skipped: {}, gaveWay: {}, renderFrames: 0, passDegradedFrames: 0, passDegradeRuns: [], passDegradeOpen: 0 }); if (shots) Object.assign(shots, { shots: 0, fallback: 0 }); if (quality) Object.assign(quality, { readings: 0, autoSteps: [] }); }
+    if (clear) { if (run) Object.assign(run, { peakRunning: 0, started: {}, dropped: {}, placeStarted: {}, placeDropped: {}, yielded: {}, yieldTimes: [], refused: {}, skipped: {}, gaveWay: {}, renderFrames: 0, passDegradedFrames: 0, passDegradeRuns: [], passDegradeOpen: 0, peakLive: 0 }); if (shots) Object.assign(shots, { shots: 0, fallback: 0 }); if (quality) Object.assign(quality, { readings: 0, autoSteps: [] }); }
     return { run: run ? JSON.parse(JSON.stringify(run)) : null, caitlynShots: shots ? { ...shots } : null, quality: quality ? JSON.parse(JSON.stringify(quality)) : null };
   }, reset);
   await admission(true);
