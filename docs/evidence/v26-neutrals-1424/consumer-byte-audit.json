@@ -771,9 +771,9 @@
     "tests/cast-branch-renderer.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5427,
+      "currentBytes": 5442,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "d82a21b81cd034af88b7e790eb8c9b66471a6ce9c6941e160295076d32fd1e7a",
+      "currentSha256": "ecdb024cba8e544a55d1583caf2cc21fcf1dda458e17274a4c560bba45f69ea8",
       "firstDifferentByte": 0
     },
     "tests/cast-branch-rotations.test.ts": {
@@ -1136,9 +1136,9 @@
     "tests/fixtures/cue-dropped-systems.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3748,
+      "currentBytes": 3949,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a1e8481bd87950f353435e7e0d9898bc42a2d285169ccb5175487399137ba9b7",
+      "currentSha256": "11372395ef419572a5cdb8b9004b3fab805796e7848602855ac58c463ec05e6f",
       "firstDifferentByte": 0
     },
     "tests/fixtures/cue-index-systems.json": {
@@ -4842,12 +4842,20 @@
       "currentSha256": "6dc639f0521290204a1bebb7178628441e3bb8414ea74acc8385dbe46f7859cc",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-cass-bolt-events.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 3570,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "4ce51331318a7a973cdeab8191403808ae3ad11010e2320132b1f07e4c312019",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-cass-bolt-hit.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 1277,
+      "currentBytes": 1713,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "10e7b970b5eff1538f108b8c7f3a0ee04ac285027f7fbadf5e13b0ad92654582",
+      "currentSha256": "56c071ce0169d6bb860ae01a1d2f815182fd864c4f49f3a82ec473bccf048d34",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-cast-branch.test.ts": {
@@ -4931,9 +4939,9 @@
     "tests/vfx-ltk-cue-overrides.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 23670,
+      "currentBytes": 23682,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "676448a2508e892874a3c7b9e9d2cc8c2a568ee977dbdce9f2d38e16441457e2",
+      "currentSha256": "fdaf3adb70962840b80ef8fa85a32f20755116f3a58855778c75e0b1eccda627",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-cue-ranks-coverage.test.ts": {
