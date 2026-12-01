@@ -189,7 +189,7 @@ describe('validated playback checkpoints preserve the unoptimized trajectory', (
     // terminal below are unchanged.
     // #889: the record's contentDigest moves (02b6424a -> 260eba41), so the record hash moves again (was 92c951d4…); events and
     // terminal below are unchanged.
-    // #heim: the record's contentDigest moves (260eba41 -> 758165f7), so the record hash moves again (was 43970251…); events and
+    // #901: the record's contentDigest moves (260eba41 -> 758165f7), so the record hash moves again (was 43970251…); events and
     // terminal below are unchanged.
     expect(bytesHash(record)).toBe('81d255915849643a3da65fabc46c05908f01842fda1a36511060ca1ff000da2d');
     expect(bytesHash(record.events)).toBe('b715375998a1f0c40802bdd0f0ac546bf5a4b9ff58d09a03824b903d09d84c3a');
