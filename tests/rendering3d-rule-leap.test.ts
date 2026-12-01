@@ -74,6 +74,23 @@ describe('a rule-timed leap lands on the rules\' landing tick (mountRenderer3d)'
     listener.frame(board([3, 2])); for (let i = 0; i < 10; i++) await advance(16);
     expect(distance(root.position, to)).toBeLessThan(1);
   });
+  it('lets go once its token has reached the landing cell: a later move is followed at once, not after the hold', async () => {
+    const to = at(3, 2), next = at(4, 2), root = debug().pieces.get('s')!.root;
+    listener.events([marker(123, 129)]);
+    for (let i = 0; i < 20; i++) await advance(16); // landed
+    listener.frame(board([3, 2])); await advance(16); // the token arrives: the leap lets go
+    listener.frame(board([4, 2])); for (let i = 0; i < 8; i++) await advance(16); // ~0.13 s, well inside the 0.6 s hold
+    expect(distance(root.position, to)).toBeGreaterThan(distance(next, to) * 0.5);
+  });
+  it('lets go after its hold when its token never comes, and follows the token again', async () => {
+    const from = at(3, 5), to = at(3, 2), root = debug().pieces.get('s')!.root;
+    listener.events([marker(123, 129)]);
+    for (let i = 0; i < 20; i++) await advance(16); // landed at ~0.32 s; the token stays on the old hex
+    for (let i = 0; i < 20; i++) await advance(16); // ~0.32 s after landing: still held
+    expect(distance(root.position, to)).toBeLessThan(1);
+    for (let i = 0; i < 40; i++) await advance(16); // past the 0.6 s hold: back with its token
+    expect(distance(root.position, from)).toBeLessThan(distance(to, from) * 0.2);
+  });
   it('without a marker the piece follows its token as before (no leap from other markers)', async () => {
     const from = at(3, 5), root = debug().pieces.get('s')!.root;
     listener.events([marker(123, 129, 'powder-monkey-sent')]);

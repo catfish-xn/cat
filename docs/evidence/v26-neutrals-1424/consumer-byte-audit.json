@@ -3233,9 +3233,9 @@
     "tests/rendering3d-rule-leap.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 6780,
+      "currentBytes": 8051,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "5fed026b7dcc041372a01c02ca227e88eeaf75462e48c0ade62cbeede6b453df",
+      "currentSha256": "c9c4b602aa7897157aef5c890996a0c092213679a02413a80abf550c61934532",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-scout-input.test.ts": {
