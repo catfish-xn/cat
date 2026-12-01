@@ -5,10 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { mapSkillTimeline, type StrikePlan, type TimelineCue } from '../src/rendering/three-mode/vfx-ltk/timeline';
 
 // Every particle set the runtime builds, with the options it was built with.
-const built: { options: any }[] = [];
+const built: { options: any; fx?: any }[] = [];
 vi.mock('../src/rendering/three-mode/vfx-ltk/particles', async importOriginal => {
   const real: any = await importOriginal();
-  return { ...real, createLtkParticles: (prepared: unknown, options: any) => { built.push({ options }); return real.createLtkParticles(prepared, options); } };
+  return { ...real, createLtkParticles: (prepared: unknown, options: any) => { const fx = real.createLtkParticles(prepared, options); built.push({ options, fx }); return fx; } };
 });
 import { createVfxLibrary } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { createLtkRuntime, LTK_RUN_STATS, MAX_LTK_SYSTEMS } from '../src/rendering/three-mode/vfx-ltk/runtime';
@@ -172,6 +172,17 @@ describe("the ring's plan rows in the runtime", () => {
 
 // The gates' camera pitch (TimelineCue.cameraPitch): each gate is seen at the angle the camera's forward sees, wherever it
 // stands, following the camera. Made-up cameras and places.
+describe('the ring under a crowded board', () => {
+  it('its gates are not ranked decorative: a decorative gate gave way to a crowd, the earliest opened first (Fable 12-01)', () => {
+    // Under a full particle budget, newcomers end running decorative runs from the earliest: the first gates (the near
+    // edge) went at about 1.15 s while the rest stood. A gate of the default rank stands until the ring closes.
+    const ring = jayceSkills[JAYCE_RING_SKILL]!;
+    expect(ring.find(cue => cue.system === 'f7fa1af5')!.rank).toBeUndefined();
+    // The crystals' hidden layers are off, so they hold no particle room either (TimelineCue.hideSilent).
+    expect(ring.find(cue => cue.system === 'ee2e840c')).toMatchObject({ hide: ['Add_Motes', 'Trail_Alpha'], hideSilent: true });
+  });
+});
+
 describe("the gates' camera pitch", () => {
   const camera = (at: [number, number, number], look: [number, number, number]) => {
     const c = new PerspectiveCamera(36, 1, 1, 5000); c.position.set(...at); c.lookAt(...look); c.updateMatrixWorld(); return c;

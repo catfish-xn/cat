@@ -52,8 +52,8 @@ const CRYSTAL = 'ee2e840c', GATE = 'f7fa1af5';
 jayceSkills[JAYCE_RING_SKILL] = [
   ...jayceSkills['jayce-back']!.filter(cue => (cue.action ?? 'cast') === 'cast' && cue.system !== CRYSTAL),
   // A gate a crystal at its ring point, facing the board (the portal stands its child up), and the crystal from it.
-  { system: GATE, event: 'hit', location: 'board', delay: 0, duration: 1, rank: 'decorative', cameraPitch: true, perStrike: { staggerTicks: 0, spreadTicks: 0, plan: true } },
-  { system: CRYSTAL, event: 'projectile', targetBone: CHEST, delay: 0, duration: .3, travelSeconds: .3, hide: ['Add_Motes', 'Trail_Alpha'], perStrike: { staggerTicks: 0, spreadTicks: 0, plan: true } },
+  { system: GATE, event: 'hit', location: 'board', delay: 0, duration: 1, cameraPitch: true, perStrike: { staggerTicks: 0, spreadTicks: 0, plan: true } },
+  { system: CRYSTAL, event: 'projectile', targetBone: CHEST, delay: 0, duration: .3, travelSeconds: .3, hide: ['Add_Motes', 'Trail_Alpha'], hideSilent: true, perStrike: { staggerTicks: 0, spreadTicks: 0, plan: true } },
 ];
 export const jayceSkill = (form: 'front' | 'back') => `jayce-${form}`;
 /** His landed crystal, which stays until its explosion (placeholder-renderer.ts stops it then). */
