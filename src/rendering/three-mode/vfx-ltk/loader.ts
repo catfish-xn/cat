@@ -225,6 +225,7 @@ export function parseIndex(raw: unknown): VfxIndex {
         || (cue.main !== undefined && typeof cue.main !== 'boolean')
         || (cue.rank !== undefined && cue.rank !== 'body' && cue.rank !== 'critical' && cue.rank !== 'decorative')
         || (cue.brightness !== undefined && (!finite(cue.brightness) || Number(cue.brightness) <= 0 || Number(cue.brightness) > 4))
+        || (cue.trailBrightness !== undefined && (!finite(cue.trailBrightness) || Number(cue.trailBrightness) <= 0 || Number(cue.trailBrightness) > 4))
         || (cue.perStrike !== undefined && (typeof cue.perStrike !== 'object' || cue.perStrike === null || cue.event === 'cast-start'
           || !finite((cue.perStrike as { staggerTicks?: unknown }).staggerTicks) || !finite((cue.perStrike as { spreadTicks?: unknown }).spreadTicks)))
         || (cue.mergeTicks !== undefined && (!finite(cue.mergeTicks) || Number(cue.mergeTicks) < 1 || (cue.perStrike === undefined && cue.everyReceipt !== true)))
@@ -243,6 +244,7 @@ export function parseIndex(raw: unknown): VfxIndex {
         || (cue.hide !== undefined && (!Array.isArray(cue.hide) || cue.hide.length === 0 || cue.hide.length > 8 || !cue.hide.every(name => typeof name === 'string' && name.length > 0 && name.length <= 64)))
         || (cue.scale !== undefined && !(finite(cue.scale) && Number(cue.scale) >= 0.05 && Number(cue.scale) <= 5))
         || (cue.density !== undefined && !(finite(cue.density) && Number(cue.density) >= 0.05 && Number(cue.density) <= 1))
+        || (cue.lifeTo !== undefined && !(finite(cue.lifeTo) && Number(cue.lifeTo) > 0 && Number(cue.lifeTo) <= 10))
         || (cue.boardShift !== undefined && (cue.location !== 'board' || !finite(cue.boardShift) || Math.abs(Number(cue.boardShift)) > 8))
         // An attack's flying projectile may leave its flight out: the landing event or the default times it (withAttackFlight).
         || (cue.event === 'projectile' && (cue.travelSeconds !== undefined || cue.action !== 'attack' || cue.stationary === true)

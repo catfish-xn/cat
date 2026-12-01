@@ -246,6 +246,13 @@ export interface LtkPlayOptions {
   flightSeconds?: number;
   /** Its projectile cues reach their target this share of the way through their flight and wait there (TimelineCue.arriveShare). */
   arriveShare?: number;
+  /**
+   * Every cue of the play ends `until` seconds after the play starts (the cue's own delay counted, `delay` not), fading out
+   * over its last `fade` seconds; its one-shot particles live longer (lifeTo) so that they last to the new end,
+   * streams and their particle counts unchanged. A cue that would end before its fade is left as it is. Malzahar's 3-star
+   * rows all end together. With arriveShare the play gives the share of the new length.
+   */
+  hold?: { readonly until: number; readonly fade: number };
   /** Its cast-start cues on the caster face this board point instead of the cast's primary target (TimelineSpawn.aimPoint). */
   aimPoint?: WorldPoint;
 }
@@ -503,6 +510,31 @@ export function withDensity(prepared: PreparedVfx, density: number | undefined):
   if (!view) {
     view = { ...prepared, model: { ...prepared.model, emitters: prepared.model.emitters.map(e => ({ ...e, rateScale: e.rateScale * density })) } };
     views.set(density, view);
+  }
+  return view;
+}
+/**
+ * A loaded system whose one-shot particles each live long enough to last to `to` seconds after the system starts (their
+ * over-life curves stretched with them), never shorter than authored and at most four times as long; one view per `to`
+ * (TimelineCue.lifeTo). Streams are unchanged, so no particle is added: a one-shot is one particle.
+ */
+const STRETCHED = new WeakMap<PreparedVfx, Map<number, PreparedVfx>>();
+export function withLifeTo(prepared: PreparedVfx, to: number | undefined): PreparedVfx {
+  if (to === undefined || !(to > 0)) return prepared;
+  const key = Math.round(to * 1000) / 1000;
+  let views = STRETCHED.get(prepared);
+  if (!views) { views = new Map(); STRETCHED.set(prepared, views); }
+  let view = views.get(key);
+  if (!view) {
+    view = { ...prepared, model: { ...prepared.model, emitters: prepared.model.emitters.map(e => {
+      const life = e.particleLifetime.constant[0] ?? 0;
+      if (!e.singleParticle || !(life > 0)) return e;
+      const k = Math.min(4, (key - e.timeBeforeFirstEmission) / life);
+      if (!(k > 1)) return e;
+      return { ...e, particleLifetime: { ...e.particleLifetime, constant: e.particleLifetime.constant.map(v => v * k),
+        keys: e.particleLifetime.keys.map(at => ({ ...at, values: at.values.map(v => v * k) })) } };
+    }) } };
+    views.set(key, view);
   }
   return view;
 }
@@ -906,6 +938,16 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         && (cue.branch === undefined || cue.branch === context.branch)
         && (!context.boardOnly || cue.location === 'board'));
       selected = selected?.map(cue => cue.ownLife ? withOwnLife(cue, catalog.get(cue.system)) : cue);
+      if (context.hold !== undefined) {
+        const { until, fade } = context.hold;
+        if (!(Number.isFinite(until) && Number.isFinite(fade) && fade > 0 && until > fade && until <= 10)) return false;
+        selected = selected?.map(cue => {
+          const end = until - cue.delay;
+          if (!(end > fade)) return cue;
+          return { ...cue, duration: end, stopAfter: end - fade, fadeOut: true, lifeTo: end,
+            ...(cue.event === 'projectile' && cue.travelSeconds !== undefined ? { travelSeconds: end } : {}) };
+        });
+      }
       if (context.channelSeconds !== undefined) {
         if (!Number.isFinite(context.channelSeconds) || context.channelSeconds <= 0 || context.channelSeconds > 10) return false;
         const end = context.channelSeconds;
@@ -1184,7 +1226,8 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         const lands = !!row.place && !snapshot && spawn.event === 'projectile' && !spawn.rowSide && !spawn.fromAbove && !row.from && row.part !== 'beam';
         const loaded = catalog.get(spawn.system); if (!loaded) continue;
         if (loaded.empty) { LTK_RUN_STATS.emptySkipped[spawn.system] = (LTK_RUN_STATS.emptySkipped[spawn.system] ?? 0) + 1; continue; }
-        const hidden = withDensity(spawn.hide ? withHidden(loaded, spawn.hide) : loaded, spawn.density), split = row.part ? beamSplit(hidden) : null;
+        const thinned = withDensity(spawn.hide ? withHidden(loaded, spawn.hide) : loaded, spawn.density);
+        const hidden = withLifeTo(thinned, spawn.lifeTo), split = row.part ? beamSplit(hidden) : null;
         const prepared = split ? (row.part === 'beam' ? split.beam : split.flight ?? hidden) : hidden;
         // A refreshing buff replaces its own earlier run from the same caster instead of drawing a second layer over it,
         // and frees that run's room before this one asks for its own.
@@ -1373,7 +1416,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           arc: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.arc : undefined,
           curve: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.curve : undefined,
           arriveShare: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.arriveShare : undefined,
-          brightness: spawn.brightness,
+          brightness: spawn.brightness, trailBrightness: spawn.trailBrightness,
           stopAfter: spawn.stopAfter, fadeOut: spawn.fadeOut, fadeFrom, seed: runSeed, scale, childRoom: room, rootRoom,
           // A cue (not a projectile) that plays out past its end still fades, as a plain cue would, the emitters whose
           // particles go at the stop; only those that outlive it finish on their own (Fable 11-25, Garen's landing burst).
