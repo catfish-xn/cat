@@ -128,9 +128,10 @@ describe('reviewed vfx-ltk cue overrides', () => {
     for (const vine of vines) expect(Math.abs(vine.delay + vine.travelSeconds! - CAST_WINDUP_TICKS.zyra / 20)).toBeLessThanOrEqual(0.05);
     expect(main).toBeDefined();
     expect(vines.every(spawn => effectImportance(spawn) === 'critical')).toBe(true);
-    // The branching vines fade out instead of being cut at their end, and the root cluster draws larger than authored.
+    // The branching vines fade out instead of being cut at their end; the root cluster draws at the size a live-server 2-star
+    // cast shows it (12-01, ZYRA_VINE_SIZE), larger than the branching vines.
     expect(CUE_EXTRA_SKILLS['zyra-vines']!.filter(cue => cue.system === '7ce6b652').every(cue => cue.stopAfter! < cue.duration - 0.3)).toBe(true);
-    expect(root.scale).toBeGreaterThan(1);
+    expect(root.scale).toBeGreaterThan(landing.spawns.find(spawn => spawn.system === '7ce6b652')!.scale!);
     // The branching vines sprout on the targets the vines reach, never at Zyra's feet.
     expect(landing.spawns.filter(spawn => spawn.system === '7ce6b652').map(spawn => [spawn.event, spawn.targetId])).toEqual([['hit', 'a'], ['hit', 'b'], ['hit', 'c']]);
     // Alone, the short vines have nobody else to reach and are left out without refusing the cast.
