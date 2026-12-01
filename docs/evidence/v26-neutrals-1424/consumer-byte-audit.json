@@ -5161,9 +5161,9 @@
     "tests/vfx-ltk-jayce-ring.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 18569,
+      "currentBytes": 18724,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "ebdc06a608d9262fc5451406a743efee08a1071e1e3aa356f5c490aa8a088e92",
+      "currentSha256": "787e9ab68d98ecc8c18a2ee6fac2519531619c1c1b11cc0fdec046e2fb4a3f0a",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-jinx-events.test.ts": {
@@ -5688,46 +5688,6 @@
       "currentBytes": 6255,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "543f36287d5e530bd87418f059285de77025e05eeab6edc6acfdb8d1d2bddfa5",
-      "firstDifferentByte": 0
-    },
-    "tests/zz-jbudget.test.ts": {
-      "previousExists": false,
-      "previousBytes": 0,
-      "currentBytes": 2812,
-      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "88ff26792b2c1245c48dcfaa06f338156f14d8fb7d4030cf1195b5aa32940e0a",
-      "firstDifferentByte": 0
-    },
-    "tests/zz-jbudget2.test.ts": {
-      "previousExists": false,
-      "previousBytes": 0,
-      "currentBytes": 4429,
-      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "24769d191f5d685d8d6afb44fbc2a92f1eff713a666172cdb20768b19e15baa6",
-      "firstDifferentByte": 0
-    },
-    "tests/zz-jbudget3.test.ts": {
-      "previousExists": false,
-      "previousBytes": 0,
-      "currentBytes": 3113,
-      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "af833581972eccc8d90b02dd0e79b79df64ddf05b4725ba62d0a507c2bbb8fe4",
-      "firstDifferentByte": 0
-    },
-    "tests/zz-jst.test.ts": {
-      "previousExists": false,
-      "previousBytes": 0,
-      "currentBytes": 1068,
-      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "bc9f2250d704bd81246675db5a23224356591deac342403dd904ff9d160c7a4b",
-      "firstDifferentByte": 0
-    },
-    "tests/zz-ringreal.test.ts": {
-      "previousExists": false,
-      "previousBytes": 0,
-      "currentBytes": 3058,
-      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "2327884a32ee146393d3a8f4bde3f754967751ff97517ba535a425a6a08120bb",
       "firstDifferentByte": 0
     }
   }
