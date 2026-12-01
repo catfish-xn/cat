@@ -169,6 +169,8 @@ export const IRELIA_STANCE_FALLBACK_SECONDS = 4;
  * vfx-ltk-windup-hits checks the two stay equal.
  */
 export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 6, tristana: 12, renata: 17 } as const);
+/** Seconds from Ekko's cast to its damage: the rules' wind-up (CAST_WINDUP_TICKS.ekko, from the rules' card change). */
+export const EKKO_STRIKE_SECONDS = ((CAST_WINDUP_TICKS as Readonly<Record<string, number>>).ekko ?? 0) / 20;
 /**
  * Heimerdinger's rockets, one a rule strike (combat-g2-2.ts strikes once per rocket, all on the cast tick today): the k-th of
  * n leaves HEIMER_ROCKETS.launchTicks plus its stagger after the mana bar empties and lands flightTicks later, so it lands at
@@ -235,6 +237,8 @@ export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const
 /** Zyra's vines on the targets they root (CUE_EXTRA_SKILLS zyra-vines): sizes fitted to a live-server 2-star cast, not original data. */
 export const ZYRA_VINE_SIZE = { vines: 0.2, roots: 0.6, spikes: 0.5 } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Ekko (ekko-afterimages.ts): the hit flash where each afterimage lands, his attack's own hit spark (自定 use).
+  'ekko-afterimage-hit': [{ system: '0f2af66b', action: 'passive', event: 'hit', bone: chest, delay: 0, duration: 0.6 }],
   // Rumble's missiles (RUMBLE_MISSILE; placeholder-renderer.ts): on each cell of his row the renderer picks (rumble-row.ts
   // rowStrikeCells), its explosion on the ground and, before each but the first, its missile's short fall onto that cell.
   'rumble-drop': [{ system: '721e9fbc', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: RUMBLE_MISSILE.fall + 0.15,
@@ -537,8 +541,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'Spine', delay: 0.26666666666666666, duration: 1.5 },
     { system: '006b32b1', action: 'cast', event: 'cast-start', delay: 0, duration: 0.5, bone: 'C_Buffbone_Glb_Center_Loc' },
     { system: '5af49b76', action: 'cast', event: 'hit', delay: 0, duration: 0.5 },
-    { system: '970252f2', action: 'cast', event: 'hit', delay: 0.6, duration: 1.57 },
-    { system: 'dda9e01c', action: 'cast', event: 'hit', delay: 0.6, duration: 1 },
+    // His big green burst on the enemies hit lands with the rules' damage, his cast's wind-up (CAST_WINDUP_TICKS) after the
+    // cast, when his last afterimage strikes (ekko-afterimages.ts), so it does not cover them before.
+    { system: '970252f2', action: 'cast', event: 'hit', delay: EKKO_STRIKE_SECONDS, duration: 1.57 },
+    { system: 'dda9e01c', action: 'cast', event: 'hit', delay: EKKO_STRIKE_SECONDS, duration: 1 },
   ],
   // Q: the grenade keeps emitting after it arrives, so the lightning sits on each target. Crystal travel is smoke, not the yellow arc. Straight flight only.
   scar: [

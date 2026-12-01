@@ -72,7 +72,7 @@ import { createEffectLibrary } from './effect-library';
 import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
 import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, windupLanding } from './vfx-ltk/attack-landing';
-import { CAST_STRIKE, CAST_WINDUP_TICKS, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
+import { CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, EKKO_STRIKE_SECONDS, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
 import { createAnvilIdleLoop } from './anvil-idle-vfx';
 import { createBatch2VfxBridge } from './vfx-ltk/batch2-bridge';
@@ -794,7 +794,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     place: id => pieces.get(id)?.root.position ?? null,
     cell: () => grid?.radius ? Math.sqrt(3) * grid.radius : BOARD_CELL,
     strikeClip: id => { const lease = pieces.get(id)?.lease; const names = lease?.animationNames;
-      return lease?.animations.find(clip => clip.name === names?.attack) ?? lease?.animations.find(clip => clip.name === names?.cast) ?? null; } });
+      return lease?.animations.find(clip => clip.name === names?.attack) ?? lease?.animations.find(clip => clip.name === names?.cast) ?? null; },
+    hit: (sourceId, targetId) => { if (!reducedMotion()) ltk?.play('ekko', sourceId, [targetId], 'passive', { skill: 'ekko-afterimage-hit', snapshotTargets: true }); } });
   // Anvils keep their own idle particles running (the support anvil's blue glow tells it from the completed one).
   const anvilIdle = ltk ? createAnvilIdleLoop({
     play: (key, id) => ltk.play(key, id, [], 'passive'), playing: id => ltk.playing(id, 'passive'), stop: id => ltk.stopAction(id, 'passive'),
@@ -1682,7 +1683,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'death') monkeys.drop(event.unitId);
       // Ekko's afterimages: the last strikes on the rules' damage beat, his cast wind-up after the cast (CAST_WINDUP_TICKS).
       if (event.type === 'cast' && event.completed !== false && event.targetIds.length && currentEffect && !reducedMotion() && pieces.get(event.sourceId)?.definitionId === 'ekko')
-        afterimages.play(event.sourceId, event.targetIds, ((CAST_WINDUP_TICKS as Readonly<Record<string, number>>).ekko ?? 0) / 20);
+        afterimages.play(event.sourceId, event.targetIds, EKKO_STRIKE_SECONDS);
       // Rumble's missiles: the units his cast strikes on its tick, kept for the drops and row explosions played after the batch.
       if (currentEffect && !reducedMotion() && event.type === 'cast' && pieces.get(event.sourceId)?.definitionId === 'rumble')
         rumbleCasts.set(`${event.sourceId}|${event.tick}`, { sourceId: event.sourceId, primary: event.targetIds?.[0], struck: [] });
