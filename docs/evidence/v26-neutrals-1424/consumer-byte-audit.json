@@ -2753,12 +2753,20 @@
       "currentSha256": "7435542dc624d69d127295b08c358d1020eb4a6c3b306a98b713368871f243f4",
       "firstDifferentByte": 0
     },
+    "tests/rendering3d-attack-crits-mount.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 7289,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "28b5f4a137319f5fdc05e3442cbd224c46e81a7b664fd5a612e461d0a620c7c2",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-attack-crits.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5348,
+      "currentBytes": 6178,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "3108d72f9904eaee866110174f06b8fe88b8d6fb0d33182db288d1a03d5f861c",
+      "currentSha256": "a81bf883e7b0898a46c172ac3dcf0d7961feacf68241ae66a0a134f9cfb13f82",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-attack-hold.test.ts": {
