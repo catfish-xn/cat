@@ -25,6 +25,20 @@ describe('Tristana stacks', () => {
     s.growth('h', 250, 500); expect(s.stacks('h')).toBe(2); // a larger step (Hyper Roll)
     s.clear(); expect(s.stacks('t')).toBe(0);
   });
+  it('her cannonball only grows with her stacks, and stays at the cap past it (自定 cap)', () => {
+    const sizes = Array.from({ length: 41 }, (_, k) => tristanaShellScale(k));
+    for (let k = 1; k < sizes.length; k++) expect(sizes[k]).toBeGreaterThanOrEqual(sizes[k - 1]!);
+    const capped = sizes.findIndex(size => size === TRISTANA_SHELL_GROWTH.most);
+    expect(capped).toBeGreaterThan(0);
+    expect(new Set(sizes.slice(capped))).toEqual(new Set([TRISTANA_SHELL_GROWTH.most]));
+  });
+  it('within a fight her count never goes down; a new fight starts again from the rules\' total', () => {
+    const s = createTristanaStacks();
+    s.growth('t', 125, 1000); expect(s.stacks('t')).toBe(8);
+    s.growth('t', 250, 1000); expect(s.stacks('t')).toBe(8); // reads 4 with the larger step: kept at 8
+    s.growth('t', 0, 0); expect(s.stacks('t')).toBe(8);
+    s.clear(); s.growth('t', 0, 500); expect(s.stacks('t')).toBe(4); // the plain step again
+  });
   it('plays no level-up pulse when her stacks grow (its use is not known)', () => {
     expect(plans([{ type: 'growth', tick: 5, unitId: 't', amountBps: 125, totalBps: 125 }])).toEqual([]);
     expect(CUE_EXTRA_SKILLS['tristana-levelup']).toBeUndefined();

@@ -793,7 +793,12 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   // Her ricochet is her skill's cannonball again: it and its blast grow with her stacks too.
   const ricochetScale = (fx: Batch1Visual): Batch1Visual => fx.champion === 'tristana' && fx.skill === 'tristana-ricochet' && tristana.stacks(fx.sourceId) > 0
     ? { ...fx, projectileScale: tristanaShellScale(tristana.stacks(fx.sourceId)) } : fx;
-  const castScale = (source: PieceView, id: string) => source.definitionId === 'tristana' && tristana.stacks(id) > 0 ? { projectileScale: tristanaShellScale(tristana.stacks(id)) } : {};
+  // With no stacks her cast plays exactly as before (its variant alone); with some, the same and her cannonball's size.
+  const tristanaScaled = (source: PieceView, id: string, variant: TimelineVariant | undefined) => {
+    const scale = castScale(source, id);
+    return scale.projectileScale === undefined ? variant : { variant, ...scale };
+  };
+  const castScale = (source: PieceView, id: string): { projectileScale?: number } => source.definitionId === 'tristana' && tristana.stacks(id) > 0 ? { projectileScale: tristanaShellScale(tristana.stacks(id)) } : {};
   // Anvils keep their own idle particles running (the support anvil's blue glow tells it from the completed one).
   const anvilIdle = ltk ? createAnvilIdleLoop({
     play: (key, id) => ltk.play(key, id, [], 'passive'), playing: id => ltk.playing(id, 'passive'), stop: id => ltk.stopAction(id, 'passive'),
@@ -1359,7 +1364,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (!reducedMotion()) {
       const handled = action === 'cast' ? batch3?.cast(sourceId, targetIds) : undefined;
       if (handled === true || (handled === undefined && (batch2Vfx.action(action, sourceId, targetIds, cast, action === 'attack' ? releaseOf(source) : undefined, landing, action === 'attack' && crit)
-        ?? ltk?.play(source.definitionId, sourceId, targetIds, action, action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch, ...castScale(source, sourceId) } : source.definitionId === 'tristana' ? { variant, ...castScale(source, sourceId) } : variant)))) return;
+        ?? ltk?.play(source.definitionId, sourceId, targetIds, action, action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch, ...castScale(source, sourceId) } : tristanaScaled(source, sourceId, variant))))) return;
     }
     const owner = generation;
     const sample = skillFeelFor(source.definitionId);

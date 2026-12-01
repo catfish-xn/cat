@@ -15,15 +15,17 @@ export function tristanaShellScale(stacks: number): number {
 /**
  * Her stacks, as the rules report them: a growth event's total over its own step (amountBps). An event whose step is 0 (the
  * total she brings into a fight, which the rules are to send at its start) keeps the step last seen, else the plain one.
+ * Within a fight her count never goes down (a report that reads fewer keeps the most seen), so her cannonball never shrinks.
  */
 export function createTristanaStacks(plainStepBps = 125) {
-  const known = new Map<string, { total: number; step: number }>();
+  const known = new Map<string, { step: number; most: number }>();
   return {
     growth(unitId: string, amountBps: number, totalBps: number) {
-      const step = amountBps > 0 ? amountBps : known.get(unitId)?.step ?? plainStepBps;
-      known.set(unitId, { total: totalBps, step });
+      const seen = known.get(unitId), step = amountBps > 0 ? amountBps : seen?.step ?? plainStepBps;
+      const stacks = step > 0 ? Math.max(0, Math.round(totalBps / step)) : 0;
+      known.set(unitId, { step, most: Math.max(seen?.most ?? 0, stacks) });
     },
-    stacks(unitId: string): number { const k = known.get(unitId); return k && k.step > 0 ? Math.round(k.total / k.step) : 0; },
+    stacks(unitId: string): number { return known.get(unitId)?.most ?? 0; },
     clear() { known.clear(); },
   };
 }

@@ -3374,6 +3374,14 @@
       "currentSha256": "805675e8773973e9e4336751673b837de55e5fb558b104d03c69a70f5d17ec51",
       "firstDifferentByte": 1669
     },
+    "tests/rendering3d-tristana-stacks.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 9263,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "e101b398df00a038c0fd083c381251ac64a8b3b28f1ad969d636b5e0af024c09",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-ui-assets.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
@@ -5573,9 +5581,9 @@
     "tests/vfx-ltk-tristana-stacks.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4761,
+      "currentBytes": 5719,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "9bb57a0ce19e962d854dc55359bb27be9d55331bf5ceb35e967d4c5325055be7",
+      "currentSha256": "35d4a1babcd77d94c80de5b17f1507c694ddd69b9ba16ac23ff9d0d66cd92f9a",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-twitch-cast.test.ts": {
