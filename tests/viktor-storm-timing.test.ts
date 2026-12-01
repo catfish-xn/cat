@@ -34,3 +34,31 @@ describe("Viktor's storm forms after his cast", () => {
   });
   it('the rule has its own identifier', () => expect(S13_COMBAT_RULES.viktorStormForm).toBe('viktor-storm-forms-before-knock-up-v1'));
 });
+
+// Viktor's storm and Sevika's first flame burst move the content digest together; a save written under the digest just before
+// them (Swain's crows) is turned away as another version.
+import { CONTENT_DIGEST } from '../src/simulation/content';
+import { readCompatibility, routeSaveFile } from '../src/persistence/compatibility';
+import { admitArchives } from '../src/replay';
+import { restoreMatch, serializeMatch } from '../src/simulation/serialization';
+import { M8_VERSION } from '../src/simulation/m8/version';
+import { readyMatch } from './match-helpers';
+const BEFORE_DIGEST = 'fnv1a32-utf16:2bbe3f6b';
+describe("Viktor's storm and Sevika's flame: files written before them", () => {
+  it('both rules have their identifiers and the digest moved', () => {
+    expect(S13_COMBAT_RULES.sevikaFlameFirst).toBe('sevika-flame-first-burst-after-slot-stop-v1');
+    expect(CONTENT_DIGEST).not.toBe(BEFORE_DIGEST);
+  });
+  it('a save carrying the earlier digest is rejected as another version, cannot resume or replay, and its archive is quarantined', () => {
+    const file = { kind: 'hex-autobattler-save', saveFormatVersion: M8_VERSION.saveFormatVersion, replayFormatVersion: M8_VERSION.replayFormatVersion,
+      runId: 'before-viktor-storm', createdAt: '2026-12-01T00:00:00Z', match: { ...readyMatch(42), contentDigest: BEFORE_DIGEST }, battles: [], currentBattle: null };
+    expect(readCompatibility(file)).toEqual({ status: 'rejected', currentRulesVersion: M8_VERSION.rulesVersion, fileRulesVersion: M8_VERSION.rulesVersion,
+      canResume: false, canReplay: false, canExportOriginal: false, reason: 'digest-mismatch' });
+    expect(routeSaveFile(file).envelope).toBeNull();
+    const admission = admitArchives([file], routeSaveFile);
+    expect(admission.records).toEqual([]);
+    expect(admission.quarantined.map(q => q.runId)).toEqual(['before-viktor-storm']);
+    const state = JSON.parse(serializeMatch(readyMatch(42)));
+    expect(() => restoreMatch(JSON.stringify({ ...state, contentDigest: BEFORE_DIGEST }))).toThrow('content-digest');
+  });
+});

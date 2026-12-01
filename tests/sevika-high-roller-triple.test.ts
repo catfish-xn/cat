@@ -3,7 +3,7 @@ import { stepCombat, type CombatEvent, type CombatState, type CombatUnit } from 
 import { resolveAbility } from '../src/simulation/combat-abilities';
 import { EMPTY_RUNTIME, applyStatus, origin, type S13Unit } from '../src/simulation/combat-s13-state';
 import { nextRandom } from '../src/simulation/rng';
-import { SEVIKA_PUNCH_HIT_TICKS } from '../src/simulation/cast-windup';
+import { SEVIKA_FLAME_FIRST_TICKS, SEVIKA_PUNCH_HIT_TICKS } from '../src/simulation/cast-windup';
 import { battle, freeze, unit } from './combat-helpers';
 
 // 14.24b High Roller Triple: the enhanced spell's bonus is applied, and Jackpot is Spell4 coins (G24-SEVIKA-TRIPLE-01 / JACKPOT-01).
@@ -39,9 +39,15 @@ const SLOT=25;
 
 describe('Sevika High Roller Triple (AD100/AP100, 1 star)',()=>{
   it('Blue Flamethrower grows 20% per second of channel',()=>{
-    const r=advance(freeze(battle([hero(),dummy()],{rngState:seedFor(0,4000)})),41+SLOT);
+    // 12-01 (window only): the first burst lands SEVIKA_FLAME_FIRST_TICKS after the stop (was 41+SLOT).
+    const r=advance(freeze(battle([hero(),dummy()],{rngState:seedFor(0,4000)})),41+SLOT+SEVIKA_FLAME_FIRST_TICKS);
     expect(outcome(r.events)).toMatchObject({outcome:'blue-flamethrower',castVariant:{move:'flamethrower',enhanced:true}});
     expect(damage(r.events)).toEqual([260,312,364]);
+  });
+  it("the flamethrower's first burst lands SEVIKA_FLAME_FIRST_TICKS after the slot machine stops, none on the stop",()=>{
+    const seedOf=seedFor(0,4000),start=freeze(battle([hero(),dummy()],{rngState:seedOf}));
+    expect(damage(advance(start,SLOT+SEVIKA_FLAME_FIRST_TICKS).events)).toEqual([]);
+    expect(damage(advance(start,1+SLOT+SEVIKA_FLAME_FIRST_TICKS).events)).toEqual([260]);
   });
   it('Knockout Punch adds 400% AD to the punched target',()=>{
     // Sevika's punch (11-24, window only): the fist lands SEVIKA_PUNCH_HIT_TICKS after the slot machine stops.

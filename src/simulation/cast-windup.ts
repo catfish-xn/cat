@@ -194,6 +194,10 @@ export function rangedAttackWindupTicks(championId: string, intervalTicks: numbe
  * (G23_POLICY.highRoller.slotTicks after the cast); the punch's damage, knock-back, leap, area damage and stun settle on that
  * tick. Aligned to original footage frame by frame (one sample; see docs/S13_RULES_GAP.md 塞薇卡重拳). */
 export const SEVIKA_PUNCH_HIT_TICKS = 20;
+/** Sevika's flamethrower (12-01, Fable, authorization ②, timing only): its first burst of damage lands SEVIKA_FLAME_FIRST_TICKS
+ * after her slot machine stops; the later bursts keep their spacing from it. Read on one official-server sample (2★, 60 fps: the
+ * first flame damage number shows with the first fire about 1.87 s after the mana bar empties), not original data. */
+export const SEVIKA_FLAME_FIRST_TICKS = 12;
 
 /** Cassiopeia's main bolt (11-24, authorization ②, timing only): it leaves CASSIOPEIA_BOLT_LAUNCH_TICKS after her cast (measured
  * on official footage, not original data) and settles where it lands, flying CASSIOPEIA_BOLT_TICKS_PER_HEX a hex to the target

@@ -1,4 +1,4 @@
-import { CASSIOPEIA_BOLT_LAUNCH_TICKS, SEVIKA_PUNCH_HIT_TICKS, SWAIN_CROW_TICKS, SWAIN_PULSE_TICKS, SWAIN_PULSES_PER_SECOND } from './cast-windup';
+import { CASSIOPEIA_BOLT_LAUNCH_TICKS, SEVIKA_FLAME_FIRST_TICKS, SEVIKA_PUNCH_HIT_TICKS, SWAIN_CROW_TICKS, SWAIN_PULSE_TICKS, SWAIN_PULSES_PER_SECOND } from './cast-windup';
 import { scheduleShot } from './ability-projectile';
 import { splitTotal } from './m8/periodic';
 import { recordAerialMovement } from './augment-pool-batch5-g3-combat';
@@ -88,8 +88,10 @@ function sevikaSpell(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number,spell:num
   const foes=()=>byDistance(u,enemies(u,ctx.units));
   const base=physical('Spell1_ADPercent','APBonusDamage'),scaled=(key:string)=>Math.floor(base*Math.round(v(key)*10000)/10000);
   if(spell===0){
-   flame(ctx,u,t,base,seq,0);
+   // 12-01 (authorization ②, timing only): the first burst lands SEVIKA_FLAME_FIRST_TICKS after the stop (g23Flame, as every later
+   // burst is: on the target if it still stands and she still channels); she channels from the stop as before.
    applyStatus(u,origin(u),'channel',0,Math.round(v('Spell1_MinDuration')*20),ctx.tick,ctx.events,true,'',seq);
+   later(ctx,u,t,'g23Flame',SEVIKA_FLAME_FIRST_TICKS,base,seq,0,1);
   }
   else if(spell===1){
     strike(t,scaled('Spell2_Modifier'),'physical');knockAway(ctx,u,t,v('Spell2_HexKnockback'),'sevika-knockback');
