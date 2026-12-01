@@ -1,4 +1,5 @@
 import { Camera, Group, Scene, Texture } from 'three';
+import { VIKTOR_FIELD_DELAY } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { describe, expect, it, vi } from 'vitest';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import { toCombatViewEvents } from '../src/simulation/combat-replay-view';
@@ -152,6 +153,8 @@ describe('batch 2 exact display stages', () => {
   it('does not consume Viktor pending storm on true burn, physical damage, another source or an unrelated target', () => {
     const { bridge: b, play } = bridge('viktor'), c = cast('v');
     b.begin([c]); b.event(c, true);
+    // The cast itself draws his storm field (VIKTOR_FIELD_DELAY after it), on the board.
+    expect(play.mock.calls.map(call => [call[4].skill, call[4].boardOnly])).toEqual([['viktor-field', true]]); play.mockClear();
     const damage = stormDamage();
     const unrelated: DisplayCombatEvent[] = [
       { ...damage, tick: 1, damageType: 'true' },
@@ -183,7 +186,7 @@ describe('batch 2 exact display stages', () => {
   });
   it('ignores Deathfire magic, death-ray magic and untagged magic, then plays the ability packet once', () => {
     const { bridge: b, play } = bridge('viktor'), c = cast('v', 1, 241);
-    b.begin([c]); b.event(c, true);
+    b.begin([c]); b.event(c, true); play.mockClear(); // its storm field
     const earlier: DisplayCombatEvent[] = [
       { ...stormDamage(250), delivery: 'basic-attack' },
       { ...stormDamage(260), sourceKind: 'item', definitionId: 'TFT9_Item_OrnnDeathfireGrasp', delivery: 'equipment-proc' },
@@ -237,7 +240,7 @@ describe('batch 2 exact display stages', () => {
 });
 
 describe('batch 2 runtime boundaries', () => {
-  it.each([1, 3])('plays Viktor %i-star landing with surviving receipt targets and retains the board layer when none survive', async starLevel => {
+  it.each([1, 3])('plays Viktor %i-star field after his cast and his storm\'s end strike on the surviving receipt targets', async starLevel => {
     const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
     const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
       ? { version: 1, systems, assets: { 'synthetic.tex': 'a.png' }, skills } : syntheticSystem(), readTexture: async () => new Texture() });
@@ -252,21 +255,25 @@ describe('batch 2 runtime boundaries', () => {
     // A direct play keeps its usable targets, the dead one's hit at its place, and leaves out the missing and disposed ones
     // (Fable 11-13; before, it was refused whole). The bridge still sends only the survivors.
     expect(runtime.play('viktor', 'v', c.targetIds, 'cast', { skill, board: point })).toBe(true);
-    expect(runtime.queued).toBe(3); runtime.clear();
-    b.begin([c]); b.event(c, false);
+    expect(runtime.queued).toBe(2); runtime.clear();
+    // 12-01: his cast draws the board field VIKTOR_FIELD_DELAY later (the star's own system); the storm's end only strikes.
+    b.begin([c]); b.event(c, true);
+    expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: starLevel >= 3 ? 'viktor-field-3star' : 'viktor-field', boardOnly: true });
+    expect(play.mock.results[0]?.value).toBe(true);
+    runtime.update(VIKTOR_FIELD_DELAY - .05, new Camera()); expect(scene.children.some(child => child.userData.ltkSystem === boardSystem)).toBe(false);
+    runtime.update(.1, new Camera()); expect(scene.children.map(child => child.userData.ltkSystem)).toEqual([boardSystem]);
+    runtime.clear(); play.mockClear();
     b.begin([stormDamage()]); b.event(stormDamage(), true);
     expect(play.mock.calls[0]?.[2]).toEqual(['target']);
-    expect(play.mock.results[0]?.value).toBe(true); expect(runtime.queued).toBe(2);
+    expect(play.mock.results[0]?.value).toBe(true); expect(runtime.queued).toBe(1);
     runtime.update(.01, new Camera());
-    expect(scene.children.map(child => child.userData.ltkSystem).sort()).toEqual(['607d7b6b', boardSystem].sort());
+    expect(scene.children.map(child => child.userData.ltkSystem)).toEqual(['607d7b6b']);
     runtime.clear(); units.get('target')!.alive = false; play.mockClear();
     b.begin([c]); b.event(c, false);
     b.begin([stormDamage()]); b.event(stormDamage(), true);
     expect(play.mock.calls[0]?.[2]).toEqual([]);
     expect(play.mock.calls[0]?.[4]).toMatchObject({ skill, boardOnly: true });
-    expect(play.mock.results[0]?.value).toBe(true); expect(runtime.queued).toBe(1);
-    runtime.update(.01, new Camera());
-    expect(scene.children.map(child => child.userData.ltkSystem)).toEqual([boardSystem]);
+    expect(runtime.queued).toBe(0);
     runtime.dispose(); expect(runtime.active).toBe(0); expect(runtime.queued).toBe(0);
   });
   it('drops a Sevika spell still waiting on the slot machine, target hits included, when she dies first', async () => {
@@ -288,7 +295,7 @@ describe('batch 2 runtime boundaries', () => {
     runtime.stopUnit('s'); expect(runtime.queued).toBe(0);
     runtime.dispose();
   });
-  it('keeps Viktor slam board and target hits after the caster dies, and still rejects a caster-bound cast', async () => {
+  it('keeps Viktor\'s storm-end strikes after the caster dies, and still rejects a caster-bound cast', async () => {
     const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
     const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
       ? { version: 1, systems, assets: { 'synthetic.tex': 'a.png' }, skills } : syntheticSystem(), readTexture: async () => new Texture() });
@@ -307,10 +314,10 @@ describe('batch 2 runtime boundaries', () => {
     b.begin([stormDamage(281)]); b.event(stormDamage(281), true);
     expect(play.mock.calls[0]?.[2]).toEqual(['target']);
     expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: 'viktor-slam', boardOnly: false });
-    expect(play.mock.results[0]?.value).toBe(true); expect(runtime.queued).toBe(2);
-    runtime.stopUnit('v'); expect(runtime.queued).toBe(2);
+    expect(play.mock.results[0]?.value).toBe(true); expect(runtime.queued).toBe(1);
+    runtime.stopUnit('v'); expect(runtime.queued).toBe(1);
     runtime.update(.01, new Camera());
-    expect(scene.children.map(child => child.userData.ltkSystem).sort()).toEqual(['607d7b6b', 'c4ef93f3'].sort());
+    expect(scene.children.map(child => child.userData.ltkSystem)).toEqual(['607d7b6b']);
     runtime.dispose(); expect(runtime.active).toBe(0); expect(runtime.queued).toBe(0);
   });
   it('keeps original-space mesh births on the triangle, samples deterministically and rejects skin/invalid indices', () => {

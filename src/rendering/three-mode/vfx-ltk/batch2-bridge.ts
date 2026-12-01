@@ -182,7 +182,11 @@ export function createBatch2VfxBridge(host: Host) {
       // warning/impact is too old to play. State must not depend on action().
       if (event.type === 'cast') {
         const unit = host.unit(event.sourceId);
-        if (unit?.definitionId === 'viktor') storms.set(event.sourceId, { tick: event.tick, targets: event.targetIds, star: unit.starLevel });
+        if (unit?.definitionId === 'viktor') {
+          storms.set(event.sourceId, { tick: event.tick, targets: event.targetIds, star: unit.starLevel });
+          // His storm field on the board, a moment after the cast (cue-overrides.ts VIKTOR_FIELD_DELAY), through the storm.
+          if (current) play('viktor', event.sourceId, [], unit.starLevel >= 3 ? 'viktor-field-3star' : 'viktor-field', 'cast', false, undefined, true);
+        }
       }
       if (event.type === 'packetDamage') {
         const storm = storms.get(event.sourceId);

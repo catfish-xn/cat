@@ -167,6 +167,13 @@ export function heimerRocketLandTick(k: number, n: number): number {
 }
 /** The rules' DRMUNDO_BLAST_AFTER_PULSE_TICKS (src/simulation/cast-windup.ts), mirrored like CAST_WINDUP_TICKS (rendering3d-timed-form checks it). */
 export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
+/**
+ * Viktor's storm field: the original's whole-board burst and the purple field it leaves come about 1 s after his cast, while
+ * his storm holds the enemies up, and stay through the storm's end (12-01, gKiMLVZyNMs 1-star, 24 fps: burst at +1.06 s,
+ * field still there at +2.7 s, the storm's end striking about +2.5 s). Seconds after the cast; a fitted value measured from
+ * official-server footage, not original data. It played at the storm's end before.
+ */
+export const VIKTOR_FIELD_DELAY = 1.05;
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
 export const CAMILLE_KICK_TICKS = 3;
 /**
@@ -273,6 +280,9 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
     { system: '9d35c42d', action: 'passive', event: 'link', delay: 0, duration: 0.28, bone: chest, targetBone: chest },
     { system: '065c16b8', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest },
   ],
+  // Viktor (batch2-bridge.ts): his storm field, VIKTOR_FIELD_DELAY after his cast, on the board (the 3-star one its own).
+  'viktor-field': viktorSkills['viktor-slam'].filter(cue => cue.system === 'c4ef93f3').map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY })),
+  'viktor-field-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system === 'efdd9461').map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY })),
   // Vi: her landing group (her landing's light column, burst, hit and row shockwave) when the rules' slam lands
   // (batch2-bridge.ts), each at its own offset from the export's landing frame (none lands before it).
   'vi-slam': S13_TIMELINES.vi.filter(cue => VI_SLAM_SYSTEMS.includes(cue.system))
@@ -892,6 +902,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // asset index's copy stands them on her feet.
   ...Object.fromEntries(Object.entries(sevikaSkills).filter(([key]) => key.startsWith('sevika-slots'))),
   viktor: viktorSkills.viktor,
+  // His storm's end keeps only its strike on each enemy; the board field moved to VIKTOR_FIELD_DELAY after his cast
+  // (CUE_EXTRA_SKILLS viktor-field), so the end no longer bursts the board a second time.
+  'viktor-slam': viktorSkills['viktor-slam'].filter(cue => cue.system !== 'c4ef93f3'),
+  'viktor-slam-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system !== 'efdd9461'),
   warwick: warwickSkills.warwick,
   // Exported to the asset index (0c59) and repeated as exported, but for the cast's W_Mis rocket and W_Tar hit: one each
   // per rule strike (perStrike), staggered by HEIMER_ROCKETS and each flying its own side-then-in curve to its own target,
