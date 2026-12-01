@@ -27,10 +27,9 @@ import { createOriginalStarMark } from './original-stars';
 import {
   AmbientLight, LoopRepeat, Box3, BoxGeometry, Color, CylinderGeometry, DirectionalLight, Frustum, Group, Matrix4, Mesh, MeshStandardMaterial,
   PerspectiveCamera, Plane, Sphere, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, Sprite, SpriteMaterial, TextureLoader, Vector2, Vector3, WebGLRenderer,
-  MeshBasicMaterial, type Material, type Object3D, type SkinnedMesh, type Texture,
+  type Material, type Object3D, type Texture,
 } from 'three';
-import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { JAYCE_LEAP_BELOW_STAR, JAYCE_LEAP_TIMELINE, JayceLeap, LEAP_GHOST_OPACITY, LEAP_GHOST_WHITE, LEAP_OUTLINE_OPACITY, leapOffset } from './jayce-leap';
+import { JAYCE_LEAP_BELOW_STAR, JAYCE_LEAP_TIMELINE, JayceLeap, LEAP_GHOST_OPACITY, LEAP_GHOST_WHITE, leapOffset } from './jayce-leap';
 import {
   ModelCache, UnitActionState, UnitAnimationMixer, readParticleMesh, assetUrl, createActionEffectResolver, hexCenter,
   type ActionOutput, type AnimationEvent, type HexGrid, type ModelLease, type ParticleEffect, type StarMark,
@@ -371,8 +370,8 @@ interface PieceView {
   leap: JayceLeap | null;
   /** The body-local (x, z) offset the leap has put on `body`. */
   leapApplied: { x: number; z: number };
-  /** While he is out of his hex: his body's materials swapped for faded clones, and a faint copy left standing on the hex. */
-  leapGhost: { swapped: Map<Mesh, Material | Material[]>; outline: Object3D | null } | null;
+  /** While he is out of his hex: his body's materials swapped for faded clones. */
+  leapGhost: { swapped: Map<Mesh, Material | Material[]> } | null;
   /** Stun/knock-up drawn from BoardPiece.control (unit-control.ts): the lift curve and the star ring over the head. */
   readonly control: ControlMotion;
   halo: StunHalo | null;
@@ -912,7 +911,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (view.body) { view.body.position.x += localX - applied.x; view.body.position.z += localZ - applied.z; }
     applied.x = localX; applied.z = localZ;
   };
-  /** Faded while out of his hex (自定, a restrained custom look): his body whitened and half seen, a faint copy on the hex. */
+  /** Faded while out of his hex (自定, a restrained custom look): his body whitened and half seen. */
   const setLeapGhost = (view: PieceView, on: boolean) => {
     if (on === !!view.leapGhost) return;
     if (!on) {
@@ -921,15 +920,10 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         const faded = mesh.material; mesh.material = original;
         for (const material of Array.isArray(faded) ? faded : [faded]) material.dispose();
       }
-      if (ghost.outline) { ghost.outline.removeFromParent(); ghost.outline.traverse(node => { const mesh = node as Mesh; if (mesh.isMesh) for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m.dispose(); (node as SkinnedMesh).skeleton?.dispose(); }); }
       return;
     }
     const body = view.body; if (!body) return;
     const swapped = new Map<Mesh, Material | Material[]>();
-    // The copy on the hex first, from the pose he stands in before the leap.
-    const outline = cloneSkinned(body); outline.position.set(-view.leapApplied.x, 0, -view.leapApplied.z).add(body.position);
-    outline.traverse(node => { const mesh = node as Mesh; if (mesh.isMesh) mesh.material = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: LEAP_OUTLINE_OPACITY, depthWrite: false }); });
-    view.root.add(outline);
     body.traverse(node => {
       const mesh = node as Mesh; if (!mesh.isMesh) return;
       const original = mesh.material; swapped.set(mesh, original);
@@ -938,7 +932,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         return faded; };
       mesh.material = Array.isArray(original) ? original.map(fade) : fade(original);
     });
-    view.leapGhost = { swapped, outline };
+    view.leapGhost = { swapped };
   };
   function cancelLeap(view: PieceView): void { view.leap = null; setLeapOffset(view, 0, 0); setLeapGhost(view, false); }
   /** His back-row cast below 3 stars leaps to beside its target and back (jayce-leap.ts); the cast's action revision binds it. */

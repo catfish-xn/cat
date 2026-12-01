@@ -153,9 +153,9 @@ describe("Jayce's back-row leap in the real mountRenderer3d", () => {
     const lease = await setup();
     const home = bodyAt(lease), root = rootOf(lease);
     cast();
-    advance(550); // before he rises he stands on his hex
+    advance(Math.floor((JAYCE_LEAP.rise - 0.05) * 1000)); // before he rises he stands on his hex
     expect(bodyAt(lease).distanceTo(home)).toBeLessThan(1e-6);
-    advance(650); // standing beside the enemy
+    advance(1200 - Math.floor((JAYCE_LEAP.rise - 0.05) * 1000)); // standing beside the enemy
     const away = bodyAt(lease);
     expect(Math.hypot(away.x - FOE.x, away.z - FOE.y)).toBeCloseTo(JAYCE_LEAP_STANDOFF, 0);
     expect(away.z).toBeGreaterThan(FOE.y); // on his own side of it
@@ -164,15 +164,15 @@ describe("Jayce's back-row leap in the real mountRenderer3d", () => {
     advance(Math.ceil((JAYCE_LEAP.home - 1.2) * 1000) + 200);
     expect(bodyAt(lease).distanceTo(home)).toBeLessThan(1e-6);
   });
-  it('is drawn faded while away, with a faint copy on his hex, and whole again at home', async () => {
+  it('is drawn faded while away, leaves nothing on his hex but his bars, and is whole again at home', async () => {
     const lease = await setup();
     const mesh = lease.scene.children.find(child => (child as never as { isMesh: boolean }).isMesh) as unknown as { material: { opacity: number; transparent: boolean } };
-    const original = mesh.material;
+    const original = mesh.material, onHex = lease.scene.parent!.children.length;
     cast(); advance(1200);
     expect(mesh.material).not.toBe(original);
     expect(mesh.material.transparent).toBe(true);
     expect(mesh.material.opacity).toBeLessThan(1);
-    expect(lease.scene.parent!.children.length).toBeGreaterThan(1);
+    expect(lease.scene.parent!.children.length).toBe(onHex);
     advance(2000);
     expect(mesh.material).toBe(original);
   });

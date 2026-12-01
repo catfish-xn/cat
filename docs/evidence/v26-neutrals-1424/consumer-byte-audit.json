@@ -3103,17 +3103,17 @@
     "tests/rendering3d-jayce-leap-mount.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 11765,
+      "currentBytes": 11903,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "64ffad7b19f64fb4d091cecedb5eaba88fafe261fbca9c97f7301f9d5fed1732",
+      "currentSha256": "c2c8cf9cf8ce33711c95f42951c755f234e32b2d4b59d4d419c8ce4a2167940d",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-jayce-leap.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5208,
+      "currentBytes": 5778,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "4d05db14051629b25e658113663b877adef6d1b06e227df282780d6ba2b33ce0",
+      "currentSha256": "b7b28c93c5f0f6845e8c5ac564fc866e00660e6851d0dc952203b8f672d3a479",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-jinx-rocket-facing.test.ts": {
