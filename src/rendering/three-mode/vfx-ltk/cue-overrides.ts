@@ -251,6 +251,17 @@ export const CAMILLE_LANDING_SECONDS = 0.64;
 export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; readonly ticks: number; readonly land?: { readonly bone: string; readonly seconds: number } }>> = Object.freeze({
   camille: { bone: 'L_Foot', ticks: CAMILLE_KICK_TICKS, land: { bone: 'Pelvis', seconds: CAMILLE_LANDING_SECONDS } },
 });
+/**
+ * Casts the rules end by an event rather than a fixed time (rendering3d CastFinish), by model id. Irelia: her guard clip
+ * holds its pose until her shield ends (shieldLayerChanged depleted or expired, batch1-events.ts), at most as long as her
+ * stance may last; there her strike and then her return to rest play from her model's own clips, her blades swinging out
+ * and coming back to her. Before, her guard clip ran out on its own time and her blades rose up through the board into
+ * the next clip, and her strike moved nothing. Which clips the original plays there is read from the clips her model
+ * carries, not seen in live footage (too crowded to tell).
+ */
+export const CAST_FINISH: Readonly<Record<string, { readonly after: string; readonly strike: string; readonly settle?: string; readonly waitSeconds: number }>> = Object.freeze({
+  irelia: { after: 'tft13_irelia_spell', strike: 'tft13_irelia_spellaction_attack', settle: 'tft13_irelia_spellaction_toidle', waitSeconds: IRELIA_STANCE_FALLBACK_SECONDS },
+});
 /** Tristana's shell flight in seconds (fitted, not original data). */
 const TRISTANA_SHELL_TRAVEL = 0.4;
 /**
@@ -449,10 +460,12 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   'steb-heal': [
     { system: 'cf50856e', action: 'passive', event: 'hit', delay: 0, duration: 1.2 },
   ],
-  // Irelia's swipe where her shield ends (batch1-events.ts). It reaches the front row, as in the original; at the 0.44 base
-  // it drew 2.9 cells and at the arena scale 1.9 (pr572-report 11-09 14:35), so it keeps the older size.
+  // Irelia's swipe where her shield ends (batch1-events.ts), at the arena scale like other ground effects. Live footage of a
+  // clean one-on-one strike (2★, measured from the picture, 12-01) shows its wedge reaching about half a cell past her
+  // target, some 1.7 cells from her; drawn at the older 0.44 base (kept(1), pr572-report 11-09) it reached about twice as
+  // far and its ground glow spread about twice as wide.
   'irelia-swipe': [
-    { system: '08b7a939', action: 'passive', event: 'cast-start', delay: 0, duration: 0.8, bone: 'Buffbone_Glb_Ground_Loc', scale: kept(1) },
+    { system: '08b7a939', action: 'passive', event: 'cast-start', delay: 0, duration: 0.8, bone: 'Buffbone_Glb_Ground_Loc' },
   ],
 };
 
@@ -1329,6 +1342,17 @@ export const WORLD_ACCELERATION_OFF: Readonly<Record<string, readonly string[]>>
   '97c28077': ['sword_drop'],
 };
 
+/**
+ * Mel's bolt arc drawn wider: her plain cast's bolt trails (fe407ac6, 'mel-bolt' / 'mel-bolt-alt') read as thin lines beside
+ * the broad gold arcs of the official-server footage, so their width (`birthScale0.x`) is multiplied by this factor. A fitted
+ * value measured from official-server footage, not original data (拟合值，量自正式服画面，非原版数据): arc width over Mel's
+ * drawn height, about 0.10 in 9FBR0elekcU (1657.58 s) against about 0.07 on our board (12-01).
+ */
+export const MEL_ARC_WIDTH = 1.5;
+/** Trail emitters drawn wider, by system and emitter name: each particle's width is multiplied by the factor (fitted). */
+export const EMITTER_WIDTH: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  fe407ac6: Object.fromEntries(['tail1', 'darkTrail1', 'curveTrail1', 'Trail_Liquid_Purple', 'Trail_Glow_Purple'].map(name => [name, MEL_ARC_WIDTH])),
+};
 /**
  * Emitters drawn with another blend mode than their asset reads as, by system and emitter name. Garen's falling sword
  * (97c28077 sword_drop) writes no blend mode, which reads as additive: its saturated yellow blade, added onto the bright
