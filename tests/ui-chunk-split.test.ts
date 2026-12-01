@@ -329,3 +329,48 @@ describe('the battle outcome before and after its chunk (2D bundle budget 12-01)
     expect(battleOutcomeChunk()).toBe(battleOutcomeChunk());
   });
 });
+
+describe('the final standings and the placement card before and after their chunk (2D bundle budget 12-01)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type Shown = { root: unknown; showing?: boolean };
+  const rankingModule = (calls: unknown[][]) => {
+    const widget = (name: string) => class {
+      root = { id: name }; showing = false;
+      constructor(holder: { append(node: unknown): void }, readonly done: () => void) { holder.append(this.root); }
+      render(...args: unknown[]) { calls.push([name, 'render', ...args]); } renderFault(...args: unknown[]) { calls.push([name, 'renderFault', ...args]); }
+      show(...args: unknown[]) { this.showing = true; calls.push([name, 'show', ...args]); } hide() { this.showing = false; calls.push([name, 'hide']); }
+      dispose() { calls.push([name, 'dispose']); }
+    };
+    return { RankingOverlay: widget('ranking'), EliminationCard: widget('elimination') } as unknown as { RankingOverlay: new (...args: unknown[]) => Shown; EliminationCard: new (...args: unknown[]) => Shown };
+  };
+  it('keeps a hidden place for each, shows only the latest call once they arrive, where the places were, and loads at once when asked', async () => {
+    const { LazyRankingOverlay, LazyEliminationCard } = await import('../src/rendering/online/ranking-loader');
+    const { made, host } = stubPlaces(), body = host(), held = heldChunk<ReturnType<typeof rankingModule>>(), again = vi.fn();
+    const ranking = new LazyRankingOverlay(body as never, again, held.chunk as never), card = new LazyEliminationCard(body as never, again, held.chunk as never);
+    expect(held.prefetches).toHaveBeenCalledTimes(2);
+    expect(body.appended).toEqual([made[0], made[1]]); expect(made.slice(0, 2).every(place => place.hidden)).toBe(true);
+    expect(card.showing).toBe(false); expect(held.loads).not.toHaveBeenCalled();
+    card.show(6); card.show(5); ranking.renderFault('stuck'); ranking.render([{ seatId: 'me' }] as never, 'me');
+    expect(held.loads).toHaveBeenCalled();
+    const calls: unknown[][] = []; held.arrive(rankingModule(calls));
+    expect(calls).toEqual([['ranking', 'render', [{ seatId: 'me' }], 'me'], ['elimination', 'show', 5]]);
+    expect(made[0]!.replacedWith).toEqual([{ id: 'ranking' }]); expect(made[1]!.replacedWith).toEqual([{ id: 'elimination' }]);
+    expect(card.showing).toBe(true);
+    card.hide(); expect(card.showing).toBe(false); expect(calls.at(-1)).toEqual(['elimination', 'hide']);
+    ranking.dispose(); card.dispose(); expect(calls.slice(-2)).toEqual([['ranking', 'dispose'], ['elimination', 'dispose']]);
+  });
+  it('hiding before the chunk arrives drops the kept call; disposing first never builds and leaves no place', async () => {
+    const { LazyRankingOverlay, LazyEliminationCard } = await import('../src/rendering/online/ranking-loader');
+    const { made, host } = stubPlaces(), held = heldChunk<ReturnType<typeof rankingModule>>();
+    const ranking = new LazyRankingOverlay(host() as never, () => undefined, held.chunk as never), card = new LazyEliminationCard(host() as never, () => undefined, held.chunk as never);
+    ranking.render([] as never, 'me'); ranking.hide(); card.show(3); card.dispose();
+    const calls: unknown[][] = []; held.arrive(rankingModule(calls));
+    expect(calls).toEqual([]); expect(made[1]!.removed).toBe(true); expect(made[1]!.replacedWith).toBeUndefined();
+  });
+  it('loads the ranking module on demand, once per page', async () => {
+    const { createRankingChunk, rankingChunk } = await import('../src/rendering/online/ranking-loader');
+    const module = await createRankingChunk().load();
+    expect([typeof module.RankingOverlay, typeof module.EliminationCard]).toEqual(['function', 'function']);
+    expect(rankingChunk()).toBe(rankingChunk());
+  });
+});

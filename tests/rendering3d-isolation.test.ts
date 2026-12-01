@@ -121,7 +121,7 @@ test('the 2D HTML entry loads 3D implementation only through dynamic imports', a
     expect(uiChunks.length, 'pure UI data must actually be emitted').toBeGreaterThan(0);
     // 2D bundle split (11-19, 11-28): the stats and carousel panels, the help dialog and the online battle stats are UI chunks of their own code; they
     // may import only what the static entry already holds, and never rules or simulation code.
-    const PANEL_CHUNK = /\/src\/(?:stats\/stats-panel|rendering\/online\/carousel-panel|presentation\/help-panel|rendering\/online\/battle-summary|rendering\/online\/battle-outcome)\.ts$/;
+    const PANEL_CHUNK = /\/src\/(?:stats\/stats-panel|rendering\/online\/carousel-panel|presentation\/help-panel|rendering\/online\/battle-summary|rendering\/online\/battle-outcome|rendering\/online\/ranking)\.ts$/;
     for (const chunk of uiChunks) {
       expect(staticPaths.has(chunk.fileName), 'UI text must never be eagerly imported').toBe(false);
       if (chunk.moduleIds.some(id => PANEL_CHUNK.test(normalize(id)))) {
