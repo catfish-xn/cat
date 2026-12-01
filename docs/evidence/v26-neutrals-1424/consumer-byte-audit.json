@@ -4963,9 +4963,9 @@
     "tests/vfx-ltk-drawn-units.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 6895,
+      "currentBytes": 12807,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "425a4faab23947a1357d5aebb142c6b4ddf80ea789569b7edde360380683083e",
+      "currentSha256": "3b78efbf487b9d56d7a5bd9ae8351b18518fd109d973b76aefc90466c770487f",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-early-stop-a.test.ts": {
