@@ -323,11 +323,12 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
         // Sett: a cast that grabbed one enemy plays his one-target slam ('single'); two enemies keep the plain cast.
         if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'sett' && event.targetIds.length === 1)
           plan.variant = 'single';
-        // Mordekaiser: his attacks while his cast's empowered time runs are his empowered ones (the mace glow, CUE_OVERRIDES).
+        // Mordekaiser: his attacks while his cast's empowered time runs are his empowered ones (the mace glow, CUE_OVERRIDES),
+        // from their wind-up (its swing's glow) to their launch (its hit).
         if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'mordekaiser') empoweredMorde.add(event.sourceId);
         if (event.type === 'abilityEffectEnded' && event.effect === 'mordekaiser-empower') empoweredMorde.delete(event.unitId);
         if (event.type === 'death') empoweredMorde.delete(event.unitId);
-        if (event.type === 'attack' && empoweredMorde.has(event.attackerId)) plan.variant = 'empowered';
+        if ((event.type === 'attack' || event.type === 'attackWindup') && empoweredMorde.has(event.attackerId)) plan.variant = 'empowered';
         // LeBlanc: her cast empowers her next LEBLANC_EMPOWERED_ATTACKS attacks (the rules count them from each cast, whether
         // or not they land), so those attacks play her empowered missile; a new cast starts the count again.
         if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'leblanc') leblancAttacks.set(event.sourceId, LEBLANC_EMPOWERED_ATTACKS);
