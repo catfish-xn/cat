@@ -27,6 +27,15 @@ describe("Nami's wave bounces one enemy after another", () => {
     const { out } = run(scene(), 60), cast = out.find(s => s.events.some(e => e.type === 'cast'))!.tick;
     expect(waveHits(out).map(([t, id]) => [(t as number) - cast, id])).toEqual(['a', 'b', 'c', 'd'].map((id, n) => [NAMI_WAVE.firstHitTicks + n * NAMI_WAVE.bounceTicks, id]));
   });
+  it('each hop is announced as it leaves (display only): from the enemy before it, landing on its own tick', () => {
+    const { out } = run(scene(), 80), cast = out.find(s => s.events.some(e => e.type === 'cast'))!.tick;
+    const hops = out.flatMap(s => s.events.filter(e => e.type === 'abilityProjectileLaunched' && (e as any).skill === 'nami-wave').map(e => e as any));
+    const landings = waveHits(out).map(([t]) => t as number);
+    expect(hops.map(h => h.targetId)).toEqual(['a', 'b', 'c', 'd']);
+    expect(hops.map(h => h.arrivalTick)).toEqual(landings);
+    expect(hops.map(h => h.tick)).toEqual([cast, ...landings.slice(0, -1)]);
+    expect(hops[0].fromCell).toBeUndefined(); expect(hops.slice(1).every(h => h.fromCell)).toBe(true);
+  });
   it('once the wave has left, it lands on every enemy even if she dies; before it leaves, her death stops it', () => {
     const first = run(scene(), 60), cast = first.out.find(s => s.events.some(e => e.type === 'cast'))!.tick, start = scene();
     for (const [dieAfter, lands] of [[NAMI_WAVE.releaseTicks, 4], [NAMI_WAVE.releaseTicks - 2, 0]] as const) {

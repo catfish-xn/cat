@@ -245,6 +245,10 @@ export function executeG2Task(ctx: AbilityContext, unit: S13Unit, t: CombatTask)
         targetId: target.id, amount: splitTotal(t.amount, 4)[n], ordinal: n, total: 4, cancellable: false, actionSeq: t.actionSeq, attachedDot: true });
       return;
     }
+    // Display only (12-01): Nami's wave and Zoe's star announce each next hop as it leaves this enemy (abilityProjectileLaunched
+    // 'nami-wave' / 'zoe-star', from this enemy's cell to the next one, landing on that hop's tick). The first hop is announced on
+    // the cast (combat-s13-abilities.ts). The hop leaves whether or not this enemy still stands.
+    if (name === 'nami' || name === 'zoe') announceNextHop(ctx, unit, t);
     if (!target) return;
     if (name === 'trundle') hit(ctx, unit, target, t.amount, t.actionSeq, 0, 'physical', false, t.source); // the bite was packet 0
     else if (name === 'darius') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'physical', true, t.source); // the spin: packet n
@@ -345,4 +349,13 @@ export function executeV20Powder(ctx:AbilityContext,u:S13Unit,t:CombatTask):void
     ignite(ctx,u,victim,t.ordinal,t.actionSeq);
   }
   detonateMenaces(ctx,u,t.actionSeq,t.cell!);
+}
+/** Announces the hop after landing t (its next g2Landing of the same cast), for the renderer only. */
+function announceNextHop(ctx: AbilityContext, unit: S13Unit, t: CombatTask): void {
+  const next = unit.tasks.find(x => x.kind === 'g2Landing' && x.actionSeq === t.actionSeq && x.ordinal === t.ordinal + 1 && x.source.definitionId === t.source.definitionId);
+  const here = ctx.units.find(u => u.id === t.targetId);
+  if (!next || !next.targetId) return;
+  ctx.events.push({ type: 'abilityProjectileLaunched', tick: ctx.tick, sourceId: unit.id, targetId: next.targetId, arrivalTick: next.executeAtTick,
+    skill: champion(unit) === 'nami' ? 'nami-wave' : 'zoe-star', ordinal: next.ordinal, actionSeq: next.actionSeq, count: next.total,
+    ...(here ? { fromCell: { col: here.cell.col, row: here.cell.row } } : {}) });
 }

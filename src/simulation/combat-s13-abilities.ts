@@ -199,6 +199,9 @@ export function planS13Cast(ctx: AbilityContext, unit: S13Unit, target: S13Unit,
       }
       chain.forEach((enemy, n) => { addTask(unit, 'g2Landing', tick + NAMI_WAVE.firstHitTicks + n * NAMI_WAVE.bounceTicks, enemy.id, mag('Damage'), seq, n, chain.length);
         targets.push(enemy.id); });
+      // Display only: the first hop leaves her (the wave's later hops are announced as it leaves each enemy, combat-g2.ts).
+      events.push({ type: 'abilityProjectileLaunched', tick, sourceId: unit.id, targetId: chain[0]!.id, arrivalTick: tick + NAMI_WAVE.firstHitTicks,
+        skill: 'nami-wave', ordinal: 0, actionSeq: seq, count: chain.length });
       break;
     }
     case 'corki': {
@@ -226,6 +229,9 @@ export function planS13Cast(ctx: AbilityContext, unit: S13Unit, target: S13Unit,
         seen.add(next.id); hits.push(next, target);
       }
       hits.forEach((enemy, n) => { addTask(unit, 'g2Landing', tick + zoeStarHitTicks(n), enemy.id, mag('Damage'), seq, n, hits.length); targets.push(enemy.id); });
+      // Display only: the first hop leaves her (later hops are announced as the star leaves each enemy, combat-g2.ts).
+      events.push({ type: 'abilityProjectileLaunched', tick, sourceId: unit.id, targetId: target.id, arrivalTick: tick + zoeStarHitTicks(0),
+        skill: 'zoe-star', ordinal: 0, actionSeq: seq, count: hits.length });
       break;
     }
     default: return planG2Cast(ctx, unit, target, seq);

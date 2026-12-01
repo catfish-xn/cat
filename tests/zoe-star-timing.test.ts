@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stepCombat, type CombatEvent, type CombatState, type CombatUnit } from '../src/simulation/combat';
+import { stepCombat, type CombatEvent, type CombatState } from '../src/simulation/combat';
 import { resolveAbility } from '../src/simulation/combat-abilities';
 import { EMPTY_RUNTIME } from '../src/simulation/combat-s13-state';
 import { releasedLanding, ZOE_STAR, zoeStarHitTicks } from '../src/simulation/cast-windup';
@@ -28,6 +28,15 @@ describe("Zoe's star goes out and back", () => {
     expect(starHits(out).map(([t, id]) => [(t as number) - cast, id])).toEqual(['t', 'f1', 't', 'f2', 't'].map((id, n) => [zoeStarHitTicks(n), id]));
     expect([0, 1, 2, 3, 4].map(zoeStarHitTicks)).toEqual([ZOE_STAR.firstHitTicks, ZOE_STAR.firstHitTicks + ZOE_STAR.outTicks, ZOE_STAR.firstHitTicks + ZOE_STAR.outTicks + ZOE_STAR.backTicks,
       ZOE_STAR.firstHitTicks + 2 * ZOE_STAR.outTicks + ZOE_STAR.backTicks, ZOE_STAR.firstHitTicks + 2 * (ZOE_STAR.outTicks + ZOE_STAR.backTicks)]);
+  });
+  it('each hop is announced as it leaves (display only): from the enemy before it, landing on its own tick', () => {
+    const { out } = run(scene(), 80), cast = out.find(s => s.events.some(e => e.type === 'cast'))!.tick;
+    const hops = out.flatMap(s => s.events.filter(e => e.type === 'abilityProjectileLaunched' && (e as any).skill === 'zoe-star').map(e => e as any));
+    const landings = starHits(out).map(([t]) => t as number);
+    expect(hops.map(h => h.targetId)).toEqual(['t', 'f1', 't', 'f2', 't']);
+    expect(hops.map(h => h.arrivalTick)).toEqual(landings);
+    expect(hops.map(h => h.tick)).toEqual([cast, ...landings.slice(0, -1)]);
+    expect(hops[0].fromCell).toBeUndefined(); expect(hops.slice(1).every(h => h.fromCell)).toBe(true);
   });
   it('once thrown it lands every hit even if she dies; before that, her death stops it', () => {
     const cast = run(scene(), 80).out.find(s => s.events.some(e => e.type === 'cast'))!.tick, start = scene();
