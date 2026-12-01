@@ -1,5 +1,6 @@
 import { Camera, Group, Scene, Texture } from 'three';
-import { VIKTOR_FIELD_DELAY, VIKTOR_FIELD_OWN_SECONDS, VIKTOR_STORM_SECONDS, viktorFieldEnd } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { VIKTOR_FIELD_DELAY, VIKTOR_STORM_FORM_TICKS, VIKTOR_STORM_SECONDS, viktorFieldEnd } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { VIKTOR_STORM_FORM_TICKS as RULES_VIKTOR_STORM_FORM_TICKS } from '../src/simulation/cast-windup';
 import { realUnits, runRealCombat } from '../dev/castcmp/real-combat';
 import { describe, expect, it, vi } from 'vitest';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
@@ -304,31 +305,31 @@ describe('batch 2 runtime boundaries', () => {
     runtime.update(VIKTOR_FIELD_DELAY + .05, new Camera()); expect(field()).toBe(true);
     for (let second = 0; second < 28; second++) runtime.update(1, new Camera());
     expect(field()).toBe(true); // ~29 s after the cast
-    for (let i = 0; i < 15; i++) runtime.update(.1, new Camera());
-    expect(field()).toBe(false); // past the 3-star storm's 30 s, with no strike
+    for (let i = 0; i < 25; i++) runtime.update(.1, new Camera());
+    expect(field()).toBe(false); // past the 3-star storm's settling (formed, then 30 s), with no strike
     runtime.dispose();
   });
-  it('Viktor\'s field: about 1 s after his cast; to the storm\'s end at least, never cut before its own length', () => {
-    expect(VIKTOR_FIELD_DELAY).toBeGreaterThanOrEqual(0.9); expect(VIKTOR_FIELD_DELAY).toBeLessThanOrEqual(1.2);
-    // A storm ending before the field's own end (1 and 2 stars today) leaves the field its own length...
-    expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[1])).toBeCloseTo(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS);
-    expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[2])).toBeCloseTo(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS);
-    // ...and a longer one holds it to the storm's end.
-    expect(viktorFieldEnd(4)).toBe(4);
+  it('Viktor\'s field: from the rules\' forming tick to their settling tick, the forming tick mirrored from the rules', () => {
+    expect(VIKTOR_STORM_FORM_TICKS).toBe(RULES_VIKTOR_STORM_FORM_TICKS);
+    expect(VIKTOR_FIELD_DELAY).toBe(VIKTOR_STORM_FORM_TICKS / 20);
+    for (const star of [1, 2, 3] as const) expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[star])).toBeCloseTo(VIKTOR_FIELD_DELAY + VIKTOR_STORM_SECONDS[star], 9);
   });
   it('mirrors how long the rules\' storm holds the enemies up, per star', () => {
     for (const star of [1, 2, 3] as const) {
       // Enough tough enemies that even a 3-star Viktor reaches his cast.
       const units = realUnits({ unit: 'viktor', star, form: null, foe: 'drmundo', dist: 4, nfoes: 4, foestar: 3, ally: 'amumu', allystar: 2, allyCell: { row: 3, col: 2 } } as never);
-      let length: number | undefined;
+      let form: number | undefined, length: number | undefined;
       runRealCombat(units, 1, (state, shown) => {
-        if (length === undefined && (shown as any[]).some(e => e.type === 'cast' && e.sourceId === 'me'))
-          length = (state.units.find((u: any) => u.id === 'me').sixCost.storm.due - state.tick) / 20;
+        if (length === undefined && (shown as any[]).some(e => e.type === 'cast' && e.sourceId === 'me')) {
+          const storm = state.units.find((u: any) => u.id === 'me').sixCost.storm;
+          form = storm.formAt - state.tick; length = (storm.due - storm.formAt) / 20;
+        }
       });
+      expect(form, `${star} star`).toBe(VIKTOR_STORM_FORM_TICKS);
       expect(length, `${star} star`).toBe(VIKTOR_STORM_SECONDS[star]);
     }
   });
-  it.each([[1, 2], [2, 3]])('Viktor %i-star field: not there half a second in, there at its delay, kept past an early strike, off by its own end', async (star, storm) => {
+  it.each([[1, 2], [2, 3]])('Viktor %i-star field: not there before his storm forms, there from its forming tick to its settling tick, then off', async (star, storm) => {
     const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
     const long = syntheticSystem({ particleLifetime: constant(num(40)), lifetime: num(40), rate: constant(num(1)) });
     const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
@@ -340,26 +341,18 @@ describe('batch 2 runtime boundaries', () => {
     await runtime.warm('viktor');
     const c = { ...cast('v'), targetIds: ['target'] }, field = () => scene.children.some(child => child.userData.ltkSystem === 'c4ef93f3');
     b.begin([c]); b.event(c, true);
-    runtime.update(.5, new Camera()); expect(field()).toBe(false);
-    runtime.update(VIKTOR_FIELD_DELAY - .5 + .05, new Camera()); expect(field()).toBe(true);
-    runtime.update(storm - VIKTOR_FIELD_DELAY - .05, new Camera()); // the storm's end
-    b.begin([stormDamage(40 + storm * 20)]); b.event(stormDamage(40 + storm * 20), true);
-    if (storm + .3 < VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS) { runtime.update(.3, new Camera()); expect(field()).toBe(true); } // not taken off early
-    for (let i = 0; i < 20; i++) runtime.update(.1, new Camera());
-    expect(field()).toBe(false); // gone after its own end
+    runtime.update(VIKTOR_FIELD_DELAY - .05, new Camera()); expect(field()).toBe(false);
+    runtime.update(.1, new Camera()); expect(field()).toBe(true);
+    runtime.update(storm - .15, new Camera()); expect(field()).toBe(true); // just before it settles
+    b.begin([stormDamage(40 + VIKTOR_STORM_FORM_TICKS + storm * 20)]); b.event(stormDamage(40 + VIKTOR_STORM_FORM_TICKS + storm * 20), true);
+    for (let i = 0; i < 8; i++) runtime.update(.1, new Camera());
+    expect(field()).toBe(false); // gone after it settles
     runtime.dispose();
   });
-  it('the bridge holds the field to a storm that outlasts the field\'s own length (as a later storm end would)', () => {
-    const table = VIKTOR_STORM_SECONDS as Record<number, number>, before = table[1]!;
-    try {
-      table[1] = 4; // a storm (the harness's units are 1-star) ending after the field's own end
-      const { bridge: b, play } = bridge('viktor'), c = cast('v');
-      b.begin([c]); b.event(c, true);
-      expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: 'viktor-field', channelSeconds: 4 });
-      table[1] = before; play.mockClear();
-      b.begin([c]); b.event(c, true);
-      expect(play.mock.calls[0]?.[4].channelSeconds).toBeUndefined(); // today's 2 s storm: the field's own length
-    } finally { table[1] = before; }
+  it('the bridge holds the field to the storm\'s settling tick', () => {
+    const { bridge: b, play } = bridge('viktor'), c = cast('v'); // the harness's units are 1-star
+    b.begin([c]); b.event(c, true);
+    expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: 'viktor-field', channelSeconds: VIKTOR_FIELD_DELAY + VIKTOR_STORM_SECONDS[1] });
   });
   it('holds Viktor\'s field to a storm that outlasts its own length, then takes it off', async () => {
     const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
@@ -373,9 +366,9 @@ describe('batch 2 runtime boundaries', () => {
     // As the bridge plays it for a 4 s storm (longer than the field's own end).
     expect(runtime.play('viktor', 'v', [], 'cast', { skill: 'viktor-field', board: point, boardOnly: true, channelSeconds: viktorFieldEnd(4) })).toBe(true);
     runtime.update(VIKTOR_FIELD_DELAY + .05, new Camera()); expect(field()).toBe(true);
-    runtime.update(3.8 - VIKTOR_FIELD_DELAY - .05, new Camera()); expect(field()).toBe(true); // past its own end, the storm still on
+    runtime.update(4 - .15, new Camera()); expect(field()).toBe(true); // past the field's own length, the storm still on
     for (let i = 0; i < 10; i++) runtime.update(.1, new Camera());
-    expect(field()).toBe(false); // the storm's scheduled end took it off, strike or none
+    expect(field()).toBe(false); // the storm's settling took it off, strike or none
     runtime.dispose();
   });
   it('drops a Sevika spell still waiting on the slot machine, target hits included, when she dies first', async () => {

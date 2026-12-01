@@ -4797,9 +4797,9 @@
     "tests/vfx-ltk-batch2.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 41580,
+      "currentBytes": 41129,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "4c0416bcf3bab14ffb96ee2b5a95ea76e2ec7697d2c8d85d7b9521a1b0a1fda3",
+      "currentSha256": "2aa116c805c13a740df924884430bcca673d43451448e2e526c6a2ceceb548e8",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-batch3.test.ts": {
