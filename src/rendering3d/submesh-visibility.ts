@@ -1,5 +1,5 @@
 import type { Material, Mesh, Object3D, SkinnedMesh } from 'three';
-import type { SubmeshVisibility } from './contracts';
+import type { SubmeshVisibility, SubmeshVisibilityEvent } from './contracts';
 
 /** Frames per second of the clip frames that SubmeshVisibility events are written in. */
 export const SUBMESH_EVENT_FPS = 30;
@@ -39,6 +39,26 @@ export function unswitchedClips(root: Object3D, visibility: SubmeshVisibility | 
  * in the model. drmundo: his ultimate body follows his timed form (TIMED_FORMS), not his clips (Fable 2026-11-17).
  */
 export const HELD_SUBMESHES: Readonly<Record<string, readonly string[]>> = { drmundo: ['BodyUlt'] };
+
+/**
+ * Submeshes hidden for the whole of a clip, per model and clip, on top of the model's own visibility data. irelia: her
+ * cast carries her blades under the board, where the official client's board hides them (footage: no blades there
+ * during her guard); ours showed them through the board, standing behind her (12-01).
+ */
+export const CLIP_HIDDEN_SUBMESHES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  irelia: { tft13_irelia_spell: ['blades'] },
+};
+
+/** The model's visibility with CLIP_HIDDEN_SUBMESHES added: each listed clip hides its submeshes from its first frame. */
+export function withClipHidden(visibility: SubmeshVisibility | undefined, hidden: Readonly<Record<string, readonly string[]>> | undefined): SubmeshVisibility | undefined {
+  if (!hidden) return visibility;
+  const events: Record<string, readonly SubmeshVisibilityEvent[]> = { ...(visibility?.events ?? {}) };
+  for (const [clip, names] of Object.entries(hidden)) {
+    const key = clip.toLowerCase();
+    events[key] = [{ frame: 0, show: [], hide: [...names] }, ...(events[key] ?? []).map(event => ({ ...event, show: event.show.filter(name => !names.includes(name)) }))];
+  }
+  return { ...(visibility ?? {}), events };
+}
 
 /** The model's visibility without the clips that show a held submesh (the visibility itself when nothing is held). */
 export function withoutHeld(visibility: SubmeshVisibility | undefined, held: readonly string[] | undefined): SubmeshVisibility | undefined {
