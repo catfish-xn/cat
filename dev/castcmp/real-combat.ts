@@ -248,12 +248,15 @@ export function asScaleLabel(asScale: number | undefined): string | null {
 }
 /** A real combat started the way the game starts one: strategy snapshot, then the combat-start hooks (applyCombatStart via
  * createCombatWithEvents; Viktor's chaos energy, opening mana and shields are set there). Plain createCombat skips them. */
+/** Recording branch only (never merged): a Vander caster records with 卯足全力 (his hero spell). */
+const RECORD_VANDER_HERO = true;
 export function startRealCombat(units: any[], items: any[] = [], asScale = 1, foeItems: readonly { unitId: string; definitionId: string; slot: number }[] = []): { state: any; events: any[] } {
   const preparation: any = { board: DEFAULT_BOARD, benchSize: 7, units };
   // --foe-items: the foes' items, through the rules' recording-only field (which checks them by name). Without it the
   // snapshot is built exactly as before.
   const started = createCombatWithEvents(preparation, buildStrategySnapshot({ round: 1, preparation, items, temporaryEquipment: [],
-    augments: [], persistentGrowth: [], augmentProgress: [], ...(foeItems.length ? { recordingEnemyItems: foeItems } : {}) } as any), 'castcmp', 42);
+    augments: RECORD_VANDER_HERO && units.some(u => u.id === 'me' && u.definitionId === 'vander') ? [{ definitionId: 'all-out', choiceId: 'castcmp-hero', acquiredRound: 1 }] : [],
+    persistentGrowth: [], augmentProgress: [], ...(foeItems.length ? { recordingEnemyItems: foeItems } : {}) } as any), 'castcmp', 42);
   // Self-check: a replay that skipped combat start would silently change who casts and when.
   if (!(started.state as any).startEffectsApplied) throw new Error('real combat: combat-start hooks not applied');
   // --as-scale (recording only): the caster's base attack speed times asScale, after combat start. At 1 nothing is touched.
