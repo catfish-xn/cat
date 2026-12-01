@@ -199,7 +199,10 @@ export function unitAnchor(root: Object3D, body: Object3D | null, bone?: string,
  * default; false spawns none, as before.
  */
 export const MESH_BONE_CHILDREN = true;
-/** A mesh's pose as joints in the particle's own frame (engine space), posed at the particle's age. */
+/**
+ * A mesh's pose as joints in the particle's own frame, posed at the particle's age: the skeleton's space is the engine's
+ * (Meshes mirrors both the same way to draw), and the origin is scaled by the particle's drawn size (Anchor.inParticle).
+ */
 export function poseJoints(pose: Pose): Joints {
   const anchors = new Map<string, Anchor | null>();
   return name => {
@@ -207,15 +210,16 @@ export function poseJoints(pose: Pose): Joints {
     const slot = pose.jointNamed(name);
     const world = new Float32Array(16);
     const anchor: Anchor | null = slot < 0 ? null : {
-      originAt: time => { pose.worldInto(slot, Math.max(0, time), world); return [world[12]! * AXIS_SIGN[0], world[13]! * AXIS_SIGN[1], world[14]! * AXIS_SIGN[2]]; },
+      originAt: time => { pose.worldInto(slot, Math.max(0, time), world); return [world[12]!, world[13]!, world[14]!]; },
       basisInto: (time, out) => {
         pose.worldInto(slot, Math.max(0, time), world);
         for (let column = 0; column < 3; column++) {
           const length = Math.hypot(world[column * 4]!, world[column * 4 + 1]!, world[column * 4 + 2]!) || 1;
-          for (let row = 0; row < 3; row++) out[row * 3 + column] = world[column * 4 + row]! / length * AXIS_SIGN[row]! * AXIS_SIGN[column]!;
+          for (let row = 0; row < 3; row++) out[row * 3 + column] = world[column * 4 + row]! / length;
         }
         return out;
       },
+      inParticle: true,
     };
     anchors.set(name, anchor);
     return anchor;

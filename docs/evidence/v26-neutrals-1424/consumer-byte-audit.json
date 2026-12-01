@@ -5249,9 +5249,9 @@
     "tests/vfx-ltk-mesh-bone-children.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4744,
+      "currentBytes": 7765,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a514837d8b4be0715b4aba2c43b155a195e22eff40245198a7d42fe83af45ddb",
+      "currentSha256": "9162898ca671a746d034dca2b399f89134c5423d20de9b1d5efb6c73d683ec39",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-mesh-pool-matrix.test.ts": {
