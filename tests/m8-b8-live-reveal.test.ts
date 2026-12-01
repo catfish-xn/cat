@@ -107,33 +107,36 @@ describe('B8 real simultaneous loot-source deaths', () => {
     // live pair first: r01/r04 die in the tick-124 batch, then r03, r02 and r00 each alone. Terminal: Zyra to the empty (3,6),
     // r04, r02, r01 alone, then r00/r03 together in the action that ends combat.
     let state = accepted(api.startMatchCombat(clone(simultaneousB8Preparation(prefix))));
-    while (state.phase === 'combat' && state.combat.tick < 123) state = api.stepMatch(state).state;
+    // 2026-12-01 (Nami's wave and Zoe's star land hit by hit, the melee strikes after their wind-ups): same scene, the live pair moved
+    // to r03/r04 at tick 130 (was r01/r04 at 124).
+    while (state.phase === 'combat' && state.combat.tick < 129) state = api.stepMatch(state).state;
     expect(state.phase).toBe('combat');
-    expect(state.combat!.tick).toBe(123);
+    expect(state.combat!.tick).toBe(129);
     const before = state, resumedBefore = clone(before);
     const transition = api.stepMatch(before), resumedTransition = api.stepMatch(resumedBefore);
     expect(resumedTransition).toEqual(transition);
     state = transition.state;
     expect(state.phase).toBe('combat');
     const revealed = transition.events.filter(event => event.type === 'lootRevealed');
-    expect(revealed).toHaveLength(4); // r01's one entry and r04's three, in a live combat batch (re-pick: was r02's two + r04's three = 5).
+    expect(revealed).toHaveLength(4); // r03's one entry and r04's three, in a live combat batch (12-01: was r01's one + r04's three).
     const plan = state.m8.loot.frozen.rounds.find(round => round.encounterPlan.roundId === '4-7')!;
     expect(revealed.map(event => event.dropId)).toEqual([
-      ...plan.encounterPlan.drops.filter(d=>d.sourceUnitId!.endsWith('r01"]')||d.sourceUnitId!.endsWith('r04"]')).map(drop => drop.dropId), ...plan.choices.map(choice => choice.dropId),
+      ...plan.encounterPlan.drops.filter(d=>d.sourceUnitId!.endsWith('r03"]')||d.sourceUnitId!.endsWith('r04"]')).map(drop => drop.dropId), ...plan.choices.map(choice => choice.dropId),
     ]);
     const expectedDeaths = [
-      // Seed 15972 after the lawful Leona/Loris swap and Zyra's deploy to (6,5). r01/r04 die in the tick-124 batch, then r03,
+      // Seed 15972 after the lawful Leona/Loris swap and Zyra's deploy to (6,5). r03/r04 die in the tick-130 batch (12-01), then r01,
       // r02 and r00 each alone. These are recorded public-combat checkpoints, not independently derived constants.
       // 2026-11-25 re-pick (was Zyra (3,4): r02/r04 56 525/526, r03 86 730, r01 130 968, r00 147 1072).
-      { unitId: '["pve","4-7","razorbeaks-v1","r01"]', tick: 124, eventSeq: 1398 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r04"]', tick: 124, eventSeq: 1399 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r03"]', tick: 128, eventSeq: 1452 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r02"]', tick: 137, eventSeq: 1535 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r00"]', tick: 192, eventSeq: 1782 },
+      // 2026-12-01 (was r01/r04 124 1398/1399, r03 128 1452, r02 137 1535, r00 192 1782).
+      { unitId: '["pve","4-7","razorbeaks-v1","r03"]', tick: 130, eventSeq: 1492 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r04"]', tick: 130, eventSeq: 1493 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r01"]', tick: 139, eventSeq: 1608 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r02"]', tick: 166, eventSeq: 1799 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r00"]', tick: 185, eventSeq: 1894 },
     ];
     expect(state.combat!.neutralReceipts!.deaths).toEqual(expectedDeaths.slice(0,2));
     expect(transition.events.filter(event => event.type === 'death').map(event => [event.type === 'death' && event.unitId, event.tick, event.eventSeq])).toEqual(expectedDeaths.slice(0,2).map(death => [death.unitId, death.tick, death.eventSeq]));
-    expect(revealed.map(event => event.death.eventSeq)).toEqual([1398, 1399, 1399, 1399]); // re-pick: was [525, 525, 526, 526, 526]
+    expect(revealed.map(event => event.death.eventSeq)).toEqual([1492, 1493, 1493, 1493]); // 12-01: was [1398, 1399, 1399, 1399]
     for (const field of ['gold', 'items', 'preparation', 'persistentGrowth', 'nextUnitSerial', 'nextItemSerial',
       'resourceProvenance', 'rngState', 'choiceRngState', 'rewardRngState', 'equipmentState'] as const)
       expect(state[field]).toEqual(before[field]);
@@ -144,7 +147,7 @@ describe('B8 real simultaneous loot-source deaths', () => {
     expect(duplicate).toEqual({ state: restoredReveal, events: [] });
     expect(duplicate.state).toBe(restoredReveal);
     const forged = JSON.parse(serializeMatch(state));
-    forged.m8.loot.earnedEvidence.find((e:{dropId:string})=>e.dropId===revealed[1].dropId).death.eventSeq = 1398; // Substitute r01's real death identity for r04's first entry (re-pick: was revealed[2], r04's first entry after r02's two, given r02's 525).
+    forged.m8.loot.earnedEvidence.find((e:{dropId:string})=>e.dropId===revealed[1].dropId).death.eventSeq = 1492; // 12-01: r03's real death identity (was r01's 1398) // Substitute r01's real death identity for r04's first entry (re-pick: was revealed[2], r04's first entry after r02's two, given r02's 525).
     expect(() => restoreMatch(forged)).toThrow('Invalid B8 Match: duplicate death identity');
     let resumed = restoredReveal;
     while (state.phase === 'combat') {
@@ -157,8 +160,14 @@ describe('B8 real simultaneous loot-source deaths', () => {
     expect(state.m8.loot.receipts.filter(receipt=>liveIds.has(receipt.dropId))).toHaveLength(9);
 
     // Terminal branch: same seed and swap, Zyra deployed to (3,6) (re-pick, was (4,7)). The last two birds die in the action that ends combat.
+    // 2026-12-01 scene re-pick (Nami's wave and Zoe's star land hit by hit, the melee strikes after their wind-ups; scene only, same
+    // assertions): no Zyra hex alone, nor with Nami or Zoe moved, kept a terminal pair. Searched Zyra x one more public deploy of
+    // Nami, Zoe, Lux or Irelia over every player hex; Zyra to (5,4) with Nami to (6,4) is the first in that order with the last two
+    // birds (r00/r02) dying in the action that ends combat.
     // Preserve both obligations: live reveal above, and atomic terminal reveal+grant here.
-    let terminal = accepted(api.startMatchCombat(clone(simultaneousB8Preparation(prefix, {col:3, row:6}))));
+    const terminalPrep = simultaneousB8Preparation(prefix, {col:5, row:4});
+    const terminalNami = terminalPrep.preparation.units.find(u => u.team === 'player' && u.definitionId === 'nami')!;
+    let terminal = accepted(api.startMatchCombat(clone(accepted(api.deployMatchUnit(terminalPrep, terminalNami.id, {kind:'board', cell:{col:6, row:4}})))));
     let terminalResumed = clone(terminal), terminalEvents:readonly api.MatchEvent[]=[];
     while (terminal.phase === 'combat') {
       const a = api.stepMatch(terminal), b = api.stepMatch(terminalResumed);
@@ -166,23 +175,24 @@ describe('B8 real simultaneous loot-source deaths', () => {
       if(terminal.phase!=='combat')terminalEvents=a.events;
     }
     // 2026-11-25 re-pick (was Zyra (4,7): r04 40 463, r02 131 1291, r03 135 1325, r00/r01 165 1560/1561).
+    // 2026-12-01 re-pick (was Zyra (3,6): r04 40 468, r02 115 1142, r01 139 1342, r00/r03 177 1546/1547).
     const terminalDeaths = [
-      { unitId: '["pve","4-7","razorbeaks-v1","r04"]', tick: 40, eventSeq: 468 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r02"]', tick: 115, eventSeq: 1142 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r01"]', tick: 139, eventSeq: 1342 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r00"]', tick: 177, eventSeq: 1546 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r03"]', tick: 177, eventSeq: 1547 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r01"]', tick: 90, eventSeq: 849 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r03"]', tick: 96, eventSeq: 908 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r04"]', tick: 136, eventSeq: 1178 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r00"]', tick: 176, eventSeq: 1391 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r02"]', tick: 176, eventSeq: 1392 },
     ];
     expect(terminal.phase).toBe('settlement');
     expect(terminal.combat!.neutralReceipts!.deaths).toEqual(terminalDeaths);
     const terminalPlan = terminal.m8.loot.frozen.rounds.find(round => round.encounterPlan.roundId === '4-7')!;
     const terminalRevealed=terminalEvents.filter(e=>e.type==='lootRevealed');
-    expect(terminalRevealed).toHaveLength(3);
-    expect(terminalRevealed.map(e=>e.dropId)).toEqual(terminalPlan.encounterPlan.drops.filter(d=>d.sourceUnitId!.endsWith('r00"]')||d.sourceUnitId!.endsWith('r03"]')).map(d=>d.dropId));
-    expect(terminalRevealed.map(e=>e.death.eventSeq)).toEqual([1546,1546,1547]); // re-pick: was [1560,1560,1561]
+    expect(terminalRevealed).toHaveLength(4); // 12-01: r00's two and r02's two (was r00's two and r03's one = 3)
+    expect(terminalRevealed.map(e=>e.dropId)).toEqual(terminalPlan.encounterPlan.drops.filter(d=>d.sourceUnitId!.endsWith('r00"]')||d.sourceUnitId!.endsWith('r02"]')).map(d=>d.dropId));
+    expect(terminalRevealed.map(e=>e.death.eventSeq)).toEqual([1391,1391,1392,1392]); // 12-01 re-pick: was [1546,1546,1547]
     expect(terminalEvents.flatMap(e=>e.type==='death'?[[e.unitId,e.tick,e.eventSeq]]:[])).toEqual(terminalDeaths.slice(3).map(d=>[d.unitId,d.tick,d.eventSeq]));
     const forgedTerminal=JSON.parse(serializeMatch(terminal));
-    forgedTerminal.m8.loot.earnedEvidence.find((e:{dropId:string})=>e.dropId===terminalRevealed[2].dropId).death.eventSeq=1546; // re-pick: r00's 1546 (was 1560)
+    forgedTerminal.m8.loot.earnedEvidence.find((e:{dropId:string})=>e.dropId===terminalRevealed[2].dropId).death.eventSeq=1391; // 12-01 re-pick: r00's 1391 on r02's first entry (was r00's 1546 on r03's)
     expect(()=>restoreMatch(forgedTerminal)).toThrow('Invalid B8 Match: duplicate death identity');
     expect(revealMatchLoot(terminal,terminal.combat!)).toEqual({state:terminal,events:[]});
     expect(terminal.pendingChoice).toBeNull();expect(clone(terminal)).toEqual(terminal);

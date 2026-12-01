@@ -1,5 +1,5 @@
 import { scheduleShot } from './ability-projectile';
-import { HEIMER_FOCUS_SHARE_BPS, heimerRocketLaunchTick, JINX_ROCKET_LAUNCH_TICKS, MORDEKAISER_CLAW_TICKS, STEB_HEAL_TICKS } from './cast-windup';
+import { AKALI_DASH_HIT_TICKS, HEIMER_FOCUS_SHARE_BPS, heimerRocketLaunchTick, JINX_ROCKET_LAUNCH_TICKS, MORDEKAISER_CLAW_TICKS, STEB_HEAL_TICKS } from './cast-windup';
 import { recordBatch5RebelPulse } from './augment-pool-batch5-g2-rebel';
 import { CAST_WINDUP_TICKS } from './cast-windup';
 import { isAttackProxy } from './anomalies/availability';
@@ -60,7 +60,9 @@ export function planG22Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):s
       schedule(u,'g22ViSlam',ctx.tick+VI_SLAM_TICKS,t,ad('PercentAttackDamage_SecondaryDamage'),seq,1,2,t.cell);
       ids.push(t.id);break;
     case 'akali':
-      strike(t,mag('Damage'));strike(t,Math.floor(mag('SecondaryDamage')*(10000+Math.round(v('TargetDamageAmp')*10000))/10000));
+      // 12-01: the dash-back strike lands AKALI_DASH_HIT_TICKS after the cast (g2Landing, packet 1; amount taken now, the mark's
+      // amp included as before); the shuriken (packet 0) and the mark stay on the cast. She does not move.
+      strike(t,mag('Damage'));schedule(u,'g2Landing',ctx.tick+AKALI_DASH_HIT_TICKS,t,Math.floor(mag('SecondaryDamage')*(10000+Math.round(v('TargetDamageAmp')*10000))/10000),seq,1,2);ids.push(t.id);
       Object.assign(g22(t),{exposureFromTick:ctx.tick+1,exposureUntilTick:ctx.tick+1+Math.round(v('Duration')*20),exposureBps:Math.round(v('TargetDamageAmp')*10000)});break;
     case 'sett': {
       const targets=foes().slice(0,DISPLACEMENT_POLICY.sett.targets),mult=targets.length===1?1+v('SoloBonus'):1;

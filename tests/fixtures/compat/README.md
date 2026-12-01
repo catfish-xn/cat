@@ -172,3 +172,23 @@ skipped as above; the export equals the old file with that one substitution. SHA
 2026-12-01 卡蜜尔踢中时刻 v1: identity-only refresh, `contentDigest` (×2) `c5c7e7d4` → `260eba41` (`S13_COMBAT_RULES.camilleKick`);
 `m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
 skipped as above; the export equals the old file with that one substitution. SHA-256: `fc7477f23e56cb1fdeed61df8b2c1a00f4862e72bad80257f2727229a8314b4d`.
+
+2026-12-01 Heimerdinger rocket timing: identity-only refresh, `contentDigest` (×2) `260eba41` → `758165f7` (`S13_COMBAT_RULES.heimerRocketTiming`);
+`m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
+skipped as above; the export equals the old file with that one substitution. SHA-256: `46c661c4d746c1d8ddb4a928f0b9e75c4fe89969dd988fa2b3ad42df371fb5e0`.
+
+2026-12-01 Jayce thrown crystals: identity-only refresh, `contentDigest` (×2) `758165f7` → `1a9f76b3` (`S13_COMBAT_RULES.jayceCrystals`);
+`m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
+skipped as above; the export equals the old file with that one substitution. SHA-256: `429538e19b5c25023b3a0b3b851eb1ddae49e73b941da183ea193f1c3e871e73`.
+
+2026-12-01 Swain crows land: identity-only refresh, `contentDigest` (×2) `1a9f76b3` → `2bbe3f6b` (`S13_COMBAT_RULES.swainCrowLanding`);
+`m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
+skipped as above; the export equals the old file with that one substitution. SHA-256: `514f2e38b399cb1049bf740ba3e956e7ea7ff4996b08d59873ff4c86e306d760`.
+
+2026-12-01 Viktor storm and Sevika flame: identity-only refresh, `contentDigest` (×2) `2bbe3f6b` → `0d91e0c5` (`S13_COMBAT_RULES.sevikaFlameFirst`);
+`m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
+skipped as above; the export equals the old file with that one substitution. SHA-256: `2e53d8f74e430b40cab6103ea9914f8dfe5fec9890879c8b07ede71869b1e9da`.
+
+2026-12-01 Card rules 1201: identity-only refresh, `contentDigest` (×2) `0d91e0c5` → `cfffc77d` (`S13_COMBAT_RULES.meleeStrikeWindup`);
+`m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
+skipped as above; the export equals the old file with that one substitution. SHA-256: `920d994453946f642fd7533b8c79cb6fa41b70a0db767aa7f8518d3cd4a9ca20`.
