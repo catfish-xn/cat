@@ -133,9 +133,10 @@ describe('missile curves in an index (VfxIndex.missileCurves)', () => {
   });
 });
 
-// The export step reads the curves from the character's own bin (asset-gated: skipped where the extraction is absent).
-const SWAIN_BIN = process.env.SWAIN_BIN ?? '/home/aiapps/workspace/set13-worktrees/assets3d/assets3d-local/trial/local/extracted/characters/tft13_swain';
-describe.runIf(existsSync(SWAIN_BIN))('scripts/assets3d/vfx-missile-curves.mjs on the extracted character', () => {
+// The export step reads the curves from the character's own bin (asset-gated: skipped unless SWAIN_BIN names the extraction).
+// SWAIN_BIN: path to the extracted character bin.
+const SWAIN_BIN = process.env.SWAIN_BIN ?? '';
+describe.runIf(SWAIN_BIN !== '' && existsSync(SWAIN_BIN))('scripts/assets3d/vfx-missile-curves.mjs on the extracted character', () => {
   it("finds several spline flights for his crow, each two tangents, and none for a system no spell flies", () => {
     const big = 1e9, doc = parseBin(readFileSync(SWAIN_BIN), { maxBytes: big, maxCount: big, maxValues: big, maxStringBytes: big, maxDepth: 64 });
     const curves = missileCurves(doc, [WHOLE, HIT]);
