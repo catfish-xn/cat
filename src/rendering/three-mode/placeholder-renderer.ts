@@ -1802,7 +1802,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'attackWindup') {
         face(event.attackerId, event.targetId);
         if (current && !pieces.get(event.attackerId)?.holdPose.active) playAction('attack', event.attackerId, event.targetId, [event.targetId],
-          { landing: windupLanding(event) });
+          { variant: planned.variant, landing: windupLanding(event) });
       }
       if (event.type === 'attack') {
         const targets = planned.targets ?? [event.targetId];
