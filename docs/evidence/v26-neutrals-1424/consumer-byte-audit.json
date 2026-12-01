@@ -5565,9 +5565,9 @@
     "tests/vfx-ltk-violet-jab.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3871,
+      "currentBytes": 4868,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "97d80b75d8ac665c68543473b2ae9e99d3ea81ed1238e13b01bfa7feb016393c",
+      "currentSha256": "72d98e7a7c012d2a2f04c3328e2e8035c5b48bd8f4d7dcd1072c665fabef9f40",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-vladimir-heal.test.ts": {

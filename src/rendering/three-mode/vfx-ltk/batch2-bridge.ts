@@ -76,7 +76,8 @@ export function createBatch2VfxBridge(host: Host) {
   // Vi casters' grabbed target (the cast's first target), for her slam; and the tick each slam was drawn on (one per tick).
   const viTargets = new Map<string, string>();
   const viSlamTicks = new Map<string, number>();
-  // Violet casters: the jabs of their latest cast drawn so far (its first VIOLET_JABS damage packets are its jabs).
+  // Violet casters: the packets of their latest cast seen so far (its first VIOLET_JABS damage packets are its jabs, the next
+  // its uppercut).
   const violetJabs = new Map<string, number>();
   // Jinx casters' cells at their latest cast (cast.completionCell): where her rocket is drawn leaving from.
   const jinxCells = new Map<string, Cell>();
@@ -243,14 +244,17 @@ export function createBatch2VfxBridge(host: Host) {
       const viSlam = event.type === 'packetDamage' && event.sourceKind === 'ability' && event.delivery === 'ability-direct' && event.definitionId === 'vi-ability'
         && host.unit(event.sourceId)?.definitionId === 'vi' && viSlamTicks.get(event.sourceId) !== event.tick;
       if (viSlam) viSlamTicks.set(event.sourceId, event.tick);
-      // Violet's jabs land (combat-g2.ts g2Landing): her cast's first VIOLET_JABS packets, counted in catch-up too.
+      // Violet's jabs and uppercut land (combat-g2.ts g2Landing): her cast's first VIOLET_JABS packets, then one more, counted
+      // in catch-up too.
       if (event.type === 'cast' && host.unit(event.sourceId)?.definitionId === 'violet') violetJabs.set(event.sourceId, 0);
       const jabs = event.type === 'packetDamage' && event.sourceKind === 'ability' && event.delivery === 'ability-direct'
         && event.definitionId === 'violet-ability' ? violetJabs.get(event.sourceId) : undefined;
-      const violetJab = jabs !== undefined && jabs < VIOLET_JABS;
-      if (violetJab) violetJabs.set((event as { sourceId: string }).sourceId, jabs + 1);
+      const violetJab = jabs !== undefined && jabs < VIOLET_JABS, violetUppercut = jabs === VIOLET_JABS;
+      // After its jabs, the cast's next packet is its uppercut; later ones (another source's hit) draw nothing.
+      if (violetJab || violetUppercut) violetJabs.set((event as { sourceId: string }).sourceId, jabs! + 1);
       if (!current) return;
       if (violetJab && event.type === 'packetDamage' && event.hit) play('violet', event.sourceId, [event.targetId], 'violet-jab', 'cast', true);
+      if (violetUppercut && event.type === 'packetDamage' && event.hit) play('violet', event.sourceId, [event.targetId], 'violet-uppercut', 'cast', true);
       if (melDash) play('mel', event.unitId, [], 'mel-dash');
       if (melBolt) {
         const record = melCasts.get(event.sourceId)?.get(event.actionSeq), third = record?.third === true;
