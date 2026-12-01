@@ -343,9 +343,9 @@ export function groundLine(from: WorldPoint, toward: WorldPoint, cells: number, 
   const ux = dx / length, uz = dz / length, sx = from[0] - ux * back * cell, sz = from[2] - uz * back * cell;
   return [[sx, from[1], sz], [sx + ux * cells * cell, from[1], sz + uz * cells * cell]];
 }
-/** Rule ticks a flight by distance takes (TimelineCue.flightTicks): `cells` is the hex distance, in cells. */
-export function flightTicksFor(cells: number, perCell: number, min: number): number {
-  return Math.max(min, Math.ceil(cells * perCell - 1e-9));
+/** Rule ticks a flight by distance takes (TimelineCue.flightTicks): `cells` is the hex distance, in cells; `max` caps it. */
+export function flightTicksFor(cells: number, perCell: number, min: number, max = Infinity): number {
+  return Math.min(max, Math.max(min, Math.ceil(cells * perCell - 1e-9)));
 }
 /** A board cell, as the rules name it (column, row). */
 export interface HexCell { readonly col: number; readonly row: number }
@@ -372,7 +372,7 @@ export function flightCells(from: WorldPoint, to: WorldPoint, board: RowBoard | 
  */
 export function withFlight<T extends TimelineCue>(cue: T, cells: number | null): T {
   if (!cue.flightTicks) return cue;
-  const { perCell, min } = cue.flightTicks, seconds = (cells === null ? min : flightTicksFor(cells, perCell, min)) * 0.05;
+  const { perCell, min, max } = cue.flightTicks, seconds = (cells === null ? min : flightTicksFor(cells, perCell, min, max)) * 0.05;
   if (cue.event === 'projectile') return { ...cue, travelSeconds: seconds, duration: seconds + cue.duration - (cue.travelSeconds ?? 0) };
   return { ...cue, delay: cue.delay + seconds };
 }

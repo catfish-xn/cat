@@ -400,12 +400,12 @@ export const SWAIN_CROW_CURVES: readonly StrikeCurve[] = [
 ];
 /**
  * Swain's back-row crows flying on from the primary target to the nearby enemies (display only, Fable 12-01): rule ticks a
- * cell, and at least `minTicks`, flown straight from the primary target's place when the flock lands there. Fitted, not
+ * cell, at least `minTicks` and at most `maxTicks` (Fable 12-01: the hits they carry are never more than that late), flown straight from the primary target's place when the flock lands there. Fitted, not
  * original data: slower than the flock by the ratio between the original's two crow flights' speeds, the flock's speed
  * taken over a usual back-row distance to the primary. Where these crows leave from is inferred (the test-server footage
  * cannot tell whether they leave the primary target or Swain). The rules' own crow flights are to use the same values.
  */
-export const SWAIN_CROW_BOUNCE = Object.freeze({ perCell: 3, minTicks: 2 });
+export const SWAIN_CROW_BOUNCE = Object.freeze({ perCell: 3, minTicks: 2, maxTicks: 8 });
 export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // Elise's front-row cast as exported (batch3/elise.ts, baked into the asset index), with the Cocoon hit 6d6525e8 playing to its
   // system's own end instead of the default: no rule event ends it (11-15).
@@ -420,7 +420,7 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // Display only: the rules strike all of them on the cast's tick, so their damage numbers still show then (known
   // difference until the rules time these crows themselves).
   'swain-back': swainBatch3['swain-back']!.flatMap((cue): TimelineCue[] => {
-    const onward = { everyReceipt: true, fromPrimary: true, optional: true, flightTicks: { perCell: SWAIN_CROW_BOUNCE.perCell, min: SWAIN_CROW_BOUNCE.minTicks } };
+    const onward = { everyReceipt: true, fromPrimary: true, optional: true, flightTicks: { perCell: SWAIN_CROW_BOUNCE.perCell, min: SWAIN_CROW_BOUNCE.minTicks, max: SWAIN_CROW_BOUNCE.maxTicks } };
     if (cue.system === '9ad716c2') return [
       ...SWAIN_CROW_CURVES.map(curve => ({ ...cue, system: '3d2697ac', primary: true, curve, together: 'crows' })),
       { ...cue, system: '3d2697ac', delay: cue.delay + (cue.travelSeconds ?? 0), ...onward }];

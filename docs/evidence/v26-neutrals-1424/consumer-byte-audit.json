@@ -5494,9 +5494,9 @@
     "tests/vfx-ltk-swain-crow.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4497,
+      "currentBytes": 4848,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "365bfe2de3a96eb184207d60a58a08e2f8f12deb5f5dd3100f626fb958793ad3",
+      "currentSha256": "10bf1478c6b1f8942c25bcc85e9d97d0ef4486d674ecc455e4758eb18cafb174",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-tail-fade.test.ts": {

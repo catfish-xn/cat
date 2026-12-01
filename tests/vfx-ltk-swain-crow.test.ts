@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CUE_OVERRIDES, SWAIN_CROW_BOUNCE, SWAIN_CROW_CURVES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { swain } from '../src/rendering/three-mode/vfx-ltk/batch3/swain';
 import { mapSkillTimeline } from '../src/rendering/three-mode/vfx-ltk/timeline';
+import { flightTicksFor, withFlight } from '../src/rendering/three-mode/vfx-ltk/runtime';
 
 // Fable 11-21: Swain's back-row crow flies as the whole crow system (smoke and red flash with the trail it carries).
 // Fable 12-01: a flock of them, one crow on each of the original's curved flights, all to the primary target; every other
@@ -35,7 +36,7 @@ describe('Swain back-row crows', () => {
   });
   it('fly on from the primary target to each nearby enemy when the flock lands; those hits land with them', () => {
     const exported = swain['swain-back']!, bare = exported.find(cue => cue.system === TRAIL)!, struck = exported.find(cue => cue.system === HIT)!;
-    const r = (x: number) => Math.round(x * 1e9) / 1e9, lands = r(bare.delay + bare.travelSeconds!), bounce = { perCell: SWAIN_CROW_BOUNCE.perCell, min: SWAIN_CROW_BOUNCE.minTicks };
+    const r = (x: number) => Math.round(x * 1e9) / 1e9, lands = r(bare.delay + bare.travelSeconds!), bounce = { perCell: SWAIN_CROW_BOUNCE.perCell, min: SWAIN_CROW_BOUNCE.minTicks, max: SWAIN_CROW_BOUNCE.maxTicks };
     const { spawns } = mapSkillTimeline(CUE_OVERRIDES['swain-back']!, 'swain', ['p', 'a', 'b', 'c']);
     const on = spawns.filter(s => s.system === WHOLE && !s.curve);
     expect(on.map(s => [s.targetId, s.fromId, r(s.delay)])).toEqual([['a', 'p', lands], ['b', 'p', lands], ['c', 'p', lands]]);
@@ -50,8 +51,10 @@ describe('Swain back-row crows', () => {
     expect(alone.spawns.filter(s => s.system === WHOLE)).toHaveLength(SWAIN_CROW_CURVES.length);
     expect(alone.spawns.filter(s => s.system === HIT).map(s => s.targetId)).toEqual(['p']);
   });
-  it('the late part stays short: one cell 0.15 s, two 0.3 s', () => {
-    const seconds = (cells: number) => Math.max(SWAIN_CROW_BOUNCE.minTicks, Math.ceil(cells * SWAIN_CROW_BOUNCE.perCell)) * 0.05;
-    expect([1, 2].map(seconds)).toEqual([0.15000000000000002, 0.30000000000000004]);
+  it('the late part stays short: one cell 0.15 s, two 0.3 s, three cells and more capped at 0.4 s', () => {
+    const { perCell, minTicks, maxTicks } = SWAIN_CROW_BOUNCE;
+    expect([0, 1, 2, 3, 4, 6].map(cells => flightTicksFor(cells, perCell, minTicks, maxTicks))).toEqual([2, 3, 6, 8, 8, 8]);
+    const flown = (cells: number) => withFlight(CUE_OVERRIDES['swain-back']!.find(c => c.system === HIT && c.everyReceipt)!, cells).delay;
+    expect(flown(6) - flown(0)).toBeCloseTo((maxTicks - minTicks) * 0.05, 9);
   });
 });

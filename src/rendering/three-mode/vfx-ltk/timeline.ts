@@ -30,11 +30,12 @@ export interface TimelineCue {
   readonly travelSeconds?: number;
   /**
    * Flight by distance (fitted, not original data): the flight takes max(min, ceil(cells × perCell)) rule ticks of 50 ms,
+   * at most `max` when given,
    * cells being the board distance between caster (with fromPrimary, the primary target) and target where they stand when
    * the play starts. On a projectile it sets travelSeconds, keeping what the cue holds past its nominal flight; on a hit
    * the cue's delay counts from that landing. A cue whose ends are gone takes the shortest flight (min).
    */
-  readonly flightTicks?: { readonly perCell: number; readonly min: number };
+  readonly flightTicks?: { readonly perCell: number; readonly min: number; readonly max?: number };
   /**
    * Lasts the rule's flight (LtkPlayOptions.flightSeconds, from abilityProjectileLaunched): duration counts what the cue keeps
    * after the landing, so a ground band laid at launch clears on the landing frame plus that tail.
