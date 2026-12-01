@@ -61,10 +61,16 @@ export const RENNI_SLAM_AFTER_STUN_TICKS = 2;
  * on that tick still lets it go, one before does not; once let go it walks on (g2PowderMonkey / v20Powder). Renata's missiles
  * leave RENATA_MISSILE_FLIGHT_TICKS before they land.
  */
-export function releasedLanding(task: { kind: string; executeAtTick: number; source: { definitionId: string }; shot?: { arrivalTick?: number } }, tick: number): boolean {
+export function releasedLanding(task: { kind: string; executeAtTick: number; ordinal?: number; source: { definitionId: string }; shot?: { arrivalTick?: number } }, tick: number): boolean {
   if (task.kind === 'g2PowderMonkey' || task.kind === 'attackLanding') return true;
   if (task.kind === 'skillShot') return task.shot?.arrivalTick !== undefined; // a skill projectile in flight lands even if its caster died
   if (task.kind === 'g2PowderRelease') return task.executeAtTick <= tick;
+  // Nami's wave: released NAMI_WAVE.releaseTicks after the cast, i.e. (firstHitTicks - releaseTicks) + ordinal × bounceTicks before
+  // its n-th landing.
+  if (task.kind === 'g2Landing' && task.source.definitionId === 'zoe-ability')
+    return task.executeAtTick - zoeStarHitTicks(task.ordinal ?? 0) + ZOE_STAR.releaseTicks <= tick;
+  if (task.kind === 'g2Landing' && task.source.definitionId === 'nami-ability')
+    return task.executeAtTick - (NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks) - (task.ordinal ?? 0) * NAMI_WAVE.bounceTicks <= tick;
   return task.kind === 'g2Landing' && task.source.definitionId === 'renata-ability' && task.executeAtTick - RENATA_MISSILE_FLIGHT_TICKS <= tick;
 }
 
@@ -228,3 +234,23 @@ export const STEB_HEAL_TICKS = 5;
  * star level (inferred).
  */
 export const VIKTOR_STORM_FORM_TICKS = 13;
+/**
+ * Nami's wave (12-01, user via the coordinator: it bounces one enemy after another, as the 14.24 description says): it leaves
+ * NAMI_WAVE.releaseTicks after her cast, lands on her target NAMI_WAVE.firstHitTicks after the cast and on each next enemy
+ * NAMI_WAVE.bounceTicks after the one before; each enemy's damage settles where the wave lands on it. Once it has left it
+ * lands even if she dies (releasedLanding). Read on one official-server sample (1★, 60 fps; the bounce spacing is the mean of
+ * three readings, one of them of low confidence), not original data; to be re-checked.
+ */
+export const NAMI_WAVE = Object.freeze({ releaseTicks: 8, firstHitTicks: 16, bounceTicks: 8 } as const);
+/**
+ * Zoe's star (12-01, user via the coordinator: it bounces to the farthest enemy and back, as the 14.24 description says): it lands
+ * on her target ZOE_STAR.firstHitTicks after her cast; each repeat lands on its far enemy outTicks after the hit before it and
+ * back on her target backTicks after that; each hit settles where the star lands. Read on one official-server sample (1★, 60 fps;
+ * the first round trip, the clearer one; the star leaves her hand at releaseTicks), not original data; to be re-checked.
+ */
+export const ZOE_STAR = Object.freeze({ releaseTicks: 13, firstHitTicks: 18, outTicks: 6, backTicks: 10 } as const);
+/** Ticks from Zoe's cast to her star's n-th hit (0: her target; then far enemy, her target, ...). Once thrown (releaseTicks) the
+ * star lands every hit even if she dies (releasedLanding). */
+export function zoeStarHitTicks(n: number): number {
+  return ZOE_STAR.firstHitTicks + Math.ceil(n / 2) * ZOE_STAR.outTicks + Math.floor(n / 2) * ZOE_STAR.backTicks;
+}

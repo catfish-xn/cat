@@ -1,3 +1,4 @@
+import { zoeStarHitTicks } from '../src/simulation/cast-windup';
 import { DARIUS_SPIN_TICKS, LUX_SELF_SHIELD_TICKS, LUX_SHIELD_FLIGHT_TICKS, maddieShotFlightTicks } from '../src/simulation/cast-windup';
 import { rangedAttackFlightTicks } from '../src/simulation/cast-windup';
 import { stepLanded } from './helpers/landing';
@@ -138,8 +139,11 @@ describe('M5 independent finite combat rules', () => {
   });
   it('Nami hits each target at most once and Zoe returns to primary between unique far targets', () => {
     const roster = [dummy(), dummy('e2', 3, 3), dummy('e3', 4, 3), dummy('e4', 4, 4)];
-    const nami = stepCombat(battle([hero('nami'), ...roster]));
-    expect(packets(nami.events).filter(p => p.source.ownerId === 'p')).toHaveLength(4);
+    // 12-01: Nami's wave lands on each enemy in turn (NAMI_WAVE); the window runs to the last landing (was the cast step).
+    const nami = advance(battle([hero('nami'), ...roster]), 50);
+    expect(packets(nami.events).filter(p => p.source.ownerId === 'p' && p.source.sourceKind === 'ability')).toHaveLength(4);
+    expect(new Set(packets(nami.events).filter(p => p.source.ownerId === 'p' && p.source.sourceKind === 'ability').map(p => p.unitId)).size).toBe(4);
+    // 12-01: Zoe's hits land where her star lands (zoeStarHitTicks); the cast receipt still names every hit in order.
     const zoe = stepCombat(battle([hero('zoe'), ...roster]));
     const cast = casts(zoe.events)[0];
     // On the odd-r grid both far candidates are distance 2; code-point ID selects e3 first.
@@ -342,10 +346,12 @@ describe('M5 independent finite combat rules', () => {
     expect(packets(scar.events).map(p => p.raw)).toEqual([80, 80, 80]);
     expect(heals(scar.events)[0]).toMatchObject({ requested: 220, actual: 100, overheal: 120 });
     expect(scar.state.units.find(u => u.id === 'e')!.statuses![0]).toMatchObject({ startsAtTick: 2, expiresAtTick: 32 });
-    for (const [name, expected] of [['nami', 120], ['zoe', 140]] as const) {
-      const result = stepCombat(battle([hero(name), dummy()]));
-      expect(packets(result.events).map(p => p.raw)).toEqual([expected]);
-    }
+    // 12-01: Nami's wave lands where it reaches the enemy; her amount is unchanged, the window runs to it (was the cast step).
+    const namiOne = advance(battle([hero('nami'), dummy()]), 40);
+    expect(packets(namiOne.events).filter(p => p.source.ownerId === 'p' && p.source.sourceKind === 'ability').map(p => p.raw)).toEqual([120]);
+    // 12-01: Zoe's star lands on her target zoeStarHitTicks(0) after the cast; the amount is unchanged (was the cast step).
+    const zoeOne = advance(battle([hero('zoe'), dummy()]), 1 + zoeStarHitTicks(0));
+    expect(packets(zoeOne.events).filter(p => p.source.ownerId === 'p' && p.source.sourceKind === 'ability').map(p => p.raw)).toEqual([140]);
     const caitlyn = stepCombat(battle([hero('caitlyn'), dummy()], { rngState: 42 }));
     expect(packets(caitlyn.events).map(p => p.raw)).toEqual([200, 280]);
     expect(caitlyn.state.units.find(u => u.id === 'e')!.statuses![0]).toMatchObject({ kind: 'resistanceFlat', amount: -20, startsAtTick: 2 });

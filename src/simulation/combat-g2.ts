@@ -259,7 +259,9 @@ export function executeG2Task(ctx: AbilityContext, unit: S13Unit, t: CombatTask)
       hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'physical', false, t.source);
       if (t.ordinal === t.total - 1) applyStatus(target, t.source, 'stun', 0, Math.round(variable(unit, 'StunDuration') * 20), ctx.tick, ctx.events, false, '', undefined, true);
     }
-    else if (name === 'renata') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', t.ordinal > 0, t.source); // her missiles: target, then the blast's neighbours
+    else if (name === 'renata') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', t.ordinal > 0, t.source);
+    else if (name === 'nami') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her wave on its n-th enemy
+    else if (name === 'zoe') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her star's n-th hit // her missiles: target, then the blast's neighbours
     else if (name === 'zyra') {
       hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source);
       if (t.ordinal === 0) applyStatus(target, t.source, 'stun', 0, Math.round(variable(unit, 'StunDuration', 1) * 20), ctx.tick, ctx.events);
