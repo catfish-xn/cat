@@ -126,6 +126,15 @@ export interface TimelineCue {
    */
   readonly giveWay?: boolean;
   /**
+   * A board cue that faces a point (perStrike.plan, boardFacing) is tilted, on top of that facing, by how much steeper or
+   * shallower the camera sees its place than the camera's own forward direction, about the horizontal axis across that
+   * line of sight: wherever it stands it is seen at the angle the camera's middle sees, as a camera with little
+   * perspective would show it (Fable 12-01: Jayce's 3-star gates at the near edge drew as a line under our close camera,
+   * the original's show them whole). Follows the camera every frame. Its place, time, number and size do not change.
+   * Default off; only Jayce's gate ring sets it, and any other cue needs Fable's agreement first (a test holds the list).
+   */
+  readonly cameraPitch?: true;
+  /**
    * Uniform size of this system about its anchor. Omitted means 1.
    *
    * Multiplies the system's own offsets, particle size and velocity. It does not move the
