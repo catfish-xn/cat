@@ -135,6 +135,12 @@ export interface TimelineCue {
    */
   readonly brightness?: number;
   /**
+   * Like `brightness`, only for its system's trails: the emitters whose emission follows the distance the system travels.
+   * Multiplies with `brightness`. A thinned run (`density`) draws its trail with fewer overlapping additive particles, so it
+   * reads shorter and darker; this gives that light back without adding particles. Omitted means 1.
+   */
+  readonly trailBrightness?: number;
+  /**
    * It plays as long as its system does on its own (runtime.ts ownSeconds, read from the asset) and is not cut short:
    * `duration` is only what it keeps where the asset gives no end. Never with `stopAfter`.
    */
@@ -177,6 +183,11 @@ export interface TimelineCue {
    * particle budget (runtime needKey). Omitted means 1.
    */
   readonly density?: number;
+  /**
+   * Seconds its one-shot particles last to: each one's life is stretched (never shortened, at most four times) so that,
+   * born at its own time, it ends then (runtime withLifeTo). Set by a play's hold, not a cue list.
+   */
+  readonly lifeTo?: number;
   /**
    * With `location: 'board'`: it plays this many board cells along the row (world X, + to the right, −8 to 8) from the play's
    * board point, so one play can place cues at both ends of a row (Malzahar's 3-star waves from both side edges, one

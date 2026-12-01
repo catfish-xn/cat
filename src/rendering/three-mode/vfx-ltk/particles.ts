@@ -230,6 +230,8 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
   arriveShare?: number;
   /** Each particle's red, green and blue times this when drawn (TimelineCue.brightness). Omitted means 1. */
   brightness?: number;
+  /** The same, on top of `brightness`, for the system's trails only: emitters whose emission follows its travel (TimelineCue.trailBrightness). */
+  trailBrightness?: number;
   /** After `stopAfter`, ease every particle's alpha to nothing by `duration` (see `fadeAt`). */
   fadeOut?: boolean;
   /** Seconds from cue start when alpha begins easing to nothing by `duration` (see `fadeAt`). */
@@ -275,6 +277,8 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
   const stencils: (StencilClaim & { material: ParticleDraw['material'] })[] = [];
   const draws: ParticleDraw[] = [], overlays: AttachedDraw[] = [], rootSources: Source[] = [driver];
   const outliving = new Set<ParticleDraw>();
+  /** The draws of emitters whose emission follows the system's travel (its trails), for trailBrightness. */
+  const trails = new Set<ParticleDraw>();
   const passes = { early: false, late: false, soft: false };
   try {
     for (const definition of prepared.drawn) {
@@ -316,7 +320,7 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
         draw.object.name = `${emitter.name ?? '?'}#${definition.rank}`;
         draw.object.layers.disableAll(); for (const layer of layers) draw.object.layers.enable(layer);
         const phases = drawPhases(emitter); passes.early ||= phases.warpsEarly; passes.late ||= phases.warpsLate; passes.soft ||= fades(emitter);
-        draws.push(draw); object.add(draw.object); if (outlivesStop(emitter)) outliving.add(draw); const use = stencilOf(emitter); if (use) stencils.push({ use, live: true, material: draw.material });
+        draws.push(draw); object.add(draw.object); if (outlivesStop(emitter)) outliving.add(draw); if (emitter.rateByVelocity !== null) trails.add(draw); const use = stencilOf(emitter); if (use) stencils.push({ use, live: true, material: draw.material });
       }
     }
   } catch (error) { for (const draw of draws) draw.dispose(); throw error; }
@@ -341,7 +345,7 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
     reuse(next: typeof options) {
       if (closed) return;
       spec.anchor = next.anchor; spec.target = next.target; spec.joints = next.joints; spec.attachment = next.attachment;
-      spec.projectileSeconds = next.projectileSeconds; spec.fixedTime = next.fixedTime; spec.arc = next.arc; spec.curve = next.curve; spec.arriveShare = next.arriveShare; spec.brightness = next.brightness; spec.duration = next.duration; spec.stopAfter = next.stopAfter; spec.seed = next.seed; spec.fadeOut = next.fadeOut; spec.fadeFrom = resolveFadeFrom(next); spec.tailFade = next.tailFade;
+      spec.projectileSeconds = next.projectileSeconds; spec.fixedTime = next.fixedTime; spec.arc = next.arc; spec.curve = next.curve; spec.arriveShare = next.arriveShare; spec.brightness = next.brightness; spec.trailBrightness = next.trailBrightness; spec.duration = next.duration; spec.stopAfter = next.stopAfter; spec.seed = next.seed; spec.fadeOut = next.fadeOut; spec.fadeFrom = resolveFadeFrom(next); spec.tailFade = next.tailFade;
       spec.scale = next.scale ?? 1; driver.setScale(spec.scale);
       elapsed = 0; peak = 0; childPeak = 0; ending = null; driver.reseed(next.seed); rig = rigFor(); driver.steer(rig);
     },
@@ -369,8 +373,9 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
       const state: DrawFrameState = { camera: eye, gl: frameRenderer };
       const fade = (spec.fadeFrom !== undefined ? fadeAt(elapsed, spec.duration, spec.fadeFrom) : 1) * (ending ? fadeAt(elapsed, ending.to, ending.from) : 1);
       const tail = spec.tailFade ? fadeAt(elapsed, spec.tailFade.to, spec.tailFade.from) : 1;
-      if (tail === 1) withDrawFade(fade, () => { for (const draw of draws) draw.update(state); }, spec.brightness ?? 1);
-      else for (const draw of draws) withDrawFade(outliving.has(draw) ? fade : fade * tail, () => draw.update(state), spec.brightness ?? 1);
+      const lit = spec.brightness ?? 1, trailLit = lit * (spec.trailBrightness ?? 1);
+      if (tail === 1 && trailLit === lit) withDrawFade(fade, () => { for (const draw of draws) draw.update(state); }, lit);
+      else for (const draw of draws) withDrawFade(outliving.has(draw) ? fade : fade * tail, () => draw.update(state), trails.has(draw) ? trailLit : lit);
     },
     dispose() { if (closed) return; closed = true; object.removeFromParent(); for (const draw of draws) draw.dispose(); object.clear(); },
   };
