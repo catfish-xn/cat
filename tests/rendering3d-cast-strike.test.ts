@@ -84,14 +84,16 @@ describe('a cast strike lands on the rules tick (CastStrike), without a landing'
 
 // Synthetic values only: the same wind-up, a hip that rises during it and comes back down 0.4 s into the second clip (1.0 s
 // into the cast at 1x), and a landing time of 0.6 s.
-function leap(ticks = 4, landSeconds = 0.6) {
+function leap(ticks = 4, landSeconds = 0.6, withOut = false) {
   const root = new Group(), foot = new Bone(), hip = new Bone(); foot.name = 'Foot'; hip.name = 'Hip'; root.add(foot, hip);
   const clips = [
     new AnimationClip('rest', 1, [new NumberKeyframeTrack('Foot.position[z]', [0, 1], [0, 0]), new NumberKeyframeTrack('Hip.position[y]', [0, 1], [0, 0])]),
     new AnimationClip('kick', 0.6, [new NumberKeyframeTrack('Foot.position[z]', [0, 0.4, 0.6], [0, 10, 4]), new NumberKeyframeTrack('Hip.position[y]', [0, 0.5, 0.6], [0, 10, 10])]),
     new AnimationClip('land', 1, [new NumberKeyframeTrack('Foot.position[z]', [0, 1], [4, 0]), new NumberKeyframeTrack('Hip.position[y]', [0, 0.4, 1], [10, 0, 0])]),
+    new AnimationClip('end', 0.5, [new NumberKeyframeTrack('Hip.position[y]', [0, 0.5], [0, 0])]),
   ];
-  const metadata = { castSequence: { in: 'kick', main: 'land' }, castStrike: { bone: 'Foot', ticks, land: { bone: 'Hip', seconds: landSeconds } } };
+  const metadata = { castSequence: withOut ? { in: 'kick', main: 'land', out: 'end' } : { in: 'kick', main: 'land' },
+    castStrike: { bone: 'Foot', ticks, land: { bone: 'Hip', seconds: landSeconds } } };
   const mixer = new UnitAnimationMixer(root, clips, { idle: 'rest', cast: 'land' }, metadata);
   const state = new UnitActionState('a', { blendSeconds: 0, resolvePlayback: action => mixer.resolvePlayback(action, 0) });
   mixer.apply(state.output);
@@ -135,6 +137,29 @@ describe('a cast strike with a landing (CastStrike land)', () => {
     f.mixer.apply(output);
     f.mixer.update(0.4); expect(f.action('kick').time).toBeCloseTo(0.4);
     f.mixer.update(0.2); expect(f.action('land').time).toBeCloseTo(0.4); expect(f.hip.position.y).toBeCloseTo(0);
+  });
+
+  // Frame-sized updates (as the renderer gives), and a speed-up that runs past a clip that is not the cast's last: the review's
+  // two gaps (#884): without the settle counting down on each update, or with a later clip timed at the old single speed,
+  // these turn red while the larger steps above stay green.
+  const frames = (f: ReturnType<typeof leap>, seconds: number) => { for (let i = 0, n = Math.round(seconds * 60); i < n; i++) f.mixer.update(1 / 60); };
+  it('frame-sized updates: the strike on its tick, the landing on its time, 1x after it', () => {
+    const f = leap(); f.mixer.apply(f.state.consume(cast));
+    frames(f, 0.2); expect(f.action('kick').time).toBeCloseTo(0.4, 2);
+    frames(f, 0.4); expect(f.action('land').time).toBeCloseTo(0.4, 2);
+    frames(f, 0.2); expect(f.action('land').time).toBeCloseTo(0.6, 2); expect(f.action('land').getEffectiveTimeScale()).toBe(1);
+  });
+
+  it('three clips: the last one starts when the sped-up middle one really ends', () => {
+    const f = leap(4, 0.6, true); f.mixer.apply(f.state.consume(cast));
+    f.mixer.update(1.1); expect(f.action('land').time).toBeCloseTo(0.9, 5);
+    f.mixer.update(0.2); expect(f.action('end').time).toBeCloseTo(0.1, 5);
+  });
+
+  it('three clips, frame-sized updates', () => {
+    const f = leap(4, 0.6, true); f.mixer.apply(f.state.consume(cast));
+    frames(f, 1.1); expect(f.action('land').time).toBeCloseTo(0.9, 2);
+    frames(f, 0.2); expect(f.action('end').time).toBeCloseTo(0.1, 2);
   });
 
   it('a landing already on or before its time plays at 1x after the strike', () => {

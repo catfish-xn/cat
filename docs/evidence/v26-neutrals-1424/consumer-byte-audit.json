@@ -2909,9 +2909,9 @@
     "tests/rendering3d-cast-strike.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 9573,
+      "currentBytes": 11236,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "07662cf469ab1cf25e2e4a1b2f2c530a0db7b6280f3caf0d07b035f333177d3c",
+      "currentSha256": "6b6564c5803069b14909ea870f5127eeb5aa2dcbe12411a6d43acb505d760699",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-cast-travel-clips.test.ts": {
