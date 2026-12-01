@@ -27,7 +27,7 @@ export const VI_SLAM_TICKS = 17;
  * (tft13_camille_spell1), as the original's damage number does; fitted, not original data. The damage type is picked
  * when the kick lands. See docs/S13_RULES_GAP.md (卡蜜尔).
  */
-export const CAMILLE_KICK_TICKS = 5;
+export const CAMILLE_KICK_TICKS = 3;
 /** User-approved 10-24: Ambessa's gauntlet slam stuns its target for 1 s (was 0.25 s); the slam↔gauntlet link is inferred (P). */
 export const AMBESSA_SLAM_STUN_TICKS = 20;
 import { DISPLACEMENT_POLICY, grabAdjacent, pullToward, rawRangeToHexes } from './combat-displacement';
