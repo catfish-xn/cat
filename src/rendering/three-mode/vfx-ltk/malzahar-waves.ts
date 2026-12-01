@@ -14,8 +14,8 @@ export const MALZAHAR_WAVE = {
   arrive: 0.48,
   /** Seconds after the first crystals that every row's waves are gone, and the fade before it. */
   wavesEnd: 1.45, waveFade: 0.12,
-  /** Seconds after the first crystals that both walls are gone, after the waves, and the fade before it. */
-  wallsEnd: 1.55, wallFade: 0.15,
+  /** Seconds after the first crystals that both walls are gone, after the waves, and the fade before it: solid to about 1.4. */
+  wallsEnd: 1.7, wallFade: 0.3,
   /** Cells outside the edge cell's centre a wave starts from (the board's rim). */
   outside: 0.5,
   /** Cells from a row's left start to its right start: the board's seven columns, edge cell to edge cell, plus both rims. */

@@ -178,8 +178,11 @@ export interface TimelineCue {
    * particle budget (runtime needKey). Omitted means 1.
    */
   readonly density?: number;
-  /** Its one-shot particles live this many times as long, 1–4 (runtime withLifeStretch). Set by a play's hold, not a cue list. */
-  readonly lifeStretch?: number;
+  /**
+   * Seconds its one-shot particles last to: each one's life is stretched (never shortened, at most four times) so that,
+   * born at its own time, it ends then (runtime withLifeTo). Set by a play's hold, not a cue list.
+   */
+  readonly lifeTo?: number;
   /**
    * With `location: 'board'`: it plays this many board cells along the row (world X, + to the right, −8 to 8) from the play's
    * board point, so one play can place cues at both ends of a row (Malzahar's 3-star waves from both side edges, one

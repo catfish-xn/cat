@@ -5288,9 +5288,9 @@
     "tests/vfx-ltk-play-hold.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5297,
+      "currentBytes": 5672,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "d8cc02e85fa1d6bc8eb35e41a5e750bba084b03b84cc866961e22f227a36904e",
+      "currentSha256": "53418856fea06365a024dd6d9dfb115fb4eb0c49a0dd8f0686baaeba212c917a",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-play-out-deadline.test.ts": {
