@@ -5,7 +5,7 @@ import { EMPTY_RUNTIME } from '../src/simulation/combat-s13-state';
 import { nextRandom } from '../src/simulation/rng';
 import { applyStatus, grantShield, origin, type S13Unit } from '../src/simulation/combat-s13-state';
 import { battle, freeze, unit } from './combat-helpers';
-import { MALZAHAR_3STAR_GATE_TICKS, SEVIKA_PUNCH_HIT_TICKS } from '../src/simulation/cast-windup';
+import { MALZAHAR_3STAR_GATE_TICKS, SEVIKA_FLAME_FIRST_TICKS, SEVIKA_PUNCH_HIT_TICKS } from '../src/simulation/cast-windup';
 
 function hero(name: string, star: 1|2|3 = 1, patch: Partial<CombatUnit> = {}): CombatUnit {
   return unit('p','player',1,3,{definitionId:name,starLevel:star,ability:resolveAbility(name+'-ability',star),
@@ -44,7 +44,8 @@ describe('14.24b five-cost independent vectors; AD100/AP100, zero resists',()=>{
   it.each([
     [1,260,780,338,832], [2,270,810,351,864], [3,2000,6000,2600,6400],
   ] as const)('Sevika %s star: flame base and both multipliers, same two RNG words',(star,base,punch,splash,bite)=>{
-    const flame=roll(battle([hero('sevika',star),dummy()],{rngState:seed[0]}));
+    // Her flamethrower's first burst lands SEVIKA_FLAME_FIRST_TICKS after the stop (12-01, window only; was roll(), the stop itself).
+    const flame=advance(battle([hero('sevika',star),dummy()],{rngState:seed[0]}),1+SLOT+SEVIKA_FLAME_FIRST_TICKS);
     // Sevika's punch settles on the fist hit, SEVIKA_PUNCH_HIT_TICKS after the slot machine stops (rule chain 11-24): the scene runs
     // on to that hit; the amounts are unchanged.
     const fist=advance(battle([hero('sevika',star),dummy(),dummy('e2',{cell:{col:3,row:3}})],{rngState:seed[1]}),1+SLOT+SEVIKA_PUNCH_HIT_TICKS);
@@ -57,7 +58,8 @@ describe('14.24b five-cost independent vectors; AD100/AP100, zero resists',()=>{
   });
   it('flamethrower continues beyond two seconds, samples live adjacency, and stops when its target dies',()=>{
     let state=battle([hero('sevika'),dummy('e',{hp:1000,maxHp:1000}),dummy('side',{cell:{col:3,row:3}})],{rngState:seed[0]});
-    const before=advance(freeze(state),41+SLOT);state=before.state;
+    // 12-01 (window only): every burst comes SEVIKA_FLAME_FIRST_TICKS later than before, so the windows and the expiry tick move by it.
+    const before=advance(freeze(state),41+SLOT+SEVIKA_FLAME_FIRST_TICKS);state=before.state;
     expect(damage(before.events).filter(d=>d.context.targetId==='e').map(d=>d.raw)).toEqual([260,260,260]);
     expect(damage(before.events).filter(d=>d.context.targetId==='side').map(d=>d.raw)).toEqual([130,130,130]);
     expect(get(state).statuses?.some(s=>s.kind==='channel')).toBe(true);
@@ -65,7 +67,7 @@ describe('14.24b five-cost independent vectors; AD100/AP100, zero resists',()=>{
     expect(get(after.state,'e').alive).toBe(false);
     expect(get(after.state).tasks?.some(t=>t.kind==='g23Flame')).toBe(false);
     expect(get(after.state).statuses?.some(s=>s.kind==='channel')).toBe(false);
-    expect(after.events).toContainEqual(expect.objectContaining({type:'activityChanged',tick:61+SLOT,reason:'expired'}));
+    expect(after.events).toContainEqual(expect.objectContaining({type:'activityChanged',tick:61+SLOT+SEVIKA_FLAME_FIRST_TICKS,reason:'expired'}));
     expect(after.state.rngDraws).toBe(2);
   });
   it.each(['control','death'] as const)('flamethrower stops on caster %s and cannot resume from its task',(stop)=>{
