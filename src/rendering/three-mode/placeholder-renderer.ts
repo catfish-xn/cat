@@ -350,7 +350,7 @@ interface PieceView {
    * A board point it turns to look at instead of `facing` from `from` until `until` (renderer clock seconds), smoothly like any
    * other turn: the battle-2 bridge points Jinx at where her rocket lands while she fires it (batch2-bridge.ts facePoint).
    */
-  facePoint: { readonly x: number; readonly z: number; readonly from: number; readonly until: number } | null;
+  facePoint: { readonly x: number; readonly z: number; readonly from: number; readonly until: number; readonly turnSeconds?: number } | null;
   /** Its root's rotation.y, turned smoothly (unit-facing.ts). */
   readonly turn: HeadingTurn;
   /** It stands in (or glides to) a bench cell this frame: it keeps its rest heading and never turns (unit-facing.ts). */
@@ -780,7 +780,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     board: () => grid?.radius !== undefined && grid.origin ? { columns: grid.columns, radius: grid.radius, origin: grid.origin } : null,
     attachedLayers: () => !reducedMotion() && !skillFxOff() && !attachedOff(), tick: () => ltkTick }) : null;
   const batch2Vfx = createBatch2VfxBridge({ unit: id => pieces.get(id), board: () => lastFrame,
-    facePoint: (id, point, seconds, after = 0) => { const view = pieces.get(id); if (view) view.facePoint = point ? { x: point[0], z: point[2], from: clock + after, until: clock + seconds } : null; },
+    facePoint: (id, point, seconds, after = 0, turnSeconds) => { const view = pieces.get(id); if (view) view.facePoint = point ? { x: point[0], z: point[2], from: clock + after, until: clock + seconds, ...(turnSeconds !== undefined ? { turnSeconds } : {}) } : null; },
     play: (...args) => !reducedMotion() && (ltk?.play(...args) ?? false), stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
   const jayceCrystals = createJayceCrystals({ play: (...args) => ltk?.play(...args) ?? false, stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
   if (ltk) batch3 = createBatch3Vfx(ltk, scene, id => pieces.get(id), { load: loadModel ?? undefined, reduced: reducedMotion });
@@ -2243,7 +2243,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
           : aim?.alive && aim.root.visible ? { x: aim.root.position.x, z: aim.root.position.z } : null;
         view.root.rotation.y = view.turn.update(desiredHeading({ team: view.team,
           alive: view.alive, fighting: !!fighting, onBench: view.onBench, position: { x: view.root.position.x, z: view.root.position.z },
-          destination: { x: view.target.x, z: view.target.z }, target }), seconds);
+          destination: { x: view.target.x, z: view.target.z }, target }), seconds, looking?.turnSeconds);
         view.root.position.addScaledVector(step, follow);
         if (view.alive && id === lastFrame?.selectedId) view.root.position.y += SELECT_LIFT;
         // Hop: two bounces a second, each dancer a little out of step with the next.

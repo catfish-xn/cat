@@ -21,12 +21,13 @@ const rocketFlight = JINX_ROCKET_FLIGHT_TICKS * 0.05;
 /**
  * While she fires her rocket she looks at where it lands, not at the unit she targets (推断，归属存疑: in three live clips her
  * body and launcher point where the rocket goes as she fires; none shows a target elsewhere). She keeps looking at her target
- * through her rocket cast's wind-up and turns there only `turnBeforeLaunch` before the rules launch it (量自正式服画面，非原版数据:
- * in two 2-star live clips she holds her pose after her mana empties and turns a moment before her muzzle flash); she looks
+ * through her rocket cast's wind-up and turns there only `turnBeforeLaunch` before the rules launch it, quickly, in
+ * `turnSeconds`, so she faces it before her muzzle flash (量自正式服画面，非原版数据: in two 2-star live clips she holds her
+ * pose after her mana empties and turns a moment before her muzzle flash, done in a few frames); she looks
  * there for at most `holdSeconds` from her cast (our own cap, for a cast the rules cut short), and from its launch until it
  * lands and a moment after (`afterLanding`, our own), then back to her target.
  */
-export const JINX_ROCKET_FACING = { turnBeforeLaunch: 0.12, holdSeconds: 2.5, afterLanding: 0.1 } as const;
+export const JINX_ROCKET_FACING = { turnBeforeLaunch: 0.15, turnSeconds: 0.1, holdSeconds: 2.5, afterLanding: 0.1 } as const;
 /** It flies at a point this far (board units) above the cell it lands on, so its body does not sink into the floor in its last frames. */
 export const JINX_ROCKET_DRAWN = { aimLift: 50 } as const;
 /**

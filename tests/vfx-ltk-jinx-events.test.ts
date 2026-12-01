@@ -229,15 +229,15 @@ describe("Jinx's rocket from the real rules", () => {
   });
 
   it('her rocket cast turns her to where it will land shortly before the launch, its launch to where it lands, and its landing back to her target', () => {
-    const turns: { id: string; point: unknown; seconds: number; after?: number }[] = [], plays: { skill: string; aimPoint?: unknown }[] = [];
+    const turns: { id: string; point: unknown; seconds: number; after?: number; turn?: number }[] = [], plays: { skill: string; aimPoint?: unknown }[] = [];
     const bridge = createBatch2VfxBridge({ unit: id => ({ definitionId: id === 'jx' ? 'jinx' : 'amumu', form: 'front', starLevel: 2, alive: true }), board: () => FRAME as never,
       play: (_c, _s, _t, _a, context) => { plays.push({ skill: context.skill!, aimPoint: context.aimPoint }); return true; },
-      facePoint: (id, point, seconds, after) => { turns.push({ id, point, seconds, ...(after !== undefined ? { after } : {}) }); } });
+      facePoint: (id, point, seconds, after, turn) => { turns.push({ id, point, seconds, ...(after !== undefined ? { after } : {}), ...(turn !== undefined ? { turn } : {}) }); } });
     // A zap cast turns her nowhere.
     bridge.event(cast(5, 'zap'), true);
     expect(turns).toEqual([]);
     bridge.event(cast(10, 'rocket'), true);
-    expect(turns).toEqual([{ id: 'jx', point: point(3, 3), seconds: JINX_ROCKET_FACING.holdSeconds, after: expect.closeTo((JINX_ROCKET_LAUNCH_TICKS * 0.05 - JINX_ROCKET_FACING.turnBeforeLaunch), 9) }]);
+    expect(turns).toEqual([{ id: 'jx', point: point(3, 3), seconds: JINX_ROCKET_FACING.holdSeconds, after: expect.closeTo((JINX_ROCKET_LAUNCH_TICKS * 0.05 - JINX_ROCKET_FACING.turnBeforeLaunch), 9), turn: JINX_ROCKET_FACING.turnSeconds }]);
     bridge.event(rocket('abilityProjectileLaunched', 37), true);
     expect(turns[1]).toEqual({ id: 'jx', point: point(3, 3), seconds: 10 * 0.05 + JINX_ROCKET_FACING.afterLanding });
     // Her muzzle flash (its smoke with it) faces the landing point too.
@@ -251,11 +251,11 @@ describe("Jinx's rocket from the real rules", () => {
   });
 
   it('an enemy-side Jinx turns, on her rocket cast, to the mirrored centre cell on her enemies\' side', () => {
-    const turns: { id: string; point: unknown; seconds: number; after?: number }[] = [];
+    const turns: { id: string; point: unknown; seconds: number; after?: number; turn?: number }[] = [];
     const bridge = createBatch2VfxBridge({ unit: id => ({ definitionId: id === 'jx' ? 'jinx' : 'amumu', form: 'front', starLevel: 2, alive: true, team: 'enemy' }),
-      board: () => FRAME as never, play: () => true, facePoint: (id, point, seconds, after) => { turns.push({ id, point, seconds, ...(after !== undefined ? { after } : {}) }); } });
+      board: () => FRAME as never, play: () => true, facePoint: (id, point, seconds, after, turn) => { turns.push({ id, point, seconds, ...(after !== undefined ? { after } : {}), ...(turn !== undefined ? { turn } : {}) }); } });
     bridge.event(cast(10, 'rocket'), true);
-    expect(turns).toEqual([{ id: 'jx', point: point(4, 3), seconds: JINX_ROCKET_FACING.holdSeconds, after: expect.closeTo((JINX_ROCKET_LAUNCH_TICKS * 0.05 - JINX_ROCKET_FACING.turnBeforeLaunch), 9) }]);
+    expect(turns).toEqual([{ id: 'jx', point: point(4, 3), seconds: JINX_ROCKET_FACING.holdSeconds, after: expect.closeTo((JINX_ROCKET_LAUNCH_TICKS * 0.05 - JINX_ROCKET_FACING.turnBeforeLaunch), 9), turn: JINX_ROCKET_FACING.turnSeconds }]);
   });
 
   it('the cell she turns to before the launch is the rules\' own landing cell, for both sides, on any board', () => {

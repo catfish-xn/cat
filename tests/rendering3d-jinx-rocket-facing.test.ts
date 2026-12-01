@@ -143,9 +143,13 @@ describe("Jinx's rocket: she turns to where it lands while she fires it, in the 
     // Through her wind-up she keeps looking at her target, and starts turning only shortly before the launch.
     advance(TURN_AT - 50);
     expect(headingOf('jinx')).toBeCloseTo(toward(340, 260), 3);
-    advance(150); // part-way: a smooth turn, not a snap
-    const midway = headingOf('jinx');
-    expect(Math.abs(midway - toward(centre.x, centre.z))).toBeGreaterThan(1e-3);
+    advance(80); // part-way: a smooth turn, not a snap
+    const partway = headingOf('jinx');
+    expect(Math.abs(partway - toward(centre.x, centre.z))).toBeGreaterThan(1e-3);
+    // A quick turn, done before the launch (and so before her muzzle flash).
+    advance(Math.round(JINX_ROCKET_FACING.turnSeconds * 1000));
+    expect(TURN_AT + 30 + JINX_ROCKET_FACING.turnSeconds * 1000).toBeLessThan(JINX_ROCKET_LAUNCH_TICKS * 50);
+    expect(headingOf('jinx')).toBeCloseTo(toward(centre.x, centre.z), 3);
     advance(500);
     expect(headingOf('jinx')).toBeCloseTo(toward(centre.x, centre.z), 3);
     await send([rocket('abilityProjectileLaunched', 37)]); advance(300);
