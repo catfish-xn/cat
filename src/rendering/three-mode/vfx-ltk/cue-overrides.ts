@@ -15,7 +15,7 @@ import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
 import { BLEND_MODE, type BlendMode } from './engine/model/enums';
 import { BATCH1_TIMELINES } from './batch1-timelines';
 import { JINX_EVENT_SKILLS, jinxSkills } from './champions/jinx';
-import { JAYCE_EVENT_SKILLS, jayceSkills } from './champions/jayce';
+import { JAYCE_EVENT_SKILLS, JAYCE_RING_SKILL, jayceSkills } from './champions/jayce';
 import { MEL_EVENT_SKILLS, melSkills } from './champions/mel';
 import { sevikaSkills } from './champions/sevika';
 import { viktorSkills } from './champions/viktor';
@@ -883,6 +883,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   jinx: jinxSkills.jinx,
   'jayce-front': jayceSkills['jayce-front'],
   'jayce-back': jayceSkills['jayce-back'],
+  // His 3-star back-row cast with the gate ring (jayce-ring.ts, batch2-bridge.ts).
+  [JAYCE_RING_SKILL]: jayceSkills[JAYCE_RING_SKILL]!,
   'jayce-forge-front': jayceSkills['jayce-forge-front'],
   mel: melSkills.mel,
   'mel-third': melSkills['mel-third'],

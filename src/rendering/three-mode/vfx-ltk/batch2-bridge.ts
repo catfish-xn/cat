@@ -4,12 +4,13 @@ import type { BoardFrame } from '../../board-feed';
 import type { LtkPlayOptions } from './runtime';
 import type { TimelineVariant, WorldPoint } from './timeline';
 import { CUE_RULE_STOPS, VI_HAND_TRAIL } from './cue-overrides';
-import { jayceSkill } from './champions/jayce';
+import { JAYCE_RING_SKILL, jayceCrystalLandTick, jayceSkill } from './champions/jayce';
+import { JAYCE_RING_STAR, jayceRingPlan } from './jayce-ring';
 import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, jinxRocketTimes } from './champions/jinx';
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
 import { melSkill } from './champions/mel';
 
-interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean; team?: 'player' | 'enemy' }
+interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean; team?: 'player' | 'enemy'; root?: { readonly position: { readonly x: number; readonly y: number; readonly z: number } } }
 type Cast = Extract<DisplayCombatEvent, { type: 'cast' }>;
 type Outcome = Extract<DisplayCombatEvent, { type: 'castOutcome' }>;
 interface Host {
@@ -143,7 +144,14 @@ export function createBatch2VfxBridge(host: Host) {
         return handled;
       }
       if (champion === 'jayce') {
-        const handled = play(champion, source, targets, jayceSkill(unit.form), action);
+        // His 3-star back-row cast: the gate ring throws the crystals, one a receipt entry (jayce-ring.ts); without the board
+        // or his place, his cast plays as at other stars.
+        const frame = host.board(), at = host.unit(source)?.root?.position, crystals = cast?.targetIds.filter(id => id !== source) ?? [];
+        const ring = action === 'cast' && unit.form === 'back' && unit.starLevel >= JAYCE_RING_STAR && frame && crystals.length
+          ? jayceRingPlan(frame, crystals.length, k => jayceCrystalLandTick(k) * 0.05, at ? [at.x, at.y, at.z] : undefined) : undefined;
+        const handled = ring
+          ? host.play(champion, source, cast!.targetIds, action, { skill: JAYCE_RING_SKILL, board: batch2BoardPoint(frame), strikePlan: ring })
+          : play(champion, source, targets, jayceSkill(unit.form), action);
         if (action === 'cast' && cast) {
           const effects = consequences.get(`${source}:${cast.actionSeq}`) ?? [];
           // The action slice is bounded by the next attack/cast. These are actual

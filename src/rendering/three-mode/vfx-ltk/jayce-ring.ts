@@ -1,0 +1,63 @@
+import type { StrikePlan, WorldPoint } from './timeline';
+
+/**
+ * Jayce's 3-star back-row cast as the original shows it: a ring of Hexgates opens around the board, one a crystal, and each
+ * throws its crystal at that crystal's target (presentation only, Fable 11-11 option A). The crystals' number and targets
+ * are the cast receipt's own (one target id a crystal, in the rules' crystal order); each lands on the rules' landing tick
+ * for its crystal (jayceCrystalLandTick, mirrored as JAYCE_CRYSTAL_LANDS in champions/jayce.ts). The gate places come from
+ * the board's geometry, not from original coordinates. Designed display values, not original data.
+ */
+export const JAYCE_RING_STAR = 3;
+/** Seconds a crystal flies from its gate, and how long before it leaves its gate opens; the gate closes after its landing. */
+export const JAYCE_RING_TIMING = Object.freeze({ flight: 0.3, openBefore: 0.2, closeAfter: 0.4 } as const);
+/** Gates stand this far outside the outermost hex centres (in hex widths), and their centre this high (in hex widths). */
+const GATE_MARGIN_HEXES = 1.1, GATE_HEIGHT_HEXES = 0.55;
+
+export interface RingBoard { readonly columns: number; readonly rows: number; readonly hexRadius: number; readonly origin: { readonly x: number; readonly y: number } }
+
+/**
+ * `count` points evenly spaced by arc length on an ellipse just outside the board's hexes, every side covered, with the
+ * board's centre for each to face. The first stands nearest `from` (the caster) and the rest go round from there.
+ */
+export function gateRing(board: RingBoard, count: number, from?: WorldPoint): { point: WorldPoint; facing: WorldPoint }[] {
+  if (!(count > 0)) return [];
+  const step = Math.sqrt(3) * board.hexRadius, rowStep = 1.5 * board.hexRadius;
+  const left = board.origin.x, right = board.origin.x + step * (board.columns - 0.5);
+  const top = board.origin.y, bottom = board.origin.y + rowStep * (board.rows - 1);
+  const cx = (left + right) / 2, cz = (top + bottom) / 2;
+  const a = (right - left) / 2 + GATE_MARGIN_HEXES * step, b = (bottom - top) / 2 + GATE_MARGIN_HEXES * step;
+  // Arc length along the ellipse, sampled finely, so the gates sit evenly however long or short the sides are.
+  const samples = 720, lengths = [0];
+  const at = (t: number) => [cx + a * Math.sin(t), cz + b * Math.cos(t)] as const;
+  for (let index = 1; index <= samples; index++) {
+    const [x0, z0] = at(2 * Math.PI * (index - 1) / samples), [x1, z1] = at(2 * Math.PI * index / samples);
+    lengths.push(lengths[index - 1]! + Math.hypot(x1 - x0, z1 - z0));
+  }
+  const total = lengths[samples]!;
+  const angleAt = (distance: number) => {
+    const wanted = ((distance % total) + total) % total;
+    let index = 1; while (index < samples && lengths[index]! < wanted) index++;
+    const before = lengths[index - 1]!, after = lengths[index]!;
+    return 2 * Math.PI * (index - 1 + (after > before ? (wanted - before) / (after - before) : 0)) / samples;
+  };
+  const start = from ? Math.atan2(from[0] - cx, from[2] - cz) : 0;
+  const startAngle = ((start % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const startDistance = lengths[Math.round(startAngle / (2 * Math.PI) * samples)]!;
+  return Array.from({ length: count }, (_, index) => {
+    const [x, z] = at(angleAt(startDistance + total * index / count));
+    return { point: [x, GATE_HEIGHT_HEXES * step, z] as WorldPoint, facing: [cx, GATE_HEIGHT_HEXES * step, cz] as WorldPoint };
+  });
+}
+
+/**
+ * The ring's strike plan for one cast of `count` crystals: crystal k's gate opens `openBefore` before it leaves, it flies
+ * `flight` and lands on `landSeconds(k)` after the cast (never leaving before the cast), and its gate closes `closeAfter`
+ * past its landing.
+ */
+export function jayceRingPlan(board: RingBoard, count: number, landSeconds: (k: number) => number, from?: WorldPoint): StrikePlan[] {
+  const { flight, openBefore, closeAfter } = JAYCE_RING_TIMING;
+  return gateRing(board, count, from).map((gate, k) => {
+    const land = landSeconds(k), launch = Math.max(0, land - flight), open = Math.max(0, launch - openBefore);
+    return { ...gate, open, gate: land + closeAfter - open, launch, flight: land - launch };
+  });
+}

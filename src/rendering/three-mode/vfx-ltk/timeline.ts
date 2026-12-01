@@ -96,6 +96,12 @@ export interface TimelineCue {
     readonly shown?: number;
     /** At most this many of this system's rows queued on one rule tick across every caster (runtime); the rest are left out. */
     readonly tickCap?: number;
+    /**
+     * Rows placed by the play's strike plan (LtkPlayOptions.strikePlan) instead of the stagger: a board cue plays one row a
+     * plan entry at its point, facing its `facing`, from `open` for `gate` seconds; a projectile one row a strike, flying from
+     * the entry's point to that strike's target, leaving at `launch` and flying `flight`. Without a plan the cue plays nothing.
+     */
+    readonly plan?: true;
   };
   /**
    * Hits of one play on one target merge: a row of this cue lands nothing when an earlier row of the same play at the same
@@ -236,6 +242,13 @@ export interface TimelineSpawn extends TimelineCue {
   readonly aimPoint?: WorldPoint;
   /** TimelineCue.fromPrimary: the unit whose place the projectile starts from. */
   readonly fromId?: string;
+  /** A projectile that starts from this point instead of the caster's bone (a strike plan's gate, TimelineCue.perStrike.plan). */
+  readonly fromPoint?: WorldPoint;
+}
+/** One strike of a play's strike plan (TimelineCue.perStrike.plan, LtkPlayOptions.strikePlan): seconds are after the cue's delay. */
+export interface StrikePlan {
+  readonly point: WorldPoint; readonly facing: WorldPoint;
+  readonly open: number; readonly gate: number; readonly launch: number; readonly flight: number;
 }
 /** How far a perStrike projectile's curve swings: `side` at most to either side and `lift` up, as shares of its flight. */
 export interface StrikeFan { readonly side: number; readonly lift: number }
@@ -278,10 +291,21 @@ function hitMerge(mergeTicks: number | undefined): (targetId: string, at: number
 }
 /** Hits preserve authoritative self/ally targets. Projectiles need a distinct primary
  * endpoint; never skip self and silently retarget to a later member of the list. */
-export function mapSkillTimeline(cues: readonly TimelineCue[], sourceId: string, targets: readonly string[], board?: WorldPoint): TimelineMapping {
+export function mapSkillTimeline(cues: readonly TimelineCue[], sourceId: string, targets: readonly string[], board?: WorldPoint, plan?: readonly StrikePlan[]): TimelineMapping {
   const unique = [...new Set(targets)], spawns: TimelineSpawn[] = [];
   const unsupported: { cue: TimelineCue; reason: 'missing-target' | 'self-projectile' | 'missing-point' }[] = [];
   for (const cue of cues) {
+    if (cue.perStrike?.plan) {
+      if (!plan?.length) { if (!cue.optional) unsupported.push({ cue, reason: 'missing-point' }); continue; }
+      const strikes = targets.filter(id => id !== sourceId), { shown } = cue.perStrike;
+      plan.forEach((entry, k) => {
+        if (shown !== undefined && k >= shown) return;
+        if (cue.location === 'board') spawns.push({ ...cue, sourceId, point: entry.point, facing: entry.facing, strike: k, delay: cue.delay + entry.open, duration: entry.gate });
+        else if (cue.event === 'projectile' && strikes[k] !== undefined)
+          spawns.push({ ...cue, sourceId, targetId: strikes[k], strike: k, fromPoint: entry.point, delay: cue.delay + entry.launch, travelSeconds: entry.flight, duration: entry.flight });
+      });
+      continue;
+    }
     if (cue.perStrike && cue.event !== 'cast-start' && cue.location !== 'board') {
       const strikes = targets.filter(id => id !== sourceId), { staggerTicks, spreadTicks, fan } = cue.perStrike;
       if (!strikes.length) { if (!cue.optional) unsupported.push({ cue, reason: 'missing-target' }); continue; }
