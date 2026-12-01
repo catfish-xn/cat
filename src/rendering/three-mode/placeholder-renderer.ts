@@ -64,7 +64,7 @@ import { ENVELOPE_ACTIONS, LOOPING_ACTIONS, HOVERING_MODELS, animationEnvelope, 
 import { FEET_IN_PLACE_CLIPS, feetInPlace, rescaleModelGrounding, updateModelGrounding } from './model-grounding';
 import { OverheadFollow, castMovesBars, missingCastTravelClips, overheadHeights } from './overhead-follow';
 import { CAST_AIMED_UNITS, HeadingTurn, desiredHeading, headingToward, restHeading } from './unit-facing';
-import { CastLunge, castLungeFor } from './cast-lunge';
+import { CastLunge, CastRetreat, castLungeFor, castRetreatFor, retreatOffset } from './cast-lunge';
 import { CARRY_HOLDS, CarryMotion, CONTROL_3D, hitFlashSpot, HolderPose, carryRise, heldBarLift, ControlMotion, DISPLACEMENT_HOP, GRAB_3D, DISPLACEMENT_REASONS, createHitFlash, createStunHalo, displacementHop, type CarryOffset, type HitFlash, type StunHalo } from './unit-control';
 import { WINDUP_SECONDS, tracerDelay, castEffectTuning, createSkillFeel, effectCorrection, impactDelay, impactFeel, simplifyCast, skillColor, skillFeelFor, skillFxOff, attachedOff } from './skill-feel';
 import { createEffectLibrary } from './effect-library';
@@ -359,7 +359,7 @@ interface PieceView {
   /** 家人团聚 easter egg in planning: its model's dance clip ('clip') or, without one, a hop in place ('hop'). */
   dance: 'clip' | 'hop' | null;
   /** A cast drawn as a dash toward its target (cast-lunge.ts): only the body is offset, never the root. */
-  lunge: CastLunge | null;
+  lunge: CastLunge | CastRetreat | null;
   /** The body-local (x, z) offset the lunge has put on `body`, taken off again before the body changes. */
   lungeOffset: { x: number; z: number };
   /** Stun/knock-up drawn from BoardPiece.control (unit-control.ts): the lift curve and the star ring over the head. */
@@ -979,6 +979,15 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const startLunge = (sourceId: string, targetId: string | undefined) => {
     const source = pieces.get(sourceId), spec = source && castLungeFor(source.definitionId);
     const target = targetId && targetId !== sourceId ? pieces.get(targetId) : undefined;
+    // A cast drawn as a dash away from the target and back (cast-lunge.ts CAST_RETREAT): to a clear spot, the bars following.
+    const retreat = source && castRetreatFor(source.definitionId);
+    if (source && retreat) {
+      if (!source.alive || !source.root.visible || !target?.alive || !lastFrame) return;
+      const others = [...pieces.values()].filter(view => view !== source && view.alive && view.root.visible).map(view => ({ x: view.target.x, z: view.target.z }));
+      const offset = retreatOffset({ x: source.target.x, z: source.target.z }, { x: target.target.x, z: target.target.z }, others, retreat.cells, Math.sqrt(3) * lastFrame.hexRadius);
+      if (offset) source.lunge = new CastRetreat(offset.x, offset.z, retreat);
+      return;
+    }
     if (!source || !spec || !source.alive || !source.root.visible || !target?.alive) return;
     const dx = (target.target.x - source.target.x) * spec.ratio, dz = (target.target.z - source.target.z) * spec.ratio;
     if (dx * dx + dz * dz < 1) return;
