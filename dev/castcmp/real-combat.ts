@@ -9,6 +9,10 @@ import { ITEM_DEFINITIONS } from '../../src/simulation/content/items';
 export interface RealSetup { unit: string; star: number; form: string | null; foe: string; dist: number; nfoes: number; foestar: number;
   /** v-capture --foe-offset K: every foe K columns to the side (+ right), so the target stands ahead and to the side. */
   foeOffset?: number;
+  /** v-capture --me-team enemy: the whole scene on the far side, `me` and its allies on the enemy team and the foes on the
+   * player team, every cell turned half a turn about the board's centre (row R -> rows-1-R, column C -> columns-1-C, which
+   * keeps every distance). The other options still name cells as if `me` were on the player side. */
+  meTeam?: 'enemy';
   /** v-capture --ally X (--allystar N, default 2): one more of `me`'s team, a front-liner one row ahead of it (user rule 11-13:
    * a ranged caster is recorded behind a tank, its target at least 3 rows away). */
   ally?: string; allystar?: number;
@@ -185,7 +189,17 @@ export function realUnits(s: RealSetup): any[] {
   ];
   const why = layoutProblem(s, units);
   if (why) throw new Error(why);
+  if (s.meTeam === 'enemy') for (const u of units as any[]) {
+    u.team = u.team === 'player' ? 'enemy' : 'player';
+    const cell = u.location.cell as Cell;
+    u.location = { ...u.location, cell: { row: ROWS - 1 - cell.row, col: COLS - 1 - cell.col } };
+  }
   return units;
+}
+/** v-capture --me-team: 'enemy' or nothing; anything else is refused. */
+export function parseMeTeam(text: string | null | undefined): { meTeam?: 'enemy' } | { why: string } {
+  if (text === null || text === undefined || text === 'player') return {};
+  return text === 'enemy' ? { meTeam: 'enemy' } : { why: `--me-team must be enemy (or player), got ${text}` };
 }
 /** Why this layout cannot be placed (a cell option without its unit, a unit off the board, two on one cell), or null. */
 export function layoutProblem(s: RealSetup, units: any[]): string | null {
@@ -200,6 +214,8 @@ export function layoutProblem(s: RealSetup, units: any[]): string | null {
   if (s.form === 'melee' && meRow >= 6) return `--form melee needs the caster in rows 4-5; on row ${meRow} the rules fight it as ranged`;
   if (s.meCell && (s.meCell.row < 4 || s.meCell.row >= ROWS)) return `--me-cell must be on the caster's side (rows 4-${ROWS - 1}), got ${s.meCell.row},${s.meCell.col}`;
   if ((s.foe2 || s.foe2star !== undefined || s.foe2Cell) && s.nfoes < 2) return '--foe2 / --foe2star / --foe2-cell need --nfoes 2 or more';
+  // Items go to a side, not a unit (player inventory, recording-only enemy items): with the sides swapped they would land on the wrong units.
+  if (s.meTeam === 'enemy' && ((s.items && Object.keys(s.items).length) || (s.foeItems && Object.keys(s.foeItems).length))) return '--me-team enemy takes no --items / --foe-items';
   const seen = new Map<string, string>();
   for (const u of units) {
     const c: Cell = u.location.cell, key = `${c.row},${c.col}`;

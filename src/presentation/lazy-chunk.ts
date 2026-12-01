@@ -77,3 +77,40 @@ export function showChunkNotice(label: string, waiting: boolean): void {
   }
   node.textContent = `${[...retrying].join('、')}加载失败，正在重试…`;
 }
+
+/**
+ * A panel whose code is its own chunk (2D bundle budget 12-01), standing in for it until it arrives. The stand-in keeps a
+ * hidden place in each of the panel's hosts, so the panel lands where it always stood (`build` gets the places, in the
+ * order of `hosts`), and keeps the latest call that shows something (`call`: it also loads the chunk at once, so nothing
+ * waits on the idle prefetch); the panel gets that call on arrival. A call that hides drops the kept one (`drop`): a
+ * panel is built hidden.
+ */
+export class LazyWidget<M, W extends { dispose(): void }> {
+  protected widget: W | undefined;
+  private kept: ((widget: W) => void) | undefined;
+  private disposed = false;
+  private readonly places: HTMLElement[];
+  private readonly unsubscribe: () => void;
+  constructor(protected readonly chunk: LazyChunk<M>, hosts: readonly { append(node: HTMLElement): void }[], build: (module: M, places: readonly HTMLElement[]) => W) {
+    // Empty hidden elements (no comment nodes: the stand-in DOMs lack them).
+    this.places = hosts.map(host => { const place = Object.assign(document.createElement('span'), { hidden: true }); host.append(place); return place; });
+    this.unsubscribe = chunk.onReady(module => {
+      if (this.disposed) return;
+      const widget = this.widget = build(module, this.places), kept = this.kept;
+      this.kept = undefined; kept?.(widget);
+    });
+    chunk.prefetch();
+  }
+  protected call(apply: (widget: W) => void): void {
+    if (this.widget) { apply(this.widget); return; }
+    this.kept = apply; void this.chunk.load();
+  }
+  protected drop(apply: (widget: W) => void): void {
+    if (this.widget) apply(this.widget); else this.kept = undefined;
+  }
+  dispose(): void {
+    this.disposed = true; this.unsubscribe(); this.kept = undefined;
+    for (const place of this.places) place.remove();
+    this.widget?.dispose();
+  }
+}

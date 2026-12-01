@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { stepCombat, type CombatEvent } from '../src/simulation/combat';
 import { resolveAbility } from '../src/simulation/combat-abilities';
 import { EMPTY_RUNTIME } from '../src/simulation/combat-s13-state';
-import { JINX_ROCKET_FLIGHT_TICKS } from '../src/simulation/cast-windup';
+import { jinxRocketFlightTicks } from '../src/simulation/cast-windup';
 import { jinxRocketEpicenter } from '../src/simulation/ability-projectile';
-import { DEFAULT_BOARD } from '../src/simulation/board';
+import { DEFAULT_BOARD, hexDistance } from '../src/simulation/board';
 import { battle, unit } from './combat-helpers';
 
 // Jinx's rocket epicenter marker (11-25, authorization ①, display only): on the rocket's launch tick an abilityMarker
@@ -25,7 +25,7 @@ describe('Jinx rocket epicenter marker', () => {
     const marked = events.filter(e => e.type === 'abilityMarker' && e.marker === 'jinx-rocket-epicenter');
     expect(launched.length).toBeGreaterThan(0);
     expect(marked.map(m => m.type === 'abilityMarker' && [m.tick, m.arrivalTick, m.cell])).toEqual(
-      launched.map(l => [l.tick, l.tick + JINX_ROCKET_FLIGHT_TICKS, jinxRocketEpicenter(DEFAULT_BOARD)]));
+      launched.map(l => [l.tick, l.tick + jinxRocketFlightTicks(hexDistance({ col: 3, row: 7 }, jinxRocketEpicenter(DEFAULT_BOARD))), jinxRocketEpicenter(DEFAULT_BOARD)]));
     expect(events.filter(e => e.type === 'abilityMarker' && e.unitId === 'p' && e.marker !== 'jinx-rocket-epicenter')).toEqual([]);
   });
 });
