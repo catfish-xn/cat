@@ -5153,9 +5153,9 @@
     "tests/vfx-ltk-jayce-crystals.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 6694,
+      "currentBytes": 7573,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "43fee5e2e7b0060fe89a985fb37e2d96992c0a685527d9b1d0cff0c043e72448",
+      "currentSha256": "2f0bc412659b25a01eca598bf56d1bda7948e2b219d03f8dcbf803aafd78eafa",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-jayce-ring.test.ts": {
