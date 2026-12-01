@@ -44,13 +44,15 @@ describe('Heimerdinger rockets (perStrike)', () => {
     expect(strikeCurve(0, 1, { side: 0.9, lift: 0.6 }).control1[0]).toBe(0);
   });
 
-  it('plays neither rocket nor hit for the strikes past HEIMER_ROCKETS.shown', () => {
-    const targets = ['a', 'b', 'c', 'd', 'e', 'a', 'b'];
+  it.each([7, 8, 12])('draws every rocket of a %i-rocket cast, each to its own target, and a hit for each', n => {
+    const targets = Array.from({ length: n }, (_, k) => 'abcdefghijkl'[k]!);
     const { spawns } = mapSkillTimeline(cast, 'heimer', targets);
     const rockets = spawns.filter(s => s.system === 'c8d6ee2e'), hits = spawns.filter(s => s.system === '07c9833a');
-    expect(rockets.map(s => s.strike)).toEqual([0, 1, 2, 3, 4]);
-    expect(hits.map(s => s.strike)).toEqual([0, 1, 2, 3, 4]);
-    hits.forEach(hit => close(hit.delay, heimerRocketLandTick(hit.strike!, 7) * STRIKE_TICK_SECONDS));
+    expect(rockets.map(s => s.strike)).toEqual(targets.map((_, k) => k));
+    expect(rockets.map(s => s.targetId)).toEqual(targets);
+    expect(hits.map(s => s.targetId)).toEqual(targets);
+    hits.forEach(hit => close(hit.delay, heimerRocketLandTick(hit.strike!, n) * STRIKE_TICK_SECONDS));
+    rockets.forEach(rocket => close(rocket.delay, (HEIMER_ROCKETS.launchTicks + strikeOffsetTicks(rocket.strike!, n, 1, 9)) * STRIKE_TICK_SECONDS));
     expect(rockets[0]!.perStrike?.tickCap).toBe(HEIMER_ROCKETS.tickCap); expect(hits[0]!.perStrike?.tickCap).toBe(HEIMER_ROCKETS.hitTickCap);
     expect(rockets[0]!.scale).toBe(HEIMER_ROCKETS.rocketScale); expect(rockets[0]!.brightness).toBe(HEIMER_ROCKETS.rocketBrightness);
     expect(hits[0]!.brightness).toBeUndefined();
