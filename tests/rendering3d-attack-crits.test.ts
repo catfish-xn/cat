@@ -19,6 +19,17 @@ describe('attack crits for the attack\'s own event', () => {
     ]);
     expect([...keys].sort()).toEqual(['m>t@10', 'r>t@10']);
   });
+  it('an attack whose own event crits is a crit without a packet; a beam is judged by its packet, never as a flight', () => {
+    const keys = attackCritKeys([
+      // An attack event carrying the crit flag, its packet in no batch seen here.
+      ev({ type: 'attack', attackerId: 'x', targetId: 't', tick: 20, critical: true }),
+      // A beam: its launch (projectile 'beam', never flagged) and its crit packet on the same tick.
+      ev({ type: 'attack', attackerId: 'z', targetId: 't', tick: 20 }),
+      ev({ type: 'attackLaunched', attackerId: 'z', targetId: 't', tick: 20, arrivalTick: 20, projectile: 'beam', critical: false }),
+      ev({ type: 'packetDamage', sourceId: 'z', targetId: 't', tick: 20, delivery: 'basic-attack', critical: true }),
+    ]);
+    expect([...keys].sort()).toEqual(['x>t@20', 'z>t@20']);
+  });
   it('fast ranged shots: a crit shot landing on the tick of the next, non-crit shot at the same target leaves that shot plain', () => {
     // Shot 1 leaves at 10 as a crit and lands at 14; shot 2 leaves at 14 at the same target, not a crit; shot 3 leaves at 18
     // as a crit. Only shots 1 and 3 play as crits.
