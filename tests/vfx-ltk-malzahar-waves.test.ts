@@ -29,7 +29,10 @@ describe('vfx-ltk Malzahar 3-star waves', () => {
     expect(missiles.map(c => [c.rowSide, c.boardShift ?? 0])).toEqual([[1, 0], [-1, MALZAHAR_WAVE.span]]);
     for (const c of missiles) {
       expect(c).toMatchObject({ event: 'projectile', location: 'board', together: 'wave' });
-      expect(c.rowCells! / c.rowSpeed!).toBeCloseTo(c.travelSeconds!, 1);
+      // It fades out while it waits at the middle: the fade starts after it arrives (the play's arriveShare).
+      expect(c).toMatchObject({ fadeOut: true });
+      expect(c.stopAfter!).toBeGreaterThanOrEqual(MALZAHAR_WAVE.arrive * c.travelSeconds! - 1e-9);
+      expect(c.stopAfter!).toBeLessThan(c.duration);
       expect(c.density).toBe(MALZAHAR_WAVE_DENSITY.missile);
     }
     expect(walls.map(c => c.boardShift ?? 0)).toEqual([0, MALZAHAR_WAVE.span]);

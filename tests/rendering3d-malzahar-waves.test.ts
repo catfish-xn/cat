@@ -132,6 +132,7 @@ describe("Malzahar's cast in the real mountRenderer3d: waves from both edges of 
     rows.forEach((call, k) => {
       expect(call.slice(0, 4)).toEqual(['malzahar', 'mz', [], 'cast']);
       expect(call[4].delay).toBeCloseTo(MALZAHAR_WAVE.start + k * MALZAHAR_WAVE.rowGap, 9);
+      expect(call[4].arriveShare).toBe(MALZAHAR_WAVE.arrive);
       const row = 7 - k, edge = at(0, row);
       expect(call[4].board[0]).toBeCloseTo(edge.x - MALZAHAR_WAVE.outside * cellWidth, 6);
       expect(call[4].board[2]).toBeCloseTo(edge.y, 6);

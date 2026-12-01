@@ -10,6 +10,8 @@ export const MALZAHAR_WAVE = {
   rowGap: 0.071,
   /** Seconds from a row's crystals rising to its waves setting out. */
   waveLead: 0.27,
+  /** Share of a wave's life it takes to reach the middle; it then waits there and fades out (TimelineCue.arriveShare). */
+  arrive: 0.6,
   /** Cells outside the edge cell's centre a wave starts from (the board's rim). */
   outside: 0.5,
   /** Cells from a row's left start to its right start: the board's seven columns, edge cell to edge cell, plus both rims. */

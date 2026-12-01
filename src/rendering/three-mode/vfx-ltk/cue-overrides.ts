@@ -39,11 +39,12 @@ export const MALZAHAR_WAVE_DENSITY = { missile: 0.4, wall: 0.15 } as const;
  * One row of Malzahar's 3-star cast, played at the row's left start (malzahar-waves.ts): his missile from each side edge to
  * the middle (the right one MALZAHAR_WAVE.span cells over), the pair one together group so a row takes one system slot.
  * Speed, length, size and life fitted to live-server footage (量自正式服画面，非原版数据): there the waves set out a little
- * after their row's crystals, are about a cell wide, and fade at the middle about 0.8 s after setting out.
+ * after their row's crystals, are about a cell wide, and fade at the middle about 0.8 s after setting out: each reaches the middle MALZAHAR_WAVE.arrive of the way through its
+ * life (the play's arriveShare), waits there and fades from stopAfter, so it does not vanish the moment it arrives.
  */
 const MALZAHAR_WAVE_MISSILES: readonly TimelineCue[] = ([[1, 0], [-1, MALZAHAR_WAVE.span]] as const).map(([rowSide, boardShift]) => ({
-  system: '7d0f4b1e', action: 'cast', event: 'projectile', location: 'board', delay: MALZAHAR_WAVE.waveLead, duration: 0.8, travelSeconds: 0.39,
-  rowSide, rowCells: 3.5, rowSpeed: 9, scale: 0.95, density: MALZAHAR_WAVE_DENSITY.missile, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
+  system: '7d0f4b1e', action: 'cast', event: 'projectile', location: 'board', delay: MALZAHAR_WAVE.waveLead, duration: 0.8, travelSeconds: 0.8,
+  stopAfter: 0.55, fadeOut: true, rowSide, rowCells: 3.5, scale: 0.95, density: MALZAHAR_WAVE_DENSITY.missile, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
 /**
  * The crystals at both edges of a row (the gate system), a together group of their own ranked decorative: short of room they
  * give way before any wave does (coordinator 12-01), so a wave never goes missing for a wall. Drawn larger so that every
