@@ -161,7 +161,7 @@ export function heimerRocketLandTick(k: number, n: number): number {
 /** The rules' DRMUNDO_BLAST_AFTER_PULSE_TICKS (src/simulation/cast-windup.ts), mirrored like CAST_WINDUP_TICKS (rendering3d-timed-form checks it). */
 export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
-export const CAMILLE_KICK_TICKS = 5;
+export const CAMILLE_KICK_TICKS = 3;
 /**
  * Seconds after Camille's cast at which she lands from the leap after her kick: measured from live footage (量自正式服画面，
  * 非原版数据): she is down beside her target a few frames before her slam's burst shows, which our burst (its own timing)
