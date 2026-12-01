@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import { createBatch1VfxEvents } from '../src/rendering/three-mode/vfx-ltk/batch1-events';
-import { CUE_OVERRIDES, CAST_WINDUP_TICKS as CAST_WINDUP_3D } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
-import { CAST_WINDUP_TICKS } from '../src/simulation/cast-windup';
+import { CUE_OVERRIDES, CAST_WINDUP_TICKS as CAST_WINDUP_3D, MORDEKAISER_CLAW_TICKS as MORDEKAISER_CLAW_3D } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { CAST_WINDUP_TICKS, MORDEKAISER_CLAW_TICKS } from '../src/simulation/cast-windup';
 import { realUnits, runRealCombat } from '../dev/castcmp/real-combat';
 
 // Cast wind-up (2026-11-16): Trundle's bite and Zyra's vines play their hits when the damage lands, not at fixed times.
@@ -14,6 +14,7 @@ const skillsOf = (events: DisplayCombatEvent[]) => createBatch1VfxEvents(id => d
 describe('wind-up hits follow the damage', () => {
   it('the 3D mirror of the rules\' wind-ups is equal to them', () => {
     expect(CAST_WINDUP_3D).toEqual(CAST_WINDUP_TICKS);
+    expect(MORDEKAISER_CLAW_3D).toEqual(MORDEKAISER_CLAW_TICKS);
   });
   it('Zyra: one landing per tick, her primary first', () => {
     expect(skillsOf([damage('zyra', 1, 7, 'f2'), damage('zyra', 2, 7, 'f1'), damage('zyra', 3, 7, 'f3')])).toEqual([[['zyra-vines', ['f2', 'f1', 'f3']]], [], []]);

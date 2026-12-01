@@ -354,7 +354,8 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
       const previous = piece.state.output.state;
       listener.events!(tick.events);
       await advance(50);
-      if (tick.tick === 38) expect(piece.state.output.state).toBe('cast');
+      // His cast holds off his swings only until his claw lands (CAST_PROTECT_SECONDS): the attack 1.85 s after it swings.
+      if (tick.tick === 38) expect(piece.state.output.state).toBe('attack');
       if (tick.tick === 75) {
         expect(piece.state.output.playback?.clips).toEqual(['attack']);
         expect(piece.state.output.playback!.durationSeconds).toBeLessThan(1.85);

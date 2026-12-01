@@ -104,20 +104,20 @@ describe('Mordekaiser: his empowered attacks slam the mace down (real mountRende
       new three.VectorKeyframeTrack('Buffbone_Glb_Mace_Loc.position', [0, 0.5, 1.0, SLAM_SECONDS], [0, 10, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0]),
     ]);
     const lease: ModelLease = { scene: body, placeholder: false,
-      animations: [clip('tft13_mordekaiser_idle1', 4, 0), clip('tft13_mordekaiser_attack1', 2.9, 5), clip('tft13_mordekaiser_spell', 1.5, 9), ...(withSlam ? [slam] : [])],
+      animations: [clip('tft13_mordekaiser_idle1', 4, 0), clip('tft13_mordekaiser_attack1', 2.9, 5), clip('tft13_mordekaiser_spell', 2.6, 9), ...(withSlam ? [slam] : [])],
       animationNames: { idle: 'tft13_mordekaiser_idle1', attack: 'tft13_mordekaiser_attack1', cast: 'tft13_mordekaiser_spell' },
       release: vi.fn(() => { body.removeFromParent(); mesh.geometry.dispose(); material.dispose(); }),
     };
     leases.push(lease); return lease;
   }
   const shown = (lease: ModelLease) => lease.scene.getObjectByName('marker')!.position.x;
-  async function mount(lease: ModelLease): Promise<void> {
+  async function mount(lease: ModelLease, definitionId = 'mordekaiser'): Promise<void> {
     vi.spyOn(core.ModelCache.prototype, 'load').mockResolvedValue(lease);
     const renderer = await import('../src/rendering/three-mode/placeholder-renderer');
     renderer.useBoardFeed({ subscribe(next) { listener = next; return () => {}; }, controls: () => controls, legendControls: () => null });
     mounted = await renderer.mountRenderer3d({ clientWidth: 800, clientHeight: 600, append() {} } as unknown as HTMLElement, { assetBase: '/memory/' });
     advance(1);
-    listener.frame(frame([piece({ id: 'mk', definitionId: 'mordekaiser', starLevel: 2 })]));
+    listener.frame(frame([piece({ id: 'mk', definitionId, starLevel: 2 })]));
     for (let i = 0; i < 20 && !lease.scene.parent; i++) { await Promise.resolve(); advance(1); }
     expect(lease.scene.parent).not.toBeNull();
   }
@@ -150,5 +150,21 @@ describe('Mordekaiser: his empowered attacks slam the mace down (real mountRende
     listener.events(cast(10)); advance(2000);
     listener.events(attack(60)); advance(300);
     expect(shown(lease)).toBeCloseTo(5, 5);
+  });
+  it('his cast holds off his swings only until his claw lands: an empowered attack soon after it slams', async () => {
+    const lease = mordeModel(true); await mount(lease);
+    listener.events(cast(10)); advance(1000); // inside his claw's time: an attack now does not cut the cast
+    listener.events(attack(30)); advance(200);
+    expect(shown(lease)).toBeCloseTo(9, 5);
+    advance(650); // 1.85 s after his cast, as the rules' first empowered attack comes: past the claw, it cuts the cast
+    listener.events(attack(47)); advance(300);
+    expect(shown(lease)).toBeGreaterThanOrEqual(100);
+  });
+  it('another hero\'s cast still holds off its swings for the whole cast', async () => {
+    const lease = mordeModel(true); await mount(lease, 'sett');
+    listener.events([{ type: 'cast', tick: 10, eventSeq: 10, actionSeq: 10, sourceId: 'mk', targetIds: ['foe'], completed: true }] as unknown as DisplayCombatEvent[]);
+    advance(1300);
+    listener.events(attack(47)); advance(300);
+    expect(shown(lease)).toBeCloseTo(9, 5);
   });
 });

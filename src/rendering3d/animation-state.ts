@@ -20,6 +20,11 @@ export const isForcefulPacket = (event: Extract<AnimationEvent, { type: 'packetD
  * after `atSeconds` the clips play at its `speed`, then at `tailSpeed` (CastStrike's landing).
  */
 export interface ActionPlayback { clips: readonly string[]; durationSeconds: number; holdSeconds?: number;
+  /**
+   * A cast only: only this opening part owns the cast's window; after it the unit's next swing or run may cut the cast
+   * (its clip timing unchanged, unlike holdSeconds). Without it the whole cast is protected.
+   */
+  protectSeconds?: number;
   release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } } }
 /** `spawn`: the model's rise clip (shown in the cast state), null when it has none. */
 /** The cast's own number comes from the rule's cast event (the resolver reads it); this state machine counts nothing. */
@@ -119,9 +124,10 @@ export class UnitActionState {
     if (this.held && event.type !== 'death') return this.output;
     // Resolved casts own their visual window, so incidental hits cannot cut off the ending.
     // A held cast (holdSeconds) protects only its pose; its ending gives way to the next swing or run.
+    const guard = this.playback?.holdSeconds ?? this.playback?.protectSeconds;
     if (this.state === 'cast' && this.playback && ['movement', 'attack', 'packetDamage'].includes(event.type)
-      && !(event.type !== 'packetDamage' && this.playback.holdSeconds !== undefined
-        && this.playback.durationSeconds - this.remaining >= this.playback.holdSeconds)) return this.output;
+      && !(event.type !== 'packetDamage' && guard !== undefined
+        && this.playback.durationSeconds - this.remaining >= guard)) return this.output;
     // A basic attack's hit shows only on a unit at rest: a swing or run cut by every incoming packet snaps back to idle
     // mid-clip. An ability's hit cuts a swing or a run (the unit is struck by a skill), never a cast.
     if (event.type === 'packetDamage' && this.state !== 'idle' && this.state !== 'hit' && (this.state === 'cast' || !isForcefulPacket(event))) return this.output;

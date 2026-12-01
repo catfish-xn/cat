@@ -217,11 +217,25 @@ export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; reado
 });
 /**
  * Mordekaiser's empowered attack (batch1-events.ts: while his cast's empowered time runs, user 12-01: after his pull his
- * attacks slam the mace down instead of swinging it sideways): its hit beat in seconds after the attack, shared by his slam's
- * hit and ground burst cues and by the moment his slam clip's mace comes down (EMPOWERED_ATTACK_SWING), so the three land
- * together. The beat his empowered hits already used, not original data.
+ * attacks slam the mace down instead of swinging it sideways): the rules land its damage MORDEKAISER_SLAM_HIT_TICKS after
+ * the attack (L2, 12-02: where his slam clip, played at 1x, brings the mace down), mirrored here until the rules export it.
+ * His slam's hit and ground burst cues and the moment his slam clip's mace comes down (EMPOWERED_ATTACK_SWING) all use it.
  */
-export const MORDEKAISER_SLAM_HIT_SECONDS = 0.6;
+export const MORDEKAISER_SLAM_HIT_TICKS = 16;
+export const MORDEKAISER_SLAM_HIT_SECONDS = MORDEKAISER_SLAM_HIT_TICKS / 20;
+/**
+ * The rules' MORDEKAISER_CLAW_TICKS (src/simulation/cast-windup.ts), mirrored as CAST_WINDUP_TICKS is (tests/vfx-ltk-windup-hits
+ * checks the two stay equal): his claw appears `appear` ticks after his cast and comes down on `land`.
+ */
+export const MORDEKAISER_CLAW_TICKS = Object.freeze({ 1: { appear: 2, land: 26 }, 2: { appear: 4, land: 27 }, 3: { appear: 4, land: 27 } } as const);
+/**
+ * Seconds of a cast that hold off the unit's next swing (rendering3d ActionPlayback.protectSeconds), by model id and star:
+ * Mordekaiser's cast clip runs past the tick his claw comes down, and the rules let him attack soon after; his first
+ * empowered slams fell inside his cast and never showed (12-02 recording). His cast owns the screen until the claw lands.
+ */
+export const CAST_PROTECT_SECONDS: Readonly<Record<string, (star: number) => number>> = Object.freeze({
+  mordekaiser: (star: number) => MORDEKAISER_CLAW_TICKS[(Math.min(3, Math.max(1, Math.round(star))) as 1 | 2 | 3)].land / 20,
+});
 /**
  * Attacks played with their own clip while empowered (rendering3d AttackSwing), by model id: the clip, the bone whose
  * downstroke is the hit, and the hit beat. A model without the clip plays its usual attack.
