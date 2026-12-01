@@ -185,15 +185,18 @@ describe('permanent Tristana growth is a conserved Match resource',()=>{
  it('commits actual battle growth once and never regrants it on restore, duplicate step or Continue',()=>{
   const {initial,unitId}=lethalPrefix(),state=initial;
   const priorGrowth=initial.persistentGrowth.find(g=>g.unitId===unitId)?.attackDamageBps??0;
-  let live=accepted(api.startMatchCombat(state)),growthEvents=0;
+  let live=accepted(api.startMatchCombat(state)),growthEvents=0,startTotals=0;
   while(live.phase==='combat'){
    const result=api.stepMatch(live);
-   for(const event of result.events)if(event.type==='growth'){
+   // 12-01: a Tristana who carries growth also gets one display-only total at the start (amount 0, total = what she carried); it
+   // commits nothing, so it is checked apart from the kill growth.
+   for(const event of result.events)if(event.type==='growth'&&event.amountBps===0){expect(event.unitId).toBe(unitId);expect(event.totalBps).toBe(priorGrowth);startTotals++;}
+   for(const event of result.events)if(event.type==='growth'&&event.amountBps!==0){
     expect(event.unitId).toBe(unitId);expect(event.amountBps).toBe(125);growthEvents++;
    }
    live=result.state;
   }
-  expect(growthEvents).toBeGreaterThan(0);
+  expect(growthEvents).toBeGreaterThan(0);expect(startTotals).toBe(priorGrowth>0?1:0);
   expect(live.persistentGrowth).toEqual([{unitId,attackDamageBps:priorGrowth+125*growthEvents}]);
   expect(live.roundResults).toHaveLength(initial.roundResults.length+1);
   const restored=restoreMatch(JSON.stringify(live));expect(restored).toEqual(live);

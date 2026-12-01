@@ -1,4 +1,4 @@
-import { CASSIOPEIA_BOLT_LAUNCH_TICKS, SEVIKA_PUNCH_HIT_TICKS, SWAIN_PULSE_TICKS, SWAIN_PULSES_PER_SECOND } from './cast-windup';
+import { CASSIOPEIA_BOLT_LAUNCH_TICKS, SEVIKA_FLAME_FIRST_TICKS, SEVIKA_PUNCH_HIT_TICKS, SWAIN_CROW_TICKS, SWAIN_PULSE_TICKS, SWAIN_PULSES_PER_SECOND } from './cast-windup';
 import { scheduleShot } from './ability-projectile';
 import { splitTotal } from './m8/periodic';
 import { recordAerialMovement } from './augment-pool-batch5-g3-combat';
@@ -88,8 +88,10 @@ function sevikaSpell(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number,spell:num
   const foes=()=>byDistance(u,enemies(u,ctx.units));
   const base=physical('Spell1_ADPercent','APBonusDamage'),scaled=(key:string)=>Math.floor(base*Math.round(v(key)*10000)/10000);
   if(spell===0){
-   flame(ctx,u,t,base,seq,0);
+   // 12-01 (authorization ②, timing only): the first burst lands SEVIKA_FLAME_FIRST_TICKS after the stop (g23Flame, as every later
+   // burst is: on the target if it still stands and she still channels); she channels from the stop as before.
    applyStatus(u,origin(u),'channel',0,Math.round(v('Spell1_MinDuration')*20),ctx.tick,ctx.events,true,'',seq);
+   later(ctx,u,t,'g23Flame',SEVIKA_FLAME_FIRST_TICKS,base,seq,0,1);
   }
   else if(spell===1){
     strike(t,scaled('Spell2_Modifier'),'physical');knockAway(ctx,u,t,v('Spell2_HexKnockback'),'sevika-knockback');
@@ -209,9 +211,14 @@ export function planG23Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):s
     case 'swain':{
       heal(mag('Heal'));g23State(u).ascension={untilTick:ctx.tick+Math.round(v('Duration')*20),nextPulseTick:ctx.tick+SWAIN_PULSE_TICKS,actionSeq:seq,takedowns:[],pulse:0};break;
     }
-    case 'swain-ranged':
-      strike(t,mag('MagicDamage'));
-      for(const x of byDistance(t,foes()).filter(x=>x.id!==t.id).slice(0,v('NumOfNearbyTargets')))strike(x,mag('SecondaryDamage'),'magic',true);break;
+    case 'swain-ranged':{
+      // 12-01 (Fable; the 11-19 approved reading): who is hit and how much are taken now, as before; his target's damage settles
+      // where its crows land and each nearby enemy's where its onward crow lands (abilityProjectile 'swain-crow' /
+      // 'swain-crow-onward', SWAIN_CROW_TICKS and swainCrowOnwardTicks; provisional timing, not original data).
+      const near=byDistance(t,foes()).filter(x=>x.id!==t.id).slice(0,v('NumOfNearbyTargets')),total=1+near.length,landed=ctx.tick+SWAIN_CROW_TICKS.launch+SWAIN_CROW_TICKS.flight;
+      scheduleShot(u,'swain-crow',ctx.tick+SWAIN_CROW_TICKS.launch,t.id,mag('MagicDamage'),seq,0,total);ids.push(t.id);
+      near.forEach((x,n)=>{scheduleShot(u,'swain-crow-onward',landed,x.id,mag('SecondaryDamage'),seq,n+1,total,false,t.id);ids.push(x.id);});break;
+    }
     case 'gangplank':{
       heal(mag('Heal'));const cells=path(ctx.board,u.cell,t.cell),targets=foes().filter(x=>cells.some(c=>c.col===x.cell.col&&c.row===x.cell.row));
       for(const x of targets)strike(x,Math.floor(physical('PercentAttackDamage')*(targets.length===1?1+v('SingleTargetDamageIncrease'):1)),'physical',true);break;
@@ -246,6 +253,9 @@ export function planG23Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):s
       const targets=foes(),count=v('NumOfCrystals'),nearest=targets[0];
       if(nearest){
         const hitsSoFar=new Map<string,number>(),blast=physical('PercentAttackDamage'),hits:[S13Unit,number,number][]=[];
+        // Display only (12-01, Fable A, authorization ①): every crystal is announced as thrown on the cast tick, in crystal order,
+        // with the cell it will land on (the cell its landing and explosion use). Nothing else reads it.
+        for(let i=0;i<count;i++)ctx.events.push({type:'jayceCrystal',tick:ctx.tick,unitId:u.id,phase:'thrown',crystal:i,count,cell:{...targets[i%targets.length]!.cell}});
         // Crystals in chain order, so "first explosion" follows the order they go off.
         for(const i of Array.from({length:count},(_,k)=>k).sort((a,b)=>jayceCrystalChainPlace(a,count)-jayceCrystalChainPlace(b,count))){
           const aim=targets[i%targets.length]!,cell={...aim.cell};
