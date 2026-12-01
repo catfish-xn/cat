@@ -3194,9 +3194,9 @@
     },
     "tests/rendering3d-playtest-effects.test.ts": {
       "previousBytes": 15254,
-      "currentBytes": 22558,
+      "currentBytes": 22983,
       "previousSha256": "83d018a198df3d974680251318d9c8aec5cc92af508866f94ead1cf2d19dbf5e",
-      "currentSha256": "c0ab46d1746092cdd3edcad3ee5a0227fdffc6ffeb528080b34dfbcf22f9405f",
+      "currentSha256": "4d00fb48bfa4c76e2fff4f597a74486c0f5592edee5b9853964952c6c92e3681",
       "firstDifferentByte": 451
     },
     "tests/rendering3d-portal-lighting-mount.test.ts": {

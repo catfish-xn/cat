@@ -4,7 +4,7 @@ import type { BoardControls, BoardFeedListener, BoardFrame, BoardPiece } from '.
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import type { Renderer3d } from '../src/rendering/three-mode/contract';
 import type { ModelLease } from '../src/rendering3d';
-import { AKALI_SECOND_HIT_TICKS, CAST_LUNGE, CAST_RETREAT, lungeReach, retreatOffset, retreatReach } from '../src/rendering/three-mode/cast-lunge';
+import { AKALI_DASH_HIT_TICKS, CAST_LUNGE, CAST_RETREAT, lungeReach, retreatOffset, retreatReach } from '../src/rendering/three-mode/cast-lunge';
 import { CUE_OVERRIDES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { planActionEffects, type EffectPlayback } from '../src/rendering/three-mode/action-effect-plan';
 
@@ -31,14 +31,15 @@ describe('10-22 reviewed action staging', () => {
 describe('12-01 Akali dashes away and back (presentation only)', () => {
   const spec = CAST_RETREAT.akali!;
   it('leaves after the throw, holds away, comes back faster and stands on her cell at her second strike', () => {
-    expect(spec.arrive).toBeCloseTo(AKALI_SECOND_HIT_TICKS / 20, 12);
+    expect(spec.arrive).toBeCloseTo(AKALI_DASH_HIT_TICKS / 20, 12);
     expect(retreatReach(0, spec)).toBe(0); expect(retreatReach(spec.leave, spec)).toBe(0);
     expect(retreatReach((spec.leave + spec.away) / 2, spec)).toBeGreaterThan(0.5);
     expect(retreatReach(spec.away, spec)).toBe(1); expect(retreatReach((spec.away + spec.back) / 2, spec)).toBe(1);
     expect(retreatReach(spec.arrive - 0.01, spec)).toBeLessThan(0.15); expect(retreatReach(spec.arrive, spec)).toBe(0);
-    // The way back is a little quicker than the way out (footage), and eases into the strike.
-    expect(spec.arrive - spec.back).toBeLessThan(spec.away - spec.leave + 0.01);
-    expect(retreatReach(spec.back + (spec.arrive - spec.back) / 2, spec)).toBeGreaterThan(0.5);
+    // The way back takes as long as the footage's (from about 0.70 s to her strike), at an even pace: seen on the way.
+    expect(spec.back).toBeCloseTo(0.7, 6);
+    expect(retreatReach(spec.back + (spec.arrive - spec.back) / 2, spec)).toBeCloseTo(0.5, 6);
+    expect(retreatReach(spec.back + (spec.arrive - spec.back) / 4, spec)).toBeCloseTo(0.75, 6);
   });
   it('her dash dust as she starts back and her second hit as she lands it share the dash\'s times', () => {
     const cue = (system: string) => CUE_OVERRIDES.akali!.find(c => c.system === system)!;
@@ -295,6 +296,10 @@ describe('10-23 Ambessa cast lunge (presentation only)', () => {
     expect(away.x).toBeCloseTo(-spec.cells * cell, 0); // straight away from the foe, who stands to her +x
     expect(Math.abs(away.z)).toBeLessThan(1);
     expect(away.root.x).toBeCloseTo(rest.root.x, 6); expect(away.root.z).toBeCloseTo(rest.root.z, 6);
+    // Her contact shadow goes with her body, not left on her cell.
+    const scene = bodies.get('akali')!.parent!.parent!;
+    const contact = scene.getObjectByName('render3d-contact-shadows')!.children.find(c => Math.abs(c.position.z - away.root.z) < 1 && Math.abs(c.position.x - (away.root.x + away.x)) < 1);
+    expect(contact).toBeDefined();
     advance(Math.round(spec.arrive * 1000) - Math.round((spec.away + spec.back) / 2 * 1000) + 20); // past her second strike
     const back = offsetOf('akali');
     expect(Math.hypot(back.x, back.z)).toBeLessThan(1e-6);

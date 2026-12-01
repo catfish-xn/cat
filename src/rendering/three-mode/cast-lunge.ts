@@ -29,15 +29,15 @@ export interface CastRetreatSpec { readonly cells: number; readonly leave: numbe
  * Akali's second strike lands this many rule ticks after her cast (20 a second), as she dashes back to her target: the
  * rules' tick for her second hit (L2, 12-01), here until the rules export it.
  */
-export const AKALI_SECOND_HIT_TICKS = 17;
+export const AKALI_DASH_HIT_TICKS = 17;
 /**
  * Akali throws her shuriken, dashes away from her target and dashes back to strike again (user 12-01: the dash must show).
  * Live footage (1★, 12-01): she leaves 0.1 s after her cast, is about 1.5 cells away by 0.267 s, holds, starts back at
  * 0.7 s, and the return is a little quicker than the way out; she is back beside her target on her second strike, the
- * rules' AKALI_SECOND_HIT_TICKS. Fitted from footage, not original data. The rules keep her on her cell throughout.
+ * rules' AKALI_DASH_HIT_TICKS. Fitted from footage, not original data. The rules keep her on her cell throughout.
  */
 export const CAST_RETREAT: Readonly<Record<string, CastRetreatSpec>> = {
-  akali: { cells: 1.5, leave: 0.1, away: 0.267, back: 0.7, arrive: AKALI_SECOND_HIT_TICKS / 20 },
+  akali: { cells: 1.5, leave: 0.1, away: 0.267, back: 0.7, arrive: AKALI_DASH_HIT_TICKS / 20 },
 };
 export const castRetreatFor = (definitionId: string): CastRetreatSpec | undefined =>
   Object.hasOwn(CAST_RETREAT, definitionId) ? CAST_RETREAT[definitionId] : undefined;
@@ -47,8 +47,8 @@ export function retreatReach(elapsed: number, spec: CastRetreatSpec): number {
   if (elapsed <= spec.leave || elapsed >= spec.arrive) return 0;
   if (elapsed < spec.away) return easeOut((elapsed - spec.leave) / (spec.away - spec.leave));
   if (elapsed < spec.back) return 1;
-  // The return eases in (it speeds up into the strike).
-  return 1 - ((elapsed - spec.back) / (spec.arrive - spec.back)) ** 2;
+  // The return at an even pace from `back` to `arrive` (footage: she is seen on the way back, not only arriving).
+  return 1 - (elapsed - spec.back) / (spec.arrive - spec.back);
 }
 
 /**
