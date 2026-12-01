@@ -225,10 +225,16 @@ export function poseJoints(pose: Pose): Joints {
     return anchor;
   };
 }
+/**
+ * Systems left as before (no children on their mesh's own bones). Renata's cast: whether her canisters follow the
+ * missiles' size and flight is unproven against the original (ownership doubtful), and their path does not yet match it.
+ */
+export const MESH_BONE_CHILDREN_EXCLUDED: ReadonlySet<string> = new Set(['0xcff69d8a']);
 /** The joints of every skinned mesh emitter whose child set spawns on bones, by the key the engine looks them up by. */
 export function meshJointsOf(prepared: PreparedVfx): Map<string, Joints> {
   const out = new Map<string, Joints>();
   if (!MESH_BONE_CHILDREN) return out;
+  if (prepared.model?.entry && MESH_BONE_CHILDREN_EXCLUDED.has(prepared.model.entry)) return out;
   for (const definition of prepared.drawn) {
     const pose = definition.emitter.childSet?.bones.length ? prepared.poses?.get(definition.key) : undefined;
     if (pose) out.set(definition.key, poseJoints(pose));
