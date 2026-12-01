@@ -170,7 +170,7 @@ export const IRELIA_STANCE_FALLBACK_SECONDS = 4;
  */
 export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 6, tristana: 12, renata: 17 } as const);
 /** Seconds from Ekko's cast to its damage: the rules' wind-up (CAST_WINDUP_TICKS.ekko, from the rules' card change). */
-export const EKKO_STRIKE_SECONDS = ((CAST_WINDUP_TICKS as Readonly<Record<string, number>>).ekko ?? 0) / 20;
+export const EKKO_STRIKE_SECONDS = ((CAST_WINDUP_TICKS as Readonly<Record<string, number>>).ekko ?? 16) / 20; // REC ONLY: the rules' 16-tick wind-up before it is pushed
 /**
  * Heimerdinger's rockets, one a rule strike (combat-g2-2.ts strikes once per rocket, all on the cast tick today): the k-th of
  * n leaves HEIMER_ROCKETS.launchTicks plus its stagger after the mana bar empties and lands flightTicks later, so it lands at
