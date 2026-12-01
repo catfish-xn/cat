@@ -4882,6 +4882,14 @@
       "currentSha256": "b7b9800a319289d2eb9c64fa9e8086513e34c5ebea8c5ca3ab3d08008cdf0e22",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-cast-fallback.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 6127,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "aed3b47d41a1cce540b7aad53e49c4a42689d58da4b482f0850eab13b4ddb32b",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-catalog.test.ts": {
       "previousBytes": 3841,
       "currentBytes": 3835,
