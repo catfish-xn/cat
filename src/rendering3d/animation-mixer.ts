@@ -369,6 +369,8 @@ export class UnitAnimationMixer {
       return entering ? { clips: [enter], durationSeconds: this.clips.get(enter)!.duration } : null;
     }
     const form = context.form ?? this.form;
+    const timeline = state === 'cast' ? this.timeline(form, context.starLevel) : undefined;
+    if (timeline) return timeline;
     const timedAttack = state === 'attack' ? this.timedFormName('attack') : undefined;
     if (timedAttack) this.formAttacks++;
     const formAttack = state === 'attack' ? timedAttack ?? (form ? this.metadata.formAnimations?.[form]?.attack : undefined) : undefined;
@@ -433,6 +435,30 @@ export class UnitAnimationMixer {
     if (!settle && !(hit > tick)) return undefined;
     const release = { atSeconds: at, headSpeed: at > 0 ? hit / at : 1, tailSpeed: 1, ...(settle ? { settle } : {}) };
     return { clips: names, durationSeconds: settle ? data.land!.seconds + (total - landing!) : at + (total - hit), release };
+  }
+  /**
+   * The cast's timeline for this form and star (CastTimeline), as a playback: each clip at the speed that fits it between
+   * its `at` and `until`, its last pose held up to the next `at`. Undefined when none applies or a clip is missing.
+   */
+  private timeline(form: 'front' | 'back' | undefined, starLevel: number | undefined): ActionPlayback | undefined {
+    const data = this.metadata.castTimeline;
+    if (!data?.stages.length || (data.form !== undefined && data.form !== form)) return undefined;
+    if (data.belowStar !== undefined && (starLevel ?? 1) >= data.belowStar) return undefined;
+    const clips = data.stages.map(stage => this.clips.get(stage.clip));
+    if (clips.some(clip => !clip || !(clip.duration > 0))) return undefined;
+    // Where each stage starts and how fast it plays: a strike stage starts so its farthest frame comes on its time.
+    const placed: { at: number; until: number; speed: number }[] = [];
+    for (const [i, stage] of data.stages.entries()) {
+      const raw = clips[i]!.duration, speed = stage.speed ?? (stage.until > stage.at ? raw / (stage.until - stage.at) : NaN);
+      const found = stage.strike ? this.farthestSeconds(stage.clip, stage.strike.bone) : undefined;
+      if (stage.strike && found === undefined) return undefined;
+      const at = stage.strike ? stage.strike.at - found! / speed : stage.at;
+      placed.push({ at, until: stage.until, speed });
+    }
+    if (placed[0]!.at !== 0 || placed.some((stage, i) => !(stage.speed > 0) || !(stage.until > stage.at) || (i > 0 && stage.at < placed[i - 1]!.at))) return undefined;
+    // Each stage runs from its start to the next one's (cut, or holding its last pose); the last to its `until`.
+    return { clips: data.stages.map(stage => stage.clip), durationSeconds: placed[placed.length - 1]!.until,
+      stages: placed.map((stage, i) => ({ speed: stage.speed, pad: (i + 1 < placed.length ? placed[i + 1]!.at : stage.until) - stage.at - clips[i]!.duration / stage.speed })) };
   }
   private play(clip: AnimationClip, loop: boolean, blend: number): void {
     const next = this.mixer.clipAction(clip), previous = this.active;
@@ -568,7 +594,9 @@ export class UnitAnimationMixer {
     if (sequence && playback) {
       const raw = sequence.map((c, idx) => idx === this.stage?.index ? this.stage.duration : c!.duration);
       this.speed = raw.reduce((a, b) => a + b, 0) / playback.durationSeconds;
-      this.timing = heldTiming(raw, playback, !!seqDef?.out);
+      this.timing = playback.stages?.length === raw.length
+        ? { speeds: playback.stages.map(stage => stage.speed), pads: playback.stages.map(stage => stage.pad) }
+        : heldTiming(raw, playback, !!seqDef?.out);
       if (this.timing) this.speed = this.timing.speeds[0];
       this.queue = sequence.slice(1) as AnimationClip[];
       this.stageLeft = this.stageSeconds(0, atMain ? this.stage!.duration : clip.duration);

@@ -55,7 +55,16 @@ export interface StatusPose { clip: string; atSeconds: number; mask: Readonly<Re
  * as before.
  */
 export interface CastStrike { bone: string; ticks: number; land?: { bone: string; seconds: number } }
-export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; statusPose?: StatusPose }
+/**
+ * A cast drawn as clips placed at set times (code-side, not the manifest): for the given form and below the given star, the
+ * cast plays `stages` in order. A stage without `speed` plays its whole clip from `at` to `until` seconds after the cast
+ * (its speed follows); one with `speed` plays at it from `at` and is cut at `until` (or holds its last pose up to it). With
+ * `strike`, the stage starts where the frame its bone reaches farthest forward comes at `strike.at` (its `at` is ignored).
+ * Each stage holds its last pose until the next one starts. The first starts at 0; the cast ends with the last `until`.
+ */
+export interface CastTimelineStage { clip: string; at: number; until: number; speed?: number; strike?: { bone: string; at: number } }
+export interface CastTimeline { form?: 'front' | 'back'; belowStar?: number; stages: readonly CastTimelineStage[] }
+export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; statusPose?: StatusPose; castTimeline?: CastTimeline }
 /** Seconds after the attack starts at which it releases, for the observed interval (else the base one). */
 export function attackReleaseSeconds(release: AttackRelease | undefined, intervalSeconds?: number): number | undefined {
   if (!release) return undefined;

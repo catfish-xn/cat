@@ -20,7 +20,9 @@ export const isForcefulPacket = (event: Extract<AnimationEvent, { type: 'packetD
  * after `atSeconds` the clips play at its `speed`, then at `tailSpeed` (CastStrike's landing).
  */
 export interface ActionPlayback { clips: readonly string[]; durationSeconds: number; holdSeconds?: number;
-  release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } } }
+  release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } };
+  /** Each clip's own speed and the seconds its last pose is held after it (a cast timeline, CastTimeline); parallel to `clips`. */
+  stages?: readonly { speed: number; pad: number }[] }
 /** `spawn`: the model's rise clip (shown in the cast state), null when it has none. */
 /** The cast's own number comes from the rule's cast event (the resolver reads it); this state machine counts nothing. */
 export type ResolveActionPlayback = (state: 'cast' | 'attack' | 'spawn') => ActionPlayback | null;
