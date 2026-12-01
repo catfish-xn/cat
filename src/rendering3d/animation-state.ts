@@ -20,6 +20,9 @@ export const isForcefulPacket = (event: Extract<AnimationEvent, { type: 'packetD
  * after `atSeconds` the clips play at its `speed`, then at `tailSpeed` (CastStrike's landing).
  */
 export interface ActionPlayback { clips: readonly string[]; durationSeconds: number; holdSeconds?: number;
+  /** A cast played at its own pace that owns its window only this long (CastMetadata.castYieldSeconds): after it, the next
+   * swing or run may cut its ending, as a held cast's ending may. Unlike holdSeconds, nothing is sped up. */
+  yieldAfterSeconds?: number;
   release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } } }
 /** `spawn`: the model's rise clip (shown in the cast state), null when it has none. */
 /** The cast's own number comes from the rule's cast event (the resolver reads it); this state machine counts nothing. */
@@ -97,7 +100,8 @@ export class UnitActionState {
       if (resolved === null) return;
       playback = resolved;
       if (playback && (!playback.clips.length || !Number.isFinite(playback.durationSeconds) || playback.durationSeconds <= 0
-        || playback.holdSeconds !== undefined && !(Number.isFinite(playback.holdSeconds) && playback.holdSeconds >= 0 && playback.holdSeconds <= playback.durationSeconds))) throw new Error('invalid-playback');
+        || playback.holdSeconds !== undefined && !(Number.isFinite(playback.holdSeconds) && playback.holdSeconds >= 0 && playback.holdSeconds <= playback.durationSeconds)
+        || playback.yieldAfterSeconds !== undefined && !(Number.isFinite(playback.yieldAfterSeconds) && playback.yieldAfterSeconds >= 0 && playback.yieldAfterSeconds <= playback.durationSeconds))) throw new Error('invalid-playback');
     }
     this.playback = playback; this.holding = false;
     this.previous = this.state; this.state = state; this.revision++;
@@ -118,10 +122,12 @@ export class UnitActionState {
     // Stunned: the held flinch outlasts every swing, run or packet until the control ends (death still lands).
     if (this.held && event.type !== 'death') return this.output;
     // Resolved casts own their visual window, so incidental hits cannot cut off the ending.
-    // A held cast (holdSeconds) protects only its pose; its ending gives way to the next swing or run.
+    // A held cast (holdSeconds) protects only its pose, and a yielding one (yieldAfterSeconds) its opening; the ending gives way
+    // to the next swing or run.
+    const owned = this.playback?.holdSeconds ?? this.playback?.yieldAfterSeconds;
     if (this.state === 'cast' && this.playback && ['movement', 'attack', 'packetDamage'].includes(event.type)
-      && !(event.type !== 'packetDamage' && this.playback.holdSeconds !== undefined
-        && this.playback.durationSeconds - this.remaining >= this.playback.holdSeconds)) return this.output;
+      && !(event.type !== 'packetDamage' && owned !== undefined
+        && this.playback.durationSeconds - this.remaining >= owned)) return this.output;
     // A basic attack's hit shows only on a unit at rest: a swing or run cut by every incoming packet snaps back to idle
     // mid-clip. An ability's hit cuts a swing or a run (the unit is struck by a skill), never a cast.
     if (event.type === 'packetDamage' && this.state !== 'idle' && this.state !== 'hit' && (this.state === 'cast' || !isForcefulPacket(event))) return this.output;

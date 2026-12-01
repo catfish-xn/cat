@@ -400,7 +400,8 @@ export class UnitAnimationMixer {
     if (strike) return strike;
     const release = state === 'attack' && !sequence && !(formAttack && this.clips.has(formAttack)) ? this.release(clips[0]!, interval) : undefined;
     if (release) return { clips: names, durationSeconds: release.durationSeconds, release: release.release };
-    return { clips: names, durationSeconds };
+    const yieldAfter = state === 'cast' ? this.metadata.castYieldSeconds : undefined;
+    return { clips: names, durationSeconds, ...(yieldAfter !== undefined && Number.isFinite(yieldAfter) && yieldAfter >= 0 ? { yieldAfterSeconds: Math.min(yieldAfter, durationSeconds) } : {}) };
   }
   /**
    * The original lets go after windupRatio of the attack interval; the clip's head runs up to its release frame in that

@@ -131,8 +131,16 @@ const EFFECT_TICKS = 2;
 /** A combat step lands every MOVE_INTERVAL_TICKS (250 ms): a run must outlast it, or the piece drops to idle between cells. */
 const ACTION_CONFIG = { durations: { move: 0.3 } };
 /** A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE). */
-const castMetadata = (definitionId: string, lease: ModelLease) =>
-  Object.hasOwn(CAST_STRIKE, definitionId) ? { ...lease, castStrike: CAST_STRIKE[definitionId] } : lease;
+/**
+ * Casts that own their window only for their opening (CastMetadata.castYieldSeconds), then let the next swing or run cut their
+ * ending. Warwick: his howl took 1.2 s, so the first attack of his frenzy came inside it and showed its claw slashes with no
+ * swing (12-01). 0.6 s: self-chosen (自定，非原版), the howl's first half; live footage was too crowded to time his first swing.
+ */
+export const CAST_YIELD_SECONDS: Readonly<Record<string, number>> = Object.freeze({ warwick: 0.6 });
+const castMetadata = (definitionId: string, lease: ModelLease) => {
+  const meta = Object.hasOwn(CAST_STRIKE, definitionId) ? { ...lease, castStrike: CAST_STRIKE[definitionId] } : lease;
+  return Object.hasOwn(CAST_YIELD_SECONDS, definitionId) ? { ...meta, castYieldSeconds: CAST_YIELD_SECONDS[definitionId] } : meta;
+};
 /** League game units -> board units for particle effects, the same for every champion so a shared effect keeps its
  * authored size. The median of the drawn height over the models' own heights, taken from the assets as they are, not
  * hand-tuned (2026-10-20).

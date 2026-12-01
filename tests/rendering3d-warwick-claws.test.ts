@@ -97,7 +97,7 @@ describe('Warwick swings his claws where the rules strike without an attack, in 
     const track = (times: number[], values: number[]) => [new three.NumberKeyframeTrack(`${BONE}.position[z]`, times, values)];
     const lease = { scene: body, placeholder: false,
       animations: [new three.AnimationClip('rest', 2, track([0, 2], [0, 0])), new three.AnimationClip('swing', 1, track([0, 1], [0, 8])),
-        new three.AnimationClip('spell', 1, track([0, 1], [0, 3]))],
+        new three.AnimationClip('spell', 1.2, track([0, 1.2], [0, 3]))],
       animationNames: { idle: 'rest', cast: 'spell', attack: 'swing' },
       release: vi.fn(() => { body.removeFromParent(); geometry.dispose(); material.dispose(); }),
     } as unknown as ModelLease;
@@ -149,6 +149,21 @@ describe('Warwick swings his claws where the rules strike without an attack, in 
     advance(1500);
     await send([strike('ww', 'f1', 60)]);
     expect(swings('warwick')).toBe(2);
+  }, 30000);
+
+  it('his howl gives way to an attack after its opening (CAST_YIELD_SECONDS); another unit\'s cast still owns its whole window', async () => {
+    await setUp();
+    const { CAST_YIELD_SECONDS } = await import('../src/rendering/three-mode/placeholder-renderer');
+    const cast = (id: string, tick: number) => ({ type: 'cast', sourceId: id, eventSeq: tick, tick, actionSeq: tick, completed: true, actualManaSpent: 60,
+      refundedMana: 0, targetIds: ['f1'], completionCell: { col: 2, row: 3 } });
+    const attack = (id: string, tick: number) => ({ type: 'attack', tick, eventSeq: tick, attackerId: id, targetId: 'f1' });
+    await send([cast('ww', 10), cast('ot', 10)]);
+    advance(Math.round(CAST_YIELD_SECONDS.warwick! * 1000) - 150);
+    await send([attack('ww', 18), attack('ot', 18)]);
+    expect(swings('warwick')).toBe(0); expect(swings('zeri')).toBe(0);
+    advance(250);
+    await send([attack('ww', 23), attack('ot', 23)]);
+    expect(swings('warwick')).toBe(1); expect(swings('zeri')).toBe(0);
   }, 30000);
 
   it('an item\'s periodic damage from him, or another unit\'s periodic ability damage, swings nothing', async () => {

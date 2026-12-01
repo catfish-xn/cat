@@ -3416,9 +3416,9 @@
     "tests/rendering3d-warwick-claws.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 9153,
+      "currentBytes": 10180,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "6fdc0620174b2e589b587480cbf93359082427fbb9b83a80ff7dbe0fdb74e86c",
+      "currentSha256": "c70bc72abd31b6e56a290b4a9d895d65bc03f9e55e690925b758c203b198eb57",
       "firstDifferentByte": 0
     },
     "tests/renni-lift-channel.test.ts": {

@@ -55,7 +55,10 @@ export interface StatusPose { clip: string; atSeconds: number; mask: Readonly<Re
  * as before.
  */
 export interface CastStrike { bone: string; ticks: number; land?: { bone: string; seconds: number } }
-export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; statusPose?: StatusPose }
+export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; statusPose?: StatusPose;
+  /** Display code only, never manifest data: a plain cast owns its window only this many seconds, then the next swing or run may
+   * cut its ending (ActionPlayback.yieldAfterSeconds); the clip plays at its own pace. */
+  castYieldSeconds?: number }
 /** Seconds after the attack starts at which it releases, for the observed interval (else the base one). */
 export function attackReleaseSeconds(release: AttackRelease | undefined, intervalSeconds?: number): number | undefined {
   if (!release) return undefined;
