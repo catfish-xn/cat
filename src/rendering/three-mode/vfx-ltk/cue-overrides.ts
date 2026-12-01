@@ -207,6 +207,28 @@ export function heimerRocketLandTick(k: number, n: number): number {
 }
 /** The rules' DRMUNDO_BLAST_AFTER_PULSE_TICKS (src/simulation/cast-windup.ts), mirrored like CAST_WINDUP_TICKS (rendering3d-timed-form checks it). */
 export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
+/**
+ * Viktor's storm field: the original's whole-board burst and the purple field it leaves come about 1 s after his cast, while
+ * his storm holds the enemies up, and stay through the storm's end (12-01, gKiMLVZyNMs 1-star, 24 fps: burst at +1.06 s,
+ * field still there at +2.7 s, the storm's end striking about +2.5 s). Seconds after the cast; a fitted value measured from
+ * official-server footage, not original data. It played at the storm's end before.
+ */
+export const VIKTOR_FIELD_DELAY = 1.05;
+/**
+ * How long his storm holds the enemies up, by star (the rules' StunSeconds; combat-six-cost.ts: the storm ends that many
+ * seconds after his cast and strikes then). Mirrored as CAST_WINDUP_TICKS is (tests/vfx-ltk-batch2.test.ts checks it against
+ * the rules): the field is ended at this time at the latest, even when no strike comes (every enemy fell first).
+ */
+export const VIKTOR_STORM_SECONDS: Readonly<Record<1 | 2 | 3, number>> = { 1: 2, 2: 3, 3: 30 };
+/** The shorter field's own length (its cut, as approved 11-08): it is never taken off before this. */
+export const VIKTOR_FIELD_OWN_SECONDS = 2.1;
+/**
+ * When the field ends, in seconds after his cast: its own length, or the storm's end when that is later (it never leaves the
+ * board empty before the strike), and never later than the storm's scheduled end beyond its own length.
+ */
+export const viktorFieldEnd = (stormSeconds: number) => Math.max(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS, stormSeconds);
+/** The 3-star field runs at most to his 3-star storm's scheduled end (the strike ends it first: CUE_RULE_STOPS). */
+export const VIKTOR_FIELD_3STAR_SECONDS = VIKTOR_STORM_SECONDS[3] - VIKTOR_FIELD_DELAY;
 /** The rules' jab count of Violet's cast (src/simulation/cast-windup.ts VIOLET_JAB_TICKS.length), mirrored as CAST_WINDUP_TICKS
  * is (tests/vfx-ltk-violet-jab.test.ts checks it): her cast's first damage packets are its jabs, the next its uppercut. */
 export const VIOLET_JABS = 2;
@@ -363,6 +385,12 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
     { system: '9d35c42d', action: 'passive', event: 'link', delay: 0, duration: 0.28, bone: chest, targetBone: chest },
     { system: '065c16b8', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest },
   ],
+  // Viktor (batch2-bridge.ts): his storm field, VIKTOR_FIELD_DELAY after his cast, on the board (the 3-star one its own).
+  'viktor-field': viktorSkills['viktor-slam'].filter(cue => cue.system === 'c4ef93f3').map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY })),
+  // The 3-star field's own layers live as long as his 3-star storm holds the enemies up, so it plays at its own length and is
+  // taken off when the storm ends (CUE_RULE_STOPS viktorSlamLanded), not cut like the shorter field.
+  'viktor-field-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system === 'efdd9461')
+    .map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY, duration: VIKTOR_FIELD_3STAR_SECONDS, stopAfter: undefined })),
   // Violet: the pink hit on her target as each jab of her cast lands (batch2-bridge.ts, the rules' jab packets). Her cast's
   // export plays this hit only with the uppercut; the original's footage flashes it on each jab as well.
   'violet-jab': [{ system: '31193cf8', action: 'cast', event: 'hit', bone: chest, delay: 0, duration: 1.5 }],
@@ -996,6 +1024,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // asset index's copy stands them on her feet.
   ...Object.fromEntries(Object.entries(sevikaSkills).filter(([key]) => key.startsWith('sevika-slots'))),
   viktor: viktorSkills.viktor,
+  // His storm's end keeps only its strike on each enemy; the board field moved to VIKTOR_FIELD_DELAY after his cast
+  // (CUE_EXTRA_SKILLS viktor-field), so the end no longer bursts the board a second time.
+  'viktor-slam': viktorSkills['viktor-slam'].filter(cue => cue.system !== 'c4ef93f3'),
+  'viktor-slam-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system !== 'efdd9461'),
   warwick: warwickSkills.warwick,
   // Exported to the asset index (0c59) and repeated as exported, but for the cast's W_Mis rocket and W_Tar hit: one each
   // per rule strike (perStrike), staggered by HEIMER_ROCKETS and each flying its own side-then-in curve to its own target,
@@ -1410,7 +1442,7 @@ export const CUE_RULE_STOPS = {
   // when her own layer ends (the runtime's stopSystemsOnSelf). Her bubbles on allies are not touched.
   abilityShieldEndedOnSelf: { systems: { 'lux-ability': ['44c9516a'] }, on: 'self' },
   // Viktor's board-wide warning goes when his slam lands (the ability's later direct magic hit, batch2-bridge.ts).
-  viktorSlamLanded: { systems: ['12ac9712'], on: 'source' },
+  viktorSlamLanded: { systems: ['12ac9712', 'efdd9461'], on: 'source' },
   // Malzahar's E mark goes when its target's shred ends (statusChanged kind shred, an end reason).
   shredEnded: { systems: ['88a717e0'], on: 'target' },
   // A champion's own status from its cast ends (statusChanged on that unit, an end reason): Leona's damage reduction.
