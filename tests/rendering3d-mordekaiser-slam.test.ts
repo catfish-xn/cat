@@ -145,11 +145,14 @@ describe('Mordekaiser: his empowered attacks slam the mace down (real mountRende
     expect(clipSeconds).toBeGreaterThan(0.9); expect(clipSeconds).toBeLessThan(1.0);
   });
 
-  it('a model without the slam clip keeps his sideways swing through his empowered time', async () => {
+  it('a model without the slam clip keeps his sideways swing through his empowered time, and says so for the recording gate', async () => {
     const lease = mordeModel(false); await mount(lease);
+    const { MISSING_SWING_CLIPS } = await import('../src/rendering3d/animation-mixer');
+    MISSING_SWING_CLIPS.clear();
     listener.events(cast(10)); advance(2000);
     listener.events(attack(60)); advance(300);
     expect(shown(lease)).toBeCloseTo(5, 5);
+    expect([...MISSING_SWING_CLIPS]).toEqual(['model-mordekaiser empowered_attack_new']);
   });
   it('his cast holds off his swings only until his claw lands: an empowered attack soon after it slams', async () => {
     const lease = mordeModel(true); await mount(lease);
