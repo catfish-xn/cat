@@ -35,7 +35,6 @@ import {
 } from '../../rendering3d';
 import type { BoardDropHint, BoardFeed, BoardFrame, BoardLegendWalk, BoardPiece, BoardScreenBox } from '../board-feed';
 import type { DisplayCombatEvent } from '../../presentation/combat-display';
-import { namiBounces } from './vfx-ltk/nami-bounce';
 import { createBatch1VfxEvents, playBatch1Visual, SOFT_STOP_SECONDS } from './vfx-ltk/batch1-events';
 import { createStatusPoseEvents } from './status-pose-events';
 import { createControlEndStops, createSustainStops } from './vfx-ltk/sustain-stops';
@@ -1341,15 +1340,6 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const attackTiming = (source: PieceView, variant: TimelineVariant | undefined, landing: AttackLanding | undefined, crit: boolean) => {
     return attackPlayOptions(variant, releaseOf(source), landing, crit);
   };
-  // Nami's wave bouncing on after her cast (nami-bounce.ts): each bounce and its splash on the rules' ticks, taking where the
-  // enemies stand when it plays, alive or not; it plays on once she is dead.
-  const namiWave = (sourceId: string, targetIds: readonly string[]) => {
-    const owner = generation;
-    for (const hop of namiBounces(targetIds)) {
-      if (queued.length >= MAX_QUEUED) return;
-      queued.push({ at: clock + hop.at, generation: owner, run: () => { ltk?.play('nami', sourceId, hop.targets, 'passive', { skill: hop.skill, snapshotTargets: true }); } });
-    }
-  };
   const playAction = (action: 'attack' | 'cast', sourceId: string, targetId: string | undefined, targetIds: readonly string[] = targetId ? [targetId] : [],
     extra?: TimelineVariant | Extract<DisplayCombatEvent, { type: 'cast' }> | { variant?: TimelineVariant; cast?: Extract<DisplayCombatEvent, { type: 'cast' }>; landing?: AttackLanding }, crit = false) => {
     const source = pieces.get(sourceId);
@@ -1362,10 +1352,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (!reducedMotion()) {
       const handled = action === 'cast' ? batch3?.cast(sourceId, targetIds) : undefined;
       if (handled === true || (handled === undefined && (batch2Vfx.action(action, sourceId, targetIds, cast, action === 'attack' ? releaseOf(source) : undefined, landing, action === 'attack' && crit)
-        ?? ltk?.play(source.definitionId, sourceId, targetIds, action, action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch } : variant)))) {
-        if (action === 'cast' && source.definitionId === 'nami') namiWave(sourceId, targetIds);
-        return;
-      }
+        ?? ltk?.play(source.definitionId, sourceId, targetIds, action, action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch } : variant)))) return;
     }
     const owner = generation;
     const sample = skillFeelFor(source.definitionId);

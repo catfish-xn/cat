@@ -3165,9 +3165,9 @@
     "tests/rendering3d-nami-bounce.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 9309,
+      "currentBytes": 8987,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "822790806ccff3a94108a7d096451909b31aedcc3fa7841ea2ee8a33c855f34e",
+      "currentSha256": "cb9c228e9c42ef59f0311de1c217c6e659c89e41efd9dafdca186c1a25b3eb3c",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-overhead-follow.test.ts": {
@@ -5281,9 +5281,9 @@
     "tests/vfx-ltk-nami-bounce.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 2218,
+      "currentBytes": 3727,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "42c09adb2cdd01983dbfa00bd4600ac961ec68f90691553350960c28cfe373b9",
+      "currentSha256": "cda8c03a4b23b35bff696f44d8a1ef64846b804b85e5bcdcc1bc5e2cd76e0ea7",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-nunu-blast-hit.test.ts": {

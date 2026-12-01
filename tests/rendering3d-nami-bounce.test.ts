@@ -7,7 +7,7 @@ import type { Renderer3d } from '../src/rendering/three-mode/contract';
 import type { ModelLease } from '../src/rendering3d';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import type { MockInstance } from 'vitest';
-import { NAMI_WAVE_TICKS } from '../src/rendering/three-mode/vfx-ltk/nami-bounce';
+import { NAMI_WAVE } from '../src/rendering/three-mode/vfx-ltk/nami-bounce';
 
 /** Only the GPU/DOM and asset I/O are substituted. Mounting, actions, mixers and ray picking are production code. */
 class Canvas {
@@ -121,33 +121,22 @@ describe("Nami's cast in the real mountRenderer3d: her wave bounces on from each
   const cast = (tick: number, targetIds: string[]) => ({ type: 'cast', sourceId: 'nm', eventSeq: tick, tick, actionSeq: tick, completed: true, actualManaSpent: 60,
     refundedMana: 0, targetIds, completionCell: { col: 3, row: 6 } });
   const plays = () => (play?.mock.calls ?? []).filter(call => call[0] === 'nami' && call[4]?.skill?.startsWith('nami-'));
+  const leg = (ordinal: number, targetId: string, tick: number) => ({ type: 'abilityProjectileLaunched', eventSeq: 100 + ordinal, tick, sourceId: 'nm', targetId,
+    arrivalTick: tick + (ordinal ? NAMI_WAVE.bounceTicks : NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks), skill: 'nami-wave', ordinal, count: 3, actionSeq: 10 });
 
-  it('each bounce leaves the enemy just hit when the wave lands there, and splashes on the next a bounce later, after she dies too', async () => {
-    await setUp();
-    const castAt = now;
-    listener.events([cast(10, ['f1', 'f2', 'f3'])] as unknown as DisplayCombatEvent[]); await Promise.resolve(); advance(1);
-    expect(play?.mock.calls.filter(call => call[0] === 'nami' && call[3] === 'cast')).toHaveLength(1);
-    expect(plays()).toEqual([]);
-    // She dies before her wave first lands: it bounces on all the same.
-    listener.frame(frame([piece({ id: 'nm', definitionId: 'nami', ...at(3, 6), alive: false }), ...[2, 3, 4].map((col, k) => piece({ id: `f${k + 1}`, definitionId: 'zeri', team: 'enemy', ...at(col, 2) }))], true));
-    const seen: { at: number; skill: string; targets: string[] }[] = [];
-    while (now - castAt < 2000) {
-      advance(10);
-      for (const call of plays().slice(seen.length)) seen.push({ at: now - castAt, skill: call[4].skill, targets: call[2] });
-    }
-    const second = (ticks: number) => ticks / 20 * 1000;
-    expect(seen.map(({ skill, targets }) => [skill, targets])).toEqual([
-      ['nami-bounce', ['f1', 'f2']], ['nami-bounce-hit', ['f2']], ['nami-bounce', ['f2', 'f3']], ['nami-bounce-hit', ['f3']],
-    ]);
-    const want = [NAMI_WAVE_TICKS.hit, NAMI_WAVE_TICKS.hit + NAMI_WAVE_TICKS.bounce, NAMI_WAVE_TICKS.hit + NAMI_WAVE_TICKS.bounce, NAMI_WAVE_TICKS.hit + 2 * NAMI_WAVE_TICKS.bounce];
-    seen.forEach(({ at: t }, k) => { expect(t).toBeGreaterThanOrEqual(second(want[k]!)); expect(t).toBeLessThanOrEqual(second(want[k]!) + 20); });
-    for (const call of plays()) expect(call[4].snapshotTargets).toBe(true);
-  }, 30000);
-
-  it('a wave that hits only her target does not bounce', async () => {
+  it('each bounce plays on the rules\' launch, from the enemy the last leg went to, flying their flight, after she dies too', async () => {
     await setUp();
     listener.events([cast(10, ['f1'])] as unknown as DisplayCombatEvent[]); await Promise.resolve(); advance(1);
-    advance(2000);
+    expect(play?.mock.calls.filter(call => call[0] === 'nami' && call[3] === 'cast')).toHaveLength(1);
+    listener.events([leg(0, 'f1', 18)] as unknown as DisplayCombatEvent[]); await Promise.resolve(); advance(1);
     expect(plays()).toEqual([]);
+    // She dies before her wave first lands: it bounces on all the same.
+    listener.events([{ type: 'death', eventSeq: 99, tick: 20, unitId: 'nm' }] as unknown as DisplayCombatEvent[]); await Promise.resolve(); advance(1);
+    listener.events([leg(1, 'f2', 26)] as unknown as DisplayCombatEvent[]); await Promise.resolve(); advance(1);
+    listener.events([leg(2, 'f3', 34)] as unknown as DisplayCombatEvent[]); await Promise.resolve(); advance(1);
+    expect(plays().map(call => [call[2], call[3], call[4].skill, call[4].snapshotTargets])).toEqual([
+      [['f1', 'f2'], 'passive', 'nami-bounce', true], [['f2', 'f3'], 'passive', 'nami-bounce', true],
+    ]);
+    for (const call of plays()) expect(call[4].flightSeconds).toBeCloseTo(NAMI_WAVE.bounceTicks / 20, 9);
   }, 30000);
 });

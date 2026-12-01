@@ -1,32 +1,48 @@
 import { describe, expect, it } from 'vitest';
+import type { DisplayCombatEvent } from '../src/presentation/combat-display';
+import { createBatch1VfxEvents } from '../src/rendering/three-mode/vfx-ltk/batch1-events';
 import { CUE_EXTRA_SKILLS, CUE_OVERRIDES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
-import { NAMI_WAVE_TICKS, namiBounces } from '../src/rendering/three-mode/vfx-ltk/nami-bounce';
+import { NAMI_WAVE } from '../src/rendering/three-mode/vfx-ltk/nami-bounce';
 
-// Nami's wave (rules 12-01): leaves 8 ticks after her cast, hits her target at 16, bounces on every 8. Made-up ids.
+// Nami's wave (rules 12-01): leaves 8 ticks after her cast, hits her target at 16, bounces on every 8, each leg a launch of
+// its own. Synthetic events, made-up ids and ticks.
+const defs: Record<string, string> = { n: 'nami', a: 'amumu', b: 'amumu', c: 'amumu', m: 'maddie' };
+const plans = (events: unknown[]) => createBatch1VfxEvents(id => defs[id]).batch(events as DisplayCombatEvent[]).flatMap(plan => plan.extra);
+const leg = (ordinal: number, targetId: string, tick: number, rest: Record<string, unknown> = {}) => ({ type: 'abilityProjectileLaunched', tick, sourceId: 'n', targetId,
+  arrivalTick: tick + (ordinal ? NAMI_WAVE.bounceTicks : NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks), skill: 'nami-wave', ordinal, count: 3, actionSeq: 7, ...rest });
+
 describe("Nami's bouncing wave", () => {
   it('her cast\'s wave leaves and lands on the rules\' ticks, and splashes on her target only', () => {
     const cast = CUE_OVERRIDES.nami!.filter(cue => cue.action === 'cast');
     const wave = cast.find(cue => cue.event === 'projectile')!;
-    expect(wave.delay).toBeCloseTo(NAMI_WAVE_TICKS.launch / 20, 9);
-    expect(wave.delay + wave.travelSeconds!).toBeCloseTo(NAMI_WAVE_TICKS.hit / 20, 9);
+    expect(wave.delay).toBeCloseTo(NAMI_WAVE.releaseTicks / 20, 9);
+    expect(wave.delay + wave.travelSeconds!).toBeCloseTo(NAMI_WAVE.firstHitTicks / 20, 9);
     const hits = cast.filter(cue => cue.event === 'hit');
     expect(hits.length).toBeGreaterThan(0);
-    for (const hit of hits) { expect(hit.delay).toBeCloseTo(NAMI_WAVE_TICKS.hit / 20, 9); expect(hit.primary).toBe(true); }
+    for (const hit of hits) { expect(hit.delay).toBeCloseTo(NAMI_WAVE.firstHitTicks / 20, 9); expect(hit.primary).toBe(true); }
   });
 
-  it('each bounce flies from the enemy just hit to the next over one bounce, with her own wave, and splashes there with her own splash', () => {
-    const wave = CUE_OVERRIDES.nami!.find(cue => cue.action === 'cast' && cue.event === 'projectile')!;
-    const [bounce] = CUE_EXTRA_SKILLS['nami-bounce']!;
-    expect(bounce).toMatchObject({ system: wave.system, event: 'projectile', everyReceipt: true, fromPrimary: true, delay: 0, travelSeconds: NAMI_WAVE_TICKS.bounce / 20 });
-    expect(CUE_EXTRA_SKILLS['nami-bounce-hit']!.map(cue => cue.system))
-      .toEqual(CUE_OVERRIDES.nami!.filter(cue => cue.action === 'cast' && cue.event === 'hit').map(cue => cue.system));
+  it('a bounce flies her own wave from the enemy just hit to the next and splashes her own splash there as it lands', () => {
+    const cast = CUE_OVERRIDES.nami!.filter(cue => cue.action === 'cast');
+    const bounce = CUE_EXTRA_SKILLS['nami-bounce']!;
+    expect(bounce[0]).toMatchObject({ system: cast.find(cue => cue.event === 'projectile')!.system, event: 'projectile', everyReceipt: true, fromPrimary: true, delay: 0,
+      travelSeconds: NAMI_WAVE.bounceTicks / 20 });
+    const hits = bounce.filter(cue => cue.event === 'hit');
+    expect(hits.map(cue => cue.system)).toEqual(cast.filter(cue => cue.event === 'hit').map(cue => cue.system));
+    for (const hit of hits) { expect(hit.everyReceipt).toBe(true); expect(hit.delay).toBeCloseTo(NAMI_WAVE.bounceTicks / 20, 9); }
   });
 
-  it('plans each bounce when the wave lands on the enemy before, and its splash a bounce later', () => {
-    expect(namiBounces(['a'])).toEqual([]);
-    expect(namiBounces(['a', 'b', 'c'])).toEqual([
-      { at: 0.8, skill: 'nami-bounce', targets: ['a', 'b'] }, { at: 1.2, skill: 'nami-bounce-hit', targets: ['b'] },
-      { at: 1.2, skill: 'nami-bounce', targets: ['b', 'c'] }, { at: 1.6, skill: 'nami-bounce-hit', targets: ['c'] },
-    ].map(hop => ({ ...hop, at: expect.closeTo(hop.at, 9) })));
+  it('plays each bounce on its launch, from where the last leg went, flying the rules\' flight; the first leg is her cast\'s', () => {
+    expect(plans([leg(0, 'a', 108)])).toEqual([]);
+    expect(plans([leg(0, 'a', 108), leg(1, 'b', 116), leg(2, 'c', 124)])).toEqual([
+      { champion: 'nami', sourceId: 'n', targets: ['a', 'b'], action: 'passive', skill: 'nami-bounce', snapshotTargets: true, flightSeconds: expect.closeTo(0.4, 9) },
+      { champion: 'nami', sourceId: 'n', targets: ['b', 'c'], action: 'passive', skill: 'nami-bounce', snapshotTargets: true, flightSeconds: expect.closeTo(0.4, 9) },
+    ]);
+  });
+
+  it('keeps two casts apart, and a bounce whose first leg it never saw plays nothing', () => {
+    const out = plans([leg(0, 'a', 108), leg(0, 'c', 109, { actionSeq: 8 }), leg(1, 'b', 116), leg(1, 'a', 117, { actionSeq: 8 }), leg(1, 'b', 130, { actionSeq: 9 })]);
+    expect(out.map(fx => fx.targets)).toEqual([['a', 'b'], ['c', 'a']]);
+    expect(plans([{ ...leg(1, 'b', 116), sourceId: 'm', skill: 'maddie-shot' }]).every(fx => fx.skill !== 'nami-bounce')).toBe(true);
   });
 });

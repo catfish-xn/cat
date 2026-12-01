@@ -10,7 +10,7 @@
  * measured against footage at the older 0.44 base, drawn as it was: a range in cells (ground rings, blasts, swipes).
  * `hugged(x)` is such a size that wraps or hugs a body (shields, binds, per-target splashes): it shrinks with the body.
  */
-import { NAMI_WAVE_TICKS } from './nami-bounce';
+import { NAMI_WAVE } from './nami-bounce';
 import { strikeOffsetTicks, type TimelineCue } from './timeline';
 import { MALZAHAR_WAVE } from './malzahar-waves';
 import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
@@ -236,12 +236,13 @@ export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const
 /** Zyra's vines on the targets they root (CUE_EXTRA_SKILLS zyra-vines): sizes fitted to a live-server 2-star cast, not original data. */
 export const ZYRA_VINE_SIZE = { vines: 0.2, roots: 0.6, spikes: 0.5 } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
-  // Nami (nami-bounce.ts, placeholder-renderer.ts): her wave bouncing from the enemy it just hit to the next, flying the
-  // rules' bounce, and its splash where it lands. Her own cast's wave and splash, from that enemy's chest.
+  // Nami (nami-bounce.ts, batch1-events.ts): one bounce of her wave, from the enemy it just hit (the play's first target) to
+  // the next, flying the rules' bounce, and its splash there when it lands, on the bounce's damage tick. Her own cast's wave
+  // and splash, from that enemy's chest.
   'nami-bounce': [{ system: 'a64f66ee', action: 'passive', event: 'projectile', everyReceipt: true, fromPrimary: true, fromBone: chest, targetBone: chest,
-    delay: 0, duration: NAMI_WAVE_TICKS.bounce / 20, travelSeconds: NAMI_WAVE_TICKS.bounce / 20, playOut: PLAY_OUT_AT_DEADLINE }],
-  'nami-bounce-hit': [{ system: '95bbab3d', action: 'passive', event: 'hit', delay: 0, duration: 1.5 },
-    { system: '03b4d6ac', action: 'passive', event: 'hit', delay: 0, duration: 1.5 }],
+    delay: 0, duration: NAMI_WAVE.bounceTicks / 20, travelSeconds: NAMI_WAVE.bounceTicks / 20, playOut: PLAY_OUT_AT_DEADLINE },
+  { system: '95bbab3d', action: 'passive', event: 'hit', everyReceipt: true, delay: NAMI_WAVE.bounceTicks / 20, duration: 1.5 },
+  { system: '03b4d6ac', action: 'passive', event: 'hit', everyReceipt: true, delay: NAMI_WAVE.bounceTicks / 20, duration: 1.5 }],
   // Rumble's missiles (RUMBLE_MISSILE; placeholder-renderer.ts): on each cell of his row the renderer picks (rumble-row.ts
   // rowStrikeCells), its explosion on the ground and, before each but the first, its missile's short fall onto that cell.
   'rumble-drop': [{ system: '721e9fbc', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: RUMBLE_MISSILE.fall + 0.15,
@@ -920,11 +921,11 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: 'e4b6f1a3', action: 'cast', event: 'cast-start', delay: 0, duration: 0.8, bone: 'Weapon' },
     // At its end it plays out (PLAY_OUT_AT_DEADLINE) instead of being cut while still thick (11-19 evidence). It leaves and
     // lands on the rules' ticks (nami-bounce.ts); its splash is on her target only, each bounce after it lands on its own
-    // ('nami-bounce-hit').
-    { system: 'a64f66ee', action: 'cast', event: 'projectile', delay: NAMI_WAVE_TICKS.launch / 20, duration: (NAMI_WAVE_TICKS.hit - NAMI_WAVE_TICKS.launch) / 20,
-      bone: 'L_Buffbone_Glb_Hand_Loc', travelSeconds: (NAMI_WAVE_TICKS.hit - NAMI_WAVE_TICKS.launch) / 20, playOut: PLAY_OUT_AT_DEADLINE },
-    { system: '95bbab3d', action: 'cast', event: 'hit', delay: NAMI_WAVE_TICKS.hit / 20, duration: 1.5, primary: true },
-    { system: '03b4d6ac', action: 'cast', event: 'hit', delay: NAMI_WAVE_TICKS.hit / 20, duration: 1.5, primary: true },
+    // ('nami-bounce').
+    { system: 'a64f66ee', action: 'cast', event: 'projectile', delay: NAMI_WAVE.releaseTicks / 20, duration: (NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks) / 20,
+      bone: 'L_Buffbone_Glb_Hand_Loc', travelSeconds: (NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks) / 20, playOut: PLAY_OUT_AT_DEADLINE },
+    { system: '95bbab3d', action: 'cast', event: 'hit', delay: NAMI_WAVE.firstHitTicks / 20, duration: 1.5, primary: true },
+    { system: '03b4d6ac', action: 'cast', event: 'hit', delay: NAMI_WAVE.firstHitTicks / 20, duration: 1.5, primary: true },
   ],
   // The asset root's exported list is S13_TIMELINES.vi as of 10-27 plus its attack hit (copied unchanged from the
   // export); this replaces it so the landing play-out (s13-timelines.ts) reaches the live board without an asset rebuild.
