@@ -70,3 +70,23 @@ describe('a caster who dies before a wind-up strike lands', () => {
     expect(hits).toBe(0);
   });
 });
+
+// Mordekaiser's last slam (12-01 review): a slam that starts with fewer ticks of empower left than its wind-up lands before the
+// empower ends, so it is still a slam (target and splash) with its lifesteal; only its wind-up is shorter.
+describe("Mordekaiser's slam near the empower's end", () => {
+  it('lands as a slam with lifesteal on its last empowered tick at the latest', () => {
+    const morde = unit('p', 'player', 1, 3, { definitionId: 'mordekaiser', ability: resolveAbility('mordekaiser-ability', 1), hp: 1000, maxHp: 5000, armor: 0, magicResist: 0,
+      mana: 0, maxMana: 100000, attackDamage: 100, attackRange: 1, abilityPower: 100, baseAttackSpeedBps: 10000, cooldownTicks: 0, moveCooldownTicks: 2000,
+      runtime: { ...EMPTY_RUNTIME }, statuses: [], shieldLayers: [], tasks: [], mechanics: [], g22: { initialized: true, rebelTriggered: false, wanted: [], wantedDeaths: 0, mordeUntilTick: 6, reaveUntilTick: 0, reaveBps: 0, exposureFromTick: 0, exposureUntilTick: 0, exposureBps: 0 } } as never);
+    const foe = (id: string, col: number) => unit(id, 'enemy', col, 3, { definitionId: 'neutral-stage-2', ability: resolveAbility('neutral-attack', 1), hp: 100000, maxHp: 100000, mana: 0, maxMana: 1,
+      attackDamage: 0, cooldownTicks: 100000, moveCooldownTicks: 100000, runtime: { ...EMPTY_RUNTIME }, statuses: [], shieldLayers: [], tasks: [] });
+    let state: CombatState = battle([morde, foe('e', 2), foe('f', 3)], { rngState: 42 });
+    const slams: [number, string][] = []; let healed = 0;
+    for (let i = 0; i < 10; i++) { const r = stepCombat(state); state = r.state;
+      for (const p of packets(r.events).filter(p => p.source.ownerId === 'p' && p.damageType === 'magic')) slams.push([r.state.tick, p.unitId]);
+      healed += r.events.filter(e => e.type === 'heal' && (e as any).outcome?.targetId === 'p' && (e as any).outcome?.contributions?.some((c: any) => c.source?.definitionId === 'mordekaiser-ability')).length; }
+    expect(slams.length).toBeGreaterThanOrEqual(2); expect(new Set(slams.map(([, id]) => id))).toEqual(new Set(['e', 'f']));
+    expect(slams.every(([t]) => t < 6)).toBe(true);
+    expect(healed).toBeGreaterThan(0);
+  });
+});

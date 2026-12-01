@@ -22,7 +22,9 @@ describe('Mordekaiser post-cast attack playback', () => {
     const attacks = ticks.flatMap(frame => frame.events.filter(e => e.type === 'attack' && e.attackerId === 'a'));
     // 12-01: his empowered slams land on their wind-up's launch, MORDEKAISER_SLAM_HIT_TICKS after they start, so their attack events
     // move by it (was [38, 75, 112, 149, 186, 223]; the last attack, after the empower, is unchanged).
-    expect(attacks.map(e => e.tick)).toEqual([54, 91, 128, 165, 202, 223]);
+    // Review fix (12-01): the fifth slam starts with too few empowered ticks left, so its wind-up is shortened and it lands on the
+    // last empowered tick (200; it would have landed at 202, after the empower, as a plain attack).
+    expect(attacks.map(e => e.tick)).toEqual([54, 91, 128, 165, 200, 223]);
     expect(ticks.flatMap(frame => frame.events).filter(e => e.type === 'cast' && e.sourceId === 'a')).toHaveLength(1);
     const interval = (attacks[1].tick - attacks[0].tick) * 0.05;
     const f = fixture(), state = new UnitActionState('a', {

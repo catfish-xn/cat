@@ -763,9 +763,9 @@
     "tests/card-rules-1201.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5831,
+      "currentBytes": 8008,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "df4d69544cfc4ab01e2502a51e2fd3234ba670baf63ec92ef543d0ddec6e3cf5",
+      "currentSha256": "75cc478edf61ee1aa6abcd80993354e0561196b40c5026692e264b444cae58ef",
       "firstDifferentByte": 0
     },
     "tests/carousel-composition.test.ts": {
@@ -3181,9 +3181,9 @@
     "tests/rendering3d-mordekaiser-animation.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 8250,
+      "currentBytes": 8483,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "53dec6897bd58470b0bba0d973d7b0266519bb8efd93316d99fdd418c9b0c023",
+      "currentSha256": "a496519411721df5a0bbb86a4b28eca7fb351f6f8bd0f5e344ae20d42fc30270",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-overhead-follow.test.ts": {

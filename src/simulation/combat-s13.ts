@@ -1018,6 +1018,9 @@ export function advanceS13Tick(state: CombatState): CombatStep {
 function attackWindupTicks(unit: S13Unit, intervalTicks: number, tick: number): number {
   if (shotKind(unit) !== undefined || champion(unit) === 'viktor') return rangedAttackWindupTicks(champion(unit), intervalTicks);
   if (champion(unit) === 'vander' && unit.runtime.nextAttackPhysical > 0) return meleeStrikeWindupTicks(VANDER_STRIKE_HIT_TICKS, intervalTicks);
-  if (champion(unit) === 'mordekaiser' && (unit.g22?.mordeUntilTick ?? 0) > tick) return meleeStrikeWindupTicks(MORDEKAISER_SLAM_HIT_TICKS, intervalTicks);
+  // A slam started near the empower's end lands before it ends (on its last empowered tick at the latest), so it stays a slam with
+  // its lifesteal: the wind-up is shortened, never the empower lengthened.
+  if (champion(unit) === 'mordekaiser' && (unit.g22?.mordeUntilTick ?? 0) > tick)
+    return meleeStrikeWindupTicks(Math.min(MORDEKAISER_SLAM_HIT_TICKS, unit.g22!.mordeUntilTick - tick - 1), intervalTicks);
   return 0;
 }
