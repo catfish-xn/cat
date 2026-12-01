@@ -36,7 +36,6 @@ export const CAST_TRAVEL_CLIPS: Readonly<Record<string, readonly string[]>> = {
   zoe: ['spell1_base'],
   leblanc: ['tft13_leblanc_spell'],
   garen: ['tft13_garen_spell'],
-  trundle: ['bite'],
 };
 /** Whether a cast playing these clips on this model moves the bars with the body (CAST_TRAVEL_CLIPS). */
 export function castMovesBars(modelId: string | null | undefined, clips: readonly string[] | undefined): boolean {

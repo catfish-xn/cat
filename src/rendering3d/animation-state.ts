@@ -15,10 +15,12 @@ export const isForcefulPacket = (event: Extract<AnimationEvent, { type: 'packetD
 /**
  * `holdSeconds` (optional): only this opening part of a cast owns its window; after it the cast's ending (its out clip)
  * gives way to the unit's next swing or run. Without it the whole duration is protected.
- * `release`: a single attack clip played in two speeds so its release frame lands `atSeconds` after the start
- * (`headSpeed` up to it, then `tailSpeed`, never below 1, for the rest); see AttackRelease.
+ * `release`: the clips played in steps of speed so a frame lands `atSeconds` after the start (`headSpeed` up to it, then
+ * `tailSpeed`, never below 1, for the rest); see AttackRelease. `settle`, when set, comes between the two: for `seconds`
+ * after `atSeconds` the clips play at its `speed`, then at `tailSpeed` (CastStrike's landing).
  */
-export interface ActionPlayback { clips: readonly string[]; durationSeconds: number; holdSeconds?: number; release?: { atSeconds: number; headSpeed: number; tailSpeed: number } }
+export interface ActionPlayback { clips: readonly string[]; durationSeconds: number; holdSeconds?: number;
+  release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } } }
 /** `spawn`: the model's rise clip (shown in the cast state), null when it has none. */
 /** The cast's own number comes from the rule's cast event (the resolver reads it); this state machine counts nothing. */
 export type ResolveActionPlayback = (state: 'cast' | 'attack' | 'spawn') => ActionPlayback | null;
@@ -51,6 +53,8 @@ export class UnitActionState {
   /** A finished swing holding its last pose for the next attack (holdAttack). */
   private holding = false;
   private holdAttack: boolean;
+  /** Seconds the crossfade into a cast takes, when it is not the usual blend (setCastBlend). */
+  private castBlend?: number;
   private attackInterval?: () => number | undefined;
   constructor(readonly unitId: string, config: ActionConfig = {}) {
     this.blend = config.blendSeconds ?? 0.12;
@@ -63,13 +67,18 @@ export class UnitActionState {
   /** True while a stun holds the flinch pose (stun()). */
   get stunned(): boolean { return this.held; }
   get output(): ActionOutput {
-    return { state: this.state, previous: this.previous, blendSeconds: this.blend,
+    return { state: this.state, previous: this.previous, blendSeconds: this.state === 'cast' && this.castBlend !== undefined ? this.castBlend : this.blend,
       loop: this.state === 'idle' || this.state === 'move', revision: this.revision,
       ...(this.playback ? { playback: this.playback } : {}) };
   }
   setPlaybackResolver(resolve: ResolveActionPlayback): void { this.resolvePlayback = resolve; }
   setAttackInterval(interval: () => number | undefined): void { this.attackInterval = interval; }
   setHoldAttack(hold: boolean): void { this.holdAttack = hold; }
+  /** The crossfade into this unit's casts, in seconds (undefined: the usual blend). A cast that must show its first pose at once takes 0. */
+  setCastBlend(seconds: number | undefined): void {
+    if (seconds !== undefined && !(Number.isFinite(seconds) && seconds >= 0)) throw new Error('invalid-action-config');
+    this.castBlend = seconds;
+  }
   /** True while a finished swing holds its last pose for the next attack. */
   get holdingAttack(): boolean { return this.holding; }
   /** A summon rising (it appears or is revived) plays its spawn clip once, when its model names one. */

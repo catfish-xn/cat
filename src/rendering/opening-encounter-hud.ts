@@ -14,12 +14,12 @@ import {
   forgeProgressText, melProgressText, monkeyFact, monkeyToastText, openingBannerLine, openingBannerText,
   type OpeningEncounterDisplay, type OpeningForgeProgressDisplay, type OpeningMelProgressDisplay,
 } from '../presentation/opening-encounter-text';
+import { forgetOpeningIntros, OPENING_INTRO_STORAGE as STORAGE_PREFIX } from './opening-encounter-hud-loader';
 
 /** How long the intro card stays without a click. */
 export const OPENING_INTRO_MS = 6_000;
 /** How long the monkey toast stays. */
 export const OPENING_TOAST_MS = 5_000;
-const STORAGE_PREFIX = 'cat:opening-intro:';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag); if (text) node.textContent = text; if (className) node.className = className; return node;
@@ -123,10 +123,7 @@ export class OpeningEncounterHud {
   /** The match is over (or left): the next match, even with the same seats, shows its intro again. */
   forgetMatch(): void {
     this.introduced.clear(); this.matchKey = null; this.factSeen = null;
-    try {
-      const storage = window.sessionStorage;
-      for (let index = storage.length - 1; index >= 0; index--) { const key = storage.key(index); if (key?.startsWith(STORAGE_PREFIX)) storage.removeItem(key); }
-    } catch { /* storage unavailable */ }
+    forgetOpeningIntros();
   }
   debug(): { readonly banner: string | null; readonly chip: string | null; readonly card: string | null; readonly toast: string | null } {
     const shown = (node: HTMLElement) => (node.hidden ? null : node.textContent);
