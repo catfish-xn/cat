@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CUE_EXTRA_SKILLS, CUE_OVERRIDES, MALZAHAR_WAVE_DENSITY } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { CUE_EXTRA_SKILLS, CUE_OVERRIDES, MALZAHAR_WAVE_DENSITY, MALZAHAR_WAVE_PLAY_OUT } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { MALZAHAR_WAVE, malzaharRowPlays, malzaharWaves } from '../src/rendering/three-mode/vfx-ltk/malzahar-waves';
 import { mapSkillTimeline } from '../src/rendering/three-mode/vfx-ltk/timeline';
 
@@ -41,6 +41,8 @@ describe('vfx-ltk Malzahar 3-star waves', () => {
       expect(c).toMatchObject({ event: 'projectile', location: 'board', together: 'wave' });
       // It fades out while it waits at the middle: the fade starts after it arrives (the play's arriveShare).
       expect(c).toMatchObject({ fadeOut: true });
+      // Its own (shortest) play-out, written down: a projectile cue without one would belong in LINGER_PLAY_OUT.
+      expect(c.playOut).toBe(MALZAHAR_WAVE_PLAY_OUT);
       expect(c.stopAfter!).toBeLessThan(c.duration);
       expect(c.density).toBe(MALZAHAR_WAVE_DENSITY.missile);
     }
