@@ -106,6 +106,8 @@ export const S13_COMBAT_RULES = Object.freeze({
   // Nami's wave and Zoe's star (12-01, user acceptance via the coordinator): each hit settles where it lands, one after another (cast-windup.ts NAMI_WAVE, ZOE_STAR).
   namiWaveLanding: 'nami-wave-bounces-settle-one-after-another-v1',
   zoeStarLanding: 'zoe-star-hits-settle-where-it-lands-v1',
+  // Akali's dash back (12-01, user acceptance via the coordinator): the second strike lands AKALI_DASH_HIT_TICKS after the cast (combat-g2-2.ts).
+  akaliDashLanding: 'akali-dash-back-strike-settles-after-delay-v1',
   // The ranged attack wind-up's cancel cases (11-24 Fable): the wind-up holds only for the attacker's current target; when that target changes (dies,
   // turns unselectable, is forced away) or the attacker cannot act this tick, it is cancelled.
   rangedAttackWindupCancel: 'ranged-attack-windup-cancels-when-current-target-changes-or-attacker-idle-v1',

@@ -254,3 +254,10 @@ export const ZOE_STAR = Object.freeze({ releaseTicks: 13, firstHitTicks: 18, out
 export function zoeStarHitTicks(n: number): number {
   return ZOE_STAR.firstHitTicks + Math.ceil(n / 2) * ZOE_STAR.outTicks + Math.floor(n / 2) * ZOE_STAR.backTicks;
 }
+/**
+ * Akali's dash back (12-01, user acceptance via the coordinator; the 14.24 description: she throws the shuriken, dashes away, and
+ * after a short delay dashes back at the target): the second strike lands AKALI_DASH_HIT_TICKS after her cast; the shuriken and
+ * the mark stay on the cast. Read on one official-server sample (1★, 30 fps; its official server is attested only by side
+ * evidence), not original data; to be re-checked. Her position does not change.
+ */
+export const AKALI_DASH_HIT_TICKS = 17;

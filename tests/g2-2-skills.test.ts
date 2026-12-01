@@ -6,7 +6,7 @@ import { EMPTY_RUNTIME } from '../src/simulation/combat-s13-state';
 import { battle, unit, freeze } from './combat-helpers';
 import { packets, heals } from './helpers/replay2-views';
 import { VI_SLAM_TICKS, CAMILLE_KICK_TICKS } from '../src/simulation/combat-g2-2';
-import { CAST_WINDUP_TICKS, MORDEKAISER_CLAW_TICKS } from '../src/simulation/cast-windup';
+import { AKALI_DASH_HIT_TICKS, CAST_WINDUP_TICKS, MORDEKAISER_CLAW_TICKS } from '../src/simulation/cast-windup';
 import { heimerRocketLandTick } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 function hero(name:string,patch:Partial<CombatUnit>={}):CombatUnit{return unit('p','player',1,3,{definitionId:name,ability:resolveAbility(name+'-ability',1),hp:4000,maxHp:5000,armor:0,magicResist:0,mana:100,maxMana:100,attackDamage:100,attackRange:6,abilityPower:100,baseAttackSpeedBps:10000,runtime:{...EMPTY_RUNTIME},statuses:[],shieldLayers:[],tasks:[],mechanics:[],...patch});}
 function dummy(id='e',patch:Partial<CombatUnit>={}):CombatUnit{return unit(id,'enemy',2,3,{definitionId:'neutral-stage-2',ability:resolveAbility('neutral-attack',1),hp:10000,maxHp:10000,mana:0,maxMana:1,attackDamage:0,cooldownTicks:1000,moveCooldownTicks:1000,runtime:{...EMPTY_RUNTIME},statuses:[],shieldLayers:[],tasks:[],...patch});}
@@ -22,11 +22,12 @@ it.each([
   // tick.
   // Landing batch (11-20): Heimerdinger's rockets land one by one (the last heimerRocketLandTick(4, 5) after the cast, none
   // before the first), Mordekaiser's claw MORDEKAISER_CLAW_TICKS[1].land after it.
-  const later=({vi:VI_SLAM_TICKS,camille:CAMILLE_KICK_TICKS,trundle:CAST_WINDUP_TICKS.trundle,heimerdinger:heimerRocketLandTick(4,5),mordekaiser:MORDEKAISER_CLAW_TICKS[1].land} as Record<string,number>)[name];
-  const first=({heimerdinger:heimerRocketLandTick(0,5)} as Record<string,number>)[name]??later;
+  const later=({vi:VI_SLAM_TICKS,camille:CAMILLE_KICK_TICKS,trundle:CAST_WINDUP_TICKS.trundle,heimerdinger:heimerRocketLandTick(4,5),mordekaiser:MORDEKAISER_CLAW_TICKS[1].land,akali:AKALI_DASH_HIT_TICKS} as Record<string,number>)[name];
+  // 12-01: Akali's shuriken stays on the cast and her dash-back strike lands AKALI_DASH_HIT_TICKS after it (both were on the cast).
+  const first=({heimerdinger:heimerRocketLandTick(0,5),akali:0} as Record<string,number>)[name]??later;
   // Only the skill's packets: over the claw's wait Mordekaiser also attacks, and so does Heimerdinger over his rockets' longer
   // flight since the 12-01 re-fit (his last rocket now lands 29 ticks after the cast; his basic attack, 100, lands inside it).
-  const skillOnly=name==='mordekaiser'||name==='heimerdinger';
+  const skillOnly=name==='mordekaiser'||name==='heimerdinger'||name==='akali';
   const skill=(events:readonly CombatEvent[])=>packets(events).filter(x=>x.source.ownerId==='p'&&x.source.sourceKind==='ability').map(x=>x.raw);
   expect((skillOnly?skill:raw)(later?run(initial,1+later).events:stepCombat(initial).events)).toEqual(values);
   if(later)expect((name==='mordekaiser'?skill:raw)(run(initial,first!).events)).toEqual([]);
