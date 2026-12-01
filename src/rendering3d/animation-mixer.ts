@@ -116,6 +116,9 @@ export class UnitAnimationMixer {
   /** Seconds until an attack with a release reaches its release frame, and the speed it plays after it. */
   private releaseLeft = 0;
   private tailSpeed = 1;
+  /** Seconds after the release that the clips play at `settleSpeed` before `tailSpeed` (ActionPlayback release.settle). */
+  private settleLeft = 0;
+  private settleSpeed = 1;
   private form?: 'front' | 'back';
   private layerActions: AnimationAction[] = [];
   private fadingLayers: AnimationAction[] = [];
@@ -217,6 +220,42 @@ export class UnitAnimationMixer {
     return at;
   }
   private readonly forwards = new Map<string, number | undefined>();
+  /**
+   * Seconds into the clips `clipNames` played one after another at which `boneName`, having risen above its height at their
+   * start after `afterSeconds`, first comes back down to it (a leap's landing), sampled at 30 frames a second on a copy; or
+   * undefined when it never does, or a clip or the bone is missing.
+   */
+  landedSeconds(clipNames: readonly string[], boneName: string, afterSeconds: number): number | undefined {
+    const key = `${clipNames.join(',')}\n${boneName}\n${afterSeconds}`;
+    if (this.landings.has(key)) return this.landings.get(key);
+    const clips = clipNames.map(name => this.clips.get(name));
+    let at: number | undefined;
+    if (clips.length && clips.every(c => c && Number.isFinite(c.duration) && c.duration > 0)) try {
+      const copy = this.root.clone(true), mixer = new AnimationMixer(copy), bone = copy.getObjectByName(boneName);
+      if (bone) {
+        const toModel = new Matrix4(), point = new Vector3();
+        let start: number | undefined, risen = false, offset = 0;
+        for (const clip of clips as AnimationClip[]) {
+          // Played once and held on its last frame: a looping action would show the clip's first frame at its end.
+          mixer.stopAllAction(); const action = mixer.clipAction(clip).reset().setLoop(LoopOnce, 1); action.clampWhenFinished = true; action.play();
+          for (let t = 0; t <= clip.duration + 1e-6 && at === undefined; t += 1 / 30) {
+            mixer.setTime(t); copy.updateMatrixWorld(true); toModel.copy(copy.matrixWorld).invert();
+            const y = point.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(toModel).y;
+            start ??= y;
+            if (offset + t <= afterSeconds) continue;
+            if (y > start + 1e-6) risen = true;
+            else if (risen) at = offset + t;
+          }
+          if (at !== undefined) break;
+          offset += clip.duration;
+        }
+      }
+      mixer.stopAllAction(); mixer.uncacheRoot(copy);
+    } catch { at = undefined; } // a model that cannot be copied or sampled: no landing, the clips after the strike play at 1x
+    this.landings.set(key, at);
+    return at;
+  }
+  private readonly landings = new Map<string, number | undefined>();
   /**
    * Seconds into its cast clip at which that clip hides submesh `name` after showing it (manifest submesh visibility; the
    * frame the clip's own switch hides it, Powder's monkey leaving her hand), or undefined when it does not.
@@ -377,16 +416,23 @@ export class UnitAnimationMixer {
   }
   /**
    * A cast whose strike the rules settle a fixed number of ticks after it (CastStrike): the first clip's head runs up to the
-   * strike frame in that time, then the rest of the cast plays at 1x. Only a speed-up: a strike already on or before its tick
-   * plays as before.
+   * strike frame in that time; with a landing, the clips from the strike to the landing run up to it by its time; the rest
+   * plays at 1x. Only speed-ups: a strike already on or before its tick plays at 1x up to it, and a landing already on or
+   * before its time plays at 1x after the strike.
    */
   private strike(clips: readonly AnimationClip[], names: readonly string[]): ActionPlayback | undefined {
     const data = this.metadata.castStrike, first = clips[0];
     if (!data || !first || !(data.ticks > 0)) return undefined;
-    const hit = this.farthestSeconds(first.name, data.bone), at = data.ticks / 20;
-    if (hit === undefined || !(hit > at) || !(hit < first.duration)) return undefined;
-    const total = clips.reduce((n, c) => n + c.duration, 0);
-    return { clips: names, durationSeconds: at + (total - hit), release: { atSeconds: at, headSpeed: hit / at, tailSpeed: 1 } };
+    const found = this.farthestSeconds(first.name, data.bone), tick = data.ticks / 20;
+    if (found === undefined || !(found < first.duration)) return undefined;
+    // The strike: on its tick when the clip reaches it later; else the clip plays at 1x up to it.
+    const hit = found, at = Math.min(tick, hit), total = clips.reduce((n, c) => n + c.duration, 0);
+    const landing = data.land ? this.landedSeconds(names, data.land.bone, hit) : undefined;
+    const settle = landing !== undefined && data.land && data.land.seconds > at && (landing - hit) / (data.land.seconds - at) > 1
+      ? { seconds: data.land.seconds - at, speed: (landing - hit) / (data.land.seconds - at) } : undefined;
+    if (!settle && !(hit > tick)) return undefined;
+    const release = { atSeconds: at, headSpeed: at > 0 ? hit / at : 1, tailSpeed: 1, ...(settle ? { settle } : {}) };
+    return { clips: names, durationSeconds: settle ? data.land!.seconds + (total - landing!) : at + (total - hit), release };
   }
   private play(clip: AnimationClip, loop: boolean, blend: number): void {
     const next = this.mixer.clipAction(clip), previous = this.active;
@@ -504,6 +550,7 @@ export class UnitAnimationMixer {
     if (sequence?.some(c => !c)) return !!this.active;
     const clip = sequence?.[0] ?? this.clips.get(this.nameFor(output.state));
     this.queue = []; this.stageLeft = 0; this.speed = 1; this.timing = undefined; this.releaseLeft = 0; this.tailSpeed = 1;
+    this.settleLeft = 0; this.settleSpeed = 1;
     if (!clip) return !!this.active;
     // Preserve only an actual continuous loop: a shared clip may still be playing once for attack/cast.
     if (output.loop && this.active === this.mixer.clipAction(clip) && this.active.loop === LoopRepeat
@@ -530,8 +577,10 @@ export class UnitAnimationMixer {
     if (release && sequence?.length && !this.stage && !this.timing) {
       this.speed = release.headSpeed; this.tailSpeed = release.tailSpeed;
       this.releaseLeft = release.atSeconds;
-      // A cast's first clip of several (CastStrike): after its head, the rest of it plays at the tail speed, then the next clip.
-      this.stageLeft = sequence.length === 1 ? 0 : Math.max(0, clip.duration - release.atSeconds * release.headSpeed) / release.tailSpeed;
+      this.settleLeft = release.settle?.seconds ?? 0; this.settleSpeed = release.settle?.speed ?? release.tailSpeed;
+      // A cast's first clip of several (CastStrike): after its head, the rest of it plays at the settle speed while that lasts,
+      // then at the tail speed; then the next clip.
+      this.stageLeft = sequence.length === 1 ? 0 : this.afterRelease(Math.max(0, clip.duration - release.atSeconds * release.headSpeed));
     }
     // A sped-up head is short (0.1–0.2 s): the crossfade from the previous pose may take at most half of it.
     const blend = this.releaseLeft > 0 ? Math.min(output.blendSeconds, this.releaseLeft / 2) : output.blendSeconds;
@@ -542,6 +591,16 @@ export class UnitAnimationMixer {
   private stageSeconds(index: number, raw: number): number {
     return raw / this.speed + (this.timing?.pads[index] ?? 0);
   }
+  /** Seconds a clip span of `raw` takes from the end of the release: at the settle speed while that lasts, then the tail speed. */
+  private afterRelease(raw: number): number {
+    const settled = this.settleLeft * this.settleSpeed;
+    return raw <= settled ? raw / this.settleSpeed : this.settleLeft + (raw - settled) / this.tailSpeed;
+  }
+  /** Seconds a clip span of `raw` takes from now, the settle (if any) still running at the current speed. */
+  private fromNow(raw: number): number {
+    const settled = this.settleLeft * this.speed;
+    return raw <= settled ? raw / this.speed : this.settleLeft + (raw - settled) / this.tailSpeed;
+  }
   update(seconds: number): void {
     if (!Number.isFinite(seconds) || seconds < 0) throw new Error('invalid-delta');
     this.formEntering = false;
@@ -550,11 +609,18 @@ export class UnitAnimationMixer {
     if (this.releaseLeft > 0) {
       if (seconds < this.releaseLeft) { this.mixer.update(seconds); this.releaseLeft -= seconds; this.switchSubmeshes(); return; }
       this.mixer.update(this.releaseLeft); seconds -= this.releaseLeft; this.releaseLeft = 0;
-      this.speed = this.tailSpeed; this.active?.setEffectiveTimeScale(this.speed);
+      this.speed = this.settleLeft > 0 ? this.settleSpeed : this.tailSpeed; this.active?.setEffectiveTimeScale(this.speed);
     }
-    while (this.stageLeft > 0 && seconds >= this.stageLeft) {
-      const step = this.stageLeft;
+    // The next stage end and the settle's end, whichever comes first, until this update's time runs out.
+    for (;;) {
+      const toSettle = this.settleLeft > 0 ? this.settleLeft : Infinity, toStage = this.stageLeft > 0 ? this.stageLeft : Infinity;
+      const step = Math.min(toSettle, toStage);
+      if (!(seconds >= step)) break;
       this.mixer.update(step); seconds = Math.max(0, seconds - step);
+      if (this.settleLeft > 0) this.settleLeft = toSettle <= toStage ? 0 : this.settleLeft - step;
+      if (this.stageLeft > 0) this.stageLeft = toStage <= toSettle ? 0 : this.stageLeft - step;
+      if (toSettle <= toStage) { this.speed = this.tailSpeed; this.active?.setEffectiveTimeScale(this.speed); }
+      if (toStage > toSettle) continue;
       const next = this.queue.shift();
       if (next) {
         const index = ++this.stageIndex, stage = this.stage;
@@ -563,7 +629,8 @@ export class UnitAnimationMixer {
         if (this.timing) this.speed = this.timing.speeds[index] ?? this.speed;
         this.play(atMain ? stage.primary : next, false, 0.08);
         if (atMain) this.startLayers(stage.extras);
-        this.stageLeft = this.stageSeconds(index, atMain ? stage.duration : next.duration);
+        const raw = atMain ? stage.duration : next.duration;
+        this.stageLeft = this.settleLeft > 0 ? this.fromNow(raw) : this.stageSeconds(index, raw);
       } else {
         // A sequence ending on its parallel stage holds the layers' last pose with the main one until the next action.
         this.stageLeft = 0;
@@ -572,9 +639,10 @@ export class UnitAnimationMixer {
     const last = this.active, from = last?.time ?? 0;
     this.mixer.update(seconds);
     if (this.stageLeft > 0) this.stageLeft -= seconds;
+    if (this.settleLeft > 0) this.settleLeft -= seconds;
     if (last && last === this.active && last.loop === LoopOnce)
       this.heldSeconds += Math.max(0, from + seconds * last.timeScale - last.getClip().duration);
     this.switchSubmeshes();
   }
-  dispose(): void { this.stopFormClip(); for (const part of this.pose?.parts ?? []) part.action.stop(); this.pose = undefined; this.stopLayers(); this.dropFadedLayers(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root); this.active = undefined; this.queue = []; this.stageLeft = 0; this.releaseLeft = 0; }
+  dispose(): void { this.stopFormClip(); for (const part of this.pose?.parts ?? []) part.action.stop(); this.pose = undefined; this.stopLayers(); this.dropFadedLayers(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root); this.active = undefined; this.queue = []; this.stageLeft = 0; this.releaseLeft = 0; this.settleLeft = 0; }
 }

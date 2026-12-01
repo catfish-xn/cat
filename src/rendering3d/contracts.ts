@@ -49,9 +49,12 @@ export interface StatusPose { clip: string; atSeconds: number; mask: Readonly<Re
 /**
  * Where a cast strikes, when the rules settle it a fixed number of ticks after the cast: the frame of the cast's first clip
  * at which `bone` reaches farthest forward is played `ticks` rule ticks (20 a second) after the cast starts, its head sped
- * up to it; the rest of the cast plays at 1x. Display only: the rules never read it. Without it the cast plays as before.
+ * up to it. With `land`, the frame after the strike where `land.bone` comes back down to its height at the cast's start (a
+ * leap's landing) is played `land.seconds` after the cast starts, the clips between sped up to it; the rest plays at 1x.
+ * Without `land`, everything after the strike plays at 1x. Display only: the rules never read it. Without it the cast plays
+ * as before.
  */
-export interface CastStrike { bone: string; ticks: number }
+export interface CastStrike { bone: string; ticks: number; land?: { bone: string; seconds: number } }
 export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; statusPose?: StatusPose }
 /** Seconds after the attack starts at which it releases, for the observed interval (else the base one). */
 export function attackReleaseSeconds(release: AttackRelease | undefined, intervalSeconds?: number): number | undefined {
