@@ -2,7 +2,7 @@ import { AnimationClip, BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture,
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { assertManifest, assetUrl, DEFAULT_ASSET_ROOT, type AssetManifest, type AnimationNames, type CastMetadata, type SubmeshVisibility, type TimedFormClips, type TimedFormAnimations } from './contracts';
-import { CUTOUT_SUBMESHES, HELD_SUBMESHES, TIMED_FORMS, cutOutSubmeshes, hideInitialSubmeshes, unswitchedClips, withoutHeld } from './submesh-visibility';
+import { CLIP_HIDDEN_SUBMESHES, CUTOUT_SUBMESHES, HELD_SUBMESHES, TIMED_FORMS, cutOutSubmeshes, hideInitialSubmeshes, unswitchedClips, withClipHidden, withoutHeld } from './submesh-visibility';
 import { holdRootInPlace, trimClip } from './clip-range';
 /**
  * The rules cap a ranged wind-up at 7 ticks (cast-windup.ts RANGED_ATTACK_WINDUP_MAX, Fable 11-19); a hero whose swing fires later
@@ -153,7 +153,8 @@ export class ModelCache {
     const current = entry;
     const model = await current.promise;
     const scene = clone(model.scene);
-    const submeshVisibility = withoutHeld(this.manifest.models[id]?.submeshVisibility, Object.hasOwn(HELD_SUBMESHES, id) ? HELD_SUBMESHES[id] : undefined);
+    const submeshVisibility = withClipHidden(withoutHeld(this.manifest.models[id]?.submeshVisibility, Object.hasOwn(HELD_SUBMESHES, id) ? HELD_SUBMESHES[id] : undefined),
+      Object.hasOwn(CLIP_HIDDEN_SUBMESHES, id) ? CLIP_HIDDEN_SUBMESHES[id] : undefined);
     hideInitialSubmeshes(scene, submeshVisibility);
     let released = false;
     return { scene, animations: model.animations, placeholder: current.placeholder,
