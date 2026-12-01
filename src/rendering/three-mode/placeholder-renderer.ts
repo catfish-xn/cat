@@ -137,6 +137,11 @@ const MAX_EFFECTS = 48;
 const MAX_STARTS_PER_FRAME = 6, MAX_QUEUED = 64, STALE_SECONDS = 0.3;
 /** A batch of combat events spanning more ticks than this (catching up after dropped frames) plays effects for its last ticks only. */
 const EFFECT_TICKS = 2;
+/**
+ * A cast or a swing this many rule ticks (one second) or more before its batch's last tick starts no unit action: by then it
+ * would have played out (a view joining mid-combat hands over every earlier event at once). Shorter catch-ups start them all.
+ */
+const ACTION_STALE_TICKS = 20;
 /** A combat step lands every MOVE_INTERVAL_TICKS (250 ms): a run must outlast it, or the piece drops to idle between cells. */
 const ACTION_CONFIG = { durations: { move: 0.3 } };
 /**
@@ -1602,8 +1607,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (heading !== null) { source.turn.set(heading); source.root.rotation.y = heading; }
   };
   const onEvents = (events: readonly DisplayCombatEvent[]) => {
-    // A batch spanning many ticks is the replay catching up after dropped frames: every event still moves the action
-    // states, but only its last EFFECT_TICKS start effects (the earlier ones would all burst in this one frame).
+    // A batch spanning many ticks is the replay catching up after dropped frames: only its last EFFECT_TICKS start effects
+    // (the earlier ones would all burst in this one frame); casts and swings a second or more old start no action.
     const tickOf = (event: DisplayCombatEvent) => 'tick' in event && typeof event.tick === 'number' ? event.tick : null;
     let latest = -Infinity;
     for (const event of events) latest = Math.max(latest, tickOf(event) ?? -Infinity);
@@ -1799,9 +1804,14 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'cast') {
         const source = pieces.get(event.sourceId); if (source) { source.castBranch = batch2Vfx.branch(event); source.castIndex = event.castIndex ?? 0; }
       }
-      if (event.type === 'attackWindup') { for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
-      else if (!launch || launchOf?.swing) for (const view of pieces.values()) view.state.consume(event as unknown as AnimationEvent);
       const tick = tickOf(event), current = tick === null || tick > latest - EFFECT_TICKS;
+      // A cast or a swing ACTION_STALE_TICKS or more before this batch's last tick (a view joining a combat already under way)
+      // starts no action now: it began long ago, and starting it now held the unit in an old cast while its later swings went
+      // undrawn. A batch of a few ticks (a slow frame, a watched board's buffer released at once) still starts every one.
+      // Deaths, revivals and runs always count.
+      const stale = tick !== null && tick <= latest - ACTION_STALE_TICKS && (event.type === 'cast' || event.type === 'attack' || event.type === 'attackWindup');
+      if (!stale && event.type === 'attackWindup') { for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
+      else if (!stale && (!launch || launchOf?.swing)) for (const view of pieces.values()) view.state.consume(event as unknown as AnimationEvent);
       if (event.type === 'attackWindup') {
         face(event.attackerId, event.targetId);
         if (current && !pieces.get(event.attackerId)?.holdPose.active) playAction('attack', event.attackerId, event.targetId, [event.targetId],
