@@ -242,6 +242,20 @@ export function createBatch2VfxBridge(host: Host) {
         && host.unit(event.sourceId)?.definitionId === 'vi' && viSlamTicks.get(event.sourceId) !== event.tick;
       if (viSlam) viSlamTicks.set(event.sourceId, event.tick);
       if (!current) return;
+      // Swain's back-row crows (rules 'swain-crow' / 'swain-crow-onward'): each crow flies the rules' flight (arrivalTick − tick,
+      // 50 ms a tick) and outlives Swain, as the rules' crow does; an onward crow leaves the cell the rules fly it on from
+      // (fromCell: where his target stood, alive or not). Each hit plays as its crow lands on a target still there.
+      if ((event.type === 'abilityProjectileLaunched' || event.type === 'abilityProjectileLanded')
+        && (event.skill === 'swain-crow' || event.skill === 'swain-crow-onward')) {
+        if (event.type === 'abilityProjectileLanded') { if (event.hit) play('swain', event.sourceId, [event.targetId], 'swain-crow-hit', 'cast', true); }
+        else {
+          const fromCell = event.skill === 'swain-crow-onward' ? event.fromCell : undefined;
+          const fromPoint = fromCell ? batch2CellPoint(host.board(), fromCell) : undefined;
+          if (event.skill === 'swain-crow' || fromPoint)
+            host.play('swain', event.sourceId, [event.targetId], 'cast', { skill: event.skill, board: batch2BoardPoint(host.board()), snapshotTargets: true,
+              outlivesSource: true, flightSeconds: Math.max(0, event.arrivalTick - event.tick) * 0.05, ...(fromPoint ? { fromPoint } : {}) });
+        }
+      }
       if (melDash) play('mel', event.unitId, [], 'mel-dash');
       if (melBolt) {
         const record = melCasts.get(event.sourceId)?.get(event.actionSeq), third = record?.third === true;

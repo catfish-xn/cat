@@ -230,6 +230,11 @@ export interface LtkPlayOptions {
    * projectile from the caster still goes with the caster.
    */
   outlivesSource?: boolean;
+  /**
+   * The point this play's projectiles leave from, in place of their caster's bone: the place a rules projectile flies on
+   * from (Swain's onward crows leave the cell his target stood on, alive or not). Hits and the rest keep their own places.
+   */
+  fromPoint?: WorldPoint;
   /** This attack crits (its packetDamage, same tick and target): its shared hit plays as the crit flash (CRIT_ATTACK_HIT). */
   crit?: boolean;
   /** This play is a crit flash of its own (CRIT_SKILL_HIT): refused while CRIT_FLASH_MAX of them are out. */
@@ -975,7 +980,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         // A projectile from the primary target's place (TimelineCue.fromPrimary) takes that place now: the main bomb that lands
         // there may kill it first. Without that unit it does not play.
         const fromUnit = spawn.fromId !== undefined ? findUnit(spawn.fromId) : undefined;
-        const from = fromUnit && !fromUnit.disposed ? standingPoint(fromUnit.root) : undefined;
+        const from = spawn.event === 'projectile' && context.fromPoint ? context.fromPoint : fromUnit && !fromUnit.disposed ? standingPoint(fromUnit.root) : undefined;
         if (spawn.fromId !== undefined && !from) continue;
         // A flight the rule timed (LtkPlayOptions.flightSeconds), else one by distance (TimelineCue.flightTicks), from where
         // caster and target stand now.
