@@ -44,21 +44,24 @@ const wrap = (angle: number): number => {
  * exactly on it. A small change of the desired heading mid-turn moves the end point without restarting the clock.
  */
 export class HeadingTurn {
-  private from: number; private gap = 0; private elapsed = 0;
+  private from: number; private gap = 0; private elapsed = 0; private span = TURN_SECONDS;
   constructor(public heading: number) { this.from = heading; }
-  /** One frame: turn toward `desired` (null: finish the turn in progress) by `seconds` and return the heading. */
-  update(desired: number | null, seconds: number): number {
+  /**
+   * One frame: turn toward `desired` (null: finish the turn in progress) by `seconds` and return the heading. A turn that
+   * starts here takes `turnSeconds` (TURN_SECONDS unless given): a quick turn asked for by a look at a point.
+   */
+  update(desired: number | null, seconds: number, turnSeconds = TURN_SECONDS): number {
     if (desired !== null) {
-      if (Math.abs(wrap(desired - (this.from + this.gap))) > RETARGET) { this.from = this.heading; this.elapsed = 0; }
+      if (Math.abs(wrap(desired - (this.from + this.gap))) > RETARGET) { this.from = this.heading; this.elapsed = 0; this.span = turnSeconds; }
       this.gap = wrap(desired - this.from);
     }
     if (seconds > 0) this.elapsed += seconds;
-    const t = Math.min(1, this.elapsed / TURN_SECONDS);
+    const t = Math.min(1, this.elapsed / this.span);
     this.heading = wrap(this.from + this.gap * (1 - (1 - t) * (1 - t)));
     return this.heading;
   }
   /** Jump to `heading` with no turn (a new piece, a team change). */
-  set(heading: number): void { this.heading = this.from = heading; this.gap = 0; this.elapsed = 0; }
+  set(heading: number): void { this.heading = this.from = heading; this.gap = 0; this.elapsed = 0; this.span = TURN_SECONDS; }
 }
 
 export interface FacingInput {

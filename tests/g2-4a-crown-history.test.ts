@@ -623,7 +623,9 @@ describe('M7/S7 combat equipment command replay', () => {
         if (event.type !== 'packetDamage') throw new Error('Expected exact damage event');
         expect(event.outcome).toMatchObject({raw:49,mitigated:44,hpDamage:44,overkill:0,killingPacket:false});
       }
-      expect(createHash('sha256').update(JSON.stringify(events)).digest('hex')).toBe('6301da1f5cb21ac6a9edd016b70a98feae1b587e3910375e7c42e7c887eb9028');
+      // #892 re-pin: the attack critical field added to damage events moves this hash (without the field it is the
+      // old value 6301da1f5cb21ac6a9edd016b70a98feae1b587e3910375e7c42e7c887eb9028).
+      expect(createHash('sha256').update(JSON.stringify(events)).digest('hex')).toBe('9b7ca09ce8f0278a4c586334b87e03cc4f3138b9cb974cb06b45725432fff0d9');
     } else {
       const expectedEvents = structuredClone(battles[0].events);
       const damageChanges = tick === 0
