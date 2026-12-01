@@ -41,6 +41,9 @@ const frame = (pieces: readonly BoardPiece[], fighting = true): BoardFrame => ({
 const SLAM = 'empowered_attack_new', SLAM_SECONDS = 2.6;
 const cast = (tick: number) => [{ type: 'cast', tick, eventSeq: tick, actionSeq: tick, sourceId: 'mk', targetIds: ['foe'], completed: true }] as unknown as DisplayCombatEvent[];
 const attack = (tick: number) => [{ type: 'attack', tick, eventSeq: tick, attackerId: 'mk', targetId: 'foe' }] as unknown as DisplayCombatEvent[];
+const windup = (tick: number, launchTick: number) => [{ type: 'attackWindup', tick, eventSeq: tick, attackerId: 'mk', targetId: 'foe', launchTick }] as unknown as DisplayCombatEvent[];
+const abilityHit = (tick: number) => [{ type: 'packetDamage', tick, eventSeq: tick, sourceId: 'foe', targetId: 'mk', hit: true, hpDamage: 50, absorbed: 0,
+  sourceKind: 'ability', delivery: 'ability-periodic' }] as unknown as DisplayCombatEvent[];
 const empowerEnds = (tick: number) => [{ type: 'abilityEffectEnded', tick, eventSeq: tick, effect: 'mordekaiser-empower', unitId: 'mk' }] as unknown as DisplayCombatEvent[];
 
 describe('Mordekaiser: his empowered attacks slam the mace down (real mountRenderer3d)', { timeout: 20000 }, () => {
@@ -162,6 +165,53 @@ describe('Mordekaiser: his empowered attacks slam the mace down (real mountRende
     advance(650); // 1.85 s after his cast, as the rules' first empowered attack comes: past the claw, it cuts the cast
     listener.events(attack(47)); advance(300);
     expect(shown(lease)).toBeGreaterThanOrEqual(100);
+  });
+  it('a slam on a full wind-up lands on its launch tick, the clip at its own speed', async () => {
+    const lease = mordeModel(true); await mount(lease);
+    listener.events(cast(10)); advance(2000);
+    listener.events(windup(60, 76)); advance(200); // past the crossfade from his cast
+    const early = (shown(lease) - 100) / 100; advance(100);
+    expect((shown(lease) - 100) / 100 - early).toBeCloseTo(0.1, 2); // 1x: 0.1 s of clip in 0.1 s
+    advance(500); // the launch tick, 16 ticks after the wind-up started
+    const clipSeconds = (shown(lease) - 100) / 100;
+    expect(clipSeconds).toBeGreaterThan(0.9); expect(clipSeconds).toBeLessThan(1.0);
+  });
+  it('a shorter wind-up (high attack speed, his empower ending) starts the slam partway in, never faster, landing on its launch', async () => {
+    const lease = mordeModel(true); await mount(lease);
+    listener.events(cast(10)); advance(2000);
+    listener.events(windup(60, 66)); advance(150); // past the crossfade from his cast
+    const first = (shown(lease) - 100) / 100;
+    expect(first).toBeGreaterThan(0.75); // started into the clip (about 0.65 s in), not from its start
+    advance(100);
+    expect((shown(lease) - 100) / 100 - first).toBeCloseTo(0.1, 2); // still 1x
+    advance(50); // the launch tick, 6 ticks after the wind-up started
+    const clipSeconds = (shown(lease) - 100) / 100;
+    expect(clipSeconds).toBeGreaterThan(0.9); expect(clipSeconds).toBeLessThan(1.0);
+  });
+  it('an ability\'s hit does not cut the slam before the mace lands; after it lands it does', async () => {
+    const lease = mordeModel(true); await mount(lease);
+    listener.events(cast(10)); advance(2000);
+    listener.events(attack(60)); advance(250);
+    listener.events(abilityHit(65)); advance(300);
+    expect(shown(lease)).toBeGreaterThanOrEqual(150); // still the slam, 0.7 s into its clip
+    advance(400); // past the landing
+    listener.events(abilityHit(80)); advance(400);
+    expect(shown(lease)).toBeLessThan(100); // flinched, then back to idle
+  });
+  it('a plain swing is still cut by an ability\'s hit', async () => {
+    const lease = mordeModel(true); await mount(lease);
+    listener.events(attack(10)); advance(150);
+    listener.events(abilityHit(13)); advance(400);
+    expect(shown(lease)).toBeLessThan(5);
+  });
+  it('a stun or death still stops the slam before it lands (the action state)', () => {
+    const playback = { clips: [SLAM], durationSeconds: 1.6, protectSeconds: 0.8, release: { atSeconds: 0.8, headSpeed: 1, tailSpeed: 2 } };
+    const make = () => { const state = new core.UnitActionState('mk', { resolvePlayback: () => playback }); state.consume({ type: 'attack', attackerId: 'mk' } as never); state.update(0.3); return state; };
+    const hit = { type: 'packetDamage', sourceId: 'foe', targetId: 'mk', hit: true, hpDamage: 50, absorbed: 0, sourceKind: 'ability' } as never;
+    const kept = make(); expect(kept.consume(hit).state).toBe('attack');
+    const stunned = make(); expect(stunned.stun().state).toBe('hit');
+    const killed = make(); expect(killed.consume({ type: 'death', unitId: 'mk' } as never).state).toBe('death');
+    const late = make(); late.update(0.6); expect(late.consume(hit).state).toBe('hit');
   });
   it('another hero\'s cast still holds off its swings for the whole cast', async () => {
     const lease = mordeModel(true); await mount(lease, 'sett');

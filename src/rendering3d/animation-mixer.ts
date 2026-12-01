@@ -413,17 +413,19 @@ export class UnitAnimationMixer {
     return { clips: names, durationSeconds };
   }
   /**
-   * An attack's own clip (AttackSwing): its downstroke lands hitSeconds after the start, the head sped up to it (never
-   * slowed); the rest fits before the next attack (within 0.9 of the interval, as a plain attack), never slowed either.
-   * Without a downstroke the clip plays as a plain attack does.
+   * An attack's own clip (AttackSwing): its downstroke lands hitSeconds after the start at the clip's own speed. A shorter
+   * wind-up starts the clip that much into it (startSeconds), never sped up; a longer one slows the head to it. The rest
+   * fits before the next attack (within 0.9 of the interval, as a plain attack), never slowed. An ability's hit does not
+   * cut it before its downstroke (protectSeconds). Without a downstroke the clip plays as a plain attack does.
    */
   private swing({ clip: name, bone, hitSeconds }: AttackSwing, interval?: number): ActionPlayback {
     const duration = this.clipSeconds(name)!, room = interval !== undefined && Number.isFinite(interval) && interval > 0 ? interval * 0.9 : undefined;
     const hit = this.downstrokeSeconds(name, bone);
-    if (hit === undefined || !(hitSeconds > 0) || !(hit > 0) || hit >= duration) return { clips: [name], durationSeconds: room !== undefined ? Math.min(duration, room) : duration };
-    const headSpeed = Math.max(1, hit / hitSeconds), at = hit / headSpeed, tail = duration - hit;
+    if (hit === undefined || !(hitSeconds >= 0) || !(hit > 0) || hit >= duration) return { clips: [name], durationSeconds: room !== undefined ? Math.min(duration, room) : duration };
+    const start = Math.max(0, hit - hitSeconds), headSpeed = Math.min(1, hit / hitSeconds), at = (hit - start) / headSpeed, tail = duration - hit;
     const left = (room ?? duration) - at, tailSpeed = left > 0 ? Math.max(1, tail / left) : Math.max(1, tail / 0.05);
-    return { clips: [name], durationSeconds: at + tail / tailSpeed, release: { atSeconds: at, headSpeed, tailSpeed } };
+    return { clips: [name], durationSeconds: at + tail / tailSpeed, protectSeconds: at, ...(start > 0 ? { startSeconds: start } : {}),
+      release: { atSeconds: at, headSpeed, tailSpeed } };
   }
   /**
    * When in a clip `boneName`, after its highest point, first comes down to within a tenth of its travel above its lowest
@@ -638,6 +640,8 @@ export class UnitAnimationMixer {
     const blend = this.releaseLeft > 0 ? Math.min(output.blendSeconds, this.releaseLeft / 2) : output.blendSeconds;
     this.play(atMain ? this.stage!.primary : clip, output.loop, blend);
     if (atMain) this.startLayers(this.stage!.extras);
+    // A swing that starts into its clip (AttackSwing's shorter wind-up).
+    if (playback?.startSeconds && sequence?.length === 1 && !this.stage) this.active!.time = Math.min(playback.startSeconds, clip.duration);
     return true;
   }
   private stageSeconds(index: number, raw: number): number {
