@@ -3084,6 +3084,14 @@
       "currentSha256": "fa0140d126ca6a44b08303b4e99f6084fbcb41e352f5bf71e405050b0105e942",
       "firstDifferentByte": 7534
     },
+    "tests/rendering3d-jayce-ring.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 8437,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "28b8ca566cf38de3ece27594dacaa113fdbb8bf895da0a6cdcefd4ecc753dca1",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-jinx-rocket-facing.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
