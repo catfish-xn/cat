@@ -139,7 +139,8 @@ describe('production representation preserves runtime semantics', () => {
     // 卡蜜尔踢中时刻 v1 (2026-12-01): c5c7e7d4 → 260eba41 (S13_COMBAT_RULES.camilleKick).
     // Heimerdinger rocket timing (2026-12-01): 260eba41 → 758165f7 (S13_COMBAT_RULES.heimerRocketTiming).
     // Jayce thrown crystals (2026-12-01): 758165f7 → 1a9f76b3 (S13_COMBAT_RULES.jayceCrystals).
-    expect(parsed.content).toBe('fnv1a32-utf16:1a9f76b3');
+    // Swain crows land (2026-12-01): 1a9f76b3 → 2bbe3f6b (S13_COMBAT_RULES.swainCrowLanding).
+    expect(parsed.content).toBe('fnv1a32-utf16:2bbe3f6b');
     expect(parsed.loot).toBe('fnv1a32-utf16:9c98c8ef');
     for (const route of parsed.routes) expect(route.restored).toBe(route.serialized);
   }, 120_000);

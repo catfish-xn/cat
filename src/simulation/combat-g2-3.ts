@@ -1,4 +1,4 @@
-import { CASSIOPEIA_BOLT_LAUNCH_TICKS, SEVIKA_PUNCH_HIT_TICKS, SWAIN_PULSE_TICKS, SWAIN_PULSES_PER_SECOND } from './cast-windup';
+import { CASSIOPEIA_BOLT_LAUNCH_TICKS, SEVIKA_PUNCH_HIT_TICKS, SWAIN_CROW_TICKS, SWAIN_PULSE_TICKS, SWAIN_PULSES_PER_SECOND } from './cast-windup';
 import { scheduleShot } from './ability-projectile';
 import { splitTotal } from './m8/periodic';
 import { recordAerialMovement } from './augment-pool-batch5-g3-combat';
@@ -209,9 +209,14 @@ export function planG23Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):s
     case 'swain':{
       heal(mag('Heal'));g23State(u).ascension={untilTick:ctx.tick+Math.round(v('Duration')*20),nextPulseTick:ctx.tick+SWAIN_PULSE_TICKS,actionSeq:seq,takedowns:[],pulse:0};break;
     }
-    case 'swain-ranged':
-      strike(t,mag('MagicDamage'));
-      for(const x of byDistance(t,foes()).filter(x=>x.id!==t.id).slice(0,v('NumOfNearbyTargets')))strike(x,mag('SecondaryDamage'),'magic',true);break;
+    case 'swain-ranged':{
+      // 12-01 (Fable; the 11-19 approved reading): who is hit and how much are taken now, as before; his target's damage settles
+      // where its crows land and each nearby enemy's where its onward crow lands (abilityProjectile 'swain-crow' /
+      // 'swain-crow-onward', SWAIN_CROW_TICKS and swainCrowOnwardTicks; provisional timing, not original data).
+      const near=byDistance(t,foes()).filter(x=>x.id!==t.id).slice(0,v('NumOfNearbyTargets')),total=1+near.length,landed=ctx.tick+SWAIN_CROW_TICKS.launch+SWAIN_CROW_TICKS.flight;
+      scheduleShot(u,'swain-crow',ctx.tick+SWAIN_CROW_TICKS.launch,t.id,mag('MagicDamage'),seq,0,total);ids.push(t.id);
+      near.forEach((x,n)=>{scheduleShot(u,'swain-crow-onward',landed,x.id,mag('SecondaryDamage'),seq,n+1,total,false,t.id);ids.push(x.id);});break;
+    }
     case 'gangplank':{
       heal(mag('Heal'));const cells=path(ctx.board,u.cell,t.cell),targets=foes().filter(x=>cells.some(c=>c.col===x.cell.col&&c.row===x.cell.row));
       for(const x of targets)strike(x,Math.floor(physical('PercentAttackDamage')*(targets.length===1?1+v('SingleTargetDamageIncrease'):1)),'physical',true);break;
