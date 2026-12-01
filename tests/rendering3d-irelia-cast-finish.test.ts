@@ -162,3 +162,21 @@ describe('Irelia: her strike and her return to rest play where her shield ends (
     expect(shown(lease)).toBeCloseTo(5, 5);
   });
 });
+
+describe('a cast finish never moves a controlled or dead unit', () => {
+  it('a stunned unit keeps its flinch, a dead one stays down; a free one plays the finish', async () => {
+    const { UnitActionState } = await import('../src/rendering3d/animation-state');
+    const finish = { clips: [STRIKE, SETTLE], durationSeconds: 1.5, holdSeconds: 0.67 };
+    const resolve = (action: string) => action === 'finish' ? finish : null;
+    const stunned = new UnitActionState('ire', { resolvePlayback: resolve });
+    stunned.stun();
+    const held = stunned.output;
+    expect(stunned.finishCast()).toEqual(held);
+    expect(stunned.output.state).toBe('hit');
+    const dead = new UnitActionState('ire', { resolvePlayback: resolve });
+    dead.consume({ type: 'death', unitId: 'ire' });
+    expect(dead.finishCast().state).toBe('death');
+    const free = new UnitActionState('ire', { resolvePlayback: resolve });
+    expect(free.finishCast()).toMatchObject({ state: 'cast', playback: finish });
+  });
+});

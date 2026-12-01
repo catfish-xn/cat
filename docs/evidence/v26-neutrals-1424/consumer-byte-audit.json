@@ -3073,9 +3073,9 @@
     "tests/rendering3d-irelia-cast-finish.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 9224,
+      "currentBytes": 10223,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "fa15f364191a54b7289e216911f6bfb8fd72fbc76a7cd64178e6daf89e4082a9",
+      "currentSha256": "74739ec0ea8f84ec387a2fd698f9ddb25d8a29ce1a0bcf20ed9c6d2f0a9ff438",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-isolation.test.ts": {
@@ -4915,9 +4915,9 @@
     "tests/vfx-ltk-cue-overrides.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 23520,
+      "currentBytes": 23584,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "68940e93885db8eea3c9fd69bd74a8abd93c75ad593b1c8237958fa922ab8929",
+      "currentSha256": "d420220738a27a77d361b8206791a01341a72a12d26ddbf9a67a602da4096e1e",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-cue-ranks-coverage.test.ts": {
