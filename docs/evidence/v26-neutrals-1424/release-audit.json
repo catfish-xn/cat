@@ -162,7 +162,7 @@
     "src/simulation/carousel-types.ts": "055372e4fa7e86b9321c354902ffb4e3a789999e3914b913abca960572e8ebae",
     "src/simulation/carousel-units.ts": "543124b87b5274a7b78431b014281b7f41db8b35fcc78940bde868ffcad7e845",
     "src/simulation/carousel.ts": "173001302eacd2630bed172a71734a66371112498dacd576e873120a2f2eec7e",
-    "src/simulation/cast-windup.ts": "1ac247ff338b13d6913374f1bb45496a30ad2c149be7fb9c01b59f5938d9a09b",
+    "src/simulation/cast-windup.ts": "c11434fdd797d06f44ac5d293561e6fadaa0b3fbddd2e30a8b20d6835e52a910",
     "src/simulation/choice-acquisition.ts": "0cadd1023ff0425aa00da94847237339fc21d10645aea64d5160f1901744c57b",
     "src/simulation/choices.ts": "f78264b8e97c450c8a7407c89d4cdc0758e36ea13e5dc422e38e26f660288961",
     "src/simulation/combat-abilities.ts": "2a485296e0ca8425f19afe9211f47630af196604efa30ae26dbf98ea8efd7dae",
@@ -307,7 +307,7 @@
     "src/simulation/content/g2-traits.ts": "c201f87f21a57f0d9d42137aca95341e040b67c71fe3769b5dbac4dffabd6f1b",
     "src/simulation/content/g2-units.ts": "6816656cf1a55347e9d1dcc7cd83483e036013de2cd8aaf15cf1ffc08ed7dc54",
     "src/simulation/content/gloves-off.ts": "af4a4997518fc0a188663ea81094aebb4cf3993395a1cab4bcf8f828e3c8da54",
-    "src/simulation/content/identity-constants.ts": "1fffe29d9f07623c26433f56efeb8209c1c8c224b0f5dc19bcb8cfc08a1c8f0e",
+    "src/simulation/content/identity-constants.ts": "919b5a1549409d15a1466e6bb47e6d277ae7445c42e00da476b457a702039941",
     "src/simulation/content/index.ts": "e3757680ec002ca4e64bf747279df57e0a6fa5a77c5675691137259651fd9ccf",
     "src/simulation/content/item-programs.ts": "d07fa79d4f5281373c344ca558d87348ac654461723f900cfdfcfce3daea0f64",
     "src/simulation/content/items-belt.ts": "56079211a8d570d6aaea5e02f7c4d411b215203d70162424f86609e7e88dd342",
@@ -585,7 +585,7 @@
     "src/simulation/s13-augments-p2-strategy.ts": "a38577954f2a3a53617df55963ca01c1db1a8b2ddd4d0c64478c3d0304c68eeb",
     "src/simulation/s13-p3-combat.ts": "9796af159ea92ceb29f22d28261cc916aa8308769f99ac882eec24ac5ed2044a",
     "src/simulation/s13-p3-programs.ts": "5368142348225dfe8d63b5913481192c4bf49d8fc7028b534d93e2e28c467769",
-    "src/simulation/s13-rules.ts": "be2628a6998365784e564b167c4bff12a64dabdc69c42515f9ac692145e27094",
+    "src/simulation/s13-rules.ts": "af9100ad4263bc3b7bebc89db9d37212d4d5bd0d17d1a3e6000c7385b04629ec",
     "src/simulation/seat-mechanics/choices.ts": "f68964fa36561844dc5524632ef78fb4c86cc22f305579d62fcc08c5ba7d2c60",
     "src/simulation/seat-mechanics/combat-events.ts": "58a7c5ef305e8fbb31d4d2130925ef13add07c13af839da1f2e51cf7da9a1579",
     "src/simulation/seat-mechanics/forms.ts": "4d6e378e85e942d5922cfb75d2c09a5d4e242f97af26728aba51b7f69eb2b90a",
@@ -665,7 +665,7 @@
   "baseCommit": "e9384c02fe352c7da3e672d2f1a2eb61754e1f5b",
   "baseline": {
     "parentEpoch": "v25-online-rules",
-    "contentDigest": "fnv1a32-utf16:260eba41",
+    "contentDigest": "fnv1a32-utf16:758165f7",
     "lootReplayDigest": "fnv1a32-utf16:9c98c8ef",
     "rulesVersion": "s13-g2-3-v26-neutrals-1424",
     "contentVersion": "s13-14.24b-g2-3-v26-neutrals-1424",
@@ -677,7 +677,7 @@
     "previousContentDigest": "fnv1a32-utf16:f671ab88",
     "previousLootReplayDigest": "fnv1a32-utf16:36ebfac2",
     "traceHashes": {
-      "state": "7ba0564e356f83b8ee532142a0d82e81e3c4c4a30e81dacfcba4e02e7f8794be",
+      "state": "f899a0efe11c8c606e5d3a1ef4b65ffa7fa9e8c8f0bfa0c0a2d84aac0abf8800",
       "events": "e4e9da47fa5799fb09dc3d3a8231f3f9b4ceb028bce8712c903e6924b4ceece1",
       "rng": "6a51e9d56c70d5c04656107c3820eecd28fedfaf4bd83f84a3770c3c8e6245fa"
     },
@@ -715,14 +715,14 @@
       "recording": {
         "byteEvidence": {
           "previousBytes": 904308,
-          "currentBytes": 1167203,
+          "currentBytes": 1167234,
           "previousSha256": "176fba2ef035fe76f9780e7a05bc0cdc2387eff54d8ddcc9aa5942312f9785c1",
-          "currentSha256": "d5ea1ad6cd702d4aa45f597df294e26118062b14b6861ed2e410b4f5c52e10e0",
+          "currentSha256": "e4da62dcaaca3c7490e8c2252f6a08d2126d745689c1e5044d7d9d14dffc9088",
           "firstDifferentByte": 12
         },
         "states": 67,
-        "gzipSha256": "d5ea1ad6cd702d4aa45f597df294e26118062b14b6861ed2e410b4f5c52e10e0",
-        "stateUtf8Sha256": "612ac2740e2b2e90785b79e72d31a5dc4797754a6d6f79f1a5ee2e78cdd375ad",
+        "gzipSha256": "e4da62dcaaca3c7490e8c2252f6a08d2126d745689c1e5044d7d9d14dffc9088",
+        "stateUtf8Sha256": "01fa2b859457e6af6db8c6d70d607ea21bb02f5032786d060d92bc133dd523dd",
         "textAndObjectRestoreBytesEqual": true,
         "previousGzipSha256": "176fba2ef035fe76f9780e7a05bc0cdc2387eff54d8ddcc9aa5942312f9785c1"
       },
@@ -2301,14 +2301,14 @@
       "recording": {
         "byteEvidence": {
           "previousBytes": 937538,
-          "currentBytes": 1219267,
+          "currentBytes": 1219306,
           "previousSha256": "f716daf22ced71f1292430f68fd1757d76fabf52fcf9f8238f73864ad31d3cc2",
-          "currentSha256": "faf2c27e32d21f3a54cc5681b286a9082d9670b928a14e6ea364dfc33ed5700a",
+          "currentSha256": "a4e71d337fa406c611a291f6e090111be76af5c83854515c6a5dd3b6cda0c507",
           "firstDifferentByte": 15
         },
         "states": 67,
-        "gzipSha256": "faf2c27e32d21f3a54cc5681b286a9082d9670b928a14e6ea364dfc33ed5700a",
-        "stateUtf8Sha256": "aee8db2c7aa78c3feb34535725b491d88cfcb212afbc3868fabba0c4efc30b81",
+        "gzipSha256": "a4e71d337fa406c611a291f6e090111be76af5c83854515c6a5dd3b6cda0c507",
+        "stateUtf8Sha256": "e30341dc9abbf7992d31dcabaf44b574cf7650df2c6c0067089cd60d68de938e",
         "textAndObjectRestoreBytesEqual": true,
         "previousGzipSha256": "f716daf22ced71f1292430f68fd1757d76fabf52fcf9f8238f73864ad31d3cc2"
       },
@@ -7014,12 +7014,12 @@
       }
     }
   },
-  "candidateSha256": "f35ff4277c1e9b6e9484747175808140a559e58208481028fcc0a8ca337f736c",
+  "candidateSha256": "42e06f5cb460a56a5f9f9d6c6fdb5166dc037c00f2e39a050c139a2cc80bf12f",
   "goldenByteEvidence": {
     "previousBytes": 110194,
     "currentBytes": 108908,
     "previousSha256": "b6b2508ad17e621aa47b7928db591df3723815df9d183420a7bcea35786c8507",
-    "currentSha256": "f35ff4277c1e9b6e9484747175808140a559e58208481028fcc0a8ca337f736c",
+    "currentSha256": "42e06f5cb460a56a5f9f9d6c6fdb5166dc037c00f2e39a050c139a2cc80bf12f",
     "firstDifferentByte": 15
   }
 }
