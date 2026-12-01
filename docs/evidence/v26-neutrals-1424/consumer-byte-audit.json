@@ -5058,9 +5058,9 @@
     "tests/vfx-ltk-from-primary.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 7768,
+      "currentBytes": 5524,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "e496322a48c3b6575323ebba6d37e324d2971886750faf8ef317de0e496d5c49",
+      "currentSha256": "4a06278191f1caf63a9d5f5d3af1a7890693b06909fd266a5aac756013985db1",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-gangplank-ranged-attack.test.ts": {

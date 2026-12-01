@@ -30,12 +30,11 @@ export interface TimelineCue {
   readonly travelSeconds?: number;
   /**
    * Flight by distance (fitted, not original data): the flight takes max(min, ceil(cells × perCell)) rule ticks of 50 ms,
-   * at most `max` when given,
-   * cells being the board distance between caster (with fromPrimary, the primary target) and target where they stand when
-   * the play starts. On a projectile it sets travelSeconds, keeping what the cue holds past its nominal flight; on a hit
-   * the cue's delay counts from that landing. A cue whose ends are gone takes the shortest flight (min).
+   * cells being the board distance between caster and target where they stand when the play starts. On a projectile it
+   * sets travelSeconds, keeping what the cue holds past its nominal flight; on a hit the cue's delay counts from that
+   * landing. A cue without a target, or whose caster or target is gone, keeps its own times.
    */
-  readonly flightTicks?: { readonly perCell: number; readonly min: number; readonly max?: number };
+  readonly flightTicks?: { readonly perCell: number; readonly min: number };
   /**
    * Lasts the rule's flight (LtkPlayOptions.flightSeconds, from abilityProjectileLaunched): duration counts what the cue keeps
    * after the landing, so a ground band laid at launch clears on the landing frame plus that tail.
@@ -144,8 +143,7 @@ export interface TimelineCue {
    */
   readonly everyReceipt?: boolean;
   /** A projectile that starts where the play's primary target (its first receipt target) stands when the play comes, not at
-   * its caster: Ziggs's split bombs leave his main bomb's crater. It plays even once that target is gone. On a hit it only
-   * measures `flightTicks` from that target (the hit still plays on its own target), so it lands with such a projectile. */
+   * its caster: Ziggs's split bombs leave his main bomb's crater. It plays even once that target is gone. */
   readonly fromPrimary?: boolean;
   /**
    * A target cue the cast can do without: with no living recipient it is left out instead of
