@@ -1704,6 +1704,15 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         jayceCrystals.crystal(event, [at.x, at.y, at.z], currentEffect && !reducedMotion());
       }
       if (event.type === 'death') jayceCrystals.death(event.unitId);
+      // Warwick's devour (the rules put him beside a low enemy and finish it, with no attack of their own): his claws swing
+      // with the devour's claw marks, which played on the enemy alone before.
+      if (event.type === 'devoured' && currentEffect) {
+        const view = pieces.get(event.unitId);
+        if (view?.alive && view.definitionId === 'warwick') {
+          face(event.unitId, event.targetId);
+          view.state.consume({ type: 'attack', attackerId: event.unitId } as unknown as AnimationEvent);
+        }
+      }
       if (event.type === 'abilityMarker' && grid) {
         const cell = hexCenter(event.cell, grid), owner = pieces.get(event.unitId);
         if (event.marker === 'powder-monkey-sent' && currentEffect && !reducedMotion()) {
