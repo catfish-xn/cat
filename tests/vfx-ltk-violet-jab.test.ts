@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import { createBatch2VfxBridge } from '../src/rendering/three-mode/vfx-ltk/batch2-bridge';
+import { createBatch1VfxEvents } from '../src/rendering/three-mode/vfx-ltk/batch1-events';
 import { CUE_EXTRA_SKILLS, CUE_OVERRIDES, VIOLET_JABS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { VIOLET_JAB_TICKS, VIOLET_UPPERCUT_TICKS } from '../src/simulation/cast-windup';
 import { realUnits, runRealCombat } from '../dev/castcmp/real-combat';
@@ -29,6 +30,11 @@ describe("Violet's jab hits", () => {
   it('her cast plays nothing at a fixed time: the uppercut\'s two hits are their own branch, played on the target', () => {
     expect(CUE_OVERRIDES.violet!.filter(cue => (cue.action ?? 'cast') === 'cast')).toEqual([]);
     expect(CUE_EXTRA_SKILLS['violet-uppercut']!.map(cue => [cue.system, cue.event, cue.delay])).toEqual([['31193cf8', 'hit', 0], ['1bcbe1b7', 'hit', 0]]);
+  });
+  it('her cast itself plays nothing: with no cast cues left it must not fall back to the old placeholder cast effect', () => {
+    // 12-01 Windows probe: without this her cast fell back to the placeholder cast effect, whose charge ring drew at her feet.
+    const plans = createBatch1VfxEvents(id => (id === 'v' ? 'violet' : 'amumu')).batch([cast(70)]);
+    expect(plans[0]!.noCastEffect).toBe(true);
   });
   it('one per jab packet of each cast and the uppercut on the next, never on an attack, a missed hit or a later packet', () => {
     const { bridge, played } = harness();
