@@ -1682,7 +1682,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'death') monkeys.drop(event.unitId);
       // Ekko's afterimages: the last strikes on the rules' damage beat, his cast wind-up after the cast (CAST_WINDUP_TICKS).
       if (event.type === 'cast' && event.completed !== false && event.targetIds.length && currentEffect && !reducedMotion() && pieces.get(event.sourceId)?.definitionId === 'ekko')
-        afterimages.play(event.sourceId, event.targetIds, ((CAST_WINDUP_TICKS as Readonly<Record<string, number>>).ekko ?? 0) / 20);
+        afterimages.play(event.sourceId, event.targetIds, ((CAST_WINDUP_TICKS as Readonly<Record<string, number>>).ekko ?? 16) / 20); // REC ONLY: preview with a 0.8 s wind-up
       // Rumble's missiles: the units his cast strikes on its tick, kept for the drops and row explosions played after the batch.
       if (currentEffect && !reducedMotion() && event.type === 'cast' && pieces.get(event.sourceId)?.definitionId === 'rumble')
         rumbleCasts.set(`${event.sourceId}|${event.tick}`, { sourceId: event.sourceId, primary: event.targetIds?.[0], struck: [] });
