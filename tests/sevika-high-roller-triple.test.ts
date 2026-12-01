@@ -45,6 +45,7 @@ describe('Sevika High Roller Triple (AD100/AP100, 1 star)',()=>{
     expect(damage(r.events)).toEqual([260,312,364]);
   });
   it("the flamethrower's first burst lands SEVIKA_FLAME_FIRST_TICKS after the slot machine stops, none on the stop",()=>{
+    expect(SEVIKA_FLAME_FIRST_TICKS).toBe(12);
     const seedOf=seedFor(0,4000),start=freeze(battle([hero(),dummy()],{rngState:seedOf}));
     expect(damage(advance(start,SLOT+SEVIKA_FLAME_FIRST_TICKS).events)).toEqual([]);
     expect(damage(advance(start,1+SLOT+SEVIKA_FLAME_FIRST_TICKS).events)).toEqual([260]);

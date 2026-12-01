@@ -230,7 +230,7 @@ export const STEB_HEAL_TICKS = 5;
 /**
  * Viktor's storm (12-01, Fable, authorization ②, timing only): it forms this many ticks after his cast, and only then knocks every
  * enemy up for StunSeconds and settles when that ends. Fitted to one official-server sample (1★, 24 fps: the pillars and damage
- * numbers come about 2.6 s after the mana bar empties, where ours came at 2 s), not original data; the same lead is used at every
+ * numbers come about 2.6 s after the mana bar empties, later than ours did), not original data; the same lead is used at every
  * star level (inferred).
  */
 export const VIKTOR_STORM_FORM_TICKS = 13;

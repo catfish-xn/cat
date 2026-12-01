@@ -32,7 +32,29 @@ describe("Viktor's storm forms after his cast", () => {
     expect(stuns.filter(([at]) => at === VIKTOR_STORM_FORM_TICKS).map(([, id]) => id).sort()).toEqual(['e', 'f']);
     expect(storms.map(([at]) => at)).toEqual([VIKTOR_STORM_FORM_TICKS + seconds * 20, VIKTOR_STORM_FORM_TICKS + seconds * 20]);
   });
-  it('the rule has its own identifier', () => expect(S13_COMBAT_RULES.viktorStormForm).toBe('viktor-storm-forms-before-knock-up-v1'));
+  it('the rule has its own identifier and its forming lead is the fitted one', () => {
+    expect(S13_COMBAT_RULES.viktorStormForm).toBe('viktor-storm-forms-before-knock-up-v1');
+    expect(VIKTOR_STORM_FORM_TICKS).toBe(13);
+  });
+  for (const star of [1, 2] as const) it(`${star}★: the knock-up lasts StunSeconds and ends on the tick the storm settles`, () => {
+    let state = createCombat({ board: DEFAULT_BOARD, benchSize: 7, units: [
+      { id: 'v', definitionId: 'viktor', team: 'player', starLevel: star, location: { kind: 'board', cell: { col: 3, row: 7 } } },
+      { id: 'e', definitionId: 'garen', team: 'enemy', starLevel: 3, location: { kind: 'board', cell: { col: 3, row: 0 } } }] } as never) as CombatState;
+    state = { ...state, units: state.units.map(u => u.id === 'v' ? { ...u, mana: 8, maxMana: 8, sixCost: { energy: 8, convertedMana: 0, frenzyUntil: 0, permanentFrenzy: false, nextFrenzyPulse: 0, kills: 0, devoured: [], pendingDevour: null, storedEnergy: 0, absorbedRemainder: 0, storm: null } } : u) } as CombatState;
+    const seconds = (resolveAbility('viktor-ability', star) as any).variables.StunSeconds / 10000;
+    let formed: any; let settledAt: number | undefined;
+    for (let n = 0; n < 120 && state.status === 'running' && settledAt === undefined; n++) {
+      const r = stepCombat(state); state = r.state;
+      const stun = (state.units.find(u => u.id === 'e') as any)?.statuses?.find((x: any) => x.kind === 'stun' && x.source.definitionId === 'viktor-ability');
+      if (stun && !formed) formed = stun;
+      if (r.events.some(e => e.type === 'packetDamage' && (e as any).outcome.context.source.ownerId === 'v' && (e as any).outcome.context.packetOrdinal === 2)) settledAt = r.state.tick;
+    }
+    expect(formed).toBeDefined(); expect(settledAt).toBeDefined();
+    expect(formed.expiresAtTick - formed.startsAtTick).toBe(seconds * 20);
+    // expiresAtTick is the first tick without the status (it starts the tick after it is applied, as on the cast before): the
+    // knock-up holds through the settle tick and ends there.
+    expect(formed.expiresAtTick - 1).toBe(settledAt);
+  });
 });
 
 // Viktor's storm and Sevika's first flame burst move the content digest together; a save written under the digest just before
