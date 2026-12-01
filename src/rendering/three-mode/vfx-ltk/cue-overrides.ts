@@ -61,13 +61,22 @@ const MALZAHAR_WAVE_MISSILES: readonly TimelineCue[] = ([[1, 0], [-1, MALZAHAR_W
   system: '7d0f4b1e', action: 'cast', event: 'projectile', location: 'board', delay: MALZAHAR_WAVE.waveLead, duration: 0.8, travelSeconds: 0.8,
   stopAfter: 0.55, fadeOut: true, rowSide, rowCells: 3.5, scale: 0.95, density: MALZAHAR_WAVE_DENSITY.missile, trailBrightness: MALZAHAR_WAVE_TRAIL_BRIGHTNESS, playOut: MALZAHAR_WAVE_PLAY_OUT, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
 /**
- * The crystals at both edges of a row (the gate system), a together group of their own ranked decorative: short of room they
- * give way before any wave does (coordinator 12-01), so a wave never goes missing for a wall. Drawn larger so that every
- * other row's crystals close up into one wall along each edge, standing about 1.1 s as in the footage (fitted).
+ * The layers of the gate system the walls leave out (MALZAHAR_WALL_SILENT), turned off outright (hideSilent): its blue smoke
+ * dome and glow over the crystals, and the lightning, ray, ring and sparks rising from them. The live-server footage of the
+ * 3-star walls shows the crystals alone (12-02); off, they hold no particle room either, which the walls need now that they
+ * stand to the end.
+ */
+export const MALZAHAR_WALL_SILENT = ['UpAlphaBurst', 'UpAddBurst', 'Add_UpWave', 'Alpha_Glow', 'Alpha_Glow1', 'Add_Glow',
+  'LightningUp', 'Ray_UpperSmoke1', 'Add_RingUp', 'sparks_shoot_up'] as const;
+/**
+ * The crystals at both edges of a row (the gate system), a together group of their own. They take the default rank and never
+ * give way (12-02: ranked decorative, in a full 8-against-8 board both whole columns went at once when the budget filled), so
+ * the walls stand until they end; their left-out layers (MALZAHAR_WALL_SILENT) make the room for it. Drawn larger so that
+ * every other row's crystals close up into one wall along each edge, standing about 1.1 s as in the footage (fitted).
  */
 const MALZAHAR_WAVE_WALLS: readonly TimelineCue[] = [0, MALZAHAR_WAVE.span].map(boardShift => ({
-  system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: 0, duration: 1.1, rank: 'decorative', scale: 1.4,
-  density: MALZAHAR_WAVE_DENSITY.wall, together: 'wall', ...(boardShift ? { boardShift } : {}) }));
+  system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: 0, duration: 1.1, scale: 1.4,
+  density: MALZAHAR_WAVE_DENSITY.wall, together: 'wall', hide: MALZAHAR_WALL_SILENT, hideSilent: true, ...(boardShift ? { boardShift } : {}) }));
 /**
  * Seconds after Ambessa's chain cast that her chain swipe (3b4c15e0) starts. Fitted, measured on live-server 3-star footage,
  * not original data: neither her character data nor her animation graph times it, and the export's estimate drew it
