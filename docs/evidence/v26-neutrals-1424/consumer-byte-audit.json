@@ -4574,9 +4574,9 @@
     "tests/vfx-ltk-ambessa-chain-swipe.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3691,
+      "currentBytes": 3777,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "cfbb2110998c7ec7a5d44417e32bb7ebe5338c7449c2ae2075583c2df3738c99",
+      "currentSha256": "7a6082b3b1271e068c3131586e772e53475d15aab30a3174a7bf102cc480b47b",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-attached-caps.test.ts": {

@@ -37,6 +37,11 @@ export const AMBESSA_CHAIN_SWIPE_DELAY = 0.1;
 /** Alpha factor for the chain swipe's layers the live-server footage does not show (EMITTER_ALPHA). Fitted, not original data. */
 export const AMBESSA_CHAIN_SWIPE_FADE = 0.25;
 /**
+ * Alpha factor for the dark red layer under the swipe's thin arc itself (same arc, not the wide fan): fainter by less, so the
+ * arc keeps the original's red instead of reading orange from its edge alone. Fitted, not original data.
+ */
+export const AMBESSA_CHAIN_SWIPE_ARC_FADE = 0.6;
+/**
  * Seconds a cue that plays out at its end (TimelineCue.playOut) may keep its particles after it, at most: our own cap
  * (自定，非原版, Fable 11-19), only on the cues the 11-19 cut-off evidence found cut while still thick.
  */
@@ -1146,7 +1151,7 @@ export const EMITTER_ALPHA: Readonly<Record<string, Readonly<Record<string, numb
   // live-server 3-star footage does not show (11-27 layer-by-layer review). Fainter, not off; the arc, its edge and the
   // short red scratch keep full strength. Fitted, measured on live-server footage, not original data; the cause of the
   // difference is unknown (known difference, AMBESSA_CHAIN_SWIPE_FADE).
-  '3b4c15e0': { Alpha_leadSwipe: AMBESSA_CHAIN_SWIPE_FADE, Alpha_bodySwipe_coreBacker: AMBESSA_CHAIN_SWIPE_FADE,
+  '3b4c15e0': { Alpha_leadSwipe: AMBESSA_CHAIN_SWIPE_ARC_FADE, Alpha_bodySwipe_coreBacker: AMBESSA_CHAIN_SWIPE_FADE,
     blurChains: AMBESSA_CHAIN_SWIPE_FADE, groundScratch: AMBESSA_CHAIN_SWIPE_FADE },
 };
 

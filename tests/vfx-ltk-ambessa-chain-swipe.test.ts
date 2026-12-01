@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AMBESSA_CHAIN_SWIPE_DELAY, AMBESSA_CHAIN_SWIPE_FADE, CUE_BRANCHES, CUE_OVERRIDES, EMITTER_ALPHA } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { AMBESSA_CHAIN_SWIPE_ARC_FADE, AMBESSA_CHAIN_SWIPE_DELAY, AMBESSA_CHAIN_SWIPE_FADE, CUE_BRANCHES, CUE_OVERRIDES, EMITTER_ALPHA } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { withCueOverrides } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { readVfxSystem } from '../src/rendering/three-mode/vfx-ltk/engine/parsing/readVfxSystem';
 
@@ -20,7 +20,8 @@ describe("Ambessa's chain swipe anchor", () => {
   });
   it('draws four of its layers fainter and leaves its arc, edge and short red scratch at full strength', () => {
     expect(AMBESSA_CHAIN_SWIPE_FADE).toBe(0.25);
-    expect(EMITTER_ALPHA[SWIPE]).toEqual({ Alpha_leadSwipe: AMBESSA_CHAIN_SWIPE_FADE, Alpha_bodySwipe_coreBacker: AMBESSA_CHAIN_SWIPE_FADE,
+    expect(AMBESSA_CHAIN_SWIPE_ARC_FADE).toBe(0.6);
+    expect(EMITTER_ALPHA[SWIPE]).toEqual({ Alpha_leadSwipe: AMBESSA_CHAIN_SWIPE_ARC_FADE, Alpha_bodySwipe_coreBacker: AMBESSA_CHAIN_SWIPE_FADE,
       blurChains: AMBESSA_CHAIN_SWIPE_FADE, groundScratch: AMBESSA_CHAIN_SWIPE_FADE });
     for (const kept of ['Add_leadSwipe', 'Add_edge_highlight', 'Add_groundScratch', 'Add_softSwipe', 'Alpha_softSwipe', 'bottom_dark'])
       expect(EMITTER_ALPHA[SWIPE]![kept]).toBeUndefined();
