@@ -15,6 +15,7 @@ import type { StarLevel } from './unit-types';
 import { d14UnitBase } from './d14-anomalies/projection';
 import { D14_FOURTH_ABILITY } from './d14-anomalies/fourth-ability';
 import { GLOVES_OFF } from './content/gloves-off';
+import { TWITCH_EXPERIMENT_MAX_HP_BPS } from './g2-3-experiment';
 
 /**
  * The Experiment Laboratory bonus each hero donates, at the base tier, in the units of the client tooltips' placeholders.
@@ -27,7 +28,8 @@ const EXPERIMENT_LAB_DISPLAY: Readonly<Record<string, Readonly<Record<string, nu
   nunu: { 'TFTUnitProperty.:TFT13_NunuCurrentExperimentBonus': 3, ExperimentICD: 1 },
   zyra: { 'TFTUnitProperty.:TFT13_ZyraCurrentExperimentBonus': 50, ExperimentDuration: 2 },
   urgot: { 'TFTUnitProperty.:TFT13_UrgotCurrentExperimentBonusShield': 8, 'TFTUnitProperty.:TFT13_UrgotCurrentExperimentBonusAS': 20, ExperimentDuration: 5 },
-  twitch: { 'TFTUnitProperty.:TFT13_TwitchCurrentExperimentBonus': 20, ExperimentDamageTicks: 5 },
+  // Twitch's share is the rules' own constant (g2-3-experiment.ts, read from the client data since #877), shown in percent.
+  twitch: { 'TFTUnitProperty.:TFT13_TwitchCurrentExperimentBonus': TWITCH_EXPERIMENT_MAX_HP_BPS / 100, ExperimentDamageTicks: 5 },
   drmundo: { 'TFTUnitProperty.:TFT13_DrMundoBaseHealthExperimentBonus': 120, 'TFTUnitProperty.:TFT13_DrMundoCurrentExperimentBonus': 60 },
 };
 export interface AbilityDisplayStats {
