@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { AnimationClip, Bone, Group, NumberKeyframeTrack } from 'three';
+import { vi } from 'vitest';
 import { UnitAnimationMixer } from '../src/rendering3d/animation-mixer';
+import { UnitActionState } from '../src/rendering3d/animation-state';
+import { ModelCache, type AssetManifest } from '../src/rendering3d';
+import { JAYCE_JUMP, JAYCE_JUMP_TOUCHDOWN } from '../src/rendering3d/in-place-clips';
 import { CODE_CLIP_SEGMENTS } from '../src/rendering3d/in-place-clips';
 import { JAYCE_LEAP, JAYCE_LEAP_BELOW_STAR, JAYCE_LEAP_STANDOFF, JAYCE_LEAP_TIMELINE, JAYCE_MAIN_HIT_TICKS as RENDER_MAIN_HIT, JayceLeap, leapGhosted, leapOffset, leapReach } from '../src/rendering/three-mode/jayce-leap';
 import { JAYCE_MAIN_HIT_TICKS } from '../src/simulation/cast-windup';
@@ -77,5 +81,34 @@ describe("Jayce's back-row leap (jayce-leap.ts)", () => {
     const off = leapOffset({ x: 0, z: 0 }, { x: 0, z: -200 })!;
     expect(off.x).toBeCloseTo(0, 9); expect(off.z).toBeCloseTo(-(200 - JAYCE_LEAP_STANDOFF), 9);
     expect(leapOffset({ x: 0, z: 0 }, { x: 10, z: 10 })).toBeNull();
+  });
+  it('the mixer plays each stage at its time: idle until rise, flight to the enemy, the knock striking on the main hit, flight back, idle at home', () => {
+    const { mixer } = fixture();
+    const state = new UnitActionState('j', { blendSeconds: 0, resolvePlayback: action => mixer.resolvePlayback(action, 0, { form: 'back', starLevel: 2 }) });
+    mixer.apply(state.output);
+    mixer.apply(state.consume({ type: 'cast', sourceId: 'j' }));
+    const active = () => (mixer as unknown as { active?: { getClip(): AnimationClip; time: number } }).active!;
+    let now = 0;
+    const until = (at: number) => { while (now < at - 1e-9) { const step = Math.min(1 / 120, at - now); state.update(step); mixer.apply(state.output); mixer.update(step); now += step; } };
+    until(JAYCE_LEAP.rise - 0.02); expect(active().getClip().name).toBe('tft13_jayce_idle1_ranged');
+    until(JAYCE_LEAP.rise + 0.02); expect(active().getClip().name).toBe('jayce-leap-flight');
+    until(JAYCE_LEAP.arrive + 0.02); expect(active().getClip().name).toBe('jayce-leap-flight'); // landed, holding until the knock
+    until(JAYCE_LEAP.strike); expect(active().getClip().name).toBe('tft13_jayce_spell2_knockhexcrystals');
+    expect(active().time).toBeCloseTo(0.5, 1); // its farthest frame on the main hit
+    until(JAYCE_LEAP.leave + 0.02); expect(active().getClip().name).toBe('jayce-leap-flight');
+    until(JAYCE_LEAP.home + 0.05); expect(state.output.state).toBe('idle');
+  });
+  it('the model loads with the leap flight cut from his jump (ModelCache, CODE_CLIP_SEGMENTS)', async () => {
+    const jump = new AnimationClip(JAYCE_JUMP, 3, [new NumberKeyframeTrack('.position[x]', [0, 3], [0, 3])]);
+    const idle = new AnimationClip('idle', 2, [new NumberKeyframeTrack('.position[y]', [0, 2], [0, 2])]);
+    const read = vi.fn(async () => ({ scene: new Group(), animations: [idle, jump] }));
+    const manifest: AssetManifest = { schemaVersion: 1, models: { jayce: { path: 'units/jayce.glb', animations: { idle: 'idle' } } } };
+    const cache = new ModelCache(manifest, '/cdn/', read);
+    const lease = await cache.load('jayce');
+    const flight = lease.animations.find(clip => clip.name === 'jayce-leap-flight');
+    expect(flight).toBeDefined();
+    expect(flight!.duration).toBeCloseTo(JAYCE_JUMP_TOUCHDOWN, 6);
+    expect(lease.animations.find(clip => clip.name === JAYCE_JUMP)).toBe(jump);
+    lease.release(); cache.dispose();
   });
 });

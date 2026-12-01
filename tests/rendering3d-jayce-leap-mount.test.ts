@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import type { PerspectiveCamera, Scene } from 'three';
 import type { BoardControls, BoardFeedListener, BoardFrame, BoardPiece, LegendControls } from '../src/rendering/board-feed';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import { JAYCE_LEAP, JAYCE_LEAP_STANDOFF } from '../src/rendering/three-mode/jayce-leap';
+import { impactFeel } from '../src/rendering/three-mode/skill-feel';
 import type { Renderer3d } from '../src/rendering/three-mode/contract';
-import type { ModelLease } from '../src/rendering3d';
+import type { ModelLease, UnitAnimationMixer } from '../src/rendering3d';
 
 /** Only the GPU/DOM and asset I/O are substituted. Mounting, actions, mixers and ray picking are production code. */
 class Canvas {
@@ -40,6 +41,7 @@ const frame = (pieces: readonly BoardPiece[], fighting = true): BoardFrame => ({
 describe("Jayce's back-row leap in the real mountRenderer3d", () => {
   let three: typeof import('three'), core: typeof import('../src/rendering3d');
   let mounted: Renderer3d | undefined, listener: BoardFeedListener, canvas: Canvas;
+  let apply: MockInstance<UnitAnimationMixer['apply']>;
   let scene: Scene, camera: PerspectiveCamera, controls: BoardControls;
   let now: number, nextId: number, callbacks: Map<number, FrameRequestCallback>;
   const leases: ModelLease[] = [];
@@ -70,7 +72,7 @@ describe("Jayce's back-row leap in the real mountRenderer3d", () => {
       },
     }));
     three = await import('three'); core = await import('../src/rendering3d');
-    vi.spyOn(core.UnitAnimationMixer.prototype, 'apply'); // call through, including the real AnimationMixer
+    apply = vi.spyOn(core.UnitAnimationMixer.prototype, 'apply'); // call through, including the real AnimationMixer
     controls = { hover: vi.fn(), select: vi.fn(), dragStart: vi.fn(() => false),
       dragMove: vi.fn(() => ({ allowed: false })), dragEnd: vi.fn(), dragCancel: vi.fn() };
   });
@@ -164,6 +166,16 @@ describe("Jayce's back-row leap in the real mountRenderer3d", () => {
     advance(Math.ceil((JAYCE_LEAP.home - 1.2) * 1000) + 200);
     expect(bodyAt(lease).distanceTo(home)).toBeLessThan(1e-6);
   });
+  it("plays his leap timeline from the renderer's cast metadata: the flight after rise, the knock striking on the main hit", async () => {
+    const lease = await setup();
+    const mixerOf = () => apply.mock.contexts.find(context => (context as unknown as { root: unknown }).root === lease.scene) as unknown as { active?: { getClip(): { name: string }; time: number } };
+    cast();
+    advance(Math.round((JAYCE_LEAP.rise + 0.05) * 1000));
+    expect(mixerOf().active!.getClip().name).toBe('jayce-leap-flight');
+    advance(Math.round((JAYCE_LEAP.strike - JAYCE_LEAP.rise - 0.05) * 1000));
+    expect(mixerOf().active!.getClip().name).toBe('tft13_jayce_spell2_knockhexcrystals');
+    expect(mixerOf().active!.time).toBeCloseTo(0.3, 1); // its farthest frame on the main hit
+  });
   it('is drawn faded while away, leaves nothing on his hex but his bars, and is whole again at home', async () => {
     const lease = await setup();
     const mesh = lease.scene.children.find(child => (child as never as { isMesh: boolean }).isMesh) as unknown as { material: { opacity: number; transparent: boolean } };
@@ -191,6 +203,32 @@ describe("Jayce's back-row leap in the real mountRenderer3d", () => {
       expect(bodyAt(lease).distanceTo(home), interrupt).toBeLessThan(1e-6);
       expect(mesh.material, interrupt).toBe(original);
     }
+  });
+  it('a new cast that does not leap (no enemy to leap to) still ends the leap at once: the leap belongs to its own cast', async () => {
+    const lease = await setup();
+    const home = bodyAt(lease);
+    cast(); advance(1200);
+    expect(bodyAt(lease).distanceTo(home)).toBeGreaterThan(50);
+    listener.events([{ type: 'cast', tick: 30, eventSeq: 30, sourceId: 'j', targetIds: ['j'], actionSeq: 30,
+      completed: true, actualManaSpent: 0, refundedMana: 0, completionCell: { col: 0, row: 0 } } as unknown as DisplayCombatEvent]);
+    advance(1);
+    expect(bodyAt(lease).distanceTo(home)).toBeLessThan(1e-6);
+  });
+  it("another champion's cast keeps its impact hold: its clip still stops for the hold, as before", async () => {
+    const lease = model('renata', { idle: 'r_idle', cast: 'r_cast' }, [['r_idle', 2], ['r_cast', 2]]), dummy = model('dummy', { idle: 'd_idle' }, [['d_idle', 2]]);
+    vi.spyOn(core.ModelCache.prototype, 'load').mockImplementation(async id => id === 'renata' ? lease : dummy);
+    await mount();
+    await publish([piece({ id: 'r', definitionId: 'renata', starLevel: 2, x: 150, y: 230 }), piece({ id: 'foe', definitionId: 'dummy', team: 'enemy', x: FOE.x, y: FOE.y })]);
+    advance(1600);
+    const mixerOf = () => apply.mock.contexts.find(context => (context as unknown as { root: unknown }).root === lease.scene) as unknown as { active?: { getClip(): { name: string }; time: number } };
+    listener.events([{ type: 'cast', tick: 10, eventSeq: 10, sourceId: 'r', targetIds: ['foe'], actionSeq: 10,
+      completed: true, actualManaSpent: 0, refundedMana: 0, completionCell: { col: 0, row: 0 } } as unknown as DisplayCombatEvent]);
+    advance(1000);
+    expect(mixerOf().active!.getClip().name).toBe('r_cast');
+    const hold = impactFeel('renata').hold;
+    expect(hold).toBeGreaterThan(0);
+    // A second of the cast, less the hold the impact froze it for.
+    expect(mixerOf().active!.time).toBeCloseTo(1 - hold, 1);
   });
   it('his 3-star cast (the gate ring) does not leap', async () => {
     const lease = await setup(3);

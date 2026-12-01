@@ -19,8 +19,8 @@ export const JAYCE_LEAP_BELOW_STAR = 3;
 /** How far short of the enemy he lands, in board units (about half a hex), on his own side of it: never inside its body. */
 export const JAYCE_LEAP_STANDOFF = 32;
 /**
- * How he is drawn while out of his hex (自定: a restrained custom look; the assets carry no cast-time material change for
- * it): his body at this opacity with this much white light added. Nothing is left on his hex but his bars (Fable 12-01).
+ * How he is drawn while out of his hex (自定，非原版: a restrained custom look, fitted to live-server footage): his body at
+ * this opacity with this much white light added. Nothing is left on his hex but his bars (Fable 12-01).
  */
 export const LEAP_GHOST_OPACITY = 0.55, LEAP_GHOST_WHITE = 0.35;
 /** The knock clip the leap plays beside the enemy, and the bone whose farthest frame is its strike. */
