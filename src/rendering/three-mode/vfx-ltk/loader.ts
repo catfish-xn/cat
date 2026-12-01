@@ -5,7 +5,7 @@ import { readVfxSystem } from './engine/parsing/readVfxSystem';
 import { drawnEmitters, type DrawnEmitter } from './rendering/utils/definitions';
 import { drawsAsBeam, drawsAsMesh, drawsAsProjection, drawsAsQuad, drawsAsTrail, drawsTheAttachment } from './rendering/utils/drawKind';
 import type { EmitterSamplers } from './rendering/hooks/useVfxTextures';
-import { withAttackFlight, type TimelineCue } from './timeline';
+import { withAttackFlight, type StrikeCurve, type TimelineCue } from './timeline';
 import { readConvertedMesh, type ConvertedMesh } from './assets/mesh';
 import type { Pose } from './assets/pose';
 import { reflectionCube } from './assets/reflectionCube';
@@ -70,6 +70,8 @@ export interface VfxIndex {
   skills: Record<string, readonly TimelineCue[] | undefined>;
   /** Small root catalogue; each champion retains the existing per-index limits. */
   champions?: Record<string, string>;
+  /** The curved flights the game's spells give a system's missiles, by system id (TimelineCue.assetCurves). */
+  missileCurves?: Record<string, readonly StrikeCurve[]>;
 }
 export interface VfxReader {
   readJson(url: string): Promise<unknown>;
@@ -255,11 +257,41 @@ export function parseIndex(raw: unknown): VfxIndex {
     if (Object.hasOwn(assets, name.toLowerCase())) throw new VfxLoadError('invalid', 'duplicate-asset');
     assets[name.toLowerCase()] = path as string;
   }
+  const missileCurves = raw.missileCurves === undefined ? undefined : readMissileCurves(raw.missileCurves, raw.systems as Record<string, string>);
   return { version: 1, systems: raw.systems as Record<string, string>, assets,
     skills: { ...convertedTimelines(raw.systems as Record<string, string>), ...raw.skills as VfxIndex['skills'] },
-    ...(raw.champions ? { champions: raw.champions as Record<string, string> } : {}) };
+    ...(raw.champions ? { champions: raw.champions as Record<string, string> } : {}), ...(missileCurves ? { missileCurves } : {}) };
 }
 
+/** An index's missile curves: per system it holds, up to 16 curves of two finite tangents each. */
+function readMissileCurves(raw: unknown, systems: Record<string, string>): Record<string, readonly StrikeCurve[]> {
+  const tangent = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 16);
+  if (!record(raw)) throw new VfxLoadError('invalid', 'missile-curves');
+  const out: Record<string, readonly StrikeCurve[]> = Object.create(null);
+  for (const [system, list] of Object.entries(raw)) {
+    if (!Object.hasOwn(systems, system) || !Array.isArray(list) || list.length < 1 || list.length > 16
+      || !list.every(c => record(c) && tangent(c.control1) && tangent(c.control2))) throw new VfxLoadError('invalid', 'missile-curves');
+    out[system] = list.map(c => ({ control1: [...c.control1] as [number, number, number], control2: [...c.control2] as [number, number, number] }));
+  }
+  return out;
+}
+/** A projectile once per curve the index holds for its system (TimelineCue.assetCurves), else once, straight, said once. */
+const straightWarned = new Set<string>();
+function withAssetCurves(index: VfxIndex, key: string, cues: readonly TimelineCue[]): readonly TimelineCue[] {
+  if (!cues.some(cue => cue.assetCurves)) return cues;
+  return cues.flatMap(cue => {
+    if (!cue.assetCurves) return [cue];
+    const { assetCurves: _asset, ...rest } = cue, curves = index.missileCurves?.[cue.system] ?? [];
+    if (!curves.length) {
+      if (!straightWarned.has(`${key}:${cue.system}`)) {
+        straightWarned.add(`${key}:${cue.system}`);
+        console.warn(`[vfx-ltk] '${key}': no missile curves for ${cue.system} in the loaded index; it flies once, straight`);
+      }
+      return [rest];
+    }
+    return curves.map(curve => ({ ...rest, curve, together: rest.together ?? `curves-${cue.system}` }));
+  });
+}
 /**
  * The index a library plays: reviewed in-repo replacements (cue-overrides.ts) win over the exported timelines, and
  * reviewed additions (CUE_ADDITIONS) are appended to whichever list stands, and display branches the export never had
@@ -317,6 +349,10 @@ export function withCueOverrides(index: VfxIndex): VfxIndex {
       return { ...rest, duration: seconds, ...(SUSTAIN_REFRESH.has(cue.system) || !Object.hasOwn(SUSTAIN_CAPS, cue.system) ? { refresh: true } : {}),
         ...(Object.hasOwn(SUSTAIN_RANKS, cue.system) ? { rank: SUSTAIN_RANKS[cue.system] } : {}) };
     });
+  }
+  for (const [key, cues] of Object.entries(skills ?? index.skills)) {
+    const curved = cues && withAssetCurves(index, key, cues);
+    if (curved && curved !== cues) (skills ??= { ...index.skills })[key] = curved;
   }
   return skills ? { ...index, skills } : index;
 }

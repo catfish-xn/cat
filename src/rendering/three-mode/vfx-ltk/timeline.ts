@@ -78,6 +78,12 @@ export interface TimelineCue {
    */
   readonly curve?: StrikeCurve;
   /**
+   * A projectile flown once on each curve the loaded index holds for its system (VfxIndex.missileCurves, read from the
+   * game's own spell data by scripts/assets3d/vfx-missile-curves.mjs), each copy with that `curve`; the copies start
+   * together. With no curve there it flies once, straight, and the loader says so (withCueOverrides).
+   */
+  readonly assetCurves?: boolean;
+  /**
    * A projectile that flies in at a steady pace and waits there: it reaches its target `arriveShare` of the way through its
    * flight and stays until travelSeconds runs out (MissileMovement "fixedTimeThenHold"). Set by the play
    * (LtkPlayOptions.arriveShare), not by a cue list.
