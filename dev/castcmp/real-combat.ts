@@ -9,6 +9,10 @@ import { ITEM_DEFINITIONS } from '../../src/simulation/content/items';
 export interface RealSetup { unit: string; star: number; form: string | null; foe: string; dist: number; nfoes: number; foestar: number;
   /** v-capture --foe-offset K: every foe K columns to the side (+ right), so the target stands ahead and to the side. */
   foeOffset?: number;
+  /** v-capture --me-team enemy: the whole scene on the far side, `me` and its allies on the enemy team and the foes on the
+   * player team, every cell turned half a turn about the board's centre (row R -> rows-1-R, column C -> columns-1-C, which
+   * keeps every distance). The other options still name cells as if `me` were on the player side. */
+  meTeam?: 'enemy';
   /** v-capture --ally X (--allystar N, default 2): one more of `me`'s team, a front-liner one row ahead of it (user rule 11-13:
    * a ranged caster is recorded behind a tank, its target at least 3 rows away). */
   ally?: string; allystar?: number;
@@ -27,9 +31,12 @@ export interface RealSetup { unit: string; star: number; form: string | null; fo
    * partner), by default one row ahead of `me` and one column to the right. */
   ally2?: string; ally2star?: number; ally2Cell?: Cell;
   /** v-capture --items me=a+b,ally=c: completed or component items on `me`, `ally` and `ally2` (up to 3 each, slots in the
-   * order given). Recording setup only; without it nobody carries items. parseItems reads it. Foes: not yet (the one-sided
-   * combat takes the enemy's items from the round's projection, round-enemies.ts, not from this list). */
+   * order given). Recording setup only; without it nobody carries items. parseItems reads it. Foes: --foe-items. */
   items?: ItemSetup;
+  /** v-capture --foe-items foe=a+b,foe2=c: items on the foes (`foe` … `foe4`, up to 3 each, slots in the order given), recording
+   * setup only. Parsed and checked (parseFoeItems), then given to the combat as the rules' recording-only enemy items
+   * (CombatStrategyInputs.recordingEnemyItems, realFoeItems), which also check them by name. */
+  foeItems?: FoeItemSetup;
   /** v-capture --as-scale X (0.2–1): the caster's attack speed times X, recording only (parseAsScale). Lines using it are not
    * acceptance clips (jobs-check says so) and their frames carry a corner tag. Without it nothing changes. */
   asScale?: number }
@@ -55,6 +62,39 @@ export function parseItems(text: string | null | undefined): { items: ItemSetup 
     items[holder as ItemHolder] = ids;
   }
   return { items };
+}
+/** Item ids per foe, in slot order (v-capture --foe-items). */
+export type FoeItemSetup = Partial<Record<FoeHolder, string[]>>;
+export type FoeHolder = 'foe' | 'foe2' | 'foe3' | 'foe4';
+const FOE_HOLDERS: readonly FoeHolder[] = ['foe', 'foe2', 'foe3', 'foe4'];
+/** --foe-items reaches the combat: the rules' recording-only enemy items (CombatStrategyInputs.recordingEnemyItems). */
+export const FOE_ITEMS_APPLIED = true;
+/** "foe=a+b,foe2=c" (v-capture --foe-items) as items per foe, or a reason it cannot be: unknown foe or item, a foe named twice,
+ * more than 3 items on one foe, an empty list. */
+export function parseFoeItems(text: string | null | undefined): { items: FoeItemSetup } | { why: string } {
+  if (!text) return { why: '--foe-items is empty' };
+  const items: FoeItemSetup = {};
+  for (const part of text.split(',')) {
+    const [holder, list, extra] = part.split('=');
+    if (extra !== undefined || !list) return { why: `--foe-items wants foe=item+item, got ${part}` };
+    if (!FOE_HOLDERS.includes(holder as FoeHolder)) return { why: `--foe-items: ${holder} is not one of ${FOE_HOLDERS.join(', ')}` };
+    if (items[holder as FoeHolder]) return { why: `--foe-items names ${holder} twice` };
+    const ids = list.split('+');
+    if (ids.length > 3) return { why: `--foe-items: ${holder} has ${ids.length} items, at most 3` };
+    const unknown = ids.filter(id => !Object.hasOwn(ITEM_DEFINITIONS, id));
+    if (unknown.length) return { why: `--foe-items: unknown item ${unknown.join(', ')}` };
+    items[holder as FoeHolder] = ids;
+  }
+  return { items };
+}
+/** The foes' items as the rules' enemy items read them (round-enemies.ts EnemyItem): unit id, definition, slot. */
+export function realFoeItems(s: RealSetup): { unitId: string; definitionId: string; slot: number }[] {
+  return FOE_HOLDERS.flatMap(holder => (s.foeItems?.[holder] ?? []).map((definitionId, slot) => ({ unitId: holder, definitionId, slot })));
+}
+/** "foe=a+b foe2=c" for captions and logs, or null without foe items. */
+export function foeItemsLabel(items: FoeItemSetup | null | undefined): string | null {
+  const parts = FOE_HOLDERS.filter(h => items?.[h]?.length).map(h => `${h}=${items![h]!.join('+')}`);
+  return parts.length ? parts.join(' ') : null;
 }
 /** The recording's items as the game holds them (strategy-types.ts ItemInstance): on their unit, slot by slot. */
 export function realItems(s: RealSetup): any[] {
@@ -152,13 +192,24 @@ export function realUnits(s: RealSetup): any[] {
   ];
   const why = layoutProblem(s, units);
   if (why) throw new Error(why);
+  if (s.meTeam === 'enemy') for (const u of units as any[]) {
+    u.team = u.team === 'player' ? 'enemy' : 'player';
+    const cell = u.location.cell as Cell;
+    u.location = { ...u.location, cell: { row: ROWS - 1 - cell.row, col: COLS - 1 - cell.col } };
+  }
   return units;
+}
+/** v-capture --me-team: 'enemy' or nothing; anything else is refused. */
+export function parseMeTeam(text: string | null | undefined): { meTeam?: 'enemy' } | { why: string } {
+  if (text === null || text === undefined || text === 'player') return {};
+  return text === 'enemy' ? { meTeam: 'enemy' } : { why: `--me-team must be enemy (or player), got ${text}` };
 }
 /** Why this layout cannot be placed (a cell option without its unit, a unit off the board, two on one cell), or null. */
 export function layoutProblem(s: RealSetup, units: any[]): string | null {
   if (s.allyCell && !s.ally) return '--ally-cell needs --ally';
   if ((s.ally2Cell || s.ally2star !== undefined) && !s.ally2) return '--ally2-cell / --ally2star need --ally2';
   for (const holder of ['ally', 'ally2'] as const) if (s.items?.[holder]?.length && !s[holder]) return `--items ${holder}=... needs --${holder}`;
+  for (const [n, holder] of FOE_HOLDERS.entries()) if (s.foeItems?.[holder]?.length && s.nfoes < n + 1) return `--foe-items ${holder}=... needs --nfoes ${n + 1} or more`;
   // The rules pick a form swapper's form by its row (seat-mechanics/forms.ts: the side's front two rows melee, back two ranged),
   // never by --form, which only picks what the renderer draws: the two must agree.
   const meRow = (s.meCell ?? ME_CELL).row;
@@ -166,6 +217,8 @@ export function layoutProblem(s: RealSetup, units: any[]): string | null {
   if (s.form === 'melee' && meRow >= 6) return `--form melee needs the caster in rows 4-5; on row ${meRow} the rules fight it as ranged`;
   if (s.meCell && (s.meCell.row < 4 || s.meCell.row >= ROWS)) return `--me-cell must be on the caster's side (rows 4-${ROWS - 1}), got ${s.meCell.row},${s.meCell.col}`;
   if ((s.foe2 || s.foe2star !== undefined || s.foe2Cell) && s.nfoes < 2) return '--foe2 / --foe2star / --foe2-cell need --nfoes 2 or more';
+  // Items go to a side, not a unit (player inventory, recording-only enemy items): with the sides swapped they would land on the wrong units.
+  if (s.meTeam === 'enemy' && ((s.items && Object.keys(s.items).length) || (s.foeItems && Object.keys(s.foeItems).length))) return '--me-team enemy takes no --items / --foe-items';
   const seen = new Map<string, string>();
   for (const u of units) {
     const c: Cell = u.location.cell, key = `${c.row},${c.col}`;
@@ -198,10 +251,12 @@ export function asScaleLabel(asScale: number | undefined): string | null {
 }
 /** A real combat started the way the game starts one: strategy snapshot, then the combat-start hooks (applyCombatStart via
  * createCombatWithEvents; Viktor's chaos energy, opening mana and shields are set there). Plain createCombat skips them. */
-export function startRealCombat(units: any[], items: any[] = [], asScale = 1): { state: any; events: any[] } {
+export function startRealCombat(units: any[], items: any[] = [], asScale = 1, foeItems: readonly { unitId: string; definitionId: string; slot: number }[] = []): { state: any; events: any[] } {
   const preparation: any = { board: DEFAULT_BOARD, benchSize: 7, units };
+  // --foe-items: the foes' items, through the rules' recording-only field (which checks them by name). Without it the
+  // snapshot is built exactly as before.
   const started = createCombatWithEvents(preparation, buildStrategySnapshot({ round: 1, preparation, items, temporaryEquipment: [],
-    augments: [], persistentGrowth: [], augmentProgress: [] } as any), 'castcmp', 42);
+    augments: [], persistentGrowth: [], augmentProgress: [], ...(foeItems.length ? { recordingEnemyItems: foeItems } : {}) } as any), 'castcmp', 42);
   // Self-check: a replay that skipped combat start would silently change who casts and when.
   if (!(started.state as any).startEffectsApplied) throw new Error('real combat: combat-start hooks not applied');
   // --as-scale (recording only): the caster's base attack speed times asScale, after combat start. At 1 nothing is touched.
@@ -217,8 +272,9 @@ export function startRealCombat(units: any[], items: any[] = [], asScale = 1): {
  * `castNumber`-th: v-capture --cast-index N), or of its `anchor` (an attack hit or an event; parseAnchor). N counts
  * ticks, not events: a tick with several matching events (a pulse striking two foes at once) counts once. `onTick` sees every tick's state and display events (tick 0 carries the
  * combat-start events). `castIndex` is the anchor cast's tick (-1 when it never came). */
-export function runRealCombat(units: any[], afterTicks: number, onTick: (state: any, shown: any[]) => void, castNumber = 1, anchor: Anchor = CAST_ANCHOR, items: any[] = [], asScale = 1) {
-  const started = startRealCombat(units, items, asScale);
+export function runRealCombat(units: any[], afterTicks: number, onTick: (state: any, shown: any[]) => void, castNumber = 1, anchor: Anchor = CAST_ANCHOR, items: any[] = [], asScale = 1,
+  foeItems: readonly { unitId: string; definitionId: string; slot: number }[] = []) {
+  const started = startRealCombat(units, items, asScale, foeItems);
   let state = started.state, castIndex = -1, ticks = 1, casts = 0;
   onTick(state, toDisplayEvents(started.events as any) as any[]);
   while (state.status !== 'finished' && ticks < 600 && (castIndex < 0 || ticks < castIndex + afterTicks)) {
@@ -232,7 +288,16 @@ export function runRealCombat(units: any[], afterTicks: number, onTick: (state: 
 
 /** What the recorded window [castIndex - lead (LEAD_TICKS unless asked, leadTicksFor), + windowMs] holds: the first cast
  * of `me`, its targets, whether they are alive at the end of the window, and every other unit's cast inside it. */
-export function auditWindow(events: readonly (readonly any[])[], alive: readonly Readonly<Record<string, boolean>>[], castIndex: number, windowMs: number, lead: number = LEAD_TICKS, anchor: Anchor = CAST_ANCHOR) {
+/**
+ * --after-end-ms N (recording only, default 0): the window may run N ms past the combat's last tick. The rules are not advanced
+ * there; the board holds its last state and the effects already started play on, as the game shows them until the next
+ * round. A window past the end is refused without it.
+ */
+export function parseAfterEndMs(text: string | null | undefined): { afterEndMs: number } | { why: string } {
+  if (text === null || text === undefined) return { afterEndMs: 0 };
+  return /^[0-9]+$/.test(text) && Number(text) <= 5000 ? { afterEndMs: Number(text) } : { why: `--after-end-ms must be a whole number of ms from 0 to 5000, got ${text}` };
+}
+export function auditWindow(events: readonly (readonly any[])[], alive: readonly Readonly<Record<string, boolean>>[], castIndex: number, windowMs: number, lead: number = LEAD_TICKS, anchor: Anchor = CAST_ANCHOR, afterEndMs = 0) {
   const from = Math.max(0, castIndex - lead), to = from + Math.ceil(windowMs / 50);
   // The anchor's own occurrence: a cast names its targets; an attack hit or another event its one target, if any.
   const cast = (events[castIndex] ?? []).find(e => anchorMatches(anchor, e));
@@ -243,7 +308,10 @@ export function auditWindow(events: readonly (readonly any[])[], alive: readonly
   const otherCasts: { id: string; tick: number }[] = [];
   for (let t = from; t <= Math.min(to, events.length - 1); t++) for (const e of events[t] ?? []) if (e.type === 'cast' && e.sourceId !== 'me') otherCasts.push({ id: e.sourceId, tick: t });
   const myCasts = events.slice(from, to + 1).flat().filter(e => e.type === 'cast' && e.sourceId === 'me').length;
-  return { castTick: castIndex, from, to, replayEnds: alive.length - 1, coversWindow: alive.length - 1 >= to, targets, anchorInWindow,
+  const replayEnds = alive.length - 1, afterEndTicks = Math.max(0, to - replayEnds);
+  return { castTick: castIndex, from, to, replayEnds, coversWindow: replayEnds + Math.ceil(afterEndMs / 50) >= to, afterEndTicks, afterEndMs,
+    // A window run past the combat's end (--after-end-ms) is about how it ends: its targets may well have fallen there.
+    pastEnd: afterEndMs > 0 && afterEndTicks > 0, targets, anchorInWindow,
     targetsAliveAtEnd: Object.fromEntries(targets.map(id => [id, !!alive[end]?.[id]])), otherCasts, myCasts };
 }
 

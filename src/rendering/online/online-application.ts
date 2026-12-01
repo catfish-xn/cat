@@ -25,24 +25,24 @@ import type { PvpDamageFeedback } from '../../presentation/pvp-damage';
 import { readLegendChoice } from '../legend-choice';
 import { s13AssetUrl } from '../../presentation/s13-assets';
 import { getHeroIdentity } from '../../presentation/hero-identity';
-import { BattleOutcome } from './battle-outcome';
-import { BattleSummaryPanel } from './battle-summary';
+import { LazyBattleOutcome } from './battle-outcome-loader';
+import { LazyBattleSummary } from './battle-summary-loader';
 import { EconomyHint } from './economy-hint';
 import { LeftPanelToggle } from './left-panel-toggle';
 import { OnlineSound, type SoundCue } from './sound';
 import { Lobby } from './lobby';
-import { ScoutMinimap } from './scout-minimap';
+import { LazyScoutMinimap } from './scout-minimap-loader';
 import { OpponentBoardPanel, publicTraitRows } from './opponent-board';
 import { traitColumnShowRows } from '../trait-column';
 import { PlayersSidebar } from './players-sidebar';
 import type { ConfirmedCommand, ConnectionStatus, GameClient, LobbyView, PlayerView, RefusedCommand, SeatPublic } from './protocol';
-import { EliminationCard, RankingOverlay } from './ranking';
+import { LazyEliminationCard, LazyRankingOverlay } from './ranking-loader';
 import { rankBattle } from '../../presentation/battle-ranking';
 import type { CombatReplay } from '../../simulation/combat-replay-view';
 import type { RemoteSession } from './remote-session';
 import type { SceneApplication } from './scene-application';
 import type { OnlineBoardMounts } from '../app-shell';
-import { OpeningEncounterHud } from '../opening-encounter-hud';
+import { LazyOpeningEncounterHud } from '../opening-encounter-hud-loader';
 import { forgetServerNow, noteServerNow } from '../../presentation/anvil-display';
 import { readOpeningDisplay, type OpeningForgeProgressDisplay, type OpeningMelProgressDisplay } from '../../presentation/opening-encounter-text';
 
@@ -92,25 +92,25 @@ export class OnlineApplication implements SceneApplication {
   private lobby: Lobby;
   private sidebar: PlayersSidebar;
   private opponentBoard: OpponentBoardPanel;
-  private minimap: ScoutMinimap;
+  private minimap: LazyScoutMinimap;
   /** TFT: the opponent's chosen augments on their side of the board during my PvP battle (lazy chunk). */
   private opponentAugments: import('./opponent-augment-strip').OpponentAugmentStrip | null = null;
   private carousel: LazyCarouselPanel;
   private carouselHolding: CarouselHoldingSlot;
   /** G5: battle ranking (right column) and the preparation economy hint. */
-  private summary: BattleSummaryPanel;
+  private summary: LazyBattleSummary;
   private economy: EconomyHint;
   private leftToggle: LeftPanelToggle;
   private sound = new OnlineSound();
   /** My seat is eliminated while the match goes on: watch only (TFT keeps the screen, the ranking comes at the end). */
   private spectating = false;
-  private ranking: RankingOverlay;
+  private ranking: LazyRankingOverlay;
   /** Item 7 of the 2D gap list: result banner when my battle ends, bolts into my HP bar when I lose HP. */
-  private outcome: BattleOutcome;
+  private outcome: LazyBattleOutcome;
   /** Item 3: placement card the moment I am eliminated while the match goes on. */
-  private elimination: EliminationCard;
+  private elimination: LazyEliminationCard;
   /** PR8: the match's opening encounter (intro card, opening-round banner, "本局奇遇" chip, 3-5 monkey toast). */
-  private opening: OpeningEncounterHud;
+  private opening: LazyOpeningEncounterHud;
   /** My battle seen playing back (its replay and PvP opponent name), so its end shows the banner once. */
   private watched: { readonly replay: CombatReplay; readonly opponent: string | null } | null = null;
   /** HP I lost in the last view push, and my rank if that push eliminated me: both wait for the playback to end. */
@@ -151,7 +151,7 @@ export class OnlineApplication implements SceneApplication {
     }).catch(error => { console.warn('PvP 扣血表现加载失败', error); return null; });
     const frame = document.getElementById('board-frame') ?? app;
     this.opponentBoard = new OpponentBoardPanel(frame, () => this.session.state.preparation.board, () => { this.sidebar.setViewing(null); this.syncScout(); });
-    this.minimap = new ScoutMinimap(app, seatId => this.toggleBoard(seatId));
+    this.minimap = new LazyScoutMinimap(app, seatId => this.toggleBoard(seatId));
     void import('./opponent-augment-strip').then(module => {
       if (this.disposed) return;
       this.opponentAugments = new module.OpponentAugmentStrip(document.getElementById('board-root') ?? frame);
@@ -161,14 +161,14 @@ export class OnlineApplication implements SceneApplication {
     this.carouselHolding = new CarouselHoldingSlot(frame, unitId => this.session.sell(unitId));
     this.withdrawCarouselControls = provideCarouselControls({ pick: slot => { this.carousel.pickSlot(slot); }, hover: slot => this.carousel.hoverSlot(slot) });
     this.withdrawLegendControls = provideLegendControls({ walk: request => client.walk?.(request) ?? false });
-    this.summary = new BattleSummaryPanel(this.sidebar.root);
+    this.summary = new LazyBattleSummary(this.sidebar.root);
     this.economy = new EconomyHint(mounts?.countdown ?? this.sidebar.root);
     this.leftToggle = new LeftPanelToggle();
     const topbar = this.sidebar.root.querySelector('.online-topbar'); topbar?.insertBefore(this.sound.createToggle(), topbar.querySelector('.online-connection'));
-    this.ranking = new RankingOverlay(document.body, () => this.again());
-    this.outcome = new BattleOutcome(frame);
-    this.elimination = new EliminationCard(document.body, () => this.again());
-    this.opening = new OpeningEncounterHud(frame, true, this.sidebar.encounterSlot);
+    this.ranking = new LazyRankingOverlay(document.body, () => this.again());
+    this.outcome = new LazyBattleOutcome(frame);
+    this.elimination = new LazyEliminationCard(document.body, () => this.again());
+    this.opening = new LazyOpeningEncounterHud(frame, true, this.sidebar.encounterSlot);
     this.session.pause('lobby');
     this.unsubscribe = this.session.subscribe(change => { this.hooks.changed?.(change); this.syncBattleViews(); this.commandSound(change); });
     document.addEventListener('visibilitychange', this.visibility);
@@ -464,7 +464,10 @@ export class OnlineApplication implements SceneApplication {
    * ?render=3d: the open seat (never mine) is drawn on the 3D board from its public build only; the panel shrinks to its
    * strip and the trait column shows that seat's traits. Without a 3D layer nothing changes.
    */
-  /** Models the 3D layer may warm next (board-feed.ts): my shop's heroes, the next opponent's board, the board I scout. */
+  /**
+   * Models the 3D layer may warm next (board-feed.ts): my shop's heroes, the next opponent's board, the board I scout; then,
+   * while the next opponent is not drawn yet, the boards of every candidate (measured in preparation, never kept pinned).
+   */
   private syncWarmHints() {
     // Outside a match (the lobby, after leaving) nothing is warmed for it; a late close or push cannot refill the list.
     if (this.mode !== 'active' || !this.view) { setBoardWarmHints([]); return; }
@@ -473,7 +476,8 @@ export class OnlineApplication implements SceneApplication {
       return (seat?.publicBoard?.units ?? []).filter(unit => !unit.summon).map(unit => unit.definitionId);
     };
     const shop = (this.session.state?.shop?.slots ?? []).flatMap(offer => offer.status === 'available' ? [offer.definitionId] : []);
-    setBoardWarmHints([...shop, ...board(view?.opponentSeatId), ...board(this.opponentBoard.openSeatId)]);
+    const candidates = view.opponentSeatId ? [] : (view.opponentCandidates ?? []).flatMap(seatId => board(seatId));
+    setBoardWarmHints([...shop, ...board(view?.opponentSeatId), ...board(this.opponentBoard.openSeatId)], candidates);
   }
   private syncScout() {
     this.syncWarmHints(); // the scouted board joins or leaves the warm list as the panel opens or closes
@@ -576,7 +580,7 @@ export class OnlineApplication implements SceneApplication {
     document.body.dataset.onlineMode = this.mode;
     if (this.spectating) document.body.dataset.onlineSpectating = 'true'; else delete document.body.dataset.onlineSpectating;
     const inGame = this.mode !== 'online-lobby', playing = this.mode === 'active' && !this.spectating;
-    this.lobby.show(!inGame); this.sidebar.show(inGame); this.minimap.root.hidden = !inGame;
+    this.lobby.show(!inGame); this.sidebar.show(inGame); this.minimap.hidden = !inGame;
     if (!inGame) this.opponentBoard.close();
     const strategy = document.getElementById('strategy-root'); if (strategy) strategy.inert = !playing;
     if (this.mounts) this.mounts.countdown.hidden = !inGame;

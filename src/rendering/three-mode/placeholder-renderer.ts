@@ -38,7 +38,7 @@ import type { BoardDropHint, BoardFeed, BoardFrame, BoardLegendWalk, BoardPiece,
 import type { DisplayCombatEvent } from '../../presentation/combat-display';
 import { createBatch1VfxEvents, playBatch1Visual, SOFT_STOP_SECONDS } from './vfx-ltk/batch1-events';
 import { createStatusPoseEvents } from './status-pose-events';
-import { createSustainStops } from './vfx-ltk/sustain-stops';
+import { createControlEndStops, createSustainStops } from './vfx-ltk/sustain-stops';
 import { createTimedFormEvents } from './timed-form-events';
 import { createPowderMonkeys } from './powder-monkey';
 import type { TimelineVariant } from './vfx-ltk/timeline';
@@ -61,18 +61,18 @@ function isMutationCell(cell: { readonly col: number; readonly row: number }, ma
   return ownBoard && !!marker && cell.col === marker.col && cell.row === marker.row;
 }
 import { DEFAULT_METER_COLORS, createUnitOverhead, type MeterColors, type UnitOverhead } from './unit-overhead';
-import { ENVELOPE_ACTIONS, LOOPING_ACTIONS, HOVERING_MODELS, animationEnvelope, animationEnvelopeSliced, fitModel, readUnitScale, standingFeet, standingSupport, starBodyScale, STAGE_BODY_FACTOR, STAGE_SOURCE_SCALE, type Envelope } from './model-fit';
-import { rescaleModelGrounding, updateModelGrounding } from './model-grounding';
+import { ENVELOPE_ACTIONS, LOOPING_ACTIONS, HOVERING_MODELS, animationEnvelope, animationEnvelopeSliced, fitModel, readUnitScale, standingFeet, standingSupport, starBodyScaleOf, STAGE_BODY_FACTOR, STAGE_SOURCE_SCALE, type Envelope } from './model-fit';
+import { FEET_IN_PLACE_CLIPS, feetInPlace, rescaleModelGrounding, updateModelGrounding } from './model-grounding';
 import { OverheadFollow, castMovesBars, missingCastTravelClips, overheadHeights } from './overhead-follow';
-import { HeadingTurn, desiredHeading, restHeading } from './unit-facing';
+import { CAST_AIMED_UNITS, HeadingTurn, desiredHeading, headingToward, restHeading } from './unit-facing';
 import { CastLunge, castLungeFor } from './cast-lunge';
 import { CARRY_HOLDS, CarryMotion, CONTROL_3D, hitFlashSpot, HolderPose, carryRise, heldBarLift, ControlMotion, DISPLACEMENT_HOP, GRAB_3D, DISPLACEMENT_REASONS, createHitFlash, createStunHalo, displacementHop, type CarryOffset, type HitFlash, type StunHalo } from './unit-control';
 import { WINDUP_SECONDS, tracerDelay, castEffectTuning, createSkillFeel, effectCorrection, impactDelay, impactFeel, simplifyCast, skillColor, skillFeelFor, skillFxOff, attachedOff } from './skill-feel';
 import { createEffectLibrary } from './effect-library';
 import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
-import { attackKey, attackLandings } from './vfx-ltk/attack-landing';
-import { CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, RUMBLE_MISSILE, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
+import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, windupLanding } from './vfx-ltk/attack-landing';
+import { CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
 import { createAnvilIdleLoop } from './anvil-idle-vfx';
 import { createBatch2VfxBridge } from './vfx-ltk/batch2-bridge';
@@ -84,6 +84,7 @@ import { ARENA_UNIT_SCALE, CHAMPION_SOURCE_SCALE, WEAPON_BONE } from './vfx-ltk/
 /** A quad spans twice its scale0 (scale0 is a half-extent, as vfx-ltk materials.ts REACH draws it). */
 const OLD_PATH_QUAD_REACH = 2;
 import { createLoadReport, createModelWarmup } from './model-warmup';
+import { ENVELOPE_STORE_TIMEOUT_MS, envelopeSource, openEnvelopeStore } from './envelope-store';
 import { createModelRetention, releaseAfterUpload } from './model-memory';
 import { isLegendModel } from './legend-load';
 import { registerGolemModels } from './summon-models';
@@ -129,6 +130,9 @@ const MAX_STARTS_PER_FRAME = 6, MAX_QUEUED = 64, STALE_SECONDS = 0.3;
 const EFFECT_TICKS = 2;
 /** A combat step lands every MOVE_INTERVAL_TICKS (250 ms): a run must outlast it, or the piece drops to idle between cells. */
 const ACTION_CONFIG = { durations: { move: 0.3 } };
+/** A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE). */
+const castMetadata = (definitionId: string, lease: ModelLease) =>
+  Object.hasOwn(CAST_STRIKE, definitionId) ? { ...lease, castStrike: CAST_STRIKE[definitionId] } : lease;
 /** League game units -> board units for particle effects, the same for every champion so a shared effect keeps its
  * authored size. The median of the drawn height over the models' own heights, taken from the assets as they are, not
  * hand-tuned (2026-10-20).
@@ -219,10 +223,14 @@ let championIconFor: (id: string) => string | null = () => null;
  */
 let isAnvilPiece: (definitionId: string) => boolean = () => false;
 export function useAnvilTest(next: (definitionId: string) => boolean): void { isAnvilPiece = next; }
+// The shop cost of a definition (simulation/units), injected by three-loader.ts like the anvil test: a five-cost three-star
+// draws bigger (model-fit.ts FIVE_COST_THREE_STAR_SCALE).
+export { useUnitCost } from './model-fit';
 export function useChampionIcon(next: (id: string) => string | null): void { championIconFor = next; }
 
-type Models = { cache: ModelCache; status: 'assets'; detail: string; preloader: AssetPreloader; reader: AssetReader; preloaded: Promise<unknown> }
-  | { cache: null; status: 'placeholder'; detail: string; preloader: null; reader: null; preloaded: null };
+/** `modelSha`: each model's envelope source (envelope-store.ts: file sha256 from precache.json + clip settings), by model id. */
+type Models = { cache: ModelCache; status: 'assets'; detail: string; preloader: AssetPreloader; reader: AssetReader; preloaded: Promise<unknown>; modelSha: ReadonlyMap<string, string> }
+  | { cache: null; status: 'placeholder'; detail: string; preloader: null; reader: null; preloaded: null; modelSha?: undefined };
 
 const fetchJson = async (url: string, timeoutMs = MANIFEST_TIMEOUT_MS): Promise<unknown> => {
   const controller = new AbortController();
@@ -275,7 +283,11 @@ async function openModels(assetBase: string | null, renderer: WebGLRenderer, onP
       : progress.totalBytes > 0 ? progress.readyBytes / progress.totalBytes : progress.readyFiles / Math.max(1, progress.totalFiles)));
     void navigator.storage?.persist?.().catch(() => false);
     const preloaded = preloader.start().catch(() => null);
-    return { cache, status: 'assets', detail: `已读取素材清单（${Object.keys(cache.manifest.models).length} 个模型）`, preloader, reader, preloaded };
+    const shaByPath = new Map(list.files.flatMap(file => file.sha256 ? [[file.path, file.sha256] as const] : []));
+    const modelSha = new Map(Object.entries(cache.manifest.models).flatMap(([id, entry]) => {
+      const sha = shaByPath.get(entry.path); return sha ? [[id, envelopeSource(sha, entry)] as const] : [];
+    }));
+    return { cache, status: 'assets', detail: `已读取素材清单（${Object.keys(cache.manifest.models).length} 个模型）`, preloader, reader, preloaded, modelSha };
   } catch {
     return none('素材地址无法访问或清单格式不符，显示占位棋子');
   }
@@ -311,6 +323,8 @@ interface PieceView {
   stars: StarMark | null; starHeight: number;
   /** HP/mana bars and worn items over the head (unit-overhead.ts); a scene child placed each frame like the stars. */
   readonly overhead: UnitOverhead;
+  /** World height of the top of its bar row this frame, while one is drawn (vfx-ltk VfxUnit.overheadTop). */
+  overheadTop?: number;
   body: Object3D | null; lease: ModelLease | null; mixer: UnitAnimationMixer | null; team: BoardPiece['team'];
   definitionId: string; model: UnitModelChoice; bodyRevision: number; target: Vector3; placed: boolean; disposed: boolean;
   /** A summon that appeared or was revived in the shown combat: plays its spawn clip once its mixer is ready. */
@@ -333,6 +347,11 @@ interface PieceView {
   starScale: number;
   /** The unit it last attacked or cast on in the shown combat (null: none, itself, or gone): it turns to look at it. */
   facing: string | null;
+  /**
+   * A board point it turns to look at instead of `facing` until `until` (renderer clock seconds), smoothly like any other turn:
+   * the battle-2 bridge points Jinx at where her rocket lands while she fires it (batch2-bridge.ts facePoint).
+   */
+  facePoint: { readonly x: number; readonly z: number; readonly until: number } | null;
   /** Its root's rotation.y, turned smoothly (unit-facing.ts). */
   readonly turn: HeadingTurn;
   /** It stands in (or glides to) a bench cell this frame: it keeps its rest heading and never turns (unit-facing.ts). */
@@ -471,6 +490,24 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   };
   // Animation envelope per model id (model-fit.ts), shared by the warm-up (measured in idle slices) and mounting.
   const envelopes = new Map<string, Envelope>();
+  // This browser's earlier measurements (envelope-store.ts), by model id and file sha256: a model measured on an earlier
+  // visit fits at once, even when it first loads during a combat. Every new measurement is kept there too.
+  const envelopeStore = models.cache ? openEnvelopeStore() : null;
+  const keepEnvelope = (id: string, envelope: Envelope) => {
+    if (envelopes.has(id)) return; // the first measurement stands (pieces sharing one, a stored one read meanwhile)
+    envelopes.set(id, envelope);
+    const sha = models.modelSha?.get(id);
+    if (sha) void envelopeStore?.then(store => store.keep(id, sha, envelope)).catch(() => undefined); // a store failure never reaches the game
+  };
+  // Bounded: a store that never answers (an IndexedDB open or read that never calls back) counts as empty, so the warm-up
+  // and a mid-combat first load measure as without one instead of waiting forever (the model would stay a pawn).
+  const storedEnvelopes = envelopeStore && new Promise<void>(resolve => {
+    const giveUp = setTimeout(resolve, 2 * ENVELOPE_STORE_TIMEOUT_MS);
+    void envelopeStore.then(async store => {
+      const wanted = new Map([...models.modelSha ?? []].filter(([id]) => !HOVERING_MODELS.has(id) && !!readUnitScale(models.cache?.manifest.models, id)));
+      for (const [id, envelope] of await store.load(wanted)) if (!envelopes.has(id)) envelopes.set(id, envelope);
+    }).catch(() => undefined).finally(() => { clearTimeout(giveUp); resolve(); });
+  });
   const envelopeClips = (lease: ModelLease) => {
     const nameOf = (action: string) => lease.animationNames[action as keyof typeof lease.animationNames] ?? action;
     const names = new Set(ENVELOPE_ACTIONS.map(nameOf));
@@ -480,10 +517,11 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         feet: clip.name === nameOf('idle') }));
   };
   const prepareEnvelope = async (id: string, lease: ModelLease): Promise<boolean> => {
+    await storedEnvelopes; // measured on an earlier visit: nothing to do
     if ((id.startsWith('pve-') && HOVERING_MODELS.has(id)) || envelopes.has(id) || !readUnitScale(models.cache?.manifest.models, id)) return true; // only official-scale models use it
     const envelope = await animationEnvelopeSliced(lease.scene, envelopeClips(lease), { budgetMs: 3, stop: () => closed || !!fighting });
     if (envelope === null) return false;
-    if (!envelopes.has(id)) envelopes.set(id, envelope);
+    keepEnvelope(id, envelope);
     return true;
   };
   const warmup = retention ? createModelWarmup({ load: id => loadLit!(id), has: id => Object.hasOwn(models.cache!.manifest.models, id),
@@ -714,6 +752,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const statusPoses = createStatusPoseEvents(id => pieces.get(id)?.lease?.statusPose?.status);
   // Persistent layers ended by a status or a later hit (sustain-stops.ts).
   const sustainStops = createSustainStops(id => pieces.get(id)?.definitionId);
+  const controlEndStops = createControlEndStops();
   // A timed form (Dr. Mundo's ultimate body, Swain's wings) follows its rule events over whatever clip plays (timed-form-events.ts).
   const timedForms = createTimedFormEvents(id => pieces.get(id)?.definitionId, id => pieces.get(id)?.form);
   let batch3: ReturnType<typeof createBatch3Vfx> | null = null;
@@ -742,6 +781,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     board: () => grid?.radius !== undefined && grid.origin ? { columns: grid.columns, radius: grid.radius, origin: grid.origin } : null,
     attachedLayers: () => !reducedMotion() && !skillFxOff() && !attachedOff(), tick: () => ltkTick }) : null;
   const batch2Vfx = createBatch2VfxBridge({ unit: id => pieces.get(id), board: () => lastFrame,
+    facePoint: (id, point, seconds) => { const view = pieces.get(id); if (view) view.facePoint = point ? { x: point[0], z: point[2], until: clock + seconds } : null; },
     play: (...args) => !reducedMotion() && (ltk?.play(...args) ?? false), stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
   const jayceCrystals = createJayceCrystals({ play: (...args) => ltk?.play(...args) ?? false, stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
   if (ltk) batch3 = createBatch3Vfx(ltk, scene, id => pieces.get(id), { load: loadModel ?? undefined, reduced: reducedMotion });
@@ -815,15 +855,34 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     return fit(pawn, PAWN_HEIGHT, PAWN_WIDTH);
   };
   /** Animation envelope radius per model id (unscaled source units), measured on its first lease. */
-  /** Models first seen during a shown combat: drawn from their bind box, measured and re-attached at the next preparation. */
+  /**
+   * Models first seen during a shown combat that were not measured on the way in (a scouted or stage copy, a monster, a
+   * measurement cut short): drawn from their bind box, measured and re-attached at the next preparation.
+   */
   const envelopePending = new Set<string>();
+  /**
+   * A champion's envelope measured during a combat (attachBody): one measurement per model at a time, shared by every
+   * piece waiting for it, in slices of about COMBAT_SLICE_BUDGET_MS at most one a frame, so the combat never gets a long task.
+   */
+  const combatMeasuring = new Map<string, Promise<Envelope | null>>();
+  const COMBAT_SLICE_PAUSE_MS = 16, COMBAT_SLICE_BUDGET_MS = 2;
+  const combatEnvelope = (id: string, lease: ModelLease): Promise<Envelope | null> => {
+    let measuring = combatMeasuring.get(id);
+    if (!measuring) {
+      measuring = animationEnvelopeSliced(lease.scene, envelopeClips(lease), {
+        budgetMs: COMBAT_SLICE_BUDGET_MS, stop: () => closed, pause: () => new Promise<void>(resolve => setTimeout(resolve, COMBAT_SLICE_PAUSE_MS)),
+      }).finally(() => combatMeasuring.delete(id));
+      combatMeasuring.set(id, measuring);
+    }
+    return measuring;
+  };
   const envelopeOf = (id: string, lease: ModelLease): Envelope | undefined => {
     // Flying monsters use only their authored bind fit, never an unused animation envelope.
     if (id.startsWith('pve-') && HOVERING_MODELS.has(id)) return undefined;
     let envelope = envelopes.get(id);
     if (envelope === undefined && (fighting || id.startsWith('pve-'))) { envelopePending.add(id); return undefined; } // no long task mid-combat
     // Not warmed yet (the warm-up measures in slices ahead of time): measured now, at once.
-    if (envelope === undefined) { envelope = animationEnvelope(lease.scene, envelopeClips(lease)); envelopes.set(id, envelope); }
+    if (envelope === undefined) { envelope = animationEnvelope(lease.scene, envelopeClips(lease)); keepEnvelope(id, envelope); }
     return envelope;
   };
   // Cast lunges: the world-plane offset (x, z) is turned into the root's frame (it rotates to face) and put on the body
@@ -955,7 +1014,21 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
           });
         } catch (error) { lease.release(); throw error; }
         if (closed || view.disposed || view.definitionId !== originalId || attaching.get(view) !== request) { lease.release(); return; }
-        if (measured) envelopes.set(definitionId, measured);
+        if (measured) keepEnvelope(definitionId, measured);
+      }
+      // A champion first seen during a combat: measured here once (in slices, at most one a frame) while the stand-in pawn
+      // still stands, so its model arrives with the idle's foot calibration instead of its bind box, rather than drawn off
+      // its cell until the next preparation. The result is kept per model like any other envelope.
+      if (!lease.placeholder && fighting && !monsterFit(definitionId) && readUnitScale(models.cache?.manifest.models, definitionId)
+        && !HOVERING_MODELS.has(definitionId) && !envelopes.has(definitionId)) {
+        let measured: Envelope | null = null;
+        // This browser may have it already (the store is read once, right after mounting).
+        await storedEnvelopes;
+        if (!envelopes.has(definitionId)) {
+          try { measured = await combatEnvelope(definitionId, lease); } catch (error) { lease.release(); throw error; }
+        }
+        if (closed || view.disposed || attaching.get(view) !== request || view.bodyRevision !== revision || view.definitionId !== originalId) { lease.release(); return; }
+        if (measured) keepEnvelope(definitionId, measured);
       }
       championLighting?.apply(lease.scene, definitionId);
       cancelLunge(view); setCarryOffset(view, 0, 0); setLiftOffset(view, 0); setLean(view, 0); // the stand-in pawn gives way: the lunge's offset never moves to the model
@@ -1011,7 +1084,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       stand?.removeFromParent();
       view.root.add(lease.scene);
       lighting.registerBody(lease.scene);
-      view.mixer = new UnitAnimationMixer(lease.scene, lease.animations, lease.animationNames, lease);
+      view.mixer = new UnitAnimationMixer(lease.scene, lease.animations, lease.animationNames, castMetadata(definitionId, lease));
       view.mixer.setForm(view.form);
       view.follow = OverheadFollow.of(lease.scene, lease.animations, lease.animationNames.idle);
       view.bodyModelId = definitionId;
@@ -1030,7 +1103,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   };
   /** Rescales an attached champion body from the star factor it carries to its current star level's (feet stay put). */
   const applyStarScale = (view: PieceView, body: Object3D) => {
-    const next = starBodyScale(view.starLevel), ratio = next / view.starScale;
+    const next = starBodyScaleOf(view.definitionId, view.starLevel), ratio = next / view.starScale;
     if (ratio === 1) return;
     body.scale.multiplyScalar(ratio); body.position.multiplyScalar(ratio); rescaleModelGrounding(body, ratio);
     view.starHeight = (view.starHeight - STAR_GAP) * ratio + STAR_GAP;
@@ -1053,13 +1126,14 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const overhead = createUnitOverhead(overheadContext); scene.add(overhead.object);
     const view: PieceView = { root, stars: null, castIndex: 0, starHeight: PAWN_HEIGHT + STAR_GAP, overhead, state: new UnitActionState(piece.id, ACTION_CONFIG), body: null, lease: null, mixer: null, team: piece.team,
       definitionId: piece.definitionId, model, bodyRevision: 0, target: new Vector3(piece.x, 0, piece.y), placed: false, disposed: false, alive: true, dyingFor: null, modelScale: null,
-      starLevel: piece.starLevel, form: 'back', attackCadence: new AttackCadence(), facing: null, turn: new HeadingTurn(restHeading(piece.team)), onBench: false, dance: null, rise: false,
+      starLevel: piece.starLevel, form: 'back', attackCadence: new AttackCadence(), facing: null, facePoint: null, turn: new HeadingTurn(restHeading(piece.team)), onBench: false, dance: null, rise: false,
       lunge: null, lungeOffset: { x: 0, z: 0 }, control: new ControlMotion(), halo: null, held: false, liftOffset: 0, leanOffset: 0, hop: null, starScale: 1,
       lungeWorld: { x: 0, z: 0 }, follow: new OverheadFollow(), bodyModelId: null, carry: new CarryMotion(), holdPose: new HolderPose(), carryHolder: null, carryApplied: { x: 0, z: 0 } };
     root.rotation.y = view.turn.heading;
     attachBody(view); syncStars(view, piece);
     view.state.setAttackInterval(() => view.attackCadence.intervalSeconds);
     view.state.setHoldAttack(ATTACK_HOLD_UNITS.has(view.definitionId));
+    view.state.setCastBlend(CAST_AIMED_UNITS.has(view.definitionId) ? 0 : undefined);
     return view;
   };
   // Time a piece's mixer held while nobody could see it (the tick below), with the action revision and mixer it is for:
@@ -1071,12 +1145,13 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     held.delete(view); cancelLunge(view); view.attackCadence.reset();
     view.control.clear(); view.held = false; setControl(view, null); releaseControl(view); setLiftOffset(view, 0); setLean(view, 0); view.hop = null;
     view.carry.release(true); view.carryHolder = null; setCarryOffset(view, 0, 0); view.holdPose.stop();
-    view.state = new UnitActionState(id, ACTION_CONFIG); view.facing = null;
+    view.state = new UnitActionState(id, ACTION_CONFIG); view.facing = null; view.facePoint = null;
     view.state.setAttackInterval(() => view.attackCadence.intervalSeconds);
     view.state.setHoldAttack(ATTACK_HOLD_UNITS.has(view.definitionId));
+    view.state.setCastBlend(CAST_AIMED_UNITS.has(view.definitionId) ? 0 : undefined);
     view.mixer?.dispose(); view.mixer = null;
     if (view.lease && !view.lease.placeholder) {
-      view.mixer = new UnitAnimationMixer(view.lease.scene, view.lease.animations, view.lease.animationNames, view.lease);
+      view.mixer = new UnitAnimationMixer(view.lease.scene, view.lease.animations, view.lease.animationNames, castMetadata(view.definitionId, view.lease));
       view.mixer.setForm(view.form);
       view.state.setPlaybackResolver(action => view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
         { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds }));
@@ -1196,7 +1271,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const shakeOffset = new Vector3();
   const clearEffects = (preserveSave = false) => {
     holds.clear(); for (const view of pieces.values()) view.overhead.flashMana(false);
-    generation++; queued.length = 0; batch3?.clear(); monkeys.clear(); castAt.clear(); ltk?.clear(preserveSave); anvilIdle?.reset(); ltkEvents.clear(); statusPoses.clear(); sustainStops.clear(); timedForms.clear(); batch2Vfx.clear(); jayceCrystals.clear();
+    generation++; queued.length = 0; batch3?.clear(); monkeys.clear(); castAt.clear(); ltk?.clear(preserveSave); anvilIdle?.reset(); ltkEvents.clear(); statusPoses.clear(); sustainStops.clear(); controlEndStops.clear(); timedForms.clear(); batch2Vfx.clear(); jayceCrystals.clear();
     for (const effect of live) effect.fx.dispose();
     live.clear();
     for (const item of referenceEffects) item.fx.dispose();
@@ -1263,8 +1338,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     return release && played ? { atSeconds: played.atSeconds, clipSeconds: release.clipSeconds, tailSpeed: played.tailSpeed } : undefined;
   };
   const attackTiming = (source: PieceView, variant: TimelineVariant | undefined, landing: AttackLanding | undefined, crit: boolean) => {
-    const release = releaseOf(source);
-    return release || landing || crit ? { variant, ...(release ? { release } : {}), ...(landing ? { landing } : {}), ...(crit ? { crit } : {}) } : variant;
+    return attackPlayOptions(variant, releaseOf(source), landing, crit);
   };
   const playAction = (action: 'attack' | 'cast', sourceId: string, targetId: string | undefined, targetIds: readonly string[] = targetId ? [targetId] : [],
     extra?: TimelineVariant | Extract<DisplayCombatEvent, { type: 'cast' }> | { variant?: TimelineVariant; cast?: Extract<DisplayCombatEvent, { type: 'cast' }>; landing?: AttackLanding }, crit = false) => {
@@ -1434,12 +1508,14 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     fighting = frame.fighting;
     // What the room says comes next (board-feed warm hints): queued once per change, after the preload, in a match.
     const hints = feed?.warmHints?.();
-    if (hints && hints.version !== hintVersion && preloaded && matchShown && warmup) { hintVersion = hints.version; warmup.want(hints.ids); }
+    if (hints && hints.version !== hintVersion && preloaded && matchShown && warmup) { hintVersion = hints.version; warmup.want([...hints.ids, ...hints.later ?? []]); }
     // Back in preparation: measure what a combat skipped and re-attach those pieces at their full envelope.
     if (!fighting && envelopePending.size) {
       const ids = new Set(envelopePending); envelopePending.clear();
       for (const view of pieces.values()) if (view.model.id && ids.has(view.model.id) && view.lease && !view.lease.placeholder) attachBody(view);
     }
+    // A unit no longer stunned in the rules (its control in this frame is gone): its stun's layers end (CUE_RULE_STOPS stunEnded).
+    for (const stop of controlEndStops.frame(frame.pieces, frame.fighting)) ltk?.fadeSystemsOn(stop.id, stop.systems, STUN_END_FADE_SECONDS);
     const seen = new Set<string>();
     const modelPieces = new Map(frame.pieces.map(piece => [piece.id, piece]));
     for (const piece of frame.pieces) {
@@ -1472,7 +1548,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         if (!view.alive) { resetAction(view, piece.id); if (frame.fighting && rising.has(piece.id)) view.rise = true; }
         view.alive = true; view.dyingFor = null;
       } else if (view.alive) {
-        view.alive = false; ltk?.stopUnit(piece.id); cancelLunge(view);
+        view.alive = false; view.facePoint = null; ltk?.stopUnit(piece.id); cancelLunge(view);
         const output = view.state.consume({ type: 'death', unitId: piece.id });
         view.mixer?.apply(output);
         view.dyingFor = created ? 0 : models.cache && !view.lease ? 'loading' : deathSeconds(view);
@@ -1502,6 +1578,12 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const source = pieces.get(sourceId);
     // Every attack or cast replaces the target: one on itself, on nobody or on a unit not drawn leaves none to follow.
     if (source) source.facing = targetId && targetId !== sourceId && pieces.has(targetId) ? targetId : null;
+  };
+  const aimAtOnce = (sourceId: string, targetId: string | undefined) => {
+    const source = pieces.get(sourceId), target = targetId ? pieces.get(targetId) : undefined;
+    if (!source || !target || !CAST_AIMED_UNITS.has(source.definitionId) || !source.alive) return;
+    const heading = headingToward({ x: source.root.position.x, z: source.root.position.z }, { x: target.root.position.x, z: target.root.position.z });
+    if (heading !== null) { source.turn.set(heading); source.root.rotation.y = heading; }
   };
   const onEvents = (events: readonly DisplayCombatEvent[]) => {
     // A batch spanning many ticks is the replay catching up after dropped frames: every event still moves the action
@@ -1558,6 +1640,12 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       // Observe old casts/landings as well; only particle playback uses this window.
       batch2Vfx.event(event, currentEffect);
       batch3?.event(event, currentEffect);
+      // LeBlanc's chain: from her primary target (the first one her cast names) to each other enemy it binds (cue-overrides.ts
+      // LEBLANC_CHAIN_FROM_PRIMARY); never from her, never to the primary itself.
+      if (currentEffect && !reducedMotion() && event.type === 'cast' && event.completed !== false && pieces.get(event.sourceId)?.definitionId === 'leblanc') {
+        const [primary, ...others] = [...new Set(event.targetIds)];
+        if (primary && others.length) ltk?.play('leblanc', primary, others, 'passive');
+      }
       const shieldTarget = currentEffect ? renataShieldTarget(event) : null;
       const recipient = shieldTarget ? pieces.get(shieldTarget) : undefined;
       // Renata's own E_Shield when it is ready; the procedural bubble otherwise.
@@ -1633,14 +1721,22 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       // A rule's timed effect is over (display-only signal): end the visuals listed for it (cue-overrides.ts CUE_END_STOPS).
       // Before the animation gate: these events move no unit, so ANIMATION_EVENTS does not list them.
       if (event.type === 'abilityEffectEnded') ltk?.stopSystems(event.unitId, CUE_END_STOPS[event.effect] ?? []);
+      if (event.type === 'abilityEffectEnded' && event.effect === LEBLANC_CHAIN_FROM_PRIMARY.effect)
+        for (const id of event.targetIds ?? []) ltk?.stopSystems(id, [LEBLANC_CHAIN_FROM_PRIMARY.system]);
       // Rule events that already end a state: the visuals listed for them end with it (cue-overrides.ts CUE_RULE_STOPS).
       if (event.type === 'bloodFrenzyChanged' && !event.active) ltk?.stopSystems(event.unitId, CUE_RULE_STOPS.frenzyEnded.systems);
       if (event.type === 'shieldLayerChanged' && event.reason !== 'granted' && event.reason !== 'absorbed' && event.reason !== 'decayed')
         for (const [ability, systems] of Object.entries(CUE_RULE_STOPS.abilityShieldEnded.systems))
           if (event.key.includes(JSON.stringify(ability))) ltk?.stopSystems(event.targetId, systems);
       if (event.type === 'shieldLayerChanged' && event.reason !== 'granted' && event.reason !== 'absorbed' && event.reason !== 'decayed')
+        for (const [ability, systems] of Object.entries(CUE_RULE_STOPS.abilityShieldEndedFade.systems))
+          if (event.key.includes(JSON.stringify(ability))) ltk?.fadeSystems(event.targetId, systems, SHIELD_END_FADE_SECONDS);
+      if (event.type === 'shieldLayerChanged' && event.reason !== 'granted' && event.reason !== 'absorbed' && event.reason !== 'decayed')
         for (const [ability, systems] of Object.entries(CUE_RULE_STOPS.abilityShieldEndedOnHolder.systems))
           if (event.key.includes(JSON.stringify(ability))) ltk?.stopSystemsOn(event.targetId, systems);
+      if (event.type === 'shieldLayerChanged' && event.reason !== 'granted' && event.reason !== 'absorbed' && event.reason !== 'decayed')
+        for (const [ability, systems] of Object.entries(CUE_RULE_STOPS.abilityShieldEndedOnSelf.systems))
+          if (event.key.includes(JSON.stringify(ability))) ltk?.stopSystemsOnSelf(event.targetId, systems);
       if (event.type === 'statusChanged' && event.kind === 'shred' && event.reason !== 'applied' && event.reason !== 'refreshed')
         ltk?.stopSystemsOn(event.targetId, CUE_RULE_STOPS.shredEnded.systems);
       // Persistent layers that end with their rule's status or a later hit (cue-overrides.ts CUE_RULE_STOPS, sustain-stops.ts).
@@ -1656,9 +1752,10 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       // The rules' wind-up (11-19): the swing starts on attackWindup; its attack event (the launch) only adds the shot.
       if (event.type === 'attackWindup') { windups.set(event.attackerId, event.launchTick); pieces.get(event.attackerId)?.attackCadence.observe(event.tick); }
       else if (event.type === 'attackWindupCancelled') { windups.delete(event.attackerId); if ((tickOf(event) ?? latest) > latest - EFFECT_TICKS) ltk?.stopAction(event.attackerId, 'attack'); }
-      const launch = event.type === 'attack' && windups.get(event.attackerId) === event.tick;
+      const launchOf = event.type === 'attack' ? attackLaunchOf(windups.get(event.attackerId), landings.has(attackKey(event.attackerId, event.tick)), event.tick) : undefined;
+      const launch = !!launchOf?.launch;
       if (launch) windups.delete((event as { attackerId: string }).attackerId);
-      if (event.type === 'attack' && !launch) pieces.get(event.attackerId)?.attackCadence.observe(event.tick);
+      if (event.type === 'attack' && (!launch || launchOf?.swing)) pieces.get(event.attackerId)?.attackCadence.observe(event.tick);
       else if (event.type === 'cast') pieces.get(event.sourceId)?.attackCadence.pause();
       else if (event.type === 'movement') pieces.get(event.unitId)?.attackCadence.pause();
       // A unit struck by an ability's direct hit flashes white (a basic attack's hit does not: its spark is the
@@ -1673,12 +1770,12 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         const source = pieces.get(event.sourceId); if (source) { source.castBranch = batch2Vfx.branch(event); source.castIndex = event.castIndex ?? 0; }
       }
       if (event.type === 'attackWindup') { for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
-      else if (!launch) for (const view of pieces.values()) view.state.consume(event as unknown as AnimationEvent);
+      else if (!launch || launchOf?.swing) for (const view of pieces.values()) view.state.consume(event as unknown as AnimationEvent);
       const tick = tickOf(event), current = tick === null || tick > latest - EFFECT_TICKS;
       if (event.type === 'attackWindup') {
         face(event.attackerId, event.targetId);
         if (current && !pieces.get(event.attackerId)?.holdPose.active) playAction('attack', event.attackerId, event.targetId, [event.targetId],
-          { landing: { seconds: 0, phase: 'windup', windupSeconds: Math.max(0, event.launchTick - event.tick) / 20 } });
+          { landing: windupLanding(event) });
       }
       if (event.type === 'attack') {
         const targets = planned.targets ?? [event.targetId];
@@ -1686,12 +1783,13 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         // A holder holding someone up keeps its held pose (HolderPose); a backstop: the rules resolve no attack for Renni while
         // she holds (#737), and should one come it draws no swing.
         if (current && planned.fresh && !pieces.get(event.attackerId)?.holdPose.active) playAction('attack', event.attackerId, targets[0], targets,
-          { variant: planned.variant, landing: launch ? { ...(landings.get(attackKey(event.attackerId, event.tick)) ?? { seconds: 0 }), phase: 'launch' }
-            : landings.get(attackKey(event.attackerId, event.tick)) }, crits.has(`${event.attackerId}>${targets[0]}@${event.tick}`));
+          { variant: planned.variant, landing: attackEventLanding(landings.get(attackKey(event.attackerId, event.tick)), launch) }, crits.has(`${event.attackerId}>${targets[0]}@${event.tick}`));
       }
       else if (event.type === 'cast') {
         if (planned.skipCast) continue;
         face(event.sourceId, event.targetIds[0]);
+        // A cast that fires on its own first tick faces its target at once (unit-facing.ts CAST_AIMED_UNITS).
+        if (current) aimAtOnce(event.sourceId, event.targetIds[0]);
         if (current) { if (planned.fresh && !planned.noCastEffect) playAction('cast', event.sourceId, event.targetIds[0], event.targetIds, { variant: planned.variant, cast: event }); startLunge(event.sourceId, event.targetIds[0]); }
         // A holder's cast is its lift: its hold pose runs from here until the rules let go (or no lift comes).
         const caster = pieces.get(event.sourceId);
@@ -2138,7 +2236,10 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       else {
         view.root.position.y = view.target.y; // the floor it stands on: 0, or an arena bench cell's own height
         const step = view.target.clone().sub(view.root.position), aim = view.facing ? pieces.get(view.facing) : undefined;
-        const target = aim?.alive && aim.root.visible ? { x: aim.root.position.x, z: aim.root.position.z } : null;
+        // A board point it is told to look at (facePoint) holds until its time runs out, then it turns back to its target.
+        if (view.facePoint && view.facePoint.until <= clock) view.facePoint = null;
+        const target = view.facePoint ? { x: view.facePoint.x, z: view.facePoint.z }
+          : aim?.alive && aim.root.visible ? { x: aim.root.position.x, z: aim.root.position.z } : null;
         view.root.rotation.y = view.turn.update(desiredHeading({ team: view.team,
           alive: view.alive, fighting: !!fighting, onBench: view.onBench, position: { x: view.root.position.x, z: view.root.position.z },
           destination: { x: view.target.x, z: view.target.z }, target }), seconds);
@@ -2188,8 +2289,12 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         if (seen(view)) { view.mixer.update((step + (same ? kept!.seconds : 0)) * pace); held.set(view, { seconds: 0, revision: output.revision, mixer: view.mixer }); }
         else held.set(view, { seconds: same ? kept!.seconds + seconds : 0, revision: output.revision, mixer: view.mixer });
         if (view.dance !== 'clip') view.mixer.apply(actionOf(id, view, output)); // a dance clip runs outside the action state
-        if (view.body && (seen(view) || output.state !== 'idle' || view.dance))
-          updateModelGrounding(view.body, output.state === 'idle' && !view.dance, seconds);
+        if (view.body && (seen(view) || output.state !== 'idle' || view.dance)) {
+          // A listed cast clip keeps its feet where they stood (model-grounding.ts FEET_IN_PLACE_CLIPS); other models skip it.
+          const feet = view.bodyModelId && FEET_IN_PLACE_CLIPS[view.bodyModelId]
+            ? { pin: output.state === 'cast' && feetInPlace(view.bodyModelId, output.playback?.clips) } : undefined;
+          updateModelGrounding(view.body, output.state === 'idle' && !view.dance, seconds, feet);
+        }
       }
       // The bars, star row and stun ring stand over the piece's spot (its root, which slides to a new cell when the rules
       // move it: a step, a leap, a dash) plus the knock-up lift in `lift`. Only a listed cast clip (one whose body leaves
@@ -2215,6 +2320,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       view.overhead.setTier(view.stars ? starUps.level(id, view.starLevel) : null);
       // Above the star row (hidden under an original tier bar, the bar keeps its height); a monster has none.
       view.overhead.object.position.set(overX, over.bar, overZ);
+      view.overheadTop = view.overhead.drawn ? over.bar + view.overhead.top : undefined;
       // The stars circle the head like the client's stun (at head level, under the bars), drawn over the model and bars.
       if (view.halo) {
         view.halo.update(seconds);

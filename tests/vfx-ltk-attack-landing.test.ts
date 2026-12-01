@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, landingCues } from '../src/rendering/three-mode/vfx-ltk/runtime';
-import { attackKey, attackLandings } from '../src/rendering/three-mode/vfx-ltk/attack-landing';
+import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackOutlivesSource, attackPlayOptions, windupLanding } from '../src/rendering/three-mode/vfx-ltk/attack-landing';
 import { DEFAULT_ATTACK_FLIGHT_SECONDS, withAttackFlight, type TimelineCue } from '../src/rendering/three-mode/vfx-ltk/timeline';
 import { CUE_OVERRIDES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
@@ -37,6 +37,45 @@ describe('ranged attack landing (rules arrival tick)', () => {
     expect(landingCues([hit, flash], { seconds: 0.4 })).toEqual([hit, flash]);
     const cast = { ...shot, action: 'cast' as const, travelSeconds: 0.3 };
     expect(landingCues([cast, { ...hit, action: 'cast' as const }], { seconds: 0.4 })).toEqual([cast, { ...hit, action: 'cast' }]);
+  });
+});
+
+// #791 x #749 (Fable 11-27): a ranged attack the rules launched lands and hurts even if its attacker dies in flight, so its
+// projectile is played with outlivesSource (it flies on, #863); the wind-up before the launch still goes with the attacker.
+describe('a launched ranged attack outlives its attacker', () => {
+  it('the launch play and a landing without a phase outlive the attacker; the wind-up play and a plain attack do not', () => {
+    expect(attackOutlivesSource({ seconds: 0.4, phase: 'launch' })).toBe(true);
+    expect(attackOutlivesSource({ seconds: 0.4 })).toBe(true);
+    expect(attackOutlivesSource({ seconds: 0, phase: 'windup', windupSeconds: 0.3 })).toBe(false);
+    expect(attackOutlivesSource(undefined)).toBe(false);
+  });
+  it('the play options the renderer passes: the wind-up play without outlivesSource, the launch play with it', () => {
+    const release = { atSeconds: 0.2, clipSeconds: 0.6, tailSpeed: 1 };
+    const windup = attackPlayOptions(undefined, release, { seconds: 0, phase: 'windup', windupSeconds: 0.3 }, false);
+    const launch = attackPlayOptions(undefined, release, { seconds: 0.4, phase: 'launch' }, true);
+    expect(windup).toEqual({ variant: undefined, release, landing: { seconds: 0, phase: 'windup', windupSeconds: 0.3 } });
+    expect(launch).toEqual({ variant: undefined, release, landing: { seconds: 0.4, phase: 'launch' }, outlivesSource: true, crit: true });
+    expect(attackPlayOptions(undefined, undefined, undefined, false)).toBeUndefined();
+  });
+  it('the renderer\'s two call sites: the wind-up event plays a wind-up landing (no outlivesSource), the launch tick a launch landing (outlivesSource)', () => {
+    const windup = windupLanding({ tick: 10, launchTick: 15 });
+    expect(windup).toEqual({ seconds: 0, phase: 'windup', windupSeconds: 0.25 });
+    expect(attackPlayOptions(undefined, undefined, windup, false)).not.toHaveProperty('outlivesSource');
+    const launch = attackEventLanding({ seconds: 0.4 }, true);
+    expect(launch).toEqual({ seconds: 0.4, phase: 'launch' });
+    expect(attackPlayOptions(undefined, undefined, launch, false)).toMatchObject({ outlivesSource: true });
+    expect(attackEventLanding(undefined, true)).toEqual({ seconds: 0, phase: 'launch' }); // launched before its landing is known
+    expect(attackEventLanding({ seconds: 0.3 }, false)).toEqual({ seconds: 0.3 }); // an attack without a wind-up keeps its landing
+    expect(attackEventLanding(undefined, false)).toBeUndefined(); // melee
+  });
+  // #749 Caitlyn 4-hex capture (11-28): the capture window began after her wind-up started, so its attackWindup was never seen;
+  // the launch tick's attack then played as a whole new swing and its shot left late. The attack's own attackLaunched still
+  // makes it the launch (its shot leaves now); only the swing, unseen, starts on the attack event.
+  it('an attack event is the launch when its wind-up was seen, or when it carries the rules\' landing; the swing starts there only if the wind-up was not seen', () => {
+    expect(attackLaunchOf(15, true, 15)).toEqual({ launch: true, swing: false }); // wind-up seen
+    expect(attackLaunchOf(undefined, true, 15)).toEqual({ launch: true, swing: true }); // wind-up not seen: still the launch
+    expect(attackLaunchOf(undefined, false, 15)).toEqual({ launch: false, swing: true }); // melee, or a shot without a rules landing
+    expect(attackLaunchOf(20, false, 15)).toEqual({ launch: false, swing: true }); // another attack's wind-up
   });
 });
 

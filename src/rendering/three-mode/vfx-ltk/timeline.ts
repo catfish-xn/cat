@@ -4,6 +4,11 @@ export const CHEST = 'C_BUFFBONE_GLB_CHEST_LOC';
 export type TimelineAction = 'cast' | 'attack' | 'passive' | 'end';
 /** `empowered-alt`: an empowered attack thrown from the other hand (Draven's every second empowered attack). */
 export type TimelineVariant = 'empowered' | 'empowered-alt' | 'self' | 'single';
+/**
+ * A cue `bone` that is no bone: the top of the unit's overhead bar row, straight over the unit (VfxUnit.overheadTop), so a
+ * cue on it follows the bar wherever the host draws it, at every star level. Without a bar, the unit's overhead locator.
+ */
+export const OVERHEAD_TOP = 'render3d-overhead-top';
 export interface TimelineCue {
   readonly system: string;
   readonly action?: TimelineAction;
@@ -13,6 +18,11 @@ export interface TimelineCue {
   readonly delay: number;
   readonly duration: number;
   readonly bone?: string;
+  /**
+   * Board units the cue's anchor is raised by (lowered when negative), straight up. A display choice fitted to footage, never
+   * a value from the original.
+   */
+  readonly lift?: number;
   readonly targetBone?: string;
   /** The rule's branch for this cast (cast event `branch`, written where the rule picks it); a branched cue plays only when the cast names it. */
   readonly branch?: string;
@@ -67,6 +77,12 @@ export interface TimelineCue {
    * flight time stay the cue's own. A perStrike fan's own curve takes its place.
    */
   readonly curve?: StrikeCurve;
+  /**
+   * A projectile that flies in at a steady pace and waits there: it reaches its target `arriveShare` of the way through its
+   * flight and stays until travelSeconds runs out (MissileMovement "fixedTimeThenHold"). Set by the play
+   * (LtkPlayOptions.arriveShare), not by a cue list.
+   */
+  readonly arriveShare?: number;
   /**
    * One row per strike: for a cast whose rules strike several times (its targets list keeps one entry a strike, repeats
    * included; Heimerdinger's rockets), this cue plays once per entry instead of once per distinct target. The k-th of n
@@ -189,6 +205,13 @@ export interface TimelineCue {
    * cast's other hits and projectiles are (runtime placeTargets). Fable 11-13: Morgana's curse and Lux's shield.
    */
   readonly livingTarget?: boolean;
+  /**
+   * A projectile the rules settle on landing once it has left, even if its caster dies (rule receipt: the rules launch it and
+   * its landing no longer needs the caster): one already flying when the caster dies flies on to its landing. One not yet
+   * started still goes with the caster, as the rules do not launch it then. Only for cues drawn leaving on the rules' own
+   * launch tick (Heimerdinger's rockets, Renata's missiles); LtkPlayOptions.outlivesSource covers a flight drawn later.
+   */
+  readonly flightOutlivesSource?: boolean;
 }
 /** An attack projectile's flight when no landing event times it (LtkPlayOptions.landing is absent: a dummy target, an older
  * replay, a ranged unit the rules still settle on the attack tick). Fitted, not original; with the event the rules' arrival
@@ -209,6 +232,8 @@ export interface TimelineSpawn extends TimelineCue {
   readonly facing?: WorldPoint;
   /** A cast-start's primary target other than the caster: the way the cast faces, though the model may still be turning. */
   readonly aimId?: string;
+  /** A board point its cast-start faces instead of `aimId` (LtkPlayOptions.aimPoint). */
+  readonly aimPoint?: WorldPoint;
   /** TimelineCue.fromPrimary: the unit whose place the projectile starts from. */
   readonly fromId?: string;
 }
