@@ -4,7 +4,7 @@
  * drawn larger with each stack, at most TRISTANA_SHELL_GROWTH.most times: our own choice (自定，非原版), since neither the
  * asset nor the character data scales it; her plain attack's cannonball keeps its size.
  */
-export const TRISTANA_SHELL_GROWTH = { perStack: 0.02, most: 1.4 } as const;
+export const TRISTANA_SHELL_GROWTH = { perStack: 0, most: 1.4 } as const; // REC ONLY: pulse alone, no growth
 
 /** The size her skill's cannonball is drawn at with `stacks` stacks. */
 export function tristanaShellScale(stacks: number): number {
