@@ -194,6 +194,18 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(piece.state.output.state).toBe('idle');
     listener.events([cast(100), { type: 'effectTriggered', tick: 140, eventSeq: 140, ownerId: '', sourceKind: 'item', sourceDefinitionId: '', targetId: '' } as unknown as DisplayCombatEvent]);
     expect(piece.state.output.state).toBe('idle');
+    // An old wind-up likewise.
+    listener.events([{ type: 'attackWindup', tick: 150, eventSeq: 150, attackerId: 'a', targetId: 'b', launchTick: 155 } as unknown as DisplayCombatEvent,
+      { type: 'effectTriggered', tick: 190, eventSeq: 190, ownerId: '', sourceKind: 'item', sourceDefinitionId: '', targetId: '' } as unknown as DisplayCombatEvent]);
+    expect(piece.state.output.state).toBe('idle');
+  });
+
+  it('a few ticks released at once (a slow frame, a watched board\'s buffer) still start the cast on their first tick', async () => {
+    const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'mordekaiser' }] };
+    listener.frame(board); await flush();
+    const piece = debug().pieces.get('a')!;
+    listener.events([cast(10), { type: 'effectTriggered', tick: 13, eventSeq: 13, ownerId: '', sourceKind: 'item', sourceDefinitionId: '', targetId: '' } as unknown as DisplayCombatEvent]);
+    expect(piece.state.output.state).toBe('cast');
   });
 
   it('cast index and branch come from the cast event: joining mid-combat and a cast landing on a held stun stay in step', async () => {
@@ -640,14 +652,13 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(sets.mock.calls.some(([key]) => key === piece)).toBe(false);
   });
 
-  it('keeps only the last two ticks of visual and action starts while every other action fact is consumed', async () => {
+  it('keeps only the last two ticks of visual starts while every action fact of a short catch-up is consumed', async () => {
     const events = [attack(1), cast(2), { type: 'death', unitId: 'a', tick: 3, eventSeq: 3 },
       { type: 'unitRevived', unitId: 'a', sourceId: 'a', hp: 10, tick: 4, eventSeq: 4 }, attack(9), cast(10)] as DisplayCombatEvent[];
     const before = structuredClone(events); consumes.mockClear();
     listener.events!(events); await advance();
-    // The old attack and cast start nothing now (neither an effect nor an action); the death, the revival and the last
-    // ticks' attack and cast are consumed as before.
-    const consumed = events.slice(2);
+    // Under a second of catch-up: every cast and swing still starts its action (only effects keep to the last ticks).
+    const consumed = events;
     expect(consumes.mock.calls.map(call => call[0])).toEqual(consumed);
     expect(loads).toHaveBeenCalledTimes(2); // tick 9/10 only; old attack/cast are discarded
     const state = consumes.mock.contexts[0] as InstanceType<typeof core.UnitActionState>;
