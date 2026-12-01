@@ -42,13 +42,14 @@ describe("Jayce's 3-star gate ring", () => {
     expect(Math.min(...gates.map(g => distance(g.point)))).toBeCloseTo(distance(gates[0]!.point), 6);
   });
 
-  it("times each gate and crystal to that crystal's landing: open, then fly, then land on the tick", () => {
+  it("times each gate and crystal to that crystal's landing (open, fly, land on the tick), and the whole ring closes together after the last", () => {
     const plan = jayceRingPlan(BOARD, cells(20), land);
     plan.forEach((entry, k) => {
       expect(entry.launch + entry.flight).toBeCloseTo(land(k), 9);
       expect(entry.flight).toBeCloseTo(JAYCE_RING_TIMING.flight, 9);
       expect(entry.open).toBeLessThanOrEqual(entry.launch);
-      expect(entry.open + entry.gate).toBeCloseTo(land(k) + JAYCE_RING_TIMING.closeAfter, 9);
+      // Every gate stands until the volley is over: all close at once, past the last landing.
+      expect(entry.open + entry.gate).toBeCloseTo(Math.max(...plan.map((_, i) => land(i))) + JAYCE_RING_TIMING.closeAfterLast, 9);
     });
   });
 
