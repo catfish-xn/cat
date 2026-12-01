@@ -43,8 +43,12 @@ export const sevikaSkills: Record<string, readonly TimelineCue[]> = {
   'sevika-punch': [
     { system: '42ceec5b', event: 'cast-start', bone: 'BoxingGlove', delay: 20 / 30, duration: .7, stopAfter: 20 / 30 },
     { system: '0badab98', event: 'cast-start', bone: 'BoxingGlove', delay: 22 / 30, duration: .6, stopAfter: .5, fadeOut: true },
-    { system: '8ccb497d', event: 'hit', primary: true, delay: .8, duration: .8 },
-    { system: '95fb90ce', event: 'hit', primary: true, delay: .8, duration: .8 },
+  ],
+  // Her punch's hits play on the rules' landing of her fist (batch2-bridge.ts: the 'sevika-punch-thrown' marker's arrival
+  // tick), where her punch's damage settles; they used to play a fixed time after the slot machine stopped, a little early.
+  'sevika-punch-hit': [
+    { system: '8ccb497d', event: 'hit', delay: 0, duration: .8 },
+    { system: '95fb90ce', event: 'hit', delay: 0, duration: .8 },
   ],
   'sevika-chomp': [
     { system: '7029bc3c', event: 'projectile', bone: 'BUFFBONE_GLB_WEAPON_1', delay: 11 / 30, duration: .3, travelSeconds: .3 },
