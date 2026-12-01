@@ -278,10 +278,10 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // Trundle's bite and Zyra's vines (batch1-events.ts): their hits play when the damage lands, CAST_WINDUP_TICKS after the cast,
   // on every enemy hit that tick (Zyra's first is her primary target). Cues as in their cast lists before.
   'trundle-bite': [{ system: '8bb9f6ab', action: 'passive', event: 'hit', delay: 0, duration: 1 }],
-  // Tristana (batch1-events.ts): her level-up pulse on her when the rules grow her stacks (a ricochet off a kill), and the
-  // ricochet itself: her skill's cannonball again, from the enemy it killed to the next, flying the rules' flight, its hit on
-  // landing. The pulse's use is our reading of its name and of the game; whether the original plays it then is not checked.
-  'tristana-levelup': [{ system: '13399faf', action: 'passive', event: 'cast-start', delay: 0, duration: 1, bone: chest }],
+  // Tristana (batch1-events.ts): her ricochet, her skill's cannonball again from the enemy it killed to the next, flying the
+  // rules' flight, its hit on landing. Her level-up pulse is not played: in the 12-02 Windows render it showed as a faint
+  // patch at her feet that flashed three more times on its own, more like a looping status effect than a stack-up (its use
+  // in the original is not known).
   'tristana-ricochet': [{ system: '98c2c347', action: 'passive', event: 'projectile', everyReceipt: true, fromPrimary: true, targetBone: chest,
     delay: 0, duration: TRISTANA_SHELL_TRAVEL + 0.2, travelSeconds: TRISTANA_SHELL_TRAVEL }],
   'tristana-ricochet-hit': [{ system: '5930ca7b', action: 'passive', event: 'hit', bone: chest, delay: 0, duration: 0.8 },

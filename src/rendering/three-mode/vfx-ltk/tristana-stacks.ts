@@ -1,10 +1,11 @@
 /**
  * Tristana's ricochet stacks on the board (display only): the rules grow her attack damage each time her cannonball
- * ricochets off a kill and say so in a 'growth' event with her running total (combat-s13.ts). Her skill's cannonball is
- * drawn larger with each stack, at most TRISTANA_SHELL_GROWTH.most times: our own choice (自定，非原版), since neither the
- * asset nor the character data scales it; her plain attack's cannonball keeps its size.
+ * ricochets off a kill and say so in a 'growth' event with her running total (combat-s13.ts). Her skill's cannonball, and
+ * its blast where it lands, are drawn larger with each stack, at most TRISTANA_SHELL_GROWTH.most times, so that by ten or so
+ * stacks it is plainly bigger: our own choice (自定，非原版), since neither the asset nor the character data scales it; her
+ * plain attack's cannonball keeps its size.
  */
-export const TRISTANA_SHELL_GROWTH = { perStack: 0.02, most: 1.4 } as const;
+export const TRISTANA_SHELL_GROWTH = { perStack: 0.05, most: 1.5 } as const;
 
 /** The size her skill's cannonball is drawn at with `stacks` stacks. */
 export function tristanaShellScale(stacks: number): number {

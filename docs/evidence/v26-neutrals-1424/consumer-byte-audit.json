@@ -5320,9 +5320,9 @@
     "tests/vfx-ltk-play-scale.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 2741,
+      "currentBytes": 2749,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "fafa463c28865b8f854980a595911282f3722794379f6834f9a4b2a20447d73a",
+      "currentSha256": "beb4d325885be33f72e5fbe40b58afed87fdbc0ac821c3eb14550769de23ca0b",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-powder-blast.test.ts": {
@@ -5573,9 +5573,9 @@
     "tests/vfx-ltk-tristana-stacks.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3656,
+      "currentBytes": 3482,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "b565d7bf09994400b5650ec35184b740b2b643f016ec7eaad9deeb817bf1fb87",
+      "currentSha256": "5e7296abf291aeb647d024da56e6c0eb48f1c7b6b46d8d725b75d19e8ea15c1f",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-twitch-cast.test.ts": {

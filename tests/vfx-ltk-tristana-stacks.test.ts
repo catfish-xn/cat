@@ -5,15 +5,16 @@ import { CUE_EXTRA_SKILLS, CUE_OVERRIDES } from '../src/rendering/three-mode/vfx
 import { createTristanaStacks, TRISTANA_SHELL_GROWTH, tristanaShellScale } from '../src/rendering/three-mode/vfx-ltk/tristana-stacks';
 import { mapSkillTimeline } from '../src/rendering/three-mode/vfx-ltk/timeline';
 
-// Tristana's stacks (12-02, 自定 growth): her skill's cannonball grows with the stacks the rules report; her level-up pulse
-// when they grow; her ricochet's cannonball from the enemy it killed to the next. Synthetic events, made-up ids and ticks.
+// Tristana's stacks (12-02, 自定 growth): her skill's cannonball and its blast grow with the stacks the rules report; no
+// level-up pulse; her ricochet's cannonball from the enemy it killed to the next. Synthetic events, made-up ids and ticks.
 const defs: Record<string, string> = { t: 'tristana', a: 'amumu', b: 'amumu', x: 'jinx' };
 const plans = (events: unknown[]) => createBatch1VfxEvents(id => defs[id]).batch(events as DisplayCombatEvent[]).flatMap(plan => plan.extra);
 
 describe('Tristana stacks', () => {
-  it('grows her skill cannonball 2% a stack, at most 1.4 times', () => {
+  it('grows her skill cannonball with her stacks, plainly by ten or so, at most 1.5 times', () => {
     expect(tristanaShellScale(0)).toBe(1);
-    expect(tristanaShellScale(5)).toBeCloseTo(1.1, 9);
+    expect(tristanaShellScale(5)).toBeCloseTo(1.25, 9);
+    expect(tristanaShellScale(10)).toBeCloseTo(TRISTANA_SHELL_GROWTH.most, 9);
     expect(tristanaShellScale(100)).toBe(TRISTANA_SHELL_GROWTH.most);
   });
   it('reads her stacks from the rules\' growth totals, not by counting; a start-of-fight total with no step keeps the last step', () => {
@@ -24,11 +25,9 @@ describe('Tristana stacks', () => {
     s.growth('h', 250, 500); expect(s.stacks('h')).toBe(2); // a larger step (Hyper Roll)
     s.clear(); expect(s.stacks('t')).toBe(0);
   });
-  it('plays her level-up pulse when the rules grow her stacks, not on a 0-step total, not for others', () => {
-    expect(plans([{ type: 'growth', tick: 5, unitId: 't', amountBps: 125, totalBps: 125 }]))
-      .toEqual([{ champion: 'tristana', sourceId: 't', targets: ['t'], action: 'passive', skill: 'tristana-levelup' }]);
-    expect(plans([{ type: 'growth', tick: 0, unitId: 't', amountBps: 0, totalBps: 500 }])).toEqual([]);
-    expect(plans([{ type: 'growth', tick: 5, unitId: 'x', amountBps: 125, totalBps: 125 }])).toEqual([]);
+  it('plays no level-up pulse when her stacks grow (its use is not known)', () => {
+    expect(plans([{ type: 'growth', tick: 5, unitId: 't', amountBps: 125, totalBps: 125 }])).toEqual([]);
+    expect(CUE_EXTRA_SKILLS['tristana-levelup']).toBeUndefined();
   });
   it('flies the ricochet from the enemy it killed to the next on the rules\' launch, and hits on landing', () => {
     const launched = { type: 'abilityProjectileLaunched', tick: 40, sourceId: 't', targetId: 'b', fromId: 'a', arrivalTick: 46, skill: 'tristana-ricochet', ordinal: 0, actionSeq: 3, count: 1 };
@@ -37,7 +36,7 @@ describe('Tristana stacks', () => {
     const { spawns } = mapSkillTimeline(CUE_EXTRA_SKILLS['tristana-ricochet']!, 't', ['a', 'b']);
     expect(spawns.map(s => [s.event, s.targetId, s.fromId])).toEqual([['projectile', 'b', 'a']]);
   });
-  it('the growth only touches her skill cannonball: the ricochet and the level-up reuse her own systems', () => {
+  it('the growth only touches her skill cannonball and its blast; the ricochet reuses her own cannonball', () => {
     const shell = CUE_OVERRIDES.tristana!.find(c => c.action === 'cast' && c.event === 'projectile')!;
     expect(CUE_EXTRA_SKILLS['tristana-ricochet']![0]!.system).toBe(shell.system);
     expect(CUE_OVERRIDES.tristana!.find(c => c.action === 'attack' && c.event === 'projectile')!.system).not.toBe(shell.system);

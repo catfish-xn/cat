@@ -11,7 +11,7 @@ import { createVfxLibrary } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { createLtkRuntime } from '../src/rendering/three-mode/vfx-ltk/runtime';
 import { syntheticSystem } from './vfx-ltk-synthetic';
 
-// LtkPlayOptions.projectileScale: a play draws its projectile cues that many times their size, its other cues as listed.
+// LtkPlayOptions.projectileScale: a play draws its projectile and hit cues that many times their size, its other cues as listed.
 const cues: TimelineCue[] = [
   { system: 'sample', event: 'projectile', delay: 0, duration: 0.6, travelSeconds: 0.3, bone: 'ground', targetBone: 'ground', scale: 1.5 },
   { system: 'other', event: 'cast-start', delay: 0, duration: 0.6, main: true },
