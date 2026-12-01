@@ -197,25 +197,30 @@ export function heimerRocketLandTick(k: number, n: number): number {
 /** The rules' DRMUNDO_BLAST_AFTER_PULSE_TICKS (src/simulation/cast-windup.ts), mirrored like CAST_WINDUP_TICKS (rendering3d-timed-form checks it). */
 export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
 /**
- * The rules' VIKTOR_STORM_FORM_TICKS (src/simulation/cast-windup.ts): his storm forms this many ticks after his cast and knocks
- * the enemies up then. Mirrored as CAST_WINDUP_TICKS is (importing the rules module pulls it into the 3D chunk);
- * tests/vfx-ltk-batch2.test.ts checks the two stay equal.
+ * Viktor's storm field: the original's whole-board burst and the purple field it leaves come about 1 s after his cast, while
+ * his storm holds the enemies up, and stay through the storm's end (12-01, gKiMLVZyNMs 1-star, 24 fps: burst at +1.06 s,
+ * field still there at +2.7 s, the storm's end striking about +2.5 s). Seconds after the cast; a fitted value measured from
+ * official-server footage, not original data. It played at the storm's end before.
+ */
+export const VIKTOR_FIELD_DELAY = 1.05;
+/**
+ * The rules' VIKTOR_STORM_FORM_TICKS (src/simulation/cast-windup.ts): his storm forms this many ticks after his cast (the
+ * enemies are knocked up then) and settles VIKTOR_STORM_SECONDS later. Mirrored as CAST_WINDUP_TICKS is (importing the rules
+ * module pulls it into the 3D chunk); tests/vfx-ltk-batch2.test.ts checks the two stay equal.
  */
 export const VIKTOR_STORM_FORM_TICKS = 13;
-/** Viktor's storm field shows on the board when his storm forms (the rules' forming tick, VIKTOR_STORM_FORM_TICKS), in seconds after his cast. */
-export const VIKTOR_FIELD_DELAY = VIKTOR_STORM_FORM_TICKS / 20;
 /**
  * How long his storm holds the enemies up once formed, by star (the rules' StunSeconds; combat-six-cost.ts: it settles that many
  * seconds after it forms). Mirrored as CAST_WINDUP_TICKS is (tests/vfx-ltk-batch2.test.ts checks it against the rules).
  */
 export const VIKTOR_STORM_SECONDS: Readonly<Record<1 | 2 | 3, number>> = { 1: 2, 2: 3, 3: 30 };
 /**
- * When the field ends, in seconds after his cast: when his storm settles (its forming tick plus its hold), whether or not a
- * strike comes (every enemy may fall first). Rule ticks only; no fitted seconds.
+ * When the field ends, in seconds after his cast: the rules' settling tick (forming tick plus the hold), whether or not a strike
+ * comes (every enemy may fall first). Its steady layers are held on until then (EMITTERS_HELD_ON) and fade after it.
  */
-export const viktorFieldEnd = (stormSeconds: number) => VIKTOR_FIELD_DELAY + stormSeconds;
-/** The 3-star field runs from its storm's forming to its settling (the strike ends it first: CUE_RULE_STOPS). */
-export const VIKTOR_FIELD_3STAR_SECONDS = VIKTOR_STORM_SECONDS[3];
+export const viktorFieldEnd = (stormSeconds: number) => VIKTOR_STORM_FORM_TICKS / 20 + stormSeconds;
+/** The 3-star field runs from its start to its storm's settling tick (the strike ends it first: CUE_RULE_STOPS). */
+export const VIKTOR_FIELD_3STAR_SECONDS = viktorFieldEnd(VIKTOR_STORM_SECONDS[3]) - VIKTOR_FIELD_DELAY;
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
 export const CAMILLE_KICK_TICKS = 3;
 /**
@@ -351,7 +356,7 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
     { system: '9d35c42d', action: 'passive', event: 'link', delay: 0, duration: 0.28, bone: chest, targetBone: chest },
     { system: '065c16b8', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest },
   ],
-  // Viktor (batch2-bridge.ts): his storm field when his storm forms (VIKTOR_FIELD_DELAY), on the board (the 3-star one its own).
+  // Viktor (batch2-bridge.ts): his storm field, VIKTOR_FIELD_DELAY after his cast, on the board (the 3-star one its own).
   'viktor-field': viktorSkills['viktor-slam'].filter(cue => cue.system === 'c4ef93f3').map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY })),
   // The 3-star field's own layers live as long as his 3-star storm holds the enemies up, so it plays at its own length and is
   // taken off when the storm ends (CUE_RULE_STOPS viktorSlamLanded), not cut like the shorter field.
@@ -1323,6 +1328,25 @@ export const EMITTER_BLEND: Readonly<Record<string, Readonly<Record<string, Blen
  */
 export const EMITTERS_HELD_ON: Readonly<Record<string, readonly string[]>> = {
   '4caada37': ['Avatar2'],
+  // Viktor's storm field: its star background keeps twinkling until the field's run stops at the rules' settling tick
+  // (viktorFieldEnd; its other steady layers: EMITTER_AGES_HELD). Self-chosen (自定，非原版).
+  c4ef93f3: ['STARS_BACKGROUND_1'],
+  efdd9461: ['STARS_BACKGROUND_1'],
+};
+
+/**
+ * Emitters whose particles stop ageing at the given seconds until their run stops (EmitterModel.holdAgeAt), then age on and fade
+ * as authored: a steady layer held at its full strength for as long as a rule state lasts, its opening untouched. Self-chosen
+ * display values (自定，非原版).
+ * Viktor's storm field (both systems): its board darkening, mask and cloud layers, held from 1 s of age (by then fully in)
+ * until the field's run stops at the rules' settling tick (viktorFieldEnd); its burst layers play as authored.
+ */
+const VIKTOR_FIELD_HELD = Object.fromEntries(['MAP_DISC_HIGH_WRITE', 'Temp_Mesh4', 'STENCIL_MASK_WRITE3', 'STENCIL_MASK_WRITE4', 'STENCIL_MASK_WRITE5',
+  'STENCIL_MASK_WRITE6', 'STENCIL_MASK_WRITE7', 'STENCIL_MASK_WRITE8', 'moyun4', 'moyun5', 'moyun8', 'moyun10', 'moyun11', 'Add_CenterGlow', 'fireWave1']
+  .map(name => [name, 1]));
+export const EMITTER_AGES_HELD: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  c4ef93f3: VIKTOR_FIELD_HELD,
+  efdd9461: VIKTOR_FIELD_HELD,
 };
 
 /** Systems a unit's timed form (timed-form-events.ts) ends when it turns off: the form's look ends with it. */

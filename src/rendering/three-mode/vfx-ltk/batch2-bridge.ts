@@ -185,9 +185,9 @@ export function createBatch2VfxBridge(host: Host) {
         const unit = host.unit(event.sourceId);
         if (unit?.definitionId === 'viktor') {
           storms.set(event.sourceId, { tick: event.tick, targets: event.targetIds, star: unit.starLevel });
-          // His storm field on the board from the rules' forming tick (cue-overrides.ts VIKTOR_FIELD_DELAY) to its settling tick
-          // (viktorFieldEnd); the 3-star field runs its own long length to its settling (VIKTOR_FIELD_3STAR_SECONDS), or the strike
-          // ends it first.
+          // His storm field on the board, a moment after the cast (cue-overrides.ts VIKTOR_FIELD_DELAY), held to the rules'
+          // settling tick (viktorFieldEnd); the 3-star field runs its own long length to its settling (VIKTOR_FIELD_3STAR_SECONDS),
+          // or the strike ends it first.
           const star = Math.min(3, Math.max(1, unit.starLevel)) as 1 | 2 | 3;
           const held = star < 3 ? viktorFieldEnd(VIKTOR_STORM_SECONDS[star]) : undefined;
           if (current) play('viktor', event.sourceId, [], star >= 3 ? 'viktor-field-3star' : 'viktor-field', 'cast', false, held, true);

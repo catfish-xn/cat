@@ -309,10 +309,13 @@ describe('batch 2 runtime boundaries', () => {
     expect(field()).toBe(false); // past the 3-star storm's settling (formed, then 30 s), with no strike
     runtime.dispose();
   });
-  it('Viktor\'s field: from the rules\' forming tick to their settling tick, the forming tick mirrored from the rules', () => {
+  it('Viktor\'s field: about 1 s after his cast (fitted, as approved), to the rules\' settling tick (forming tick mirrored from the rules)', () => {
+    expect(VIKTOR_FIELD_DELAY).toBeGreaterThanOrEqual(0.9); expect(VIKTOR_FIELD_DELAY).toBeLessThanOrEqual(1.2);
     expect(VIKTOR_STORM_FORM_TICKS).toBe(RULES_VIKTOR_STORM_FORM_TICKS);
-    expect(VIKTOR_FIELD_DELAY).toBe(VIKTOR_STORM_FORM_TICKS / 20);
-    for (const star of [1, 2, 3] as const) expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[star])).toBeCloseTo(VIKTOR_FIELD_DELAY + VIKTOR_STORM_SECONDS[star], 9);
+    for (const star of [1, 2, 3] as const) {
+      expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[star])).toBeCloseTo(VIKTOR_STORM_FORM_TICKS / 20 + VIKTOR_STORM_SECONDS[star], 9);
+      expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[star])).toBeGreaterThan(VIKTOR_FIELD_DELAY);
+    }
   });
   it('mirrors how long the rules\' storm holds the enemies up, per star', () => {
     for (const star of [1, 2, 3] as const) {
@@ -329,7 +332,7 @@ describe('batch 2 runtime boundaries', () => {
       expect(length, `${star} star`).toBe(VIKTOR_STORM_SECONDS[star]);
     }
   });
-  it.each([[1, 2], [2, 3]])('Viktor %i-star field: not there before his storm forms, there from its forming tick to its settling tick, then off', async (star, storm) => {
+  it.each([[1, 2], [2, 3]])('Viktor %i-star field: not there before its delay, there from it to the rules\' settling tick, then off', async (star, storm) => {
     const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
     const long = syntheticSystem({ particleLifetime: constant(num(40)), lifetime: num(40), rate: constant(num(1)) });
     const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
@@ -343,7 +346,7 @@ describe('batch 2 runtime boundaries', () => {
     b.begin([c]); b.event(c, true);
     runtime.update(VIKTOR_FIELD_DELAY - .05, new Camera()); expect(field()).toBe(false);
     runtime.update(.1, new Camera()); expect(field()).toBe(true);
-    runtime.update(storm - .15, new Camera()); expect(field()).toBe(true); // just before it settles
+    runtime.update(viktorFieldEnd(storm) - VIKTOR_FIELD_DELAY - .1, new Camera()); expect(field()).toBe(true); // just before it settles
     b.begin([stormDamage(40 + VIKTOR_STORM_FORM_TICKS + storm * 20)]); b.event(stormDamage(40 + VIKTOR_STORM_FORM_TICKS + storm * 20), true);
     for (let i = 0; i < 8; i++) runtime.update(.1, new Camera());
     expect(field()).toBe(false); // gone after it settles
@@ -352,7 +355,7 @@ describe('batch 2 runtime boundaries', () => {
   it('the bridge holds the field to the storm\'s settling tick', () => {
     const { bridge: b, play } = bridge('viktor'), c = cast('v'); // the harness's units are 1-star
     b.begin([c]); b.event(c, true);
-    expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: 'viktor-field', channelSeconds: VIKTOR_FIELD_DELAY + VIKTOR_STORM_SECONDS[1] });
+    expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: 'viktor-field', channelSeconds: viktorFieldEnd(VIKTOR_STORM_SECONDS[1]) });
   });
   it('holds Viktor\'s field to a storm that outlasts its own length, then takes it off', async () => {
     const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
@@ -366,7 +369,7 @@ describe('batch 2 runtime boundaries', () => {
     // As the bridge plays it for a 4 s storm (longer than the field's own end).
     expect(runtime.play('viktor', 'v', [], 'cast', { skill: 'viktor-field', board: point, boardOnly: true, channelSeconds: viktorFieldEnd(4) })).toBe(true);
     runtime.update(VIKTOR_FIELD_DELAY + .05, new Camera()); expect(field()).toBe(true);
-    runtime.update(4 - .15, new Camera()); expect(field()).toBe(true); // past the field's own length, the storm still on
+    runtime.update(viktorFieldEnd(4) - VIKTOR_FIELD_DELAY - .1, new Camera()); expect(field()).toBe(true); // past the field's own length, the storm still on
     for (let i = 0; i < 10; i++) runtime.update(.1, new Camera());
     expect(field()).toBe(false); // the storm's settling took it off, strike or none
     runtime.dispose();
