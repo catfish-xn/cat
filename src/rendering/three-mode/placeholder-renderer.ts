@@ -1586,8 +1586,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (heading !== null) { source.turn.set(heading); source.root.rotation.y = heading; }
   };
   const onEvents = (events: readonly DisplayCombatEvent[]) => {
-    // A batch spanning many ticks is the replay catching up after dropped frames: every event still moves the action
-    // states, but only its last EFFECT_TICKS start effects (the earlier ones would all burst in this one frame).
+    // A batch spanning many ticks is the replay catching up after dropped frames: only its last EFFECT_TICKS start effects
+    // (the earlier ones would all burst in this one frame), or start a cast or a swing; deaths, revivals and runs all count.
     const tickOf = (event: DisplayCombatEvent) => 'tick' in event && typeof event.tick === 'number' ? event.tick : null;
     let latest = -Infinity;
     for (const event of events) latest = Math.max(latest, tickOf(event) ?? -Infinity);
@@ -1777,9 +1777,13 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'cast') {
         const source = pieces.get(event.sourceId); if (source) { source.castBranch = batch2Vfx.branch(event); source.castIndex = event.castIndex ?? 0; }
       }
-      if (event.type === 'attackWindup') { for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
-      else if (!launch || launchOf?.swing) for (const view of pieces.values()) view.state.consume(event as unknown as AnimationEvent);
       const tick = tickOf(event), current = tick === null || tick > latest - EFFECT_TICKS;
+      // A cast or a swing from before this batch's last ticks (a batch catching up on several ticks: a slow frame, a view
+      // joining mid-combat) starts no action now: it began long ago, and starting it now held the unit in an old cast while
+      // its later swings went undrawn. Its effects are left out the same way (EFFECT_TICKS). Deaths, revivals and runs count.
+      const stale = !current && (event.type === 'cast' || event.type === 'attack' || event.type === 'attackWindup');
+      if (!stale && event.type === 'attackWindup') { for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
+      else if (!stale && (!launch || launchOf?.swing)) for (const view of pieces.values()) view.state.consume(event as unknown as AnimationEvent);
       if (event.type === 'attackWindup') {
         face(event.attackerId, event.targetId);
         if (current && !pieces.get(event.attackerId)?.holdPose.active) playAction('attack', event.attackerId, event.targetId, [event.targetId],
