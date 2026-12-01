@@ -1,5 +1,5 @@
 import { hexDistance } from './board';
-import { cassiopeiaBoltFlightTicks, HEIMER_ROCKET_TIMING, JINX_ROCKET_FLIGHT_TICKS, maddieShotFlightTicks, MEL_BOLT_TICKS_PER_HEX, MORDEKAISER_CLAW_TICKS } from './cast-windup';
+import { cassiopeiaBoltFlightTicks, HEIMER_ROCKET_TIMING, jinxRocketFlightTicks, maddieShotFlightTicks, MEL_BOLT_TICKS_PER_HEX, MORDEKAISER_CLAW_TICKS } from './cast-windup';
 import { melBolts } from './combat-six-cost';
 import type { CombatTask } from './combat-types';
 import type { AbilityContext } from './combat-s13-abilities';
@@ -67,10 +67,12 @@ export function executeSkillShot(ctx: AbilityContext, unit: S13Unit, task: Comba
       launchShot(ctx, unit, task, task.targetId!, ctx.tick + Math.max(1, (aim ? hexDistance(unit.cell, aim.cell) : 1) * MEL_BOLT_TICKS_PER_HEX)); return;
     }
     if (shot.skill === 'jinx-rocket') {
-      launchShot(ctx, unit, task, task.targetId!, ctx.tick + JINX_ROCKET_FLIGHT_TICKS);
+      // Its flight follows the hexes from her cell now to the epicenter (12-01, jinxRocketFlightTicks; the same for either side).
+      const epicenter = jinxRocketEpicenter(ctx.board, unit.team === 'enemy' ? 'enemy' : 'player');
+      const arrival = ctx.tick + jinxRocketFlightTicks(hexDistance(unit.cell, epicenter));
+      launchShot(ctx, unit, task, task.targetId!, arrival);
       // Display only (authorization ①): the cell it explodes on, so the renderer aims the rocket there and not at her target.
-      ctx.events.push({ type: 'abilityMarker', tick: ctx.tick, unitId: unit.id, marker: 'jinx-rocket-epicenter', cell: jinxRocketEpicenter(ctx.board, unit.team === 'enemy' ? 'enemy' : 'player'),
-        arrivalTick: ctx.tick + JINX_ROCKET_FLIGHT_TICKS });
+      ctx.events.push({ type: 'abilityMarker', tick: ctx.tick, unitId: unit.id, marker: 'jinx-rocket-epicenter', cell: epicenter, arrivalTick: arrival });
       return;
     }
     if (shot.skill === 'cassiopeia-bolt') { const aim = ctx.units.find(u => u.id === task.targetId); launchShot(ctx, unit, task, task.targetId!, ctx.tick + cassiopeiaBoltFlightTicks(aim ? hexDistance(unit.cell, aim.cell) : 1)); return; }

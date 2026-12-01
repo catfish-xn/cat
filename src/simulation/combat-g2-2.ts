@@ -22,12 +22,12 @@ export const VI_ROW_KNOCKUP_TICKS = 10;
  */
 export const VI_SLAM_TICKS = 17;
 /**
- * User-approved 2026-11-15 (original footage: the damage number shows when the kick lands, not on the cast):
- * Camille's kick lands 5 ticks (0.25 s) after the cast. It follows the rising kick of our cast animation
- * (tft13_camille_spell1), as the original's damage number does; fitted, not original data. The damage type is picked
- * when the kick lands. See docs/S13_RULES_GAP.md (卡蜜尔).
+ * User-approved 2026-11-15 (the damage number shows when the kick lands, not on the cast); re-timed 12-01 (user decision):
+ * Camille's kick lands CAMILLE_KICK_TICKS after the cast, 量自正式服画面（两条样本，其中一条版本未核实），非原版数据
+ * (it was fitted to our cast animation's rising kick). The damage type is picked when the kick lands. See
+ * docs/S13_RULES_GAP.md (卡蜜尔).
  */
-export const CAMILLE_KICK_TICKS = 5;
+export const CAMILLE_KICK_TICKS = 3;
 /** User-approved 10-24: Ambessa's gauntlet slam stuns its target for 1 s (was 0.25 s); the slam↔gauntlet link is inferred (P). */
 export const AMBESSA_SLAM_STUN_TICKS = 20;
 import { DISPLACEMENT_POLICY, grabAdjacent, pullToward, rawRangeToHexes } from './combat-displacement';
@@ -116,7 +116,7 @@ export function planG22Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):s
       else if(phase===1){const centers=foes().slice(0,v('NumOfFlameChompers'));for(const x of foes().filter(x=>centers.some(c=>hexDistance(c.cell,x.cell)<=1)))strike(x,ad('FlameChompersPercentAD'),'physical',true);}
       else {
         // 11-21 (authorization ②): the rocket leaves JINX_ROCKET_LAUNCH_TICKS after the cast and explodes at the board's centre
-        // JINX_ROCKET_FLIGHT_TICKS later (abilityProjectile 'jinx-rocket'), where who is hit and the falloff are read. The amount
+        // jinxRocketFlightTicks later (abilityProjectile 'jinx-rocket'), where who is hit and the falloff are read. The amount
         // before falloff is taken now. She channels until it leaves (self-chosen, not original data); if she dies first, it never leaves.
         scheduleShot(u,'jinx-rocket',ctx.tick+JINX_ROCKET_LAUNCH_TICKS,t.id,ad('DeathRocketPercentAD','DeathRocketAP'),seq,0,1);
         applyStatus(u,origin(u),'channel',0,JINX_ROCKET_LAUNCH_TICKS,ctx.tick,ctx.events,true,'',seq);ids.push(t.id);
