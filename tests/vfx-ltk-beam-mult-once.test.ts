@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ADDRESS_MODE } from '../src/rendering/three-mode/vfx-ltk/engine/model/enums';
 import {
+  BEAM_UV,
   type BeamParticle,
   ribbonBuffers,
   type RibbonLayer,
@@ -55,6 +56,11 @@ function draw(length: number, repeat: number, mult: RibbonLayer, multScaleAlong 
 }
 
 describe('a beam\'s clamped multiply texture spans the beam once', () => {
+  // These hold the multiply texture's span under the beam's own axes (BEAM_UV 'beam'); vfx-ltk-beam-uv-axes.test.ts
+  // covers which axes the transform takes.
+  const shipped = BEAM_UV.axes;
+  beforeEach(() => { BEAM_UV.axes = 'beam'; });
+  afterEach(() => { BEAM_UV.axes = shipped; });
   it('the base texture still repeats along a long beam', () => {
     const [low, high] = alongRange(draw(900, 300, layer(ADDRESS_MODE.clamp)).uv);
     expect(high - low).toBeCloseTo(3, 5);
