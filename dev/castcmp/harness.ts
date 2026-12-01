@@ -245,6 +245,9 @@ async function createRealReplay(unit: string, star: number, form: string | null,
   const parsedAfterEnd = rc.parseAfterEndMs(params.get('afterend'));
   if ('why' in parsedAfterEnd) throw new Error(parsedAfterEnd.why);
   const afterEndMs = parsedAfterEnd.afterEndMs;
+  // ?meteam=enemy (v-capture --me-team enemy): the whole scene on the far side (real-combat.ts realUnits).
+  const parsedMeTeam = rc.parseMeTeam(params.get('meteam'));
+  if ('why' in parsedMeTeam) throw new Error(parsedMeTeam.why);
   if (asTag) {
     const tag = document.createElement('div'); tag.textContent = asTag; tag.dataset.castcmp = 'as-scale';
     Object.assign(tag.style, { position: 'fixed', right: '12px', top: '12px', zIndex: '1000', padding: '4px 10px', background: '#8a0000', color: '#fff',
@@ -255,7 +258,7 @@ async function createRealReplay(unit: string, star: number, form: string | null,
     ...(ally ? { ally, allystar: Number(params.get('allystar') ?? 2) } : {}), ...(allyCell ? { allyCell } : {}), ...(meCell ? { meCell } : {}), ...(foeCell ? { foeCell } : {}),
     ...(foe2 ? { foe2 } : {}), ...(foe2star !== null ? { foe2star: Number(foe2star) } : {}), ...(foe2Cell ? { foe2Cell } : {}),
     ...(ally2 ? { ally2 } : {}), ...(ally2star !== null ? { ally2star: Number(ally2star) } : {}), ...(ally2Cell ? { ally2Cell } : {}),
-    ...(parsedItems ? { items: parsedItems.items } : {}), ...(parsedFoeItems ? { foeItems: parsedFoeItems.items } : {}), ...(asScale !== 1 ? { asScale } : {}) };
+    ...(parsedItems ? { items: parsedItems.items } : {}), ...(parsedFoeItems ? { foeItems: parsedFoeItems.items } : {}), ...(asScale !== 1 ? { asScale } : {}), ...parsedMeTeam };
   const units = rc.realUnits(setup);
   const frames: Piece[][] = [], events: any[][] = [], alive: Record<string, boolean>[] = [];
   // Ticks kept after the first cast: the recorded window (?window=ms, from LEAD_TICKS before the cast unless asked) or 3 s.
