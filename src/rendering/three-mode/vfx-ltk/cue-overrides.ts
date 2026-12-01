@@ -235,9 +235,8 @@ export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const
 /** Zyra's vines on the targets they root (CUE_EXTRA_SKILLS zyra-vines): sizes fitted to a live-server 2-star cast, not original data. */
 export const ZYRA_VINE_SIZE = { vines: 0.2, roots: 0.6, spikes: 0.5 } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
-  // Vander's strike hit, on the attack the rules make his strike (placeholder-renderer.ts, vander-brace.ts), as long after
-  // the strike clips start as it was after the cast.
-  'vander-strike': [{ system: '3ecf22e8', action: 'cast', event: 'hit', delay: 0.4, duration: 1 }],
+  // Vander's strike hit, on the rules' hit of the attack they make his strike (its launch; placeholder-renderer.ts, vander-brace.ts).
+  'vander-strike': [{ system: '3ecf22e8', action: 'cast', event: 'hit', delay: 0, duration: 1 }],
   // Rumble's missiles (RUMBLE_MISSILE; placeholder-renderer.ts): on each cell of his row the renderer picks (rumble-row.ts
   // rowStrikeCells), its explosion on the ground and, before each but the first, its missile's short fall onto that cell.
   'rumble-drop': [{ system: '721e9fbc', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: RUMBLE_MISSILE.fall + 0.15,

@@ -221,6 +221,36 @@ export class UnitAnimationMixer {
   }
   private readonly forwards = new Map<string, number | undefined>();
   /**
+   * Seconds into the clips `clipNames` played one after another at 1x at which `boneName` reaches farthest forward (the model
+   * faces +z), sampled at 30 frames a second on a copy; undefined when a clip or the bone is missing.
+   */
+  reachSeconds(clipNames: readonly string[], boneName: string): number | undefined {
+    const key = `${clipNames.join(',')}\n${boneName}`;
+    if (this.reaches.has(key)) return this.reaches.get(key);
+    const clips = clipNames.map(name => this.clips.get(name));
+    let at: number | undefined;
+    if (clips.length && clips.every(clip => clip && Number.isFinite(clip.duration) && clip.duration > 0)) try {
+      const copy = this.root.clone(true), mixer = new AnimationMixer(copy), bone = copy.getObjectByName(boneName);
+      if (bone) {
+        const toModel = new Matrix4(), point = new Vector3();
+        let far = -Infinity, before = 0;
+        for (const clip of clips as AnimationClip[]) {
+          mixer.stopAllAction(); mixer.clipAction(clip).play();
+          for (let t = 0; t <= clip.duration + 1e-6; t += 1 / 30) {
+            mixer.setTime(t); copy.updateMatrixWorld(true); toModel.copy(copy.matrixWorld).invert();
+            const z = point.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(toModel).z;
+            if (z > far + 1e-6) { far = z; at = before + t; }
+          }
+          before += clip.duration;
+        }
+      }
+      mixer.stopAllAction(); mixer.uncacheRoot(copy);
+    } catch { at = undefined; }
+    this.reaches.set(key, at);
+    return at;
+  }
+  private readonly reaches = new Map<string, number | undefined>();
+  /**
    * Seconds into the clips `clipNames` played one after another at which `boneName`, having risen above its height at their
    * start after `afterSeconds`, first comes back down to it (a leap's landing), sampled at 30 frames a second on a copy; or
    * undefined when it never does, or a clip or the bone is missing.

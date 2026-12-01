@@ -332,6 +332,12 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(strikes()).toEqual([['vander', 'a', ['b'], 'cast', { skill: 'vander-strike' }]]);
     listener.events([attack(80)]);
     expect(strikes()).toHaveLength(1);
+    // A wound-up strike: nothing on its wind-up, its hit on the launch.
+    listener.events([{ ...cast(90), targetIds: ['a'] } as DisplayCombatEvent]);
+    listener.events([{ type: 'attackWindup', tick: 140, eventSeq: 140, attackerId: 'a', targetId: 'b', launchTick: 151 } as unknown as DisplayCombatEvent]);
+    expect(strikes()).toHaveLength(1);
+    listener.events([attack(151)]);
+    expect(strikes()).toHaveLength(2);
   });
 
   it.each([false, true])('batch 1: Lux self/ally shield uses one form and no self projectile (self=%s)', async self => {

@@ -71,7 +71,7 @@ import { createEffectLibrary } from './effect-library';
 import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
 import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, windupLanding } from './vfx-ltk/attack-landing';
-import { VANDER_STRIKE_BRANCH, VanderStrikes, vanderCastMetadata } from './vander-brace';
+import { VANDER_STRIKE_BONE, VANDER_STRIKE_BRANCH, VanderStrikes, vanderCastMetadata, vanderStrikeWait } from './vander-brace';
 import { CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
 import { createAnvilIdleLoop } from './anvil-idle-vfx';
@@ -1787,14 +1787,27 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       }
       // Vander's cast holds his brace; the attack that is his strike plays the strike clips instead of a swing (vander-brace.ts).
       if (event.type === 'cast' && pieces.get(event.sourceId)?.definitionId === 'vander') vanderStrikes.cast(event.sourceId);
-      const strikerId = event.type === 'attack' && vanderStrikes.attack(event.attackerId) ? event.attackerId : undefined;
-      const vanderStrike = strikerId !== undefined ? pieces.get(strikerId) : undefined;
+      // His strike starts on its wind-up (or on the attack, with none seen) and lands on the launch: the strike clips start so
+      // their impact frame comes on the rules' hit (vanderStrikeWait), and its hit effect plays on the launch.
+      if (event.type === 'attackWindupCancelled') vanderStrikes.cancel(event.attackerId);
+      const strikerId = event.type === 'attackWindup' || event.type === 'attack' ? event.attackerId : undefined;
+      const vanderMove = event.type === 'attackWindup' ? (vanderStrikes.windup(event.attackerId) ? 'windup' as const : undefined)
+        : event.type === 'attack' ? vanderStrikes.attack(event.attackerId) : undefined;
+      const vanderStrike = vanderMove && vanderMove !== 'land' && strikerId !== undefined ? pieces.get(strikerId) : undefined;
       if (vanderStrike) {
-        vanderStrike.castBranch = VANDER_STRIKE_BRANCH;
-        vanderStrike.state.consume({ type: 'cast', sourceId: strikerId! });
-        vanderStrike.castBranch = undefined;
+        const start = () => {
+          if (!vanderStrike.alive || vanderStrike.disposed) return;
+          vanderStrike.castBranch = VANDER_STRIKE_BRANCH;
+          vanderStrike.state.consume({ type: 'cast', sourceId: strikerId! });
+          vanderStrike.castBranch = undefined;
+        };
+        const sequence = vanderStrike.lease?.castSequence, clips = sequence ? [sequence.in, sequence.hold, ...(Array.isArray(sequence.main) ? [] : [sequence.main as string])].filter((c): c is string => !!c) : [];
+        const hitSeconds = event.type === 'attackWindup' ? Math.max(0, event.launchTick - event.tick) * 0.05 : 0;
+        const wait = clips.length ? vanderStrikeWait(hitSeconds, vanderStrike.mixer?.reachSeconds(clips, VANDER_STRIKE_BONE)) : 0;
+        const fresh = (tickOf(event) ?? latest) > latest - EFFECT_TICKS;
+        if (wait > 0 && fresh) { const owner = generation; queued.push({ at: clock + wait, generation: owner, run: start }); } else start();
       }
-      else if (event.type === 'attackWindup') { for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
+      else if (event.type === 'attackWindup') { if (vanderMove !== 'windup') for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
       else if (!launch || launchOf?.swing) for (const view of pieces.values()) view.state.consume(event as unknown as AnimationEvent);
       const tick = tickOf(event), current = tick === null || tick > latest - EFFECT_TICKS;
       if (event.type === 'attackWindup') {
@@ -1808,7 +1821,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         // A holder holding someone up keeps its held pose (HolderPose); a backstop: the rules resolve no attack for Renni while
         // she holds (#737), and should one come it draws no swing.
         // Vander's strike: its hit plays with the strike clips (CUE_EXTRA_SKILLS vander-strike).
-        if (current && vanderStrike && !reducedMotion()) ltk?.play('vander', event.attackerId, [targets[0]], 'cast', { skill: 'vander-strike' });
+        if (current && (vanderMove === 'strike' || vanderMove === 'land') && !reducedMotion()) ltk?.play('vander', event.attackerId, [targets[0]], 'cast', { skill: 'vander-strike' });
         if (current && planned.fresh && !pieces.get(event.attackerId)?.holdPose.active) playAction('attack', event.attackerId, targets[0], targets,
           { variant: planned.variant, landing: attackEventLanding(landings.get(attackKey(event.attackerId, event.tick)), launch) }, crits.has(`${event.attackerId}>${targets[0]}@${event.tick}`));
       }

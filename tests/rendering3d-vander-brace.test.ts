@@ -6,7 +6,7 @@ import type { BoardControls, BoardFeedListener, BoardFrame, BoardPiece } from '.
 import type { Renderer3d } from '../src/rendering/three-mode/contract';
 import type { ModelLease } from '../src/rendering3d';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
-import { VANDER_BRACE_HOLD_SECONDS } from '../src/rendering/three-mode/vander-brace';
+import { VANDER_BRACE_HOLD_SECONDS, VANDER_STRIKE_BONE } from '../src/rendering/three-mode/vander-brace';
 import type { ActionPlayback } from '../src/rendering3d/animation-state';
 
 /** Only the GPU/DOM and asset I/O are substituted. Mounting, actions, mixers and ray picking are production code. */
@@ -91,7 +91,8 @@ describe('Vander braces through his cast and strikes on his next attack, in the 
     }
   }
   // A body whose one part stands at a different place in each clip's last pose: rest 0, brace 5, the strike's end 2, a swing 8.
-  const BONE = 'part';
+  // The fist: its farthest-forward frame in the strike clips is the strike's impact (the end of strikeIn here, 0.3 s in).
+  const BONE = VANDER_STRIKE_BONE;
   function model(id: string): ModelLease {
     const body = new three.Group(); body.name = `model-${id}`;
     const geometry = new three.BoxGeometry(20, 46, 20), material = new three.MeshStandardMaterial();
@@ -159,6 +160,36 @@ describe('Vander braces through his cast and strikes on his next attack, in the 
     resolved.length = 0;
     await send([attack('vd', 90)]);
     expect(last('vander')).toMatchObject({ state: 'attack', playback: { clips: ['swing'] } });
+  }, 30000);
+
+  it('a wound-up strike: its clips start so their impact comes on the rules\' hit, the launch adds no second swing', async () => {
+    await setUp();
+    await send([cast('vd', 10)]); advance(2600);
+    await send([braceEnded('vd', 60)]); advance(300);
+    resolved.length = 0;
+    // The rules wind the strike up for 11 ticks (0.55 s); the clips reach their impact 0.3 s in, so they start 0.25 s later.
+    await send([{ type: 'attackWindup', tick: 61, eventSeq: 61, attackerId: 'vd', targetId: 'f1', launchTick: 72 }]);
+    expect(resolved.some(r => r.id === 'model-vander')).toBe(false);
+    advance(200);
+    expect(resolved.some(r => r.id === 'model-vander')).toBe(false);
+    advance(100);
+    expect(last('vander')).toMatchObject({ state: 'cast', playback: { clips: ['strikeIn', 'strikeOut'] } });
+    resolved.length = 0;
+    advance(250);
+    await send([attack('vd', 72)]);
+    expect(resolved.some(r => r.id === 'model-vander')).toBe(false);
+  }, 30000);
+
+  it('a cancelled wind-up leaves the strike owed: the next wind-up is the strike', async () => {
+    await setUp();
+    await send([cast('vd', 10)]); advance(2600);
+    await send([braceEnded('vd', 60)]); advance(300);
+    await send([{ type: 'attackWindup', tick: 61, eventSeq: 61, attackerId: 'vd', targetId: 'f1', launchTick: 72 },
+      { type: 'attackWindupCancelled', tick: 62, eventSeq: 62, attackerId: 'vd', targetId: 'f1' }]);
+    advance(1000); resolved.length = 0;
+    await send([{ type: 'attackWindup', tick: 90, eventSeq: 90, attackerId: 'vd', targetId: 'f1', launchTick: 101 }]);
+    advance(400);
+    expect(last('vander')).toMatchObject({ state: 'cast', playback: { clips: ['strikeIn', 'strikeOut'] } });
   }, 30000);
 
   it('a short brace (its end event comes early) lets go at once, and the strike still waits for his attack', async () => {

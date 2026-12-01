@@ -2988,9 +2988,9 @@
     },
     "tests/rendering3d-catchup.test.ts": {
       "previousBytes": 25182,
-      "currentBytes": 57120,
+      "currentBytes": 57544,
       "previousSha256": "2255836a1fafe4766ebc69c57cd2c6ed11d6eb77defa8f83dc2486cd747c412c",
-      "currentSha256": "0067e8875662f247a38b5d5bdbb9c25164b3497280fd92d52e6c7ad8b33618fc",
+      "currentSha256": "58f5eba3c7e0fcc6fdbe4f0270e7af2257c270615928d763c8d964994339dc8d",
       "firstDifferentByte": 1280
     },
     "tests/rendering3d-champion-arena-scale.test.ts": {
@@ -3408,9 +3408,9 @@
     "tests/rendering3d-vander-brace.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 11341,
+      "currentBytes": 13199,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a4455872ca0f22af237ad0bed919c25e43b7e031f3a6c637af5e216dddcc7465",
+      "currentSha256": "c08dff9ace95b8667a0e02c204312181732fec8d91053a5aa5df60a4e29ef1bb",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-vi-grab.test.ts": {
