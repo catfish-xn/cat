@@ -2,21 +2,24 @@ import type { TimelineCue } from '../timeline';
 import { S13_TIMELINES } from '../s13-timelines';
 import { CHEST } from '../timeline';
 /**
- * The rules' JINX_ROCKET_FLIGHT_TICKS (src/simulation/cast-windup.ts), mirrored like CAST_WINDUP_TICKS in cue-overrides.ts
- * (importing the rules module from the 3D code pulls it into the render3d chunk); tests/vfx-ltk-jinx-events.test.ts keeps them equal.
+ * The rules' JINX_ROCKET_FLIGHT_TICKS and JINX_ROCKET_LAUNCH_TICKS (src/simulation/cast-windup.ts), mirrored like
+ * CAST_WINDUP_TICKS in cue-overrides.ts (importing the rules module from the 3D code pulls it into the render3d chunk);
+ * tests/vfx-ltk-jinx-events.test.ts keeps them equal.
  */
-export const JINX_ROCKET_FLIGHT_TICKS = 10;
+export const JINX_ROCKET_FLIGHT_TICKS = 10, JINX_ROCKET_LAUNCH_TICKS = 27;
 /** Her rocket's cues that play when the rules report them (batch2-bridge.ts), not at fixed times after her cast. */
 export const JINX_EVENT_SYSTEMS: readonly string[] = ['449d6617', '8b59c09d', '809da1b1'];
 const exported = (system: string) => S13_TIMELINES.jinx.find(cue => cue.system === system)!;
 const rocketFlight = JINX_ROCKET_FLIGHT_TICKS * 0.05;
 /**
  * While she fires her rocket she looks at where it lands, not at the unit she targets (推断，归属存疑: in three live clips her
- * body and launcher point where the rocket goes as she fires; none shows a target elsewhere). From her rocket cast she turns
- * there for at most `holdSeconds` (our own cap, for a cast the rules cut short), and from its launch until it lands and a
- * moment after (`afterLanding`, our own), then back to her target.
+ * body and launcher point where the rocket goes as she fires; none shows a target elsewhere). She keeps looking at her target
+ * through her rocket cast's wind-up and turns there only `turnBeforeLaunch` before the rules launch it (量自正式服画面，非原版数据:
+ * in two 2-star live clips she holds her pose after her mana empties and turns a moment before her muzzle flash); she looks
+ * there for at most `holdSeconds` from her cast (our own cap, for a cast the rules cut short), and from its launch until it
+ * lands and a moment after (`afterLanding`, our own), then back to her target.
  */
-export const JINX_ROCKET_FACING = { holdSeconds: 2.5, afterLanding: 0.1 } as const;
+export const JINX_ROCKET_FACING = { turnBeforeLaunch: 0.12, holdSeconds: 2.5, afterLanding: 0.1 } as const;
 /** It flies at a point this far (board units) above the cell it lands on, so its body does not sink into the floor in its last frames. */
 export const JINX_ROCKET_DRAWN = { aimLift: 50 } as const;
 /**
