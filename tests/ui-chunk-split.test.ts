@@ -257,3 +257,75 @@ describe('the help button (2D bundle budget 11-28)', () => {
     expect(scene).toMatch(/help: \(\) => openHelpOnDemand\(helpSlot, \(\) => !!this\.strategyPanel, helpChunk\)/);
   });
 });
+
+// 2D bundle budget 12-01: panels shown only at certain moments stand in for themselves until their chunk arrives.
+type Place = { hidden: boolean; removed: boolean; replacedWith?: unknown[]; firstElementChild: unknown; remove(): void; replaceWith(...nodes: unknown[]): void; append(node: unknown): void };
+function stubPlaces() {
+  const made: Place[] = [];
+  vi.stubGlobal('document', { createElement: () => {
+    const node: Place = { hidden: false, removed: false, firstElementChild: null, remove() { node.removed = true; },
+      replaceWith(...nodes: unknown[]) { node.replacedWith = nodes; }, append(child: unknown) { node.firstElementChild ??= child; } };
+    made.push(node); return node;
+  } });
+  const host = () => ({ appended: [] as unknown[], append(node: unknown) { this.appended.push(node); } });
+  return { made, host };
+}
+
+describe('the battle outcome before and after its chunk (2D bundle budget 12-01)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+  type Outcome = { showResult: (...args: unknown[]) => void; hit: (...args: unknown[]) => void; debug: () => unknown; clear: () => void; dispose: () => void };
+  const outcomeModule = (calls: unknown[][], banner: unknown) => ({ BattleOutcome: class {
+    constructor(holder: { append(node: unknown): void }) { holder.append(banner); }
+    showResult(...args: unknown[]) { calls.push(['showResult', ...args]); } hit(...args: unknown[]) { calls.push(['hit', ...args]); }
+    debug() { return { banner: '胜利' }; } clear() { calls.push(['clear']); } dispose() { calls.push(['dispose']); } } as unknown as new (frame: unknown) => Outcome });
+  it('keeps a hidden place in the frame, reads as never shown, and shows only the latest banner once it arrives, where the place was', async () => {
+    const { LazyBattleOutcome } = await import('../src/rendering/online/battle-outcome-loader');
+    const { made, host } = stubPlaces(), frame = host(), held = heldChunk<{ BattleOutcome: new (frame: unknown) => Outcome }>();
+    const outcome = new LazyBattleOutcome(frame as never, held.chunk as never);
+    expect(held.prefetches).toHaveBeenCalledTimes(1);
+    expect(frame.appended).toEqual([made[0]]); expect(made[0]!.hidden).toBe(true);
+    expect(outcome.debug()).toEqual({ banner: null, last: null, flying: 0 });
+    outcome.showResult('enemyWin', 'A'); outcome.showResult('playerWin', 'B');
+    expect(held.loads).toHaveBeenCalled();
+    const calls: unknown[][] = [], banner = { id: 'battle-outcome' };
+    held.arrive(outcomeModule(calls, banner));
+    expect(calls).toEqual([['showResult', 'playerWin', 'B']]);
+    expect(made[0]!.replacedWith).toEqual([banner]);
+    const onDone = () => undefined;
+    outcome.hit('source' as never, 'target' as never, 3, 5, onDone);
+    expect(calls.at(-1)).toEqual(['hit', 'source', 'target', 3, 5, onDone]);
+    expect(outcome.debug()).toEqual({ banner: '胜利' });
+    outcome.dispose(); expect(calls.at(-1)).toEqual(['dispose']);
+  });
+  it('a hit before the chunk arrives draws nothing and still runs onDone when the hit would have ended, loading the chunk', async () => {
+    vi.useFakeTimers();
+    const { LazyBattleOutcome, hitDuration } = await import('../src/rendering/online/battle-outcome-loader');
+    const { host } = stubPlaces(), held = heldChunk<{ BattleOutcome: new (frame: unknown) => Outcome }>();
+    const outcome = new LazyBattleOutcome(host() as never, held.chunk as never), done = vi.fn();
+    outcome.hit({} as never, {} as never, 4, 7, done);
+    expect(held.loads).toHaveBeenCalled();
+    vi.advanceTimersByTime(hitDuration(4) - 1); expect(done).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1); expect(done).toHaveBeenCalledTimes(1);
+    // The chunk arriving later does not play that hit again.
+    const calls: unknown[][] = []; held.arrive(outcomeModule(calls, {}));
+    expect(calls).toEqual([]);
+    expect(hitDuration(1)).toBe(620); expect(hitDuration(4)).toBe(620 + 3 * 90); expect(hitDuration(20)).toBe(620 + 7 * 90);
+  });
+  it('clearing before the chunk arrives drops the kept banner; disposing before it arrives never builds and leaves no place', async () => {
+    const { LazyBattleOutcome } = await import('../src/rendering/online/battle-outcome-loader');
+    const { made, host } = stubPlaces(), held = heldChunk<{ BattleOutcome: new (frame: unknown) => Outcome }>();
+    const outcome = new LazyBattleOutcome(host() as never, held.chunk as never);
+    outcome.showResult('draw', null); outcome.clear();
+    const calls: unknown[][] = []; held.arrive(outcomeModule(calls, {}));
+    expect(calls).toEqual([]);
+    const later = heldChunk<{ BattleOutcome: new (frame: unknown) => Outcome }>(), build = vi.fn();
+    const gone = new LazyBattleOutcome(host() as never, later.chunk as never);
+    gone.dispose(); later.arrive({ BattleOutcome: build as never });
+    expect(build).not.toHaveBeenCalled(); expect(made.at(-1)!.removed).toBe(true);
+  });
+  it('loads the battle outcome module on demand, once per page', async () => {
+    const { createBattleOutcomeChunk, battleOutcomeChunk } = await import('../src/rendering/online/battle-outcome-loader');
+    expect(typeof (await createBattleOutcomeChunk().load()).BattleOutcome).toBe('function');
+    expect(battleOutcomeChunk()).toBe(battleOutcomeChunk());
+  });
+});

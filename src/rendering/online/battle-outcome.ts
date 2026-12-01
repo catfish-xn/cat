@@ -4,16 +4,14 @@
  * (Web Animations), no Phaser. The result comes from the replay's terminal and the damage from the server's seat HP;
  * nothing is computed here.
  */
+import { BOLT_GAP_MS, BOLT_MS, hitDuration, MAX_BOLTS } from './battle-outcome-loader';
+
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag); if (text) node.textContent = text; if (className) node.className = className; return node;
 }
 const RESULT_TEXT: Record<string, string> = { playerWin: '胜利', enemyWin: '失败', draw: '平局' };
 /** How long the banner stays up. */
 const BANNER_MS = 2200;
-/** Flight of one bolt, the gap between two bolts and the most bolts drawn for one loss. */
-const BOLT_MS = 620;
-const BOLT_GAP_MS = 90;
-const MAX_BOLTS = 8;
 export interface OutcomeShown { readonly result: string; readonly opponent: string | null; readonly damage: number | null; readonly bolts: number }
 
 export class BattleOutcome {
@@ -72,7 +70,7 @@ export class BattleOutcome {
     }
   }
   /** Total time of a hit with `count` bolts, so a follow-up (the placement card) can wait for the last impact. */
-  static hitDuration(count: number): number { return BOLT_MS + (Math.max(1, Math.min(MAX_BOLTS, count)) - 1) * BOLT_GAP_MS; }
+  static hitDuration(count: number): number { return hitDuration(count); }
   /** Acceptance read: the banner on screen and the last result/hit shown. */
   debug() { return { banner: this.banner.hidden ? null : this.title.textContent, last: this.last, flying: this.bolts.length }; }
   clear(): void {

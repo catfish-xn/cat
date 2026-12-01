@@ -3008,9 +3008,9 @@
     },
     "tests/rendering3d-isolation.test.ts": {
       "previousBytes": 11507,
-      "currentBytes": 15791,
+      "currentBytes": 15825,
       "previousSha256": "410858593844d8fd1f0c8aae9131239745a0cfaf8c73d0653312a53fe96be725",
-      "currentSha256": "049df1657492dc38f7f50b73e36e7255d947b5a5a2cfa46e006e9bea4acb4142",
+      "currentSha256": "34bde70c2330f3d91f796621aaf71950d452b30153005cf91eb99f46c9188718",
       "firstDifferentByte": 4868
     },
     "tests/rendering3d-jayce-forge.test.ts": {
@@ -3175,9 +3175,9 @@
     },
     "tests/rendering3d-scout-shop.test.ts": {
       "previousBytes": 29133,
-      "currentBytes": 32915,
+      "currentBytes": 32933,
       "previousSha256": "c1bae1f4cb13c64770330d264d0ad68d36d6cf1d01ea2d4b1ea7794abbc8b779",
-      "currentSha256": "495a50135cac9d44deb61e99329e4f9f8c1b1e55bfd93893f1fed69b60faa483",
+      "currentSha256": "3dd02c89e07b056486ce8046cc40f34dbe1a4a425c44097b9c7837c3b6696780",
       "firstDifferentByte": 1665
     },
     "tests/rendering3d-scout.test.ts": {
@@ -4388,9 +4388,9 @@
     "tests/ui-chunk-split.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 17156,
+      "currentBytes": 22455,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "7be0646cb1799a95e947beb4b94fe87a97e885b8303968bb6c9d569c26a8e4d3",
+      "currentSha256": "6a10e8b35d5362b993f123b3c4e59d94e59d267bebc7350e3e25e84f773ba0f4",
       "firstDifferentByte": 0
     },
     "tests/ur-i3-combat-statuses.test.ts": {
@@ -4534,9 +4534,9 @@
     "tests/v26-confiscation-display.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 17233,
+      "currentBytes": 17244,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "3d01bc660155d1ff2745a6774b97968eff2e321cc38f56dcd24f631db6f759d8",
+      "currentSha256": "7f5625f4043e4542c8d6eb8153d0673430c2f0d9d421926c907caffb9e4c2422",
       "firstDifferentByte": 0
     },
     "tests/v26-entry-strings.test.ts": {

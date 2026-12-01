@@ -25,7 +25,7 @@ import type { PvpDamageFeedback } from '../../presentation/pvp-damage';
 import { readLegendChoice } from '../legend-choice';
 import { s13AssetUrl } from '../../presentation/s13-assets';
 import { getHeroIdentity } from '../../presentation/hero-identity';
-import { BattleOutcome } from './battle-outcome';
+import { LazyBattleOutcome } from './battle-outcome-loader';
 import { LazyBattleSummary } from './battle-summary-loader';
 import { EconomyHint } from './economy-hint';
 import { LeftPanelToggle } from './left-panel-toggle';
@@ -106,7 +106,7 @@ export class OnlineApplication implements SceneApplication {
   private spectating = false;
   private ranking: RankingOverlay;
   /** Item 7 of the 2D gap list: result banner when my battle ends, bolts into my HP bar when I lose HP. */
-  private outcome: BattleOutcome;
+  private outcome: LazyBattleOutcome;
   /** Item 3: placement card the moment I am eliminated while the match goes on. */
   private elimination: EliminationCard;
   /** PR8: the match's opening encounter (intro card, opening-round banner, "本局奇遇" chip, 3-5 monkey toast). */
@@ -166,7 +166,7 @@ export class OnlineApplication implements SceneApplication {
     this.leftToggle = new LeftPanelToggle();
     const topbar = this.sidebar.root.querySelector('.online-topbar'); topbar?.insertBefore(this.sound.createToggle(), topbar.querySelector('.online-connection'));
     this.ranking = new RankingOverlay(document.body, () => this.again());
-    this.outcome = new BattleOutcome(frame);
+    this.outcome = new LazyBattleOutcome(frame);
     this.elimination = new EliminationCard(document.body, () => this.again());
     this.opening = new OpeningEncounterHud(frame, true, this.sidebar.encounterSlot);
     this.session.pause('lobby');

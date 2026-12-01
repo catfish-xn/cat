@@ -20,7 +20,7 @@ vi.mock('../src/rendering/online/economy-hint', () => ({ EconomyHint: widgets.Wi
 vi.mock('../src/rendering/online/left-panel-toggle', () => ({ LeftPanelToggle: widgets.Widget }));
 vi.mock('../src/rendering/online/sound', () => ({ OnlineSound: widgets.Widget }));
 vi.mock('../src/rendering/online/ranking', () => ({ RankingOverlay: widgets.Widget, EliminationCard: widgets.Widget }));
-vi.mock('../src/rendering/online/battle-outcome', () => ({ BattleOutcome: widgets.Widget }));
+vi.mock('../src/rendering/online/battle-outcome-loader', () => ({ LazyBattleOutcome: widgets.Widget }));
 vi.mock('../src/rendering/opening-encounter-hud', () => ({ OpeningEncounterHud: widgets.Widget }));
 import type { UnitView } from '../src/presentation/unit-view';
 import { OnlineApplication } from '../src/rendering/online/online-application';
