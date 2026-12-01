@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AMBESSA_CHAIN_SWIPE_DELAY, AMBESSA_CHAIN_SWIPE_FADE, CUE_BRANCHES, CUE_OVERRIDES, EMITTER_ALPHA } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { withCueOverrides } from '../src/rendering/three-mode/vfx-ltk/loader';
+import { readVfxSystem } from '../src/rendering/three-mode/vfx-ltk/engine/parsing/readVfxSystem';
 
 // Fable 11-25: Ambessa's chain-stance swipe sits on her (the unit's own anchor, facing her primary target), not on her
 // weapon locator, where it turned with the weapon and flew off over her head. Nothing else in her list changes.
@@ -39,5 +40,11 @@ describe.skipIf(!root)("Ambessa's row against her exported list (VFX_LTK_ROOT)",
     const index = JSON.parse(readFileSync(join(root!, 'set13/tft13_ambessa/index.json'), 'utf8'));
     const exported = (index.skills.ambessa as { system: string; bone?: string }[]).map(c => (c.system === SWIPE ? (({ bone: _, ...rest }) => ({ ...rest, delay: AMBESSA_CHAIN_SWIPE_DELAY }))(c) : c));
     expect(CUE_OVERRIDES.ambessa).toEqual(exported);
+  });
+  it('every emitter the fade names is in her swipe system (a misspelt name would fade nothing)', () => {
+    const index = JSON.parse(readFileSync(join(root!, 'set13/tft13_ambessa/index.json'), 'utf8'));
+    const model = readVfxSystem(JSON.parse(readFileSync(join(root!, 'set13/tft13_ambessa', index.systems[SWIPE]), 'utf8')));
+    const names = new Set(model.emitters.map(e => e.name));
+    for (const name of Object.keys(EMITTER_ALPHA[SWIPE]!)) expect(names.has(name), name).toBe(true);
   });
 });
