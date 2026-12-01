@@ -864,6 +864,14 @@
       "currentSha256": "e983009e722f89e1cac8ac3e7111a3365a2cdbbb98cb1122d6bcebfff4a293f6",
       "firstDifferentByte": 0
     },
+    "tests/castcmp-me-team.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 3329,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "8fa524171de1b6547da67d0d9f97602c56dbad8a222a4f531f154b7a2267eae8",
+      "firstDifferentByte": 0
+    },
     "tests/castcmp-probe-emitters.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
