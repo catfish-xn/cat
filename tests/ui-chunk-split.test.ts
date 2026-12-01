@@ -257,3 +257,238 @@ describe('the help button (2D bundle budget 11-28)', () => {
     expect(scene).toMatch(/help: \(\) => openHelpOnDemand\(helpSlot, \(\) => !!this\.strategyPanel, helpChunk\)/);
   });
 });
+
+// 2D bundle budget 12-01: panels shown only at certain moments stand in for themselves until their chunk arrives.
+type Place = { hidden: boolean; removed: boolean; replacedWith?: unknown[]; firstElementChild: unknown; remove(): void; replaceWith(...nodes: unknown[]): void; append(node: unknown): void };
+function stubPlaces() {
+  const made: Place[] = [];
+  vi.stubGlobal('document', { createElement: () => {
+    const node: Place = { hidden: false, removed: false, firstElementChild: null, remove() { node.removed = true; },
+      replaceWith(...nodes: unknown[]) { node.replacedWith = nodes; }, append(child: unknown) { node.firstElementChild ??= child; } };
+    made.push(node); return node;
+  } });
+  const host = () => ({ appended: [] as unknown[], append(node: unknown) { this.appended.push(node); } });
+  return { made, host };
+}
+
+describe('the battle outcome before and after its chunk (2D bundle budget 12-01)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+  type Outcome = { showResult: (...args: unknown[]) => void; hit: (...args: unknown[]) => void; debug: () => unknown; clear: () => void; dispose: () => void };
+  const outcomeModule = (calls: unknown[][], banner: unknown) => ({ BattleOutcome: class {
+    constructor(holder: { append(node: unknown): void }) { holder.append(banner); }
+    showResult(...args: unknown[]) { calls.push(['showResult', ...args]); } hit(...args: unknown[]) { calls.push(['hit', ...args]); }
+    debug() { return { banner: '胜利' }; } clear() { calls.push(['clear']); } dispose() { calls.push(['dispose']); } } as unknown as new (frame: unknown) => Outcome });
+  it('keeps a hidden place in the frame, reads as never shown, and shows only the latest banner once it arrives, where the place was', async () => {
+    const { LazyBattleOutcome } = await import('../src/rendering/online/battle-outcome-loader');
+    const { made, host } = stubPlaces(), frame = host(), held = heldChunk<{ BattleOutcome: new (frame: unknown) => Outcome }>();
+    const outcome = new LazyBattleOutcome(frame as never, held.chunk as never);
+    expect(held.prefetches).toHaveBeenCalledTimes(1);
+    expect(frame.appended).toEqual([made[0]]); expect(made[0]!.hidden).toBe(true);
+    expect(outcome.debug()).toEqual({ banner: null, last: null, flying: 0 });
+    outcome.showResult('enemyWin', 'A'); outcome.showResult('playerWin', 'B');
+    expect(held.loads).toHaveBeenCalled();
+    const calls: unknown[][] = [], banner = { id: 'battle-outcome' };
+    held.arrive(outcomeModule(calls, banner));
+    expect(calls).toEqual([['showResult', 'playerWin', 'B']]);
+    expect(made[0]!.replacedWith).toEqual([banner]);
+    const onDone = () => undefined;
+    outcome.hit('source' as never, 'target' as never, 3, 5, onDone);
+    expect(calls.at(-1)).toEqual(['hit', 'source', 'target', 3, 5, onDone]);
+    expect(outcome.debug()).toEqual({ banner: '胜利' });
+    outcome.dispose(); expect(calls.at(-1)).toEqual(['dispose']);
+  });
+  it('a hit before the chunk arrives draws nothing and still runs onDone when the hit would have ended, loading the chunk', async () => {
+    vi.useFakeTimers();
+    const { LazyBattleOutcome, hitDuration } = await import('../src/rendering/online/battle-outcome-loader');
+    const { host } = stubPlaces(), held = heldChunk<{ BattleOutcome: new (frame: unknown) => Outcome }>();
+    const outcome = new LazyBattleOutcome(host() as never, held.chunk as never), done = vi.fn();
+    outcome.hit({} as never, {} as never, 4, 7, done);
+    expect(held.loads).toHaveBeenCalled();
+    vi.advanceTimersByTime(hitDuration(4) - 1); expect(done).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1); expect(done).toHaveBeenCalledTimes(1);
+    // The chunk arriving later does not play that hit again.
+    const calls: unknown[][] = []; held.arrive(outcomeModule(calls, {}));
+    expect(calls).toEqual([]);
+    expect(hitDuration(1)).toBe(620); expect(hitDuration(4)).toBe(620 + 3 * 90); expect(hitDuration(20)).toBe(620 + 7 * 90);
+  });
+  it('clearing before the chunk arrives drops the kept banner; disposing before it arrives never builds and leaves no place', async () => {
+    const { LazyBattleOutcome } = await import('../src/rendering/online/battle-outcome-loader');
+    const { made, host } = stubPlaces(), held = heldChunk<{ BattleOutcome: new (frame: unknown) => Outcome }>();
+    const outcome = new LazyBattleOutcome(host() as never, held.chunk as never);
+    outcome.showResult('draw', null); outcome.clear();
+    const calls: unknown[][] = []; held.arrive(outcomeModule(calls, {}));
+    expect(calls).toEqual([]);
+    const later = heldChunk<{ BattleOutcome: new (frame: unknown) => Outcome }>(), build = vi.fn();
+    const gone = new LazyBattleOutcome(host() as never, later.chunk as never);
+    gone.dispose(); later.arrive({ BattleOutcome: build as never });
+    expect(build).not.toHaveBeenCalled(); expect(made.at(-1)!.removed).toBe(true);
+  });
+  it('loads the battle outcome module on demand, once per page', async () => {
+    const { createBattleOutcomeChunk, battleOutcomeChunk } = await import('../src/rendering/online/battle-outcome-loader');
+    expect(typeof (await createBattleOutcomeChunk().load()).BattleOutcome).toBe('function');
+    expect(battleOutcomeChunk()).toBe(battleOutcomeChunk());
+  });
+});
+
+describe('the final standings and the placement card before and after their chunk (2D bundle budget 12-01)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type Shown = { root: unknown; showing?: boolean };
+  const rankingModule = (calls: unknown[][]) => {
+    const widget = (name: string) => class {
+      root = { id: name }; showing = false;
+      constructor(holder: { append(node: unknown): void }, readonly done: () => void) { holder.append(this.root); }
+      render(...args: unknown[]) { calls.push([name, 'render', ...args]); } renderFault(...args: unknown[]) { calls.push([name, 'renderFault', ...args]); }
+      show(...args: unknown[]) { this.showing = true; calls.push([name, 'show', ...args]); } hide() { this.showing = false; calls.push([name, 'hide']); }
+      dispose() { calls.push([name, 'dispose']); }
+    };
+    return { RankingOverlay: widget('ranking'), EliminationCard: widget('elimination') } as unknown as { RankingOverlay: new (...args: unknown[]) => Shown; EliminationCard: new (...args: unknown[]) => Shown };
+  };
+  it('keeps a hidden place for each, shows only the latest call once they arrive, where the places were, and loads at once when asked', async () => {
+    const { LazyRankingOverlay, LazyEliminationCard } = await import('../src/rendering/online/ranking-loader');
+    const { made, host } = stubPlaces(), body = host(), held = heldChunk<ReturnType<typeof rankingModule>>(), again = vi.fn();
+    const ranking = new LazyRankingOverlay(body as never, again, held.chunk as never), card = new LazyEliminationCard(body as never, again, held.chunk as never);
+    expect(held.prefetches).toHaveBeenCalledTimes(2);
+    expect(body.appended).toEqual([made[0], made[1]]); expect(made.slice(0, 2).every(place => place.hidden)).toBe(true);
+    expect(card.showing).toBe(false); expect(held.loads).not.toHaveBeenCalled();
+    card.show(6); card.show(5); ranking.renderFault('stuck'); ranking.render([{ seatId: 'me' }] as never, 'me');
+    expect(held.loads).toHaveBeenCalled();
+    const calls: unknown[][] = []; held.arrive(rankingModule(calls));
+    expect(calls).toEqual([['ranking', 'render', [{ seatId: 'me' }], 'me'], ['elimination', 'show', 5]]);
+    expect(made[0]!.replacedWith).toEqual([{ id: 'ranking' }]); expect(made[1]!.replacedWith).toEqual([{ id: 'elimination' }]);
+    expect(card.showing).toBe(true);
+    card.hide(); expect(card.showing).toBe(false); expect(calls.at(-1)).toEqual(['elimination', 'hide']);
+    ranking.dispose(); card.dispose(); expect(calls.slice(-2)).toEqual([['ranking', 'dispose'], ['elimination', 'dispose']]);
+  });
+  it('hiding before the chunk arrives drops the kept call; disposing first never builds and leaves no place', async () => {
+    const { LazyRankingOverlay, LazyEliminationCard } = await import('../src/rendering/online/ranking-loader');
+    const { made, host } = stubPlaces(), held = heldChunk<ReturnType<typeof rankingModule>>();
+    const ranking = new LazyRankingOverlay(host() as never, () => undefined, held.chunk as never), card = new LazyEliminationCard(host() as never, () => undefined, held.chunk as never);
+    ranking.render([] as never, 'me'); ranking.hide(); card.show(3); card.dispose();
+    const calls: unknown[][] = []; held.arrive(rankingModule(calls));
+    expect(calls).toEqual([]); expect(made[1]!.removed).toBe(true); expect(made[1]!.replacedWith).toBeUndefined();
+  });
+  it('loads the ranking module on demand, once per page', async () => {
+    const { createRankingChunk, rankingChunk } = await import('../src/rendering/online/ranking-loader');
+    const module = await createRankingChunk().load();
+    expect([typeof module.RankingOverlay, typeof module.EliminationCard]).toEqual(['function', 'function']);
+    expect(rankingChunk()).toBe(rankingChunk());
+  });
+});
+
+describe('the scouting minimap before and after its chunk (2D bundle budget 12-01)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type Map = { root: { hidden: boolean }; render: (...args: unknown[]) => void; dispose: () => void };
+  const minimapModule = (calls: unknown[][], made: { onSelect?: unknown }) => ({ ScoutMinimap: class {
+    root = { hidden: false };
+    constructor(_holder: unknown, onSelect: unknown) { made.onSelect = onSelect; }
+    render(...args: unknown[]) { calls.push(['render', ...args]); } dispose() { calls.push(['dispose']); } } as unknown as new (...args: unknown[]) => Map });
+  it('keeps a hidden place, draws only the latest board once it arrives with the latest hidden state, where the place was', async () => {
+    const { LazyScoutMinimap } = await import('../src/rendering/online/scout-minimap-loader');
+    const { made, host } = stubPlaces(), app = host(), held = heldChunk<ReturnType<typeof minimapModule>>(), onSelect = vi.fn();
+    const map = new LazyScoutMinimap(app as never, onSelect, held.chunk as never);
+    expect(held.prefetches).toHaveBeenCalledTimes(1);
+    expect(app.appended).toEqual([made[0]]); expect(made[0]!.hidden).toBe(true);
+    map.hidden = true; expect(held.loads).not.toHaveBeenCalled();
+    map.render({ seats: [1] } as never, null); map.render({ seats: [2] } as never, 's2'); map.hidden = false;
+    expect(held.loads).toHaveBeenCalled();
+    const calls: unknown[][] = [], built: { onSelect?: unknown } = {};
+    held.arrive(minimapModule(calls, built));
+    expect(calls).toEqual([['render', { seats: [2] }, 's2']]); expect(built.onSelect).toBe(onSelect);
+    const root = (made[0]!.replacedWith as { hidden: boolean }[])[0]!;
+    expect(root.hidden).toBe(false);
+    map.hidden = true; expect(root.hidden).toBe(true); expect(map.hidden).toBe(true);
+    map.render(null, null); expect(calls.at(-1)).toEqual(['render', null, null]);
+    map.dispose(); expect(calls.at(-1)).toEqual(['dispose']);
+  });
+  it('a map hidden before its chunk arrives is built hidden; one disposed first never builds and leaves no place', async () => {
+    const { LazyScoutMinimap } = await import('../src/rendering/online/scout-minimap-loader');
+    const { made, host } = stubPlaces(), held = heldChunk<ReturnType<typeof minimapModule>>();
+    const map = new LazyScoutMinimap(host() as never, () => undefined, held.chunk as never);
+    map.render(null, null); map.hidden = true;
+    const gone = new LazyScoutMinimap(host() as never, () => undefined, held.chunk as never); gone.dispose();
+    const calls: unknown[][] = []; held.arrive(minimapModule(calls, {}));
+    expect((made[0]!.replacedWith as { hidden: boolean }[])[0]!.hidden).toBe(true);
+    expect(calls).toEqual([['render', null, null]]); expect(made[1]!.removed).toBe(true); expect(made[1]!.replacedWith).toBeUndefined();
+  });
+  it('loads the minimap module on demand, once per page', async () => {
+    const { createScoutMinimapChunk, scoutMinimapChunk } = await import('../src/rendering/online/scout-minimap-loader');
+    expect(typeof (await createScoutMinimapChunk().load()).ScoutMinimap).toBe('function');
+    expect(scoutMinimapChunk()).toBe(scoutMinimapChunk());
+  });
+});
+
+describe('the opening encounter HUD before and after its chunk (2D bundle budget 12-01)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type Hud = { banner: unknown; chip: unknown; toast: unknown; card: unknown; tooltip: unknown; update: (input: unknown) => void; hideAll: () => void;
+    forgetMatch: () => void; debug: () => unknown; dispose: () => void };
+  const hudModule = (calls: unknown[][]) => ({ OpeningEncounterHud: class {
+    banner = 'banner'; chip = 'chip'; toast = 'toast'; card = 'card'; tooltip = 'tooltip';
+    constructor(...args: unknown[]) { calls.push(['new', ...args.slice(1)]); }
+    update(input: unknown) { calls.push(['update', input]); } hideAll() { calls.push(['hideAll']); } forgetMatch() { calls.push(['forgetMatch']); }
+    debug() { return { banner: 'shown' }; } dispose() { calls.push(['dispose']); } } as unknown as new (...args: unknown[]) => Hud });
+  const view = (round: number) => ({ encounter: { encounterId: 'e' }, matchKey: 'm', round });
+  function stubBody() {
+    const places = stubPlaces(), body = places.host();
+    vi.stubGlobal('document', { ...(globalThis as unknown as { document: object }).document, body });
+    return { ...places, body };
+  }
+  it('online: keeps places in the frame, the stage slot and the page; a view with an encounter loads at once and only the latest shows on arrival', async () => {
+    const { LazyOpeningEncounterHud } = await import('../src/rendering/opening-encounter-hud-loader');
+    const { made, host, body } = stubBody(), frame = host(), slot = host(), held = heldChunk<ReturnType<typeof hudModule>>();
+    const hud = new LazyOpeningEncounterHud(frame as never, true, slot as never, held.chunk as never);
+    expect(held.prefetches).toHaveBeenCalledTimes(1);
+    expect([frame.appended, slot.appended, body.appended]).toEqual([[made[0]], [made[1]], [made[2]]]);
+    expect(made.slice(0, 3).every(place => place.hidden)).toBe(true);
+    expect(hud.debug()).toEqual({ banner: null, chip: null, card: null, toast: null });
+    hud.update(view(1) as never);
+    expect(held.loads).toHaveBeenCalledTimes(1); // at once, not on the idle prefetch
+    hud.update(view(2) as never);
+    const calls: unknown[][] = []; held.arrive(hudModule(calls));
+    expect(calls).toEqual([['new', true, slot], ['update', view(2)]]);
+    expect([made[0]!.replacedWith, made[1]!.replacedWith, made[2]!.replacedWith]).toEqual([['banner', 'toast'], ['chip'], ['tooltip', 'card']]);
+    expect(hud.debug()).toEqual({ banner: 'shown' });
+    hud.update({ encounter: null, matchKey: 'm', round: 3 } as never); hud.hideAll(); hud.forgetMatch();
+    expect(calls.slice(2)).toEqual([['update', { encounter: null, matchKey: 'm', round: 3 }], ['hideAll'], ['forgetMatch']]);
+    hud.dispose(); expect(calls.at(-1)).toEqual(['dispose']);
+  });
+  it('solo: banner, chip and toast in the frame, the card in the page', async () => {
+    const { LazyOpeningEncounterHud } = await import('../src/rendering/opening-encounter-hud-loader');
+    const { made, host } = stubBody(), held = heldChunk<ReturnType<typeof hudModule>>();
+    new LazyOpeningEncounterHud(host() as never, false, null, held.chunk as never);
+    const calls: unknown[][] = []; held.arrive(hudModule(calls));
+    expect(calls).toEqual([['new', false, null]]);
+    expect([made[0]!.replacedWith, made[1]!.replacedWith]).toEqual([['banner', 'chip', 'toast'], ['card']]);
+  });
+  it('a view without an encounter and hideAll drop the kept view without loading; forgetMatch forgets the intros shown at once', async () => {
+    const { LazyOpeningEncounterHud } = await import('../src/rendering/opening-encounter-hud-loader');
+    const { host } = stubBody(), held = heldChunk<ReturnType<typeof hudModule>>();
+    const stored = new Map([['cat:opening-intro:m|e', '1'], ['other', 'x']]);
+    vi.stubGlobal('window', { sessionStorage: { get length() { return stored.size; }, key: (index: number) => [...stored.keys()][index] ?? null,
+      removeItem: (key: string) => { stored.delete(key); } } });
+    const hud = new LazyOpeningEncounterHud(host() as never, false, null, held.chunk as never);
+    hud.update({ encounter: null, matchKey: 'm', round: 1 } as never); hud.hideAll(); hud.forgetMatch();
+    expect(held.loads).not.toHaveBeenCalled();
+    expect([...stored.keys()]).toEqual(['other']);
+    hud.update(view(1) as never); hud.hideAll(); hud.update(view(4) as never);
+    const calls: unknown[][] = []; held.arrive(hudModule(calls));
+    expect(calls).toEqual([['new', false, null], ['update', view(4)]]);
+    const later = heldChunk<ReturnType<typeof hudModule>>(), gone = new LazyOpeningEncounterHud(host() as never, false, null, later.chunk as never);
+    gone.update(view(1) as never); gone.dispose();
+    const none: unknown[][] = []; later.arrive(hudModule(none));
+    expect(none).toEqual([]);
+  });
+  it('the solo board scene and the online application build the stand-ins, not the panels', async () => {
+    const { readFileSync } = await import('node:fs');
+    const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+    expect(read('../src/rendering/BoardScene.ts')).toMatch(/this\.soloOpening = client \? null : new LazyOpeningEncounterHud\(boardFrame\);/);
+    const online = read('../src/rendering/online/online-application.ts');
+    for (const made of [/new LazyScoutMinimap\(app,/, /new LazyRankingOverlay\(document\.body,/, /new LazyBattleOutcome\(frame\)/, /new LazyEliminationCard\(document\.body,/,
+      /new LazyOpeningEncounterHud\(frame, true, this\.sidebar\.encounterSlot\)/]) expect(online).toMatch(made);
+    expect(online).not.toMatch(/from '\.\/(?:battle-outcome|ranking|scout-minimap)'|from '\.\.\/opening-encounter-hud'/);
+  });
+  it('loads the opening encounter HUD module on demand, once per page', async () => {
+    const { createOpeningHudChunk, openingHudChunk } = await import('../src/rendering/opening-encounter-hud-loader');
+    expect(typeof (await createOpeningHudChunk().load()).OpeningEncounterHud).toBe('function');
+    expect(openingHudChunk()).toBe(openingHudChunk());
+  });
+});
