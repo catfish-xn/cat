@@ -82,3 +82,38 @@ describe('hits of one play on one target merge (TimelineCue.mergeTicks)', () => 
     expect(rows.filter(r => r.event === 'hit').map(r => r.targetId)).toEqual(['foe3', 'foe2']);
   });
 });
+
+describe('a flight by distance from the primary target (TimelineCue.fromPrimary with flightTicks)', () => {
+  // Synthetic units stand on a slant (caster, primary, other): the primary is about half as far from "other" as the caster.
+  const bounce = { perCell: 1, min: 1 };
+  const shot: TimelineCue = { ...split, flightTicks: bounce, travelSeconds: 0.1, duration: 0.3 };
+  const hit: TimelineCue = { system: 'sample', action: 'cast', event: 'hit', everyReceipt: true, fromPrimary: true, flightTicks: bounce, delay: 0.5, duration: 1 };
+  const cells = (a: any, b: any) => Math.hypot(b.x - a.x, b.z - a.z) / (Math.sqrt(3) * 34);
+  it('the projectile flies as long as the distance from the primary target, not from the caster', async () => {
+    const { runtime, units } = await setup([shot]);
+    const p = units.get('primary')!.root.position, o = units.get('other')!.root.position, c = units.get('caster')!.root.position;
+    expect(cells(c, o)).toBeGreaterThan(cells(p, o) * 1.5);
+    runtime.play('caitlyn', 'caster', ['primary', 'other']);
+    runtime.update(1 / 30, new Camera());
+    expect(built).toHaveLength(1);
+    expect(built[0].options.projectileSeconds).toBeCloseTo(Math.ceil(cells(p, o)) * 0.05, 6);
+    runtime.dispose();
+  });
+  it('the hit plays on its own target once that flight has passed, and still plays when the primary target is gone', async () => {
+    let { runtime, units } = await setup([hit]);
+    const p = units.get('primary')!.root.position, o = units.get('other')!.root.position;
+    const lands = 0.5 + Math.ceil(cells(p, o)) * 0.05;
+    runtime.play('caitlyn', 'caster', ['primary', 'other']);
+    for (let t = 0; t < lands - 0.05; t += 1 / 60) runtime.update(1 / 60, new Camera());
+    expect(built).toHaveLength(0);
+    for (let t = 0; t < 0.1; t += 1 / 60) runtime.update(1 / 60, new Camera());
+    expect(built).toHaveLength(1);
+    expect(built[0].options.anchor.originAt(0)).not.toEqual(toSystem(p.x, p.y, p.z));
+    runtime.dispose();
+    ({ runtime, units } = await setup([hit]));
+    runtime.play('caitlyn', 'caster', ['gone', 'other']);
+    for (let t = 0; t < 0.5 + 0.05 + 0.1; t += 1 / 60) runtime.update(1 / 60, new Camera());
+    expect(built).toHaveLength(1);
+    runtime.dispose();
+  });
+});
