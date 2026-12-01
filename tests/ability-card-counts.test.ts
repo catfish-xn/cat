@@ -75,18 +75,18 @@ const shown = (id: string, star: StarLevel, key: string) => abilityDisplayValues
 describe('ability card: how many enemies a real cast hits', () => {
   // [card id, hero, ability, caster row, ticks, the card's count, what the fight is counted by]
   const CASES: readonly [string, string, string, number, number, (star: StarLevel) => number, (events: readonly CombatEvent[]) => number][] = [
-    ['scar: the nearest NumEnemies enemies', 'scar', 'scar-ability', 4, 5, s => shown('scar', s, 'NumEnemies'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
-    ['blitzcrank: the nearest NumEnemies enemies', 'blitzcrank', 'blitzcrank-ability', 4, 40, s => shown('blitzcrank', s, 'NumEnemies'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
-    ['leblanc: chains the nearest ChainTargets', 'leblanc', 'leblanc-ability', 4, 5, s => shown('leblanc', s, 'ChainTargets'), e => new Set(skillPackets(e).filter(p => p.tick <= 1).map(p => p.unitId)).size],
-    ['ekko: the target and NumBonusEnemies others', 'ekko', 'ekko-ability', 4, 5, s => 1 + shown('ekko', s, 'NumBonusEnemies'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
-    ['zyra: the target and NumSmallerVines smaller vines', 'zyra', 'zyra-ability', 4, 40, s => 1 + shown('zyra', s, 'NumSmallerVines'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
-    ['ziggs: the bomb and NumBombs mini-bombs', 'ziggs', 'ziggs-ability', 4, 5, s => 1 + shown('ziggs', s, 'NumBombs'), e => skillPackets(e).length],
+    ['scar: as many nearest enemies as the card says', 'scar', 'scar-ability', 4, 5, s => shown('scar', s, 'NumEnemies'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
+    ['blitzcrank: as many nearest enemies as the card says', 'blitzcrank', 'blitzcrank-ability', 4, 40, s => shown('blitzcrank', s, 'NumEnemies'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
+    ['leblanc: chains as many nearest enemies as the card says', 'leblanc', 'leblanc-ability', 4, 5, s => shown('leblanc', s, 'ChainTargets'), e => new Set(skillPackets(e).filter(p => p.tick <= 1).map(p => p.unitId)).size],
+    ['ekko: the target and as many others as the card says', 'ekko', 'ekko-ability', 4, 5, s => 1 + shown('ekko', s, 'NumBonusEnemies'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
+    ['zyra: the target and as many smaller vines as the card says', 'zyra', 'zyra-ability', 4, 40, s => 1 + shown('zyra', s, 'NumSmallerVines'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
+    ['ziggs: the bomb and as many mini-bombs as the card says', 'ziggs', 'ziggs-ability', 4, 5, s => 1 + shown('ziggs', s, 'NumBombs'), e => skillPackets(e).length],
     ['mel: a barrage on the nearby enemies her card names', 'mel', 'mel-ability', 5, 80, () => 3, e => new Set(skillPackets(e).map(p => p.unitId)).size],
   ];
   for (const [name, hero, abilityId, row, ticks, card, fight] of CASES) it(name, () => {
     for (const star of [1, 2] as const) expect(fight(crowdedCast(hero, abilityId, star, row, ticks)), `${star}★`).toBe(card(star));
   });
-  it('heimerdinger: the first cast sends StartingRockets rockets', () => {
+  it('heimerdinger: the first cast sends as many rockets as the card says', () => {
     const launched = crowdedCast('heimerdinger', 'heimerdinger-ability', 2, 4, 40).filter(e => e.type === 'abilityProjectileLaunched');
     expect((launched[0] as { count?: number } | undefined)?.count).toBe(shown('heimerdinger', 2, 'StartingRockets'));
   });
@@ -94,8 +94,8 @@ describe('ability card: how many enemies a real cast hits', () => {
     const shielded = new Set(crowdedCast('mel', 'mel-ability', 2, 5, 3).filter(e => e.type === 'shieldLayerChanged' && e.reason === 'granted').map(e => (e as { layer: { targetId: string } }).layer.targetId));
     expect(shielded.size).toBe(1 + 2);
   });
-  // Known mismatch (12-01): the card (14.24 client text) sends NumOfCrows (8) crows, each to a nearby enemy; the fight strikes the
-  // target and NumOfNearbyTargets (3) other enemies. Reported to the coordinator; not changed here.
+  // Known mismatch (12-01): the card sends its crow count of crows, each to a nearby enemy; the fight strikes the target and a
+  // smaller number of other enemies. Reported to the coordinator; not changed here.
   it.fails('swain (back-row form): one crow to a nearby enemy per crow on the card', () => {
     const events = crowdedCast('swain', 'swain-ranged-ability', 2, 6, 5);
     expect(new Set(skillPackets(events).map(p => p.unitId)).size - 1).toBe(shown('swain-ranged', 2, 'NumOfCrows'));
