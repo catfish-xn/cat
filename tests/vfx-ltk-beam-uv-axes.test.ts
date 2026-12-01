@@ -24,9 +24,11 @@ function draw(length: number, birth = 0) {
 /** The texture's [u, v] spans over the four corners: [low, high] of each. */
 const spans = (uv: Float32Array) => [0, 1].map(k => { const v = [0, 1, 2, 3].map(i => uv[i * 2 + k]); return [Math.min(...v), Math.max(...v)]; });
 
-afterEach(() => { BEAM_UV.axes = 'beam'; });
+const SHIPPED = BEAM_UV.axes;
+afterEach(() => { BEAM_UV.axes = SHIPPED; });
 describe('which axes a beam layer\'s own texture transform acts on (BEAM_UV, recording experiment)', () => {
-  it('beam (default, as before): the transform\'s first axis runs along the beam, so its second scales across', () => {
+  it('beam (the convention before): the transform\'s first axis runs along the beam, so its second scales across', () => {
+    BEAM_UV.axes = 'beam';
     const [u, v] = spans(draw(900));
     expect(u[1] - u[0]).toBeCloseTo(5, 6); // across: 5 repeats over the width
     expect(v[1] - v[0]).toBeCloseTo(3, 6); // along: 900 / 300
