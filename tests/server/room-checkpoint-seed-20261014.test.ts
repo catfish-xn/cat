@@ -40,7 +40,9 @@ describe('room checkpoint: seed 20261014 round 23', () => {
       expect(room.state.fault).toBeNull(); // the live room froze this round without a fault
     } finally { bots.dispose(); room.dispose(); }
     const cp = checkpoint!;
-    expect(cp.state.seats.filter(s => s.alive)).toHaveLength(7);
+    // Rule chain #877 (2026-12-01): battle results moved, so one more seat is out by round 23 (7 -> 6). The regression it guards is
+    // unchanged: without the room fields outside state the restored room still faults below, with them it resumes.
+    expect(cp.state.seats.filter(s => s.alive)).toHaveLength(6);
     const replay = (withRoomPrivate: boolean) => {
       const c = new ManualClock(cp.time), r = new Room(cp.state.seats, options(c));
       seam(r).current = structuredClone(cp.state);

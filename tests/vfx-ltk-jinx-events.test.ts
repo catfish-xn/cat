@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
-import { JINX_ROCKET_EPICENTER, createBatch2VfxBridge } from '../src/rendering/three-mode/vfx-ltk/batch2-bridge';
-import { JINX_EVENT_SKILLS, JINX_EVENT_SYSTEMS, JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, JINX_ROCKET_FLOWN, JINX_ROCKET_FLIGHT_TICKS as RENDER_FLIGHT, jinxRocketTimes, jinxSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jinx';
+import { JINX_ROCKET_EPICENTER, createBatch2VfxBridge, jinxRocketCell } from '../src/rendering/three-mode/vfx-ltk/batch2-bridge';
+import { JINX_EVENT_SKILLS, JINX_EVENT_SYSTEMS, JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, JINX_ROCKET_FLOWN, JINX_ROCKET_FLIGHT_TICKS as RENDER_FLIGHT, JINX_ROCKET_FLIGHT_TICKS_BY_HEX as RENDER_BY_HEX, jinxRocketFlightTicks as renderFlightTicks, jinxRocketTimes, jinxSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jinx';
 import { arrivedShareAt, movementOf } from '../src/rendering/three-mode/vfx-ltk/engine/model/missileSteps';
 import { projectileFlight } from '../src/rendering/three-mode/vfx-ltk/particles';
 import { CUE_EXTRA_SKILLS, CUE_OVERRIDES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
-import { JINX_ROCKET_FLIGHT_TICKS, JINX_ROCKET_LAUNCH_TICKS } from '../src/simulation/cast-windup';
+import { JINX_ROCKET_FLIGHT_TICKS_BY_HEX, jinxRocketFlightTicks, JINX_ROCKET_LAUNCH_TICKS } from '../src/simulation/cast-windup';
+import { jinxRocketEpicenter } from '../src/simulation/ability-projectile';
+const JINX_ROCKET_FLIGHT_TICKS = jinxRocketFlightTicks(0);
 import { realUnits, runRealCombat } from '../dev/castcmp/real-combat';
 
 // Jinx's rocket (flash, flight, explosion) plays from the rules' events (11-21, rules 'jinx-rocket'), not at fixed times
@@ -43,6 +45,9 @@ describe("Jinx's rocket follows the rules' events", () => {
   });
   it('the rocket flies the rules\' flight (mirrored) to the board\'s centre', () => {
     expect(RENDER_FLIGHT).toBe(JINX_ROCKET_FLIGHT_TICKS);
+    // 12-01: the rules' flight by distance and the renderer's mirror agree hex by hex (0..7, past the board's farthest).
+    expect(RENDER_BY_HEX).toEqual(JINX_ROCKET_FLIGHT_TICKS_BY_HEX);
+    for (let hexes = 0; hexes <= 7; hexes++) expect(renderFlightTicks(hexes)).toBe(jinxRocketFlightTicks(hexes));
     expect(CUE_EXTRA_SKILLS['jinx-rocket-flight']!.find(c => c.event === 'projectile')).toMatchObject({ travelSeconds: JINX_ROCKET_FLIGHT_TICKS * 0.05, location: 'board' });
   });
   it('rocket: flash and flight queued on its launch, explosion on its landing', () => {
@@ -66,9 +71,11 @@ describe("Jinx's rocket from the real rules", () => {
     return { run, played, shown };
   };
   it('third cast (rocket): flash and flight on launch, explosion on landing', () => {
-    const { run, played } = playedFor(3);
+    const { run, played, shown: shownFor3 } = playedFor(3);
+    // Its landing is the rules' (12-01: its flight follows her distance to the epicenter), read from their launch event.
+    const launched = shownFor3.flat().find(e => e.type === 'abilityProjectileLaunched' && (e as any).skill === 'jinx-rocket') as any;
     expect(played.filter(p => p.skill.startsWith('jinx-rocket')).map(p => [p.skill, p.tick - run.castIndex]))
-      .toEqual([['jinx-rocket-flash', JINX_ROCKET_LAUNCH_TICKS], ['jinx-rocket-flight', JINX_ROCKET_LAUNCH_TICKS], ['jinx-rocket-boom', JINX_ROCKET_LAUNCH_TICKS + JINX_ROCKET_FLIGHT_TICKS]]);
+      .toEqual([['jinx-rocket-flash', JINX_ROCKET_LAUNCH_TICKS], ['jinx-rocket-flight', JINX_ROCKET_LAUNCH_TICKS], ['jinx-rocket-boom', JINX_ROCKET_LAUNCH_TICKS + launched.arrivalTick - launched.tick]]);
   });
   it('real rules: the rocket explodes on the cell the rules name (their marker once it is there; the board\'s centre before)', () => {
     const { played, shown } = playedFor(3);
@@ -240,5 +247,18 @@ describe("Jinx's rocket from the real rules", () => {
     turns.length = 0;
     bridge.event(cast(60, 'rocket'), false); bridge.event(rocket('abilityProjectileLaunched', 87), false);
     expect(turns).toEqual([]);
+  });
+
+  it('an enemy-side Jinx turns, on her rocket cast, to the mirrored centre cell on her enemies\' side', () => {
+    const turns: { id: string; point: unknown; seconds: number }[] = [];
+    const bridge = createBatch2VfxBridge({ unit: id => ({ definitionId: id === 'jx' ? 'jinx' : 'amumu', form: 'front', starLevel: 2, alive: true, team: 'enemy' }),
+      board: () => FRAME as never, play: () => true, facePoint: (id, point, seconds) => { turns.push({ id, point, seconds }); } });
+    bridge.event(cast(10, 'rocket'), true);
+    expect(turns).toEqual([{ id: 'jx', point: point(4, 3), seconds: JINX_ROCKET_FACING.holdSeconds }]);
+  });
+
+  it('the cell she turns to before the launch is the rules\' own landing cell, for both sides, on any board', () => {
+    for (const board of [FRAME, { ...FRAME, rows: 6, columns: 6 }, { ...FRAME, rows: 9, columns: 8 }, { ...FRAME, rows: 1, columns: 1 }])
+      for (const team of ['player', 'enemy'] as const) expect(jinxRocketCell(board as never, team)).toEqual(jinxRocketEpicenter(board, team));
   });
 });

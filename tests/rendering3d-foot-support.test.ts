@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { AnimationClip, AnimationMixer, Bone, BoxGeometry, Float32BufferAttribute, Group, MeshBasicMaterial,
   NumberKeyframeTrack, Quaternion, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3 } from 'three';
 import { animationEnvelope, animationEnvelopeSliced, fitModel, standingSupport } from '../src/rendering/three-mode/model-fit';
-import { createSupportSampler, supportRotation, supportVertices, updateModelGrounding, GROUNDING_BLEND_SECONDS, MESH_PENETRATION_RATIO } from '../src/rendering/three-mode/model-grounding';
+import { createSupportSampler, feetInPlace, supportRotation, supportVertices, updateModelGrounding, FEET_IN_PLACE_CLIPS, GROUNDING_BLEND_SECONDS, MESH_PENETRATION_RATIO } from '../src/rendering/three-mode/model-grounding';
+import { NumberKeyframeTrack as Track } from 'three';
 
 /** Two feet, an independent weapon and an unindexed skin vertex. No licensed assets or GPU. */
 function model(tilt = 0, propY = 15, segments = 2) {
@@ -196,6 +197,45 @@ describe('animated foot support calibration', () => {
         expect(toy.body.position.y).toBeCloseTo(fitted + 12, 5);
         updateModelGrounding(toy.body, false, 0.12);
         expect(toy.body.position.y).toBeCloseTo(fitted + 12, 5);
+      } finally { mixer.stopAllAction(); mixer.uncacheRoot(toy.body); }
+    } finally { toy.dispose(); }
+  });
+
+  it('a feet-in-place clip holds the feet where they stood in idle, blends in and out, and only for listed clips', () => {
+    expect(FEET_IN_PLACE_CLIPS).toEqual({ trundle: ['bite'] });
+    expect(feetInPlace('trundle', ['bite'])).toBe(true);
+    expect(feetInPlace('trundle', ['attack1'])).toBe(false);
+    expect(feetInPlace('warwick', ['bite'])).toBe(false);
+    expect(feetInPlace(null, ['bite'])).toBe(false);
+    const toy = model();
+    try {
+      const support = animationEnvelope(toy.body, toy.clips).support!;
+      fitModel(toy.body, { height: 92, unitScale: 1, sourceScale: 0.44, support });
+      const parent = new Group(); parent.add(toy.body);
+      const fitted = toy.body.position.clone();
+      // The bite: the skeleton root (and with it the feet) travels sideways and forward, as a clip's own root motion does.
+      const bite = new AnimationClip('bite', 1, [new Track('Root.position[x]', [0, 1], [0, 6]), new Track('Root.position[z]', [0, 1], [0, -4])]);
+      const mixer = new AnimationMixer(toy.body);
+      const feet = () => { const s = toy.measure(); return { x: s.center[0], z: s.center[2] }; };
+      try {
+        const idle = mixer.clipAction(toy.clip); idle.play(); mixer.setTime(0);
+        for (let i = 0; i < 3; i++) updateModelGrounding(toy.body, true, 0.05, { pin: false });
+        const rest = feet();
+        idle.stop(); mixer.clipAction(bite).play(); mixer.setTime(0.75); // inside the loop (1 would wrap to 0)
+        updateModelGrounding(toy.body, false, 0, { pin: true });
+        const moved = feet();
+        expect(Math.hypot(moved.x - rest.x, moved.z - rest.z)).toBeGreaterThan(1); // not yet held: the blend starts at 0
+        for (let i = 0; i < 4; i++) updateModelGrounding(toy.body, false, GROUNDING_BLEND_SECONDS / 2, { pin: true });
+        const held = feet();
+        expect(held.x).toBeCloseTo(rest.x, 3); expect(held.z).toBeCloseTo(rest.z, 3);
+        // Only the horizontal place changes: the vertical grounding of a non-idle clip is untouched by the pin.
+        expect(toy.body.position.y).toBeCloseTo(fitted.y, 5);
+        // Released: the offset blends back out over the same 120 ms, leaving no residue on the body's place.
+        for (let i = 0; i < 4; i++) updateModelGrounding(toy.body, false, GROUNDING_BLEND_SECONDS / 2, { pin: false });
+        expect(toy.body.position.x).toBeCloseTo(fitted.x, 5); expect(toy.body.position.z).toBeCloseTo(fitted.z, 5);
+        // A model without feet handling (no `feet` argument) is never moved horizontally.
+        mixer.setTime(0.75); updateModelGrounding(toy.body, false, 1);
+        expect(toy.body.position.x).toBeCloseTo(fitted.x, 5); expect(toy.body.position.z).toBeCloseTo(fitted.z, 5);
       } finally { mixer.stopAllAction(); mixer.uncacheRoot(toy.body); }
     } finally { toy.dispose(); }
   });
