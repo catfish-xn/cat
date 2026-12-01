@@ -1,5 +1,5 @@
 import { hexDistance } from './board';
-import { cassiopeiaBoltFlightTicks, HEIMER_ROCKET_TIMING, jinxRocketFlightTicks, maddieShotFlightTicks, MEL_BOLT_TICKS_PER_HEX, MORDEKAISER_CLAW_TICKS } from './cast-windup';
+import { cassiopeiaBoltFlightTicks, HEIMER_ROCKET_TIMING, SWAIN_CROW_TICKS, swainCrowOnwardTicks, jinxRocketFlightTicks, maddieShotFlightTicks, MEL_BOLT_TICKS_PER_HEX, MORDEKAISER_CLAW_TICKS } from './cast-windup';
 import { melBolts } from './combat-six-cost';
 import type { CombatTask } from './combat-types';
 import type { AbilityContext } from './combat-s13-abilities';
@@ -11,27 +11,30 @@ import { byDistance, enemies, grantShield, origin, path, variable, type S13Unit 
  * (abilityProjectileLaunched) and settles on its arrival tick (abilityProjectileLanded, then its effect). A target that died
  * in flight takes nothing and no other one is picked (hit false), as ranged basic attacks do.
  */
-export type AbilityProjectileSkill = 'maddie-shot' | 'heimerdinger-rocket' | 'lux-shield' | 'mordekaiser-claw' | 'mel-barrage' | 'jinx-rocket' | 'mel-bolt' | 'cassiopeia-bolt';
-export const ABILITY_PROJECTILE_SKILLS: readonly AbilityProjectileSkill[] = ['maddie-shot', 'heimerdinger-rocket', 'lux-shield', 'mordekaiser-claw', 'mel-barrage', 'jinx-rocket', 'mel-bolt', 'cassiopeia-bolt'];
+export type AbilityProjectileSkill = 'maddie-shot' | 'heimerdinger-rocket' | 'lux-shield' | 'mordekaiser-claw' | 'mel-barrage' | 'jinx-rocket' | 'mel-bolt' | 'cassiopeia-bolt' | 'swain-crow' | 'swain-crow-onward' | 'nami-wave' | 'zoe-star' | 'tristana-ricochet';
+export const ABILITY_PROJECTILE_SKILLS: readonly AbilityProjectileSkill[] = ['maddie-shot', 'heimerdinger-rocket', 'lux-shield', 'mordekaiser-claw', 'mel-barrage', 'jinx-rocket', 'mel-bolt', 'cassiopeia-bolt', 'swain-crow', 'swain-crow-onward', 'nami-wave', 'zoe-star', 'tristana-ricochet'];
 /** The champion each projectile belongs to. */
 export const ABILITY_PROJECTILE_OWNER: Readonly<Record<AbilityProjectileSkill, string>> =
-  { 'maddie-shot': 'maddie', 'heimerdinger-rocket': 'heimerdinger', 'lux-shield': 'lux', 'mordekaiser-claw': 'mordekaiser', 'mel-barrage': 'mel', 'jinx-rocket': 'jinx', 'mel-bolt': 'mel', 'cassiopeia-bolt': 'cassiopeia' };
-/** A skillShot task: before launch (arrivalTick absent) it runs on its launch tick; after, on arrivalTick (= executeAtTick). */
-export interface SkillShotState { readonly skill: AbilityProjectileSkill; readonly arrivalTick?: number }
+  { 'maddie-shot': 'maddie', 'heimerdinger-rocket': 'heimerdinger', 'lux-shield': 'lux', 'mordekaiser-claw': 'mordekaiser', 'mel-barrage': 'mel', 'jinx-rocket': 'jinx', 'mel-bolt': 'mel', 'cassiopeia-bolt': 'cassiopeia',
+    'swain-crow': 'swain-ranged', 'swain-crow-onward': 'swain-ranged', 'nami-wave': 'nami', 'zoe-star': 'zoe', 'tristana-ricochet': 'tristana' };
+/** A skillShot task: before launch (arrivalTick absent) it runs on its launch tick; after, on arrivalTick (= executeAtTick).
+ * fromId: the unit a projectile flies on from (Swain's onward crows: his target), else it leaves from its caster. */
+export interface SkillShotState { readonly skill: AbilityProjectileSkill; readonly arrivalTick?: number; readonly fromId?: string }
 
 /** Schedules one projectile of a cast to leave on launchTick (ordinal of total; targetId null: Maddie aims when it leaves). */
 export function scheduleShot(unit: S13Unit, skill: AbilityProjectileSkill, launchTick: number, targetId: string | null, value: number,
-  seq: number, ordinal: number, total: number, cancellable = false): void {
+  seq: number, ordinal: number, total: number, cancellable = false, fromId?: string): void {
   unit.tasks.push({ key: JSON.stringify([unit.id, seq, 'skillShot', ordinal]), kind: 'skillShot', source: origin(unit), executeAtTick: launchTick,
-    targetId, amount: value, ordinal, total, cancellable, actionSeq: seq, shot: { skill } });
+    targetId, amount: value, ordinal, total, cancellable, actionSeq: seq, shot: fromId === undefined ? { skill } : { skill, fromId } });
 }
 
 /** Sends the projectile now (its launch tick): it lands on arrivalTick. */
-export function launchShot(ctx: AbilityContext, unit: S13Unit, task: CombatTask, targetId: string, arrivalTick: number): void {
+export function launchShot(ctx: AbilityContext, unit: S13Unit, task: CombatTask, targetId: string, arrivalTick: number, fromCell?: { col: number; row: number }): void {
   const skill = task.shot!.skill;
-  ctx.events.push({ type: 'abilityProjectileLaunched', tick: ctx.tick, sourceId: unit.id, targetId, arrivalTick, skill, ordinal: task.ordinal, actionSeq: task.actionSeq, count: task.total });
+  ctx.events.push({ type: 'abilityProjectileLaunched', tick: ctx.tick, sourceId: unit.id, targetId, arrivalTick, skill, ordinal: task.ordinal, actionSeq: task.actionSeq, count: task.total,
+    ...(fromCell ? { fromCell: { col: fromCell.col, row: fromCell.row } } : {}) });
   unit.tasks.push({ ...task, key: JSON.stringify([unit.id, task.actionSeq, 'skillShot', task.ordinal, 'flight']), executeAtTick: arrivalTick, targetId, cancellable: false,
-    shot: { skill, arrivalTick } });
+    shot: task.shot!.fromId === undefined ? { skill, arrivalTick } : { skill, arrivalTick, fromId: task.shot!.fromId } });
 }
 
 /** The hex Jinx's Death Rocket explodes on: the board has no centre hex, so the centre hex on her enemies' side, (columns-1)/2
@@ -76,6 +79,13 @@ export function executeSkillShot(ctx: AbilityContext, unit: S13Unit, task: Comba
       return;
     }
     if (shot.skill === 'cassiopeia-bolt') { const aim = ctx.units.find(u => u.id === task.targetId); launchShot(ctx, unit, task, task.targetId!, ctx.tick + cassiopeiaBoltFlightTicks(aim ? hexDistance(unit.cell, aim.cell) : 1)); return; }
+    if (shot.skill === 'swain-crow') { launchShot(ctx, unit, task, task.targetId!, ctx.tick + SWAIN_CROW_TICKS.flight); return; }
+    if (shot.skill === 'swain-crow-onward') {
+      // It flies on from his target's cell now (alive or fallen) to the enemy taken on the cast, swainCrowOnwardTicks a hex count;
+      // the launch carries that cell (fromCell), so the renderer starts it there even when the target is gone.
+      const from = ctx.units.find(u => u.id === shot.fromId), aim = ctx.units.find(u => u.id === task.targetId);
+      launchShot(ctx, unit, task, task.targetId!, ctx.tick + swainCrowOnwardTicks(from && aim ? hexDistance(from.cell, aim.cell) : 1), from?.cell); return;
+    }
     throw new RangeError('unlaunched skill shot ' + shot.skill);
   }
   // Jinx's rocket explodes on jinxRocketEpicenter (her enemies' side of the centre) whoever it was aimed at: every enemy there now takes the amount taken on the
@@ -104,6 +114,9 @@ export function executeSkillShot(ctx: AbilityContext, unit: S13Unit, task: Comba
     case 'mel-bolt': damage('magic', true); break;
     // Cassiopeia's main bolt (11-24): its magic damage on the target it was cast at, where it lands.
     case 'cassiopeia-bolt': damage('magic', false); break;
+    // Swain's back-row crows (12-01): his target's magic damage, then each nearby enemy's, where their crows land.
+    case 'swain-crow': damage('magic', false); break;
+    case 'swain-crow-onward': damage('magic', true); break;
     case 'lux-shield': grantShield(target, task.source, task.amount, ctx.tick + luxShieldTicks(unit), ctx.tick, ctx.events); break;
   }
 }
