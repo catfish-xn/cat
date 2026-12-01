@@ -22,9 +22,11 @@ import { packets } from './helpers/replay2-views';
 
 const STARS: readonly StarLevel[] = [1, 2, 3];
 const EXPERIMENT_BRANCH = /<spellActive enabled=TFT13_ExperimentActive[^>]*>[\s\S]*?<\/spellActive>/g;
-/** Card ids: every hero and every form swapper's back-row form. */
-const CARD_IDS = [...Object.keys(UNIT_DEFINITIONS), ...Object.keys(G23_UNITS).filter(id => id.endsWith('-ranged'))];
 const abilityIdOf = (id: string) => (UNIT_DEFINITIONS[id] ?? G23_UNITS[id])!.abilityId;
+/** Card ids: every unit whose ability has card data (heroes, summons, neutrals with a card) and every form swapper's back-row
+ * form. Units without card data (legacy test units, golems, armory keys) have no card and are left out here, not skipped. */
+const CARD_IDS = [...Object.keys(UNIT_DEFINITIONS), ...Object.keys(G23_UNITS).filter(id => id.endsWith('-ranged'))]
+  .filter(id => Object.hasOwn(S13_ABILITY_DATA, abilityIdOf(id)));
 /** Raw variable tokens the card shows (the Experiment branch is shown as "not enabled", so its tokens are left out). */
 function cardVariableTokens(id: string): string[] {
   const abilityId = abilityIdOf(id), data = S13_ABILITY_DATA[abilityId];
@@ -35,12 +37,12 @@ function cardVariableTokens(id: string): string[] {
 
 describe('ability card: numbers read from ability variables', () => {
   it('every raw variable on the card equals the one the fight reads, for every hero, form and star', () => {
-    let checked = 0;
+    let checked = 0; const skipped: string[] = [];
     for (const id of CARD_IDS) for (const star of STARS) {
       let shown: Readonly<Record<string, number>>;
-      try { shown = abilityDisplayValues(id, star); } catch { continue; }
+      try { shown = abilityDisplayValues(id, star); } catch { skipped.push(`${id} ${star}★ display`); continue; }
       const ability = resolveAbility(abilityIdOf(id), star);
-      if (ability.kind !== 's13') continue;
+      if (ability.kind !== 's13') { skipped.push(`${id} ${star}★ ${ability.kind}`); continue; }
       for (const key of cardVariableTokens(id)) {
         expect.soft(Object.hasOwn(ability.variables, key), `${id} ${star}★ ${key}: not read by the fight`).toBe(true);
         expect.soft(shown[key], `${id} ${star}★ ${key}`).toBeCloseTo(ability.variables[key]! / 10000, 9);
@@ -48,6 +50,9 @@ describe('ability card: numbers read from ability variables', () => {
       }
     }
     expect(checked).toBeGreaterThan(300);
+    // The forming dummy shares the training dummy's ability data but has no display source, so it shows no card (abilityText
+    // returns null for it). Any other skip is a card the check would silently miss.
+    expect(skipped).toEqual(STARS.map(star => `forming-dummy ${star}★ display`));
   });
 });
 
@@ -70,6 +75,12 @@ function crowdedCast(definitionId: string, abilityId: string, star: StarLevel, r
 }
 const skillPackets = (events: readonly CombatEvent[]) => packets(events).filter(p => p.source.ownerId === 'p' && p.source.sourceKind === 'ability');
 const shown = (id: string, star: StarLevel, key: string) => abilityDisplayValues(id, star)[key]!;
+/** A count written into Mel's hand-written card text (her card has no variable tokens for them). */
+function melCard(pattern: string): number {
+  const m = S13_ABILITY_DATA['mel-ability']!.description.match(new RegExp(pattern));
+  if (!m) throw new Error(`Mel's card has no ${pattern}`);
+  return Number(m[1]);
+}
 
 describe('ability card: how many enemies a real cast hits', () => {
   // [card id, hero, ability, caster row, ticks, the card's count, what the fight is counted by]
@@ -80,7 +91,7 @@ describe('ability card: how many enemies a real cast hits', () => {
     ['ekko: the target and as many others as the card says', 'ekko', 'ekko-ability', 4, 5, s => 1 + shown('ekko', s, 'NumBonusEnemies'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
     ['zyra: the target and as many smaller vines as the card says', 'zyra', 'zyra-ability', 4, 40, s => 1 + shown('zyra', s, 'NumSmallerVines'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
     ['ziggs: the bomb and as many mini-bombs as the card says', 'ziggs', 'ziggs-ability', 4, 5, s => 1 + shown('ziggs', s, 'NumBombs'), e => skillPackets(e).length],
-    ['mel: a barrage on the nearby enemies her card names', 'mel', 'mel-ability', 5, 80, () => 3, e => new Set(skillPackets(e).map(p => p.unitId)).size],
+    ['mel: a barrage on the nearby enemies her card names', 'mel', 'mel-ability', 5, 80, () => melCard('附近(\\d+)敌'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
   ];
   for (const [name, hero, abilityId, row, ticks, card, fight] of CASES) it(name, () => {
     for (const star of [1, 2] as const) expect(fight(crowdedCast(hero, abilityId, star, row, ticks)), `${star}★`).toBe(card(star));
@@ -91,7 +102,7 @@ describe('ability card: how many enemies a real cast hits', () => {
   });
   it('mel: the shield goes to her and the allies her card names near her landing cell', () => {
     const shielded = new Set(crowdedCast('mel', 'mel-ability', 2, 5, 3).filter(e => e.type === 'shieldLayerChanged' && e.reason === 'granted').map(e => (e as { layer: { targetId: string } }).layer.targetId));
-    expect(shielded.size).toBe(1 + 2);
+    expect(shielded.size).toBe(1 + melCard('附近(\\d+)友军'));
   });
   // Swain's back-row form (12-01, Fable: rule and card both stay; no project note on the card): the card (official text) sends
   // its crow count of crows, each to a nearby enemy, and does not say how many different enemies; the fight strikes the target
