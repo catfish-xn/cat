@@ -123,11 +123,18 @@ describe("the ring's plan rows in the runtime", () => {
     expect(dropped() - before).toBe(0);
   });
 
-  it('a crystal flies from its gate even after the caster is gone (the rules threw it on the cast)', async () => {
+  it('each crystal flies from its own gate, not from Jayce', async () => {
     const { runtime, step } = await setup();
     const plan = jayceRingPlan(BOARD, 2, k => 0.4 + k * 0.05);
     expect(runtime.play('ring', 'jy', ['t0', 't1'], 'cast', { strikePlan: plan })).toBe(true);
     step(0.5);
-    expect(built.filter(b => b.options.projectileSeconds !== undefined)).toHaveLength(2);
+    const flights = built.filter(b => b.options.projectileSeconds !== undefined);
+    expect(flights).toHaveLength(2);
+    // Each crystal leaves from its own gate, not from Jayce.
+    const { FX_SCALE } = await import('../src/rendering/three-mode/vfx-ltk/particles'), { AXIS_SIGN } = await import('../src/rendering/three-mode/vfx-ltk/space');
+    flights.forEach((b, k) => {
+      const at = b.options.anchor.originAt(0), gate = plan[k]!.point;
+      expect([at[0] * FX_SCALE * AXIS_SIGN[0], at[1] * FX_SCALE, at[2] * FX_SCALE].map(n => Math.round(n))).toEqual(gate.map(n => Math.round(n)));
+    });
   });
 });

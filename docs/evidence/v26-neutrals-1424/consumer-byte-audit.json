@@ -5110,6 +5110,14 @@
       "currentSha256": "220d10b71d73c4decd1021a69034311d3e346914935ba6d5042800d81bcc5573",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-jayce-ring.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 9751,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "811cdcbedf7e7771efe0b49e0eddb98d8ec121afc88670b95c41913d9b5d3ef0",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-jinx-events.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
