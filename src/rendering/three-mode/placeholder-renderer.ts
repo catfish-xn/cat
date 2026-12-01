@@ -367,7 +367,7 @@ interface PieceView {
   /** The body-local (x, z) offset the lunge has put on `body`, taken off again before the body changes. */
   lungeOffset: { x: number; z: number };
   /** Jayce's back-row leap (jayce-leap.ts): the body goes to the enemy and back; his bars and ring stay on his hex. */
-  leap: JayceLeap | null;
+  jayceLeap: JayceLeap | null;
   /** The body-local (x, z) offset the leap has put on `body`. */
   leapApplied: { x: number; z: number };
   /** While he is out of his hex: his body's materials swapped for faded clones. */
@@ -934,7 +934,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     });
     view.leapGhost = { swapped };
   };
-  function cancelLeap(view: PieceView): void { view.leap = null; setLeapOffset(view, 0, 0); setLeapGhost(view, false); }
+  function cancelLeap(view: PieceView): void { view.jayceLeap = null; setLeapOffset(view, 0, 0); setLeapGhost(view, false); }
   /** His back-row cast below 3 stars leaps to beside its target and back (jayce-leap.ts); the cast's action revision binds it. */
   const startLeap = (sourceId: string, targetId: string | undefined) => {
     const source = pieces.get(sourceId);
@@ -944,7 +944,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const offset = leapOffset(source.target, target.target);
     if (!offset || source.state.output.state !== 'cast') return;
     cancelLeap(source);
-    source.leap = new JayceLeap(offset.x, offset.z, source.state.output.revision);
+    source.jayceLeap = new JayceLeap(offset.x, offset.z, source.state.output.revision);
   };
   // A held body moves the same way, on its own applied offset so a lunge and a carry never undo each other.
   const setCarryOffset = (view: PieceView, x: number, z: number) => {
@@ -1179,7 +1179,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const view: PieceView = { root, stars: null, castIndex: 0, starHeight: PAWN_HEIGHT + STAR_GAP, overhead, state: new UnitActionState(piece.id, ACTION_CONFIG), body: null, lease: null, mixer: null, team: piece.team,
       definitionId: piece.definitionId, model, bodyRevision: 0, target: new Vector3(piece.x, 0, piece.y), placed: false, disposed: false, alive: true, dyingFor: null, modelScale: null,
       starLevel: piece.starLevel, form: 'back', attackCadence: new AttackCadence(), facing: null, facePoint: null, turn: new HeadingTurn(restHeading(piece.team)), onBench: false, dance: null, rise: false,
-      lunge: null, lungeOffset: { x: 0, z: 0 }, leap: null, leapApplied: { x: 0, z: 0 }, leapGhost: null, control: new ControlMotion(), halo: null, held: false, liftOffset: 0, leanOffset: 0, hop: null, starScale: 1,
+      lunge: null, lungeOffset: { x: 0, z: 0 }, jayceLeap: null, leapApplied: { x: 0, z: 0 }, leapGhost: null, control: new ControlMotion(), halo: null, held: false, liftOffset: 0, leanOffset: 0, hop: null, starScale: 1,
       lungeWorld: { x: 0, z: 0 }, follow: new OverheadFollow(), bodyModelId: null, carry: new CarryMotion(), holdPose: new HolderPose(), carryHolder: null, carryApplied: { x: 0, z: 0 } };
     root.rotation.y = view.turn.heading;
     attachBody(view); syncStars(view, piece);
@@ -2313,9 +2313,9 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       lighting.update(view, view.starHeight - STAR_GAP); // the contact shadow follows the drawn body
       if (view.lunge) { const offset = view.lunge.update(seconds); if (offset) setLungeOffset(view, offset.x, offset.z); else cancelLunge(view); }
       // Jayce's leap: on his hex again at once when he dies, is controlled or his cast gives way to anything else.
-      if (view.leap) {
+      if (view.jayceLeap) {
         const output = view.state.output;
-        const step = view.alive && !view.control.control && output.state === 'cast' && output.revision === view.leap.revision ? view.leap.update(seconds) : null;
+        const step = view.alive && !view.control.control && output.state === 'cast' && output.revision === view.jayceLeap.revision ? view.jayceLeap.update(seconds) : null;
         if (step) { setLeapOffset(view, step.x, step.z); setLeapGhost(view, step.ghosted); } else cancelLeap(view);
       }
       // Held up by another piece: it follows the holder's grip, and drops back at once if either of them dies.
