@@ -468,7 +468,7 @@ export interface BeamParticle {
  * Plain beams only; segment beams and trails are not affected.
  */
 export type BeamTextureAxes = 'beam' | 'texture' | 'texture-scale';
-export const BEAM_UV: { axes: BeamTextureAxes } = { axes: 'beam' };
+export const BEAM_UV: { axes: BeamTextureAxes } = { axes: 'texture-scale' };
 
 /** Scratch the beam write reuses. */
 const DELTA = new Float32Array(3);
