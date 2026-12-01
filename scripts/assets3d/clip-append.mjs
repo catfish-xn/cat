@@ -10,6 +10,12 @@
 // Usage: node scripts/assets3d/clip-append.mjs --from <root> --units <id,...> [--source <cache>] [--out <dir>]
 //   [--form-source <raw extraction root> --form-character <form character name>]: also the form's own actions
 //   (TIMED_FORM_ACTION_KEYS), recorded as the manifest entry's `timedFormAnimations`.
+// Plain clips: node scripts/assets3d/clip-append.mjs --from <root> --units <id> --keys <graph key hash,...> [...]
+//   appends the clips those keys of the unit's animation graph name, under their file names, with the same agreement
+//   check; the manifest entry is left as it is (the renderer names the clip itself). One unit per run.
+// A base whose joints sit at other rest translations than the conversion's (a rig recentred when it was compressed, rotation
+// and scale unchanged) has each such joint's translation keys shifted by the difference, in the check and in the appended
+// clips alike (restOffsets).
 
 /**
  * Per unit, the animation graph keys (as hashes) of its timed form's entry and exit clips, picked by what the clips do:
@@ -59,6 +65,30 @@ function floats(glb, index) {
 }
 
 /**
+ * Per joint name, the translation that moves the donor's rest position onto the base's: base rest minus donor rest, for a
+ * joint both carry whose rest rotation and scale agree within `tolerance` and whose rest translation differs by more than
+ * it. A joint whose rotation or scale differs is refused (clip-append-rest-differs): a shift cannot carry its keys over.
+ * `base` and `donor` are glTF JSON documents (nodes with optional translation, rotation and scale).
+ */
+export function restOffsets(base, donor, tolerance = 1e-3) {
+  const byName = new Map(base.nodes.map(n => [n.name, n])), offsets = new Map();
+  const rest = n => ({ t: n.translation ?? [0, 0, 0], r: n.rotation ?? [0, 0, 0, 1], s: n.scale ?? [1, 1, 1] });
+  for (const node of donor.nodes) {
+    const other = byName.get(node.name);
+    if (!other || node.mesh !== undefined) continue;
+    const a = rest(other), b = rest(node);
+    const rotation = Math.min(Math.max(...a.r.map((v, k) => Math.abs(v - b.r[k]))), Math.max(...a.r.map((v, k) => Math.abs(v + b.r[k]))));
+    const scale = Math.max(...a.s.map((v, k) => Math.abs(v - b.s[k]))), shift = a.t.map((v, k) => v - b.t[k]);
+    if (Math.max(...shift.map(Math.abs)) <= tolerance) continue;
+    if (rotation > tolerance || scale > tolerance) throw new Error(`clip-append-rest-differs:${node.name}`);
+    offsets.set(node.name, shift);
+  }
+  return offsets;
+}
+/** `values` (a VEC3 translation output) with `shift` added to every key; the input itself is not changed. */
+const shifted = (values, shift) => { const out = Float32Array.from(values); for (let i = 0; i < out.length; i++) out[i] += shift[i % 3]; return out; };
+
+/**
  * Appends `clips` (names of the donor's animations) to `base` (a GLB, compressed or not, whose buffer 0 is its BIN
  * chunk). Channels are retargeted by node name. Returns the new GLB; `verify` (assertBaseKept) refuses one that does not
  * keep the base's JSON entries and BIN bytes.
@@ -69,6 +99,7 @@ export async function appendClips(base, donorGlb, clips, { verify = assertBaseKe
   if (json.buffers?.[0]?.uri !== undefined || json.buffers[0].byteLength > b.bin.length) throw new Error('clip-append-unsupported-base');
   const nodeByName = new Map(json.nodes.map((n, i) => [n.name, i]));
   if (nodeByName.size !== json.nodes.length) throw new Error('clip-append-duplicate-node-name');
+  const offsets = restOffsets(json, donor.document);
   const parts = [Buffer.from(b.bin.subarray(0, json.buffers[0].byteLength))];
   let length = parts[0].length;
   const view = bytes => {
@@ -90,8 +121,8 @@ export async function appendClips(base, donorGlb, clips, { verify = assertBaseKe
     for (const channel of clip.channels) {
       const target = nodeByName.get(donor.document.nodes[channel.target.node].name);
       if (target === undefined) throw new Error(`clip-append-missing-node:${donor.document.nodes[channel.target.node].name}`);
-      const s = clip.samplers[channel.sampler];
-      samplers.push({ input: accessor(floats(donor, s.input), true), output: accessor(floats(donor, s.output), false), interpolation: s.interpolation ?? 'LINEAR' });
+      const s = clip.samplers[channel.sampler], output = floats(donor, s.output), shift = channel.target.path === 'translation' && offsets.get(donor.document.nodes[channel.target.node].name);
+      samplers.push({ input: accessor(floats(donor, s.input), true), output: accessor(shift ? { ...output, values: shifted(output.values, shift) } : output, false), interpolation: s.interpolation ?? 'LINEAR' });
       channels.push({ sampler: samplers.length - 1, target: { node: target, path: channel.target.path } });
     }
     json.animations.push({ name, channels, samplers });
@@ -127,6 +158,8 @@ export async function clipAgreement(base, donorGlb, name) {
   const { compressionIO } = await import('./compress.mjs');
   const io = await compressionIO();
   const [b, d] = await Promise.all([io.readBinary(new Uint8Array(base)), io.readBinary(new Uint8Array(donorGlb))]);
+  // The donor's keys as they will be appended: joints the base keeps at another rest translation shifted onto it.
+  const offsets = restOffsets(parseGlb(base).json, parseGlb(donorGlb).json);
   const clip = doc => doc.getRoot().listAnimations().find(a => a.getName() === name);
   const bc = clip(b), dc = clip(d);
   if (!bc || !dc) throw new Error(`clip-append-check-clip-missing:${name}`);
@@ -144,7 +177,8 @@ export async function clipAgreement(base, donorGlb, name) {
     if (!other) continue;
     const times = ch.getSampler().getInput().getArray();
     for (const t of times) {
-      const x = sample(ch.getSampler(), t, n), y = sample(other.getSampler(), t, n);
+      const x = sample(ch.getSampler(), t, n), shift = path === 'translation' && offsets.get(node);
+      const y = sample(other.getSampler(), t, n).map((v, k) => shift ? v + shift[k] : v);
       const diff = path === 'rotation' ? Math.min(Math.max(...x.map((v, k) => Math.abs(v - y[k]))), Math.max(...x.map((v, k) => Math.abs(v + y[k]))))
         : Math.max(...x.map((v, k) => Math.abs(v - y[k])));
       if (path === 'translation') reach = Math.max(reach, ...x.map(Math.abs));
@@ -188,7 +222,7 @@ export function resolveFormActions({ unitSkin, formSkin, formGraph, actionKeys, 
  * The step: per unit with TIMED_FORM_GRAPH_KEYS, resolves the graph keys to source clips, converts them (with one clip
  * the base already has, as the agreement check), appends them to the base root's model and records `timedFormClips`.
  */
-export async function buildClipAppend({ from, source = 'assets3d-local/trial/local', units, out = 'assets3d-local/clip-append', tolerance = 1e-3, formSource, formCharacter } = {}) {
+export async function buildClipAppend({ from, source = 'assets3d-local/trial/local', units, out = 'assets3d-local/clip-append', tolerance = 1e-3, formSource, formCharacter, keys: plainKeys } = {}) {
   const { readFile } = await import('node:fs/promises');
   const { join, resolve } = await import('node:path');
   const { createHash } = await import('node:crypto');
@@ -201,6 +235,8 @@ export async function buildClipAppend({ from, source = 'assets3d-local/trial/loc
   const { contracts } = await import('./runtime.mjs');
   if (!from || !units?.length) throw new Error('usage: --from <root> --units <id,...> [--source <cache>] [--out <dir>]');
   if (!formSource !== !formCharacter) throw new Error('usage: --form-source and --form-character go together');
+  if (plainKeys && (units.length !== 1 || formSource || !plainKeys.length || plainKeys.some(k => !/^0x[0-9a-f]{8}$/i.test(k))))
+    throw new Error('usage: --keys <graph key hash,...> takes one unit and no form options');
   const hash = b => createHash('sha256').update(b).digest('hex'), json = v => `${JSON.stringify(v, null, 2)}\n`;
   const root = resolve(from), cache = resolve(source), raw = join(cache, 'extracted');
   const read = async (r, p) => readFile(await safeInputPath(r, resolve(r, p)));
@@ -217,8 +253,9 @@ export async function buildClipAppend({ from, source = 'assets3d-local/trial/loc
   };
   const map = await loadUnitMap(), report = { schemaVersion: 1, from: root, units: {} }, changed = new Map();
   for (const id of units) {
-    const keys = Object.hasOwn(TIMED_FORM_GRAPH_KEYS, id) ? TIMED_FORM_GRAPH_KEYS[id] : null, config = map[id], entry = manifest.models[id];
-    if (!keys || !config || !entry) throw new Error(`clip-append-unknown-unit:${id}`);
+    const keys = plainKeys ? null : Object.hasOwn(TIMED_FORM_GRAPH_KEYS, id) ? TIMED_FORM_GRAPH_KEYS[id] : null, config = map[id], entry = manifest.models[id];
+    if (plainKeys && (!config || !entry)) throw new Error(`clip-append-unknown-unit:${id}`);
+    if (!plainKeys && (!keys || !config || !entry)) throw new Error(`clip-append-unknown-unit:${id}`);
     const docs = [];
     for (const path of [`data/characters/${config.sourceName}/skins/skin0.bin`, `data/characters/${config.sourceName}/skins/root.bin`, `characters/${config.sourceName}`])
       if (byPath.has(canonicalAsset(path))) docs.push(parseBin(await verified(path)));
@@ -235,12 +272,13 @@ export async function buildClipAppend({ from, source = 'assets3d-local/trial/loc
       return field(field(found, 'mAnimationResourceData'), 'mAnimationFilePath');
     };
     const name = path => path.split('/').at(-1).replace(/(?:\.tft_set13)?\.anm$/i, '').toLowerCase();
-    const enterPath = clipPath(keys.enter), exitPath = clipPath(keys.exit);
     // One clip the base already carries, converted the same way, for the agreement check.
     const checkName = entry.animations.idle, checkFile = config.animationFiles?.[checkName];
     if (!checkFile) throw new Error(`clip-append-no-check-clip:${id}`);
-    const sources = [{ name: name(enterPath), bytes: await verified(enterPath.toLowerCase()) }, { name: name(exitPath), bytes: await verified(exitPath.toLowerCase()) },
+    const paths = plainKeys ? plainKeys.map(clipPath) : [clipPath(keys.enter), clipPath(keys.exit)];
+    const sources = [...await Promise.all(paths.map(async path => ({ name: name(path), bytes: await verified(path.toLowerCase()) }))),
       { name: checkName, bytes: await verified(`${config.base}/${checkFile}`) }];
+    if (new Set(sources.map(s => s.name)).size !== sources.length) throw new Error(`clip-append-duplicate-clip:${id}`);
     // The form's own actions, from its character's graph (a raw extraction: each file's sha256 goes in the report).
     const actionKeys = Object.hasOwn(TIMED_FORM_ACTION_KEYS, id) ? TIMED_FORM_ACTION_KEYS[id] : null, formActions = {}, formFiles = {};
     if (actionKeys && formSource) {
@@ -263,7 +301,7 @@ export async function buildClipAppend({ from, source = 'assets3d-local/trial/loc
     const wanted = sources.filter(s => s.name !== checkName).map(s => s.name), appended = clipsToAppend(before, wanted);
     const after = appended.length ? await appendClips(before, donor, appended) : before;
     changed.set(entry.path, after);
-    manifest.models[id] = { ...entry, timedFormClips: { enter: sources[0].name, exit: sources[1].name },
+    if (!plainKeys) manifest.models[id] = { ...entry, timedFormClips: { enter: sources[0].name, exit: sources[1].name },
       ...(Object.keys(formActions).length ? { timedFormAnimations: formActions } : {}) };
     report.units[id] = { appended, checkClip: checkName, agreement, before: hash(before), after: hash(after), path: entry.path,
       ...(Object.keys(formFiles).length ? { formFiles } : {}) };
@@ -285,7 +323,8 @@ export async function buildClipAppend({ from, source = 'assets3d-local/trial/loc
 
 if (process.argv[1] && (await import('node:path')).resolve(process.argv[1]) === (await import('node:url')).fileURLToPath(import.meta.url)) {
   const { argumentsFor } = await import('./plan-fetch.mjs');
-  const args = argumentsFor(process.argv.slice(2), ['--from', '--source', '--out', '--units', '--form-source', '--form-character']);
-  const report = await buildClipAppend({ ...args, formSource: args['form-source'] ?? args.formSource, formCharacter: args['form-character'] ?? args.formCharacter, units: args.units?.split(',') });
+  const args = argumentsFor(process.argv.slice(2), ['--from', '--source', '--out', '--units', '--form-source', '--form-character', '--keys']);
+  const report = await buildClipAppend({ ...args, formSource: args['form-source'] ?? args.formSource, formCharacter: args['form-character'] ?? args.formCharacter,
+    units: args.units?.split(','), keys: args.keys?.split(',') });
   console.log(JSON.stringify(Object.fromEntries(Object.entries(report.units).map(([id, u]) => [id, { appended: u.appended, agreement: u.agreement, after: u.after.slice(0, 12) }]))));
 }

@@ -124,9 +124,9 @@
     "tests/assets3d-clip-append.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 10268,
+      "currentBytes": 15585,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "693f97c8265816db1c6e8cd2a8d1cc0a26444f0ae8f4c3bf697e70258323a5ad",
+      "currentSha256": "29ff3d84414f91aeb0e3d6d5a048b39093e3ed8153303d5ae5a6660a6a39b6da",
       "firstDifferentByte": 0
     },
     "tests/assets3d-convert.test.ts": {

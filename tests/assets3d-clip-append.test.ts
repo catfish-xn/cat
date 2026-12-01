@@ -6,7 +6,7 @@ import { readGlb } from '../scripts/assets3d/glb.mjs';
 // @ts-expect-error Pure Node build utility.
 import { encodePng } from '../scripts/assets3d/texture.mjs';
 // @ts-expect-error Offline Node script.
-import { appendClips, assertBaseKept, buildClipAppend, clipsToAppend, resolveFormActions, TIMED_FORM_ACTION_KEYS, TIMED_FORM_GRAPH_KEYS } from '../scripts/assets3d/clip-append.mjs';
+import { appendClips, assertBaseKept, buildClipAppend, clipAgreement, clipsToAppend, resolveFormActions, restOffsets, TIMED_FORM_ACTION_KEYS, TIMED_FORM_GRAPH_KEYS } from '../scripts/assets3d/clip-append.mjs';
 // @ts-expect-error Pure Node build utility.
 import { fnv1a } from '../scripts/assets3d/bin.mjs';
 
@@ -123,4 +123,63 @@ describe('clip append', () => {
     await expect(buildClipAppend({ from: 'x', units: ['swain'], formSource: 'y' })).rejects.toThrow('usage: --form-source and --form-character go together');
     await expect(buildClipAppend({ from: 'x', units: ['swain'], formCharacter: 'y' })).rejects.toThrow('usage: --form-source and --form-character go together');
   });
+
+  it('shifts a joint the base keeps at another rest translation; refuses one whose rotation or scale differs', () => {
+    const base = { nodes: [{ name: 'root', translation: [0, 65, 0] }, { name: 'arm', translation: [1, 2, 3] }, { name: 'skin', mesh: 0 }] };
+    const donor = { nodes: [{ name: 'root' }, { name: 'arm', translation: [1, 2, 3.0004] }, { name: 'skin', mesh: 0, translation: [9, 9, 9] }, { name: 'extra', translation: [5, 5, 5] }] };
+    // Only the root moved; a difference within the tolerance, a mesh node and a joint the base lacks give no shift.
+    expect([...restOffsets(base, donor)]).toEqual([['root', [0, 65, 0]]]);
+    expect(() => restOffsets({ nodes: [{ name: 'root', translation: [0, 65, 0], rotation: [0, 0, 0.7071, 0.7071] }] }, { nodes: [{ name: 'root' }] }))
+      .toThrow('clip-append-rest-differs:root');
+    expect(() => restOffsets({ nodes: [{ name: 'root', translation: [0, 65, 0], scale: [2, 2, 2] }] }, { nodes: [{ name: 'root' }] }))
+      .toThrow('clip-append-rest-differs:root');
+    // A quaternion and its negation are the same rest rotation.
+    expect([...restOffsets({ nodes: [{ name: 'root', translation: [0, 1, 0], rotation: [0, 0, 0, -1] }] }, { nodes: [{ name: 'root' }] })]).toEqual([['root', [0, 1, 0]]]);
+  });
+  it('on a recentred base, appended translation keys and the agreement check both carry the rest shift', async () => {
+    const f = fixtures();
+    const glb = (json: unknown, bin: Buffer) => {
+      const text = Buffer.from(JSON.stringify(json)), pad = (n: number) => (4 - n % 4) % 4;
+      const j = Buffer.concat([text, Buffer.alloc(pad(text.length), 0x20)]), b = Buffer.concat([bin, Buffer.alloc(pad(bin.length))]);
+      const head = Buffer.alloc(20); head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + j.length + b.length, 8);
+      head.writeUInt32LE(j.length, 12); head.writeUInt32LE(0x4e4f534a, 16);
+      const bh = Buffer.alloc(8); bh.writeUInt32LE(b.length, 0); bh.writeUInt32LE(0x004e4942, 4);
+      return Buffer.concat([head, j, bh, b]);
+    };
+    const plain = makeModel(f.mesh, f.rig, [{ name: 'x_idle', bytes: anm() }], { Body: f.body, Prop: f.prop }).glb;
+    const donor = makeModel(f.mesh, f.rig, [{ name: 'x_idle', bytes: anm() }, { name: 'x_slam', bytes: anm() }], { Body: f.body, Prop: f.prop }).glb;
+    // The base as a compressed export leaves it: its joint 65 units higher at rest, and its idle keys moved with it.
+    const parsed = readGlb(plain), json = structuredClone(parsed.document), bin = Buffer.from(parsed.binary);
+    const joint = json.nodes.findIndex((n: { name: string }) => n.name === 'root');
+    json.nodes[joint].translation = (json.nodes[joint].translation ?? [0, 0, 0]).map((v: number, k: number) => k === 1 ? v + 65 : v);
+    const idle = json.animations[0], moved = new Set<number>();
+    for (const c of idle.channels) if (c.target.node === joint && c.target.path === 'translation') {
+      const a = json.accessors[idle.samplers[c.sampler].output], v = json.bufferViews[a.bufferView], at = (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
+      for (let i = 0; i < a.count; i++) { bin.writeFloatLE(bin.readFloatLE(at + i * 12 + 4) + 65, at + i * 12 + 4); moved.add(i); }
+    }
+    expect(moved.size).toBeGreaterThan(0);
+    const base = glb(json, bin);
+    // Without the shift the conversion would disagree by 65 units; with it, it agrees.
+    expect((await clipAgreement(base, donor, 'x_idle')).translation).toBeLessThan(1e-4);
+    const out: Buffer = await appendClips(base, donor, ['x_slam']);
+    const read = readGlb(out), slam = read.document.animations.find((a: { name: string }) => a.name === 'x_slam');
+    const from = readGlb(donor), source = from.document.animations.find((a: { name: string }) => a.name === 'x_slam');
+    const values = (g: { document: any; binary: Buffer }, clip: any, path: string) => {
+      const c = clip.channels.find((x: any) => g.document.nodes[x.target.node].name === 'root' && x.target.path === path);
+      const a = g.document.accessors[clip.samplers[c.sampler].output], v = g.document.bufferViews[a.bufferView], at = (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
+      const n = path === 'rotation' ? 4 : 3;
+      return Array.from({ length: a.count * n }, (_, i) => g.binary.readFloatLE(at + Math.floor(i / n) * (v.byteStride ?? n * 4) + (i % n) * 4));
+    };
+    const after = values(read, slam, 'translation'), before = values(from, source, 'translation');
+    after.forEach((v, i) => expect(v).toBeCloseTo(before[i]! + (i % 3 === 1 ? 65 : 0), 4));
+    expect(values(read, slam, 'rotation')).toEqual(values(from, source, 'rotation'));
+  });
+  it('plain clips by graph key take one unit, no form options, and hashes only', async () => {
+    const usage = 'usage: --keys <graph key hash,...> takes one unit and no form options';
+    await expect(buildClipAppend({ from: 'x', units: ['a', 'b'], keys: ['0x00000001'] })).rejects.toThrow(usage);
+    await expect(buildClipAppend({ from: 'x', units: ['a'], keys: ['slam'] })).rejects.toThrow(usage);
+    await expect(buildClipAppend({ from: 'x', units: ['a'], keys: [] })).rejects.toThrow(usage);
+    await expect(buildClipAppend({ from: 'x', units: ['a'], keys: ['0x00000001'], formSource: 'y', formCharacter: 'z' })).rejects.toThrow(usage);
+  });
 });
+
