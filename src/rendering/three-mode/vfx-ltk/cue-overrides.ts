@@ -278,6 +278,14 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // Trundle's bite and Zyra's vines (batch1-events.ts): their hits play when the damage lands, CAST_WINDUP_TICKS after the cast,
   // on every enemy hit that tick (Zyra's first is her primary target). Cues as in their cast lists before.
   'trundle-bite': [{ system: '8bb9f6ab', action: 'passive', event: 'hit', delay: 0, duration: 1 }],
+  // Tristana (batch1-events.ts): her level-up pulse on her when the rules grow her stacks (a ricochet off a kill), and the
+  // ricochet itself: her skill's cannonball again, from the enemy it killed to the next, flying the rules' flight, its hit on
+  // landing. The pulse's use is our reading of its name and of the game; whether the original plays it then is not checked.
+  'tristana-levelup': [{ system: '13399faf', action: 'passive', event: 'cast-start', delay: 0, duration: 1, bone: chest }],
+  'tristana-ricochet': [{ system: '98c2c347', action: 'passive', event: 'projectile', everyReceipt: true, fromPrimary: true, targetBone: chest,
+    delay: 0, duration: TRISTANA_SHELL_TRAVEL + 0.2, travelSeconds: TRISTANA_SHELL_TRAVEL }],
+  'tristana-ricochet-hit': [{ system: '5930ca7b', action: 'passive', event: 'hit', bone: chest, delay: 0, duration: 0.8 },
+    { system: 'fb4ea008', action: 'passive', event: 'hit', bone: ground, delay: 0, duration: 0.7 }],
   // Sizes fitted to a live-server 2-star cast (量自正式服画面，非原版数据; 12-01 same-star compare): there the root mass on the
   // rooted target is about 1.1 cells wide and the spikes about 0.6 cells high, where ours drew about 3 and 1.2.
   'zyra-vines': [

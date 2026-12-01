@@ -243,6 +243,8 @@ export interface LtkPlayOptions {
   flightSeconds?: number;
   /** Its projectile cues reach their target this share of the way through their flight and wait there (TimelineCue.arriveShare). */
   arriveShare?: number;
+  /** Its projectile cues drawn this many times their own size (0.2–3): Tristana's skill cannonball growing with her stacks. */
+  projectileScale?: number;
   /** Its cast-start cues on the caster face this board point instead of the cast's primary target (TimelineSpawn.aimPoint). */
   aimPoint?: WorldPoint;
 }
@@ -926,6 +928,11 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       if (context.critFlash && critFlashesOut() >= CRIT_FLASH_MAX) return false;
       // A crit plays its attack as critAttack does; its crit flash only while fewer than CRIT_FLASH_MAX of them are out.
       if (context.crit && action === 'attack' && selected) selected = critAttack(champion, selected, critFlashesOut() < CRIT_FLASH_MAX, id => !!catalog.get(id));
+      if (context.projectileScale !== undefined) {
+        if (!Number.isFinite(context.projectileScale) || context.projectileScale < 0.2 || context.projectileScale > 3) return false;
+        const by = context.projectileScale;
+        selected = selected?.map(cue => cue.event === 'projectile' ? { ...cue, scale: (cue.scale ?? 1) * by } : cue);
+      }
       if (context.delay !== undefined) {
         if (!Number.isFinite(context.delay) || context.delay < 0 || context.delay > 2) return false;
         const shift = context.delay;
