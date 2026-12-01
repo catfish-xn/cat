@@ -3315,9 +3315,9 @@
     "tests/rendering3d-submesh-visibility.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 16356,
+      "currentBytes": 17664,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "7a4694acadb271c81cc79b850c9bd007fafa5c617622a070354cfade6dead061",
+      "currentSha256": "fdc17a6a8be73656698b2b794b0a364c236ce74f682fc67a0216e5a79be0acb9",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-tabletop.test.ts": {

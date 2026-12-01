@@ -43,10 +43,12 @@ export const HELD_SUBMESHES: Readonly<Record<string, readonly string[]>> = { drm
 /**
  * Submeshes hidden for the whole of a clip, per model and clip, on top of the model's own visibility data. irelia: her
  * cast carries her blades under the board, where the official client's board hides them (footage: no blades there
- * during her guard); ours showed them through the board, standing behind her (12-01).
+ * during her guard); ours showed them through the board, standing behind her (12-01). akali: her cast carries the kunai
+ * in her hand far under the board in the same way; hidden for the same reason (not checked against footage on its own).
  */
 export const CLIP_HIDDEN_SUBMESHES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   irelia: { tft13_irelia_spell: ['blades'] },
+  akali: { tft13_akali_spell1: ['kunai_hand'] },
 };
 
 /** The model's visibility with CLIP_HIDDEN_SUBMESHES added: each listed clip hides its submeshes from its first frame. */

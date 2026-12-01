@@ -181,7 +181,7 @@ describe('submesh visibility from the manifest', () => {
   });
 
   it('Irelia\'s cast hides her blades for the whole clip, through the model cache and the mixer; her other clips and other models keep them', async () => {
-    expect(CLIP_HIDDEN_SUBMESHES).toEqual({ irelia: { tft13_irelia_spell: ['blades'] } });
+    expect(CLIP_HIDDEN_SUBMESHES).toEqual({ irelia: { tft13_irelia_spell: ['blades'] }, akali: { tft13_akali_spell1: ['kunai_hand'] } });
     // No visibility data in the manifest for her (as now): the code-side list alone makes the switch.
     const manifest: AssetManifest = { schemaVersion: 1, models: { irelia: { path: 'units/irelia.glb' }, other: { path: 'units/other.glb' } } };
     const cache = new ModelCache(manifest, '', async () => ({ scene: model('Irelia_Skin02_Mat', 'blades'),
@@ -200,6 +200,24 @@ describe('submesh visibility from the manifest', () => {
     mixer.apply(output('attack', ['tft13_irelia_attack1'], 1)); mixer.update(0.1);
     expect(visible(lease.scene)).toEqual(['Irelia_Skin02_Mat', 'blades']);
     mixer.dispose(); lease.release(); other.release(); cache.dispose();
+  });
+
+  it('Akali\'s cast hides the kunai in her hand for the whole clip; her body and her other clips are untouched', async () => {
+    const manifest: AssetManifest = { schemaVersion: 1, models: { akali: { path: 'units/akali.glb' } } };
+    const cache = new ModelCache(manifest, '', async () => ({ scene: model('akali_body', 'kunai_hand'),
+      animations: [clip('tft13_akali_base_idle1', 60), clip('tft13_akali_spell1', 45)] }));
+    const lease = await cache.load('akali');
+    const mixer = new UnitAnimationMixer(lease.scene, lease.animations, { idle: 'tft13_akali_base_idle1', cast: 'tft13_akali_spell1' },
+      { castSequence: { main: 'tft13_akali_spell1' }, submeshVisibility: lease.submeshVisibility });
+    mixer.apply(output('idle')); mixer.update(0.1);
+    expect(visible(lease.scene)).toEqual(['akali_body', 'kunai_hand']);
+    mixer.apply(output('cast', ['tft13_akali_spell1'], 45 / SUBMESH_EVENT_FPS)); mixer.update(0.05);
+    expect(visible(lease.scene)).toEqual(['akali_body']);
+    mixer.update(1.2);
+    expect(visible(lease.scene)).toEqual(['akali_body']);
+    mixer.apply(output('idle')); mixer.update(0.1);
+    expect(visible(lease.scene)).toEqual(['akali_body', 'kunai_hand']);
+    mixer.dispose(); lease.release(); cache.dispose();
   });
 
   it('the clip-hidden list merges into a model\'s own visibility data: its other clips stay, and a listed clip never shows the hidden submesh', () => {
