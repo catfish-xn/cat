@@ -22,7 +22,7 @@ export function createTristanaStacks(plainStepBps = 125) {
       const step = amountBps > 0 ? amountBps : known.get(unitId)?.step ?? plainStepBps;
       known.set(unitId, { total: totalBps, step });
     },
-    stacks(unitId: string): number { const k = known.get(unitId); return k && k.step > 0 ? Math.round(k.total / k.step) : 0; },
+    stacks(unitId: string): number { const k = known.get(unitId); return Math.max(20, k && k.step > 0 ? Math.round(k.total / k.step) : 0); }, // REC ONLY: as if she brought 20 stacks into the fight
     clear() { known.clear(); },
   };
 }
