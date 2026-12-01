@@ -5097,9 +5097,9 @@
     "tests/vfx-ltk-heimer-rockets.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 6232,
+      "currentBytes": 6283,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "884ec2123bffe0e5d516308cf3b0c22c07dcf3fa141e95af3a21853b62955770",
+      "currentSha256": "bb1e1a1768ae5a320e1ccbba211ae5810f1d09c2f4b10c8f8c561f3f324b1771",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-hit-cue-own-fade.test.ts": {

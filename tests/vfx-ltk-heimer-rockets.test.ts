@@ -52,7 +52,7 @@ describe('Heimerdinger rockets (perStrike)', () => {
     expect(rockets.map(s => s.targetId)).toEqual(targets);
     expect(hits.map(s => s.targetId)).toEqual(targets);
     hits.forEach(hit => close(hit.delay, heimerRocketLandTick(hit.strike!, n) * STRIKE_TICK_SECONDS));
-    rockets.forEach(rocket => close(rocket.delay, (HEIMER_ROCKETS.launchTicks + strikeOffsetTicks(rocket.strike!, n, 1, 9)) * STRIKE_TICK_SECONDS));
+    rockets.forEach(rocket => close(rocket.delay, (HEIMER_ROCKETS.launchTicks + strikeOffsetTicks(rocket.strike!, n, HEIMER_ROCKETS.staggerTicks, HEIMER_ROCKETS.spreadTicks)) * STRIKE_TICK_SECONDS));
     expect(rockets[0]!.perStrike?.tickCap).toBe(HEIMER_ROCKETS.tickCap); expect(hits[0]!.perStrike?.tickCap).toBe(HEIMER_ROCKETS.hitTickCap);
     expect(rockets[0]!.scale).toBe(HEIMER_ROCKETS.rocketScale); expect(rockets[0]!.brightness).toBe(HEIMER_ROCKETS.rocketBrightness);
     expect(hits[0]!.brightness).toBeUndefined();
