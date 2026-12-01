@@ -178,7 +178,9 @@ describe('validated playback checkpoints preserve the unoptimized trajectory', (
     // terminal below are unchanged.
     // #827: the record's contentDigest moves (57ffb53e -> 33d330e9), so the record hash moves again (was b3fbb7f1…); events and
     // terminal below are unchanged.
-    expect(bytesHash(record)).toBe('2f6f46bc290c771ea21d0293ac021669653681cad700da3bc5d870f618a2523e');
+    // #877: the record's contentDigest moves (d6493c11 -> 02b6424a), so the record hash moves again (was 2f6f46bc…); events and
+    // terminal below are unchanged.
+    expect(bytesHash(record)).toBe('92c951d41ba44470245a87c758bcf076e230013f8f3e485b372fbc8129a43904');
     expect(bytesHash(record.events)).toBe('cf0fb7160e053b24fa7c8a0edd9eb05ed9a833f9499ccee99f59c2279d08912e');
     expect(bytesHash(expected.terminal)).toBe('2354ee5cc34b974c22f93879af691c7c0023cf36ae6a3c9d94cc520caa734294');
     // An external JSON record is cold on each constructor, like browser fixtures.
