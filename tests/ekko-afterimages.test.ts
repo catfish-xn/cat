@@ -29,6 +29,8 @@ describe("Ekko's afterimages", () => {
       expect(material.blending).toBe(NormalBlending);
       expect(material.transparent).toBe(true);
       expect(material.opacity).toBeLessThan(1);
+      // Lifted above his skin and leaning cyan (blue and green over red), so they read on the sand floor.
+      expect(material.color.g).toBeGreaterThan(1); expect(material.color.b).toBeGreaterThan(material.color.r);
     }
   });
 

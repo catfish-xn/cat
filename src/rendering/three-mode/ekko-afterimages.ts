@@ -22,8 +22,11 @@ export const EKKO_AFTERIMAGE = {
   dash: 0.2, fade: 0.15,
   /** Cells from the target each starts from. */
   reach: 1.3,
-  /** Their see-through look: his skin tinted teal (normal blending, so a bright floor does not wash them white). */
-  color: '#5fe6c8', opacity: 0.5,
+  /**
+   * Their see-through look: his skin tinted cyan and lifted by `glow` (above 1: brighter than the skin, so they stand out on
+   * the sand-coloured floor), with normal blending so a bright floor does not wash them white.
+   */
+  color: '#8cf2ff', glow: 1.5, opacity: 0.5,
   /** As each lands: its opacity flares to this, back over `flare` seconds. */
   flash: 0.9, flare: 0.08,
 } as const;
@@ -99,7 +102,7 @@ export function createEkkoAfterimages(host: AfterimageHost) {
           if (!mesh.isMesh) return;
           const own = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
           const map = (own as { map?: Texture | null } | undefined)?.map ?? null;
-          const material = new MeshBasicMaterial({ map, color: new Color(EKKO_AFTERIMAGE.color), transparent: true, opacity: EKKO_AFTERIMAGE.opacity,
+          const material = new MeshBasicMaterial({ map, color: new Color(EKKO_AFTERIMAGE.color).multiplyScalar(EKKO_AFTERIMAGE.glow), transparent: true, opacity: EKKO_AFTERIMAGE.opacity,
             depthWrite: false, blending: NormalBlending, toneMapped: false });
           materials.push(material); mesh.material = material; mesh.castShadow = false; mesh.receiveShadow = false;
         });
