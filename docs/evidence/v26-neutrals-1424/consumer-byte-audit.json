@@ -8,6 +8,14 @@
       "currentSha256": "7443428a08538ebbb72c1c2b019962b9b357b569d85b9dc070110de3c3b021fa",
       "firstDifferentByte": 606
     },
+    "tests/ability-card-counts.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 10369,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "831b933dbf76a56d505d097b8000ba33d8a70b116c1b87887991f6eb60ff42e6",
+      "firstDifferentByte": 0
+    },
     "tests/ability-effect-ended.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
