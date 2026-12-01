@@ -354,9 +354,9 @@
     },
     "tests/augment-pool-batch5-g4-swarm.test.ts": {
       "previousBytes": 11599,
-      "currentBytes": 17128,
+      "currentBytes": 17304,
       "previousSha256": "6de4ab0abe4dec13ff7a5c7067c40998128e721b01c266802e979da77a7be653",
-      "currentSha256": "f3dc81a9a7ee2a31382acf26f3d2750c15002c17c72c0971e4906829091f524f",
+      "currentSha256": "c54b68d6bf37027b311fd3bc69db544aeee49a607fc28c654b536fdc78cdeb97",
       "firstDifferentByte": 1726
     },
     "tests/augment-pool-batch5-g5-pipeline-claims.test.ts": {
@@ -1120,9 +1120,9 @@
     },
     "tests/fixtures/compat/README.md": {
       "previousBytes": 3112,
-      "currentBytes": 15479,
+      "currentBytes": 15903,
       "previousSha256": "de949903c9e6ce684a551c7df84b1feede2aed3c8bff84aa13196c5bee89ec4d",
-      "currentSha256": "15564b544ab70198437b2ac937bb8e3e39d6f0fb17c8a5d60cbc1df4e9cc133a",
+      "currentSha256": "dbe0a26c205205d210e888d4d2231772b35b81c7176b03ef21b14b738f031740",
       "firstDifferentByte": 3112
     },
     "tests/fixtures/compat/pre-spoils-v26-seed42.json": {
@@ -1130,7 +1130,7 @@
       "previousBytes": 0,
       "currentBytes": 28449,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "46c661c4d746c1d8ddb4a928f0b9e75c4fe89969dd988fa2b3ad42df371fb5e0",
+      "currentSha256": "429538e19b5c25023b3a0b3b851eb1ddae49e73b941da183ea193f1c3e871e73",
       "firstDifferentByte": 0
     },
     "tests/fixtures/cue-dropped-systems.ts": {
@@ -1286,9 +1286,9 @@
     "tests/fixtures/m8-b8-terminal-2146.json.gz": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 17784,
+      "currentBytes": 17785,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "be3f47972f53da0c8520c3a30aada7f82cad3d40ae66b0fec4e7b4e79d434693",
+      "currentSha256": "ebe95d120fed6e69ab7f4e472089423fd46d720b88d368a7035c3135ee18bd70",
       "firstDifferentByte": 0
     },
     "tests/fixtures/m8-b8-terminal-2253.json.gz": {
@@ -1296,7 +1296,7 @@
       "previousBytes": 0,
       "currentBytes": 23788,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "574c5ccc153e76943f5c47096506a12ae86dd7c62080c25f22499b5cf7057980",
+      "currentSha256": "0f6cff409f5eae46fbbcf91ece5be547beed531797e29535ca7c3b7a6b0b5247",
       "firstDifferentByte": 0
     },
     "tests/fixtures/m8-golden-states.cjs": {
@@ -1802,9 +1802,9 @@
     "tests/jayce-crystals.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 11128,
+      "currentBytes": 13517,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "2a3e1c0d0ef08901262f1d6c74e5c094ee7319fe34caa861316d8a895236fa4b",
+      "currentSha256": "2935fa84696f2146370cfb5f997cf417389a3896bcb2dbd00a5014fd3289cd3b",
       "firstDifferentByte": 0
     },
     "tests/jinx-rocket-epicenter.test.ts": {
@@ -2042,9 +2042,9 @@
     },
     "tests/m6-playback-checkpoints.test.ts": {
       "previousBytes": 7455,
-      "currentBytes": 23578,
+      "currentBytes": 23698,
       "previousSha256": "081c1baa395fb4be4a879018c09a577893092f6a508254c8b2a1da01c6af0ab7",
-      "currentSha256": "cff1d0db5709edc93f21099820b5c1c9d5838ece6f109a05e34ffd177dda32a4",
+      "currentSha256": "01fff7ab2acf434d958a09d94df398494663c292ae40c4a229decbc972ab5893",
       "firstDifferentByte": 732
     },
     "tests/m6-save-format-v9.test.ts": {
@@ -5129,9 +5129,9 @@
     "tests/vfx-ltk-jayce-crystals.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 6218,
+      "currentBytes": 6694,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "220d10b71d73c4decd1021a69034311d3e346914935ba6d5042800d81bcc5573",
+      "currentSha256": "43fee5e2e7b0060fe89a985fb37e2d96992c0a685527d9b1d0cff0c043e72448",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-jinx-events.test.ts": {

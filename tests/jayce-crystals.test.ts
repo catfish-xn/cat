@@ -136,3 +136,22 @@ describe("Jayce's crystals: files written before them", () => {
     expect(() => restoreMatch(JSON.stringify({ ...state, contentDigest: BEFORE_DIGEST }))).toThrow('content-digest');
   });
 });
+
+// v2 (12-01, Fable A): the thrown announcement changes the event stream, so its identifier moved the digest; a save written under
+// the digest just before it (Heimerdinger's rocket timing) is turned away as another version.
+const BEFORE_THROWN_DIGEST = 'fnv1a32-utf16:758165f7';
+describe("Jayce's thrown crystals: files written before them", () => {
+  it('the digest moved', () => expect(CONTENT_DIGEST).not.toBe(BEFORE_THROWN_DIGEST));
+  it('a save carrying the earlier digest is rejected as another version, cannot resume or replay, and its archive is quarantined', () => {
+    const file = { kind: 'hex-autobattler-save', saveFormatVersion: M8_VERSION.saveFormatVersion, replayFormatVersion: M8_VERSION.replayFormatVersion,
+      runId: 'before-jayce-thrown', createdAt: '2026-12-01T00:00:00Z', match: { ...readyMatch(42), contentDigest: BEFORE_THROWN_DIGEST }, battles: [], currentBattle: null };
+    expect(readCompatibility(file)).toEqual({ status: 'rejected', currentRulesVersion: M8_VERSION.rulesVersion, fileRulesVersion: M8_VERSION.rulesVersion,
+      canResume: false, canReplay: false, canExportOriginal: false, reason: 'digest-mismatch' });
+    expect(routeSaveFile(file).envelope).toBeNull();
+    const admission = admitArchives([file], routeSaveFile);
+    expect(admission.records).toEqual([]);
+    expect(admission.quarantined.map(q => q.runId)).toEqual(['before-jayce-thrown']);
+    const state = JSON.parse(serializeMatch(readyMatch(42)));
+    expect(() => restoreMatch(JSON.stringify({ ...state, contentDigest: BEFORE_THROWN_DIGEST }))).toThrow('content-digest');
+  });
+});
