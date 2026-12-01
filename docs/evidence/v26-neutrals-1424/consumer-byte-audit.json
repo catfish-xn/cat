@@ -1466,7 +1466,7 @@
       "previousBytes": 0,
       "currentBytes": 70028,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "18e5e3c6192eb636f1f64f7a94c03ce72a886c423e4fc0870bad5ff0fa042ddb",
+      "currentSha256": "bdbd42ccf802d426056bd2654579abee50f3c4cc2ceef69a24a4391453e7bd3f",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/quicksilver.json": {
