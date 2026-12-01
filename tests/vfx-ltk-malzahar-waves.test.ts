@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CUE_EXTRA_SKILLS, CUE_OVERRIDES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { CUE_EXTRA_SKILLS, CUE_OVERRIDES, MALZAHAR_WAVE_DENSITY } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { MALZAHAR_WAVE, malzaharWaveSkill, malzaharWaves } from '../src/rendering/three-mode/vfx-ltk/malzahar-waves';
 import { mapSkillTimeline } from '../src/rendering/three-mode/vfx-ltk/timeline';
 
@@ -9,41 +9,42 @@ import { mapSkillTimeline } from '../src/rendering/three-mode/vfx-ltk/timeline';
 const BOLT = '7d0f4b1e', PORTAL = '10e4e326';
 
 describe('vfx-ltk Malzahar 3-star waves', () => {
-  it('two waves per row, from his own back edge across the board, one row gap apart', () => {
+  it('one play per row, from his own back edge across the board, one row gap apart', () => {
     const bottom = malzaharWaves(5, 8);
-    expect(bottom).toHaveLength(16);
-    expect(bottom.filter((_, i) => i % 2 === 0).map(w => w.row)).toEqual([7, 6, 5, 4, 3, 2, 1, 0]);
-    expect(bottom.every((w, i) => w.side === (i % 2 === 0 ? -1 : 1))).toBe(true);
-    bottom.forEach((w, i) => expect(w.delay).toBeCloseTo(MALZAHAR_WAVE.start + Math.floor(i / 2) * MALZAHAR_WAVE.rowGap, 9));
+    expect(bottom.map(w => w.row)).toEqual([7, 6, 5, 4, 3, 2, 1, 0]);
+    bottom.forEach((w, k) => expect(w.delay).toBeCloseTo(MALZAHAR_WAVE.start + k * MALZAHAR_WAVE.rowGap, 9));
     // A caster on the top half starts from the top edge.
-    expect(malzaharWaves(2, 8).filter((_, i) => i % 2 === 0).map(w => w.row)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(malzaharWaves(2, 8).map(w => w.row)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('every other row raises the edge crystals; every row keeps both waves', () => {
     const waves = malzaharWaves(5, 8);
-    expect(waves.filter(w => w.wall)).toHaveLength(8);
-    expect(waves.filter(w => w.wall && w.side < 0).map(w => w.row)).toEqual([7, 5, 3, 1]);
-    expect(waves.map(malzaharWaveSkill).filter(k => k.endsWith('-only'))).toHaveLength(8);
+    expect(waves.filter(w => w.wall).map(w => w.row)).toEqual([7, 5, 3, 1]);
+    expect(waves.map(malzaharWaveSkill)).toEqual(waves.map(w => w.wall ? 'malzahar-wave' : 'malzahar-wave-only'));
   });
 
-  it('each wave skill runs his missile along the row toward the middle; the crystals give way first', () => {
-    for (const [key, side] of [['malzahar-wave-left', 1], ['malzahar-wave-right', -1]] as const) {
-      const withWall = CUE_EXTRA_SKILLS[key]!, only = CUE_EXTRA_SKILLS[`${key}-only`]!;
-      const missile = withWall.find(c => c.system === BOLT)!;
-      expect(missile).toMatchObject({ event: 'projectile', location: 'board', rowSide: side });
-      expect(missile.rowCells! / missile.rowSpeed!).toBeCloseTo(missile.travelSeconds!, 1);
-      expect(withWall.find(c => c.system === PORTAL)).toMatchObject({ event: 'cast-start', location: 'board', rank: 'decorative' });
-      expect(only).toEqual([missile]);
+  it('a row: his missile from each edge to the middle as one group, the crystals at both edges a decorative group', () => {
+    const row = CUE_EXTRA_SKILLS['malzahar-wave']!, only = CUE_EXTRA_SKILLS['malzahar-wave-only']!;
+    const missiles = row.filter(c => c.system === BOLT), walls = row.filter(c => c.system === PORTAL);
+    expect(missiles.map(c => [c.rowSide, c.boardShift ?? 0])).toEqual([[1, 0], [-1, MALZAHAR_WAVE.span]]);
+    for (const c of missiles) {
+      expect(c).toMatchObject({ event: 'projectile', location: 'board', together: 'wave' });
+      expect(c.rowCells! / c.rowSpeed!).toBeCloseTo(c.travelSeconds!, 1);
+      expect(c.density).toBe(MALZAHAR_WAVE_DENSITY.missile);
     }
+    expect(walls.map(c => c.boardShift ?? 0)).toEqual([0, MALZAHAR_WAVE.span]);
+    for (const c of walls) expect(c).toMatchObject({ event: 'cast-start', location: 'board', rank: 'decorative', together: 'wall', density: MALZAHAR_WAVE_DENSITY.wall });
+    expect(only).toEqual(missiles);
+    // The right start is the left one mirrored across the board's middle: both missiles meet there.
+    expect(MALZAHAR_WAVE.span).toBeCloseTo(2 * missiles[0]!.rowCells!, 9);
     // His 1- and 2-star cast is unchanged: nothing flies from him.
     expect(CUE_OVERRIDES.malzahar!.some(c => c.system === BOLT)).toBe(false);
   });
 
-  it('a board-placed row missile maps to a spawn at its board point', () => {
-    const { spawns, unsupported } = mapSkillTimeline(CUE_EXTRA_SKILLS['malzahar-wave-left-only']!, 'm', [], [10, 0, 20]);
+  it('a board-placed row maps each cue to its board point', () => {
+    const { spawns, unsupported } = mapSkillTimeline(CUE_EXTRA_SKILLS['malzahar-wave-only']!, 'm', [], [10, 0, 20]);
     expect(unsupported).toEqual([]);
-    expect(spawns).toHaveLength(1);
-    expect(spawns[0]).toMatchObject({ system: BOLT, point: [10, 0, 20], rowSide: 1 });
+    expect(spawns.map(s => [s.system, s.point, s.rowSide, s.boardShift ?? 0])).toEqual([[BOLT, [10, 0, 20], 1, 0], [BOLT, [10, 0, 20], -1, MALZAHAR_WAVE.span]]);
   });
 
   it('the renderer draws the waves at 3 stars and the gate otherwise', () => {

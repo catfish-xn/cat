@@ -13,7 +13,7 @@ vi.mock('../src/rendering/three-mode/vfx-ltk/particles', async importOriginal =>
   } };
 });
 import { createVfxLibrary, parseIndex } from '../src/rendering/three-mode/vfx-ltk/loader';
-import { createLtkRuntime, MIN_RESERVE, PLAY_OUT_CAP, rowPath, rowReach, standingPoint } from '../src/rendering/three-mode/vfx-ltk/runtime';
+import { createLtkRuntime, MIN_RESERVE, needKey, PLAY_OUT_CAP, rowPath, rowReach, standingPoint } from '../src/rendering/three-mode/vfx-ltk/runtime';
 import { FX_SCALE, measurePeak, ROOT_PARTICLES } from '../src/rendering/three-mode/vfx-ltk/particles';
 import { BOARD_CELL } from '../src/rendering/three-mode/vfx-ltk/fx-size';
 import { BOARD_LAYOUT } from '../src/rendering/layout-config';
@@ -81,6 +81,29 @@ describe('vfx-ltk row projectile (TimelineCue.rowSide)', () => {
     expect(built[0]!.options.anchor.originAt(0)).toEqual(toSystem(40, 0, 70));
     expect(built[0]!.options.target.originAt(0)).toEqual(toSystem(40 + 3 * cell, 0, 70));
     runtime.dispose();
+  });
+
+  it('a board cue with boardShift plays that many cells along the row from the board point; density thins its emission', async () => {
+    built.length = 0;
+    const board = { columns: 7, radius: BOARD_LAYOUT.hexRadius, origin: BOARD_LAYOUT.origin };
+    const cue: TimelineCue = { system: 'sample', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: 0.6, travelSeconds: 0.3, rowSide: -1, rowCells: 2, boardShift: 5, density: 0.5 };
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? index([cue]) : syntheticSystem(), readTexture: async () => new Texture() });
+    const units = new Map([['caster', { root: new Group(), body: null, alive: true }]]);
+    const runtime = createLtkRuntime(library, new Scene(), id => units.get(id), { board: () => board });
+    await runtime.warm('vi');
+    expect(runtime.play('vi', 'caster', [], 'cast', { board: [40, 0, 70] })).toBe(true);
+    runtime.update(1 / 30, new Camera());
+    expect(built).toHaveLength(1);
+    const toSystem = (x: number, y: number, z: number) => [x * AXIS_SIGN[0] / FX_SCALE, y / FX_SCALE, z / FX_SCALE];
+    const start = 40 + 5 * cell;
+    expect(built[0]!.options.anchor.originAt(0)).toEqual(toSystem(start, 0, 70));
+    expect(built[0]!.options.target.originAt(0)).toEqual(toSystem(start - 2 * cell, 0, 70));
+    runtime.dispose();
+    expect(needKey(cue)).toBe('sample@0.5');
+    expect(needKey({ system: 'sample' })).toBe('sample');
+    expect(() => parseIndex(index([{ ...cue, density: 0 }]))).toThrow();
+    expect(() => parseIndex(index([{ ...cue, boardShift: 9 }]))).toThrow();
+    expect(() => parseIndex(index([{ ...row(1), boardShift: 1 }]))).toThrow(); // board cues only
   });
 
   it('starts where its target stands: a knocked-up body under the root does not lift the start', () => {

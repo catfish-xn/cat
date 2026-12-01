@@ -1685,9 +1685,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         if (view?.starLevel === 3 && caster) {
           const cell = hexCenter({ col: 1, row: 0 }, board).x - hexCenter({ col: 0, row: 0 }, board).x, row = cellAt(caster.x, caster.z, board).row;
           for (const wave of malzaharWaves(row, board.rows)) {
-            const edge = hexCenter({ col: wave.side < 0 ? 0 : board.columns - 1, row: wave.row }, board);
-            const x = edge.x + wave.side * MALZAHAR_WAVE.outside * cell;
-            ltk?.play('malzahar', event.sourceId, [], 'cast', { skill: malzaharWaveSkill(wave), board: [x, edge.y, edge.z], delay: wave.delay });
+            const edge = hexCenter({ col: 0, row: wave.row }, board);
+            ltk?.play('malzahar', event.sourceId, [], 'cast', { skill: malzaharWaveSkill(wave), board: [edge.x - MALZAHAR_WAVE.outside * cell, edge.y, edge.z], delay: wave.delay });
           }
         } else for (const end of gateEnds(event.area.cells)) {
           const at = hexCenter(end.cell, board), other = end.facing ? hexCenter(end.facing, board) : caster;
