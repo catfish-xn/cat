@@ -21,7 +21,7 @@ vi.mock('../src/rendering/online/left-panel-toggle', () => ({ LeftPanelToggle: w
 vi.mock('../src/rendering/online/sound', () => ({ OnlineSound: widgets.Widget }));
 vi.mock('../src/rendering/online/ranking-loader', () => ({ LazyRankingOverlay: widgets.Widget, LazyEliminationCard: widgets.Widget }));
 vi.mock('../src/rendering/online/battle-outcome-loader', () => ({ LazyBattleOutcome: widgets.Widget }));
-vi.mock('../src/rendering/opening-encounter-hud', () => ({ OpeningEncounterHud: widgets.Widget }));
+vi.mock('../src/rendering/opening-encounter-hud-loader', () => ({ LazyOpeningEncounterHud: widgets.Widget }));
 import type { UnitView } from '../src/presentation/unit-view';
 import { OnlineApplication } from '../src/rendering/online/online-application';
 import ConfiscationDisplay, { syncCombatEquipment } from '../src/presentation/confiscation-display';

@@ -42,7 +42,7 @@ import type { CombatReplay } from '../../simulation/combat-replay-view';
 import type { RemoteSession } from './remote-session';
 import type { SceneApplication } from './scene-application';
 import type { OnlineBoardMounts } from '../app-shell';
-import { OpeningEncounterHud } from '../opening-encounter-hud';
+import { LazyOpeningEncounterHud } from '../opening-encounter-hud-loader';
 import { forgetServerNow, noteServerNow } from '../../presentation/anvil-display';
 import { readOpeningDisplay, type OpeningForgeProgressDisplay, type OpeningMelProgressDisplay } from '../../presentation/opening-encounter-text';
 
@@ -110,7 +110,7 @@ export class OnlineApplication implements SceneApplication {
   /** Item 3: placement card the moment I am eliminated while the match goes on. */
   private elimination: LazyEliminationCard;
   /** PR8: the match's opening encounter (intro card, opening-round banner, "本局奇遇" chip, 3-5 monkey toast). */
-  private opening: OpeningEncounterHud;
+  private opening: LazyOpeningEncounterHud;
   /** My battle seen playing back (its replay and PvP opponent name), so its end shows the banner once. */
   private watched: { readonly replay: CombatReplay; readonly opponent: string | null } | null = null;
   /** HP I lost in the last view push, and my rank if that push eliminated me: both wait for the playback to end. */
@@ -168,7 +168,7 @@ export class OnlineApplication implements SceneApplication {
     this.ranking = new LazyRankingOverlay(document.body, () => this.again());
     this.outcome = new LazyBattleOutcome(frame);
     this.elimination = new LazyEliminationCard(document.body, () => this.again());
-    this.opening = new OpeningEncounterHud(frame, true, this.sidebar.encounterSlot);
+    this.opening = new LazyOpeningEncounterHud(frame, true, this.sidebar.encounterSlot);
     this.session.pause('lobby');
     this.unsubscribe = this.session.subscribe(change => { this.hooks.changed?.(change); this.syncBattleViews(); this.commandSound(change); });
     document.addEventListener('visibilitychange', this.visibility);

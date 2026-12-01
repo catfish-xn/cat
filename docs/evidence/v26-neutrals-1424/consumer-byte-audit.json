@@ -3008,9 +3008,9 @@
     },
     "tests/rendering3d-isolation.test.ts": {
       "previousBytes": 11507,
-      "currentBytes": 15885,
+      "currentBytes": 15918,
       "previousSha256": "410858593844d8fd1f0c8aae9131239745a0cfaf8c73d0653312a53fe96be725",
-      "currentSha256": "1d59b8efef02a7b64ab0279398486adbf7037b290ea5827fac5ab13ad830ef3f",
+      "currentSha256": "4dc262e1895f21fd5f634edfc592c615d614ef8230e69bf9d5de6e2cc1e5d45a",
       "firstDifferentByte": 4868
     },
     "tests/rendering3d-jayce-forge.test.ts": {
@@ -4388,9 +4388,9 @@
     "tests/ui-chunk-split.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 29439,
+      "currentBytes": 35519,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "e56af0bd0183e91ebaceb493e29f874d2b3d64c55592a4be08f980b912c65362",
+      "currentSha256": "72341cf17ee0b28c61f3b556e30aa6e47ea4bf81d1a44790db80efd5667351ee",
       "firstDifferentByte": 0
     },
     "tests/ur-i3-combat-statuses.test.ts": {
@@ -4534,9 +4534,9 @@
     "tests/v26-confiscation-display.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 17270,
+      "currentBytes": 17281,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "dc79b3fb2b576c97e70423b344e03e1ee80c907ceab973c539134ae5003bd1d2",
+      "currentSha256": "baa087ded8db1d51e1b3bb7d9e86d510fc1229faac1693e075d80f637771b88a",
       "firstDifferentByte": 0
     },
     "tests/v26-entry-strings.test.ts": {

@@ -416,3 +416,79 @@ describe('the scouting minimap before and after its chunk (2D bundle budget 12-0
     expect(scoutMinimapChunk()).toBe(scoutMinimapChunk());
   });
 });
+
+describe('the opening encounter HUD before and after its chunk (2D bundle budget 12-01)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type Hud = { banner: unknown; chip: unknown; toast: unknown; card: unknown; tooltip: unknown; update: (input: unknown) => void; hideAll: () => void;
+    forgetMatch: () => void; debug: () => unknown; dispose: () => void };
+  const hudModule = (calls: unknown[][]) => ({ OpeningEncounterHud: class {
+    banner = 'banner'; chip = 'chip'; toast = 'toast'; card = 'card'; tooltip = 'tooltip';
+    constructor(...args: unknown[]) { calls.push(['new', ...args.slice(1)]); }
+    update(input: unknown) { calls.push(['update', input]); } hideAll() { calls.push(['hideAll']); } forgetMatch() { calls.push(['forgetMatch']); }
+    debug() { return { banner: 'shown' }; } dispose() { calls.push(['dispose']); } } as unknown as new (...args: unknown[]) => Hud });
+  const view = (round: number) => ({ encounter: { encounterId: 'e' }, matchKey: 'm', round });
+  function stubBody() {
+    const places = stubPlaces(), body = places.host();
+    vi.stubGlobal('document', { ...(globalThis as unknown as { document: object }).document, body });
+    return { ...places, body };
+  }
+  it('online: keeps places in the frame, the stage slot and the page; a view with an encounter loads at once and only the latest shows on arrival', async () => {
+    const { LazyOpeningEncounterHud } = await import('../src/rendering/opening-encounter-hud-loader');
+    const { made, host, body } = stubBody(), frame = host(), slot = host(), held = heldChunk<ReturnType<typeof hudModule>>();
+    const hud = new LazyOpeningEncounterHud(frame as never, true, slot as never, held.chunk as never);
+    expect(held.prefetches).toHaveBeenCalledTimes(1);
+    expect([frame.appended, slot.appended, body.appended]).toEqual([[made[0]], [made[1]], [made[2]]]);
+    expect(made.slice(0, 3).every(place => place.hidden)).toBe(true);
+    expect(hud.debug()).toEqual({ banner: null, chip: null, card: null, toast: null });
+    hud.update(view(1) as never);
+    expect(held.loads).toHaveBeenCalledTimes(1); // at once, not on the idle prefetch
+    hud.update(view(2) as never);
+    const calls: unknown[][] = []; held.arrive(hudModule(calls));
+    expect(calls).toEqual([['new', true, slot], ['update', view(2)]]);
+    expect([made[0]!.replacedWith, made[1]!.replacedWith, made[2]!.replacedWith]).toEqual([['banner', 'toast'], ['chip'], ['tooltip', 'card']]);
+    expect(hud.debug()).toEqual({ banner: 'shown' });
+    hud.update({ encounter: null, matchKey: 'm', round: 3 } as never); hud.hideAll(); hud.forgetMatch();
+    expect(calls.slice(2)).toEqual([['update', { encounter: null, matchKey: 'm', round: 3 }], ['hideAll'], ['forgetMatch']]);
+    hud.dispose(); expect(calls.at(-1)).toEqual(['dispose']);
+  });
+  it('solo: banner, chip and toast in the frame, the card in the page', async () => {
+    const { LazyOpeningEncounterHud } = await import('../src/rendering/opening-encounter-hud-loader');
+    const { made, host } = stubBody(), held = heldChunk<ReturnType<typeof hudModule>>();
+    new LazyOpeningEncounterHud(host() as never, false, null, held.chunk as never);
+    const calls: unknown[][] = []; held.arrive(hudModule(calls));
+    expect(calls).toEqual([['new', false, null]]);
+    expect([made[0]!.replacedWith, made[1]!.replacedWith]).toEqual([['banner', 'chip', 'toast'], ['card']]);
+  });
+  it('a view without an encounter and hideAll drop the kept view without loading; forgetMatch forgets the intros shown at once', async () => {
+    const { LazyOpeningEncounterHud } = await import('../src/rendering/opening-encounter-hud-loader');
+    const { host } = stubBody(), held = heldChunk<ReturnType<typeof hudModule>>();
+    const stored = new Map([['cat:opening-intro:m|e', '1'], ['other', 'x']]);
+    vi.stubGlobal('window', { sessionStorage: { get length() { return stored.size; }, key: (index: number) => [...stored.keys()][index] ?? null,
+      removeItem: (key: string) => { stored.delete(key); } } });
+    const hud = new LazyOpeningEncounterHud(host() as never, false, null, held.chunk as never);
+    hud.update({ encounter: null, matchKey: 'm', round: 1 } as never); hud.hideAll(); hud.forgetMatch();
+    expect(held.loads).not.toHaveBeenCalled();
+    expect([...stored.keys()]).toEqual(['other']);
+    hud.update(view(1) as never); hud.hideAll(); hud.update(view(4) as never);
+    const calls: unknown[][] = []; held.arrive(hudModule(calls));
+    expect(calls).toEqual([['new', false, null], ['update', view(4)]]);
+    const later = heldChunk<ReturnType<typeof hudModule>>(), gone = new LazyOpeningEncounterHud(host() as never, false, null, later.chunk as never);
+    gone.update(view(1) as never); gone.dispose();
+    const none: unknown[][] = []; later.arrive(hudModule(none));
+    expect(none).toEqual([]);
+  });
+  it('the solo board scene and the online application build the stand-ins, not the panels', async () => {
+    const { readFileSync } = await import('node:fs');
+    const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+    expect(read('../src/rendering/BoardScene.ts')).toMatch(/this\.soloOpening = client \? null : new LazyOpeningEncounterHud\(boardFrame\);/);
+    const online = read('../src/rendering/online/online-application.ts');
+    for (const made of [/new LazyScoutMinimap\(app,/, /new LazyRankingOverlay\(document\.body,/, /new LazyBattleOutcome\(frame\)/, /new LazyEliminationCard\(document\.body,/,
+      /new LazyOpeningEncounterHud\(frame, true, this\.sidebar\.encounterSlot\)/]) expect(online).toMatch(made);
+    expect(online).not.toMatch(/from '\.\/(?:battle-outcome|ranking|scout-minimap)'|from '\.\.\/opening-encounter-hud'/);
+  });
+  it('loads the opening encounter HUD module on demand, once per page', async () => {
+    const { createOpeningHudChunk, openingHudChunk } = await import('../src/rendering/opening-encounter-hud-loader');
+    expect(typeof (await createOpeningHudChunk().load()).OpeningEncounterHud).toBe('function');
+    expect(openingHudChunk()).toBe(openingHudChunk());
+  });
+});
