@@ -199,6 +199,19 @@ export const SEVIKA_PUNCH_HIT_TICKS = 20;
  * on official footage, not original data) and settles where it lands, flying CASSIOPEIA_BOLT_TICKS_PER_HEX a hex to the target
  * (its speed from the skill data, rounded to ticks; see docs/S13_RULES_GAP.md 卡西奥佩娅主弹). */
 export const CASSIOPEIA_BOLT_LAUNCH_TICKS = 10, CASSIOPEIA_BOLT_TICKS_PER_HEX = 2;
+/**
+ * Swain's back-row crows (12-01, Fable; executing the 11-19 approved reading that skill projectiles settle where they land):
+ * the crows on his target leave SWAIN_CROW_TICKS.launch after the cast and land SWAIN_CROW_TICKS.flight later, where the
+ * target's damage settles; the render's 'swain-back' missile (cue-overrides.ts) is the same timing, and a test keeps the two
+ * equal. From there one crow flies on to each nearby enemy taken on the cast, swainCrowOnwardTicks(hexes from the target to
+ * it) later, where that enemy's damage settles (SWAIN_CROW_BOUNCE, the render's copy kept equal by a test). Provisional
+ * display timing, not original data: there is no qualified official back-row footage yet.
+ */
+export const SWAIN_CROW_TICKS = Object.freeze({ launch: 4, flight: 8 } as const);
+export const SWAIN_CROW_BOUNCE = Object.freeze({ perCell: 3, minTicks: 2, maxTicks: 8 } as const);
+export function swainCrowOnwardTicks(hexes: number): number {
+  return Math.min(SWAIN_CROW_BOUNCE.maxTicks, Math.max(SWAIN_CROW_BOUNCE.minTicks, Math.ceil(hexes * SWAIN_CROW_BOUNCE.perCell)));
+}
 export const cassiopeiaBoltFlightTicks = (hexes: number): number => Math.max(1, Math.ceil(hexes * CASSIOPEIA_BOLT_TICKS_PER_HEX));
 
 /** Steb's heal (11-24, authorization ②, timing only): it lands STEB_HEAL_TICKS after his cast; his strike stays on the cast

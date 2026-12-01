@@ -176,3 +176,7 @@ skipped as above; the export equals the old file with that one substitution. SHA
 2026-12-01 Heimerdinger rocket timing: identity-only refresh, `contentDigest` (×2) `260eba41` → `758165f7` (`S13_COMBAT_RULES.heimerRocketTiming`);
 `m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
 skipped as above; the export equals the old file with that one substitution. SHA-256: `46c661c4d746c1d8ddb4a928f0b9e75c4fe89969dd988fa2b3ad42df371fb5e0`.
+
+2026-12-01 Swain crows and Jayce thrown: identity-only refresh, `contentDigest` (×2) `758165f7` → `2bbe3f6b` (`S13_COMBAT_RULES.swainCrowLanding`);
+`m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
+skipped as above; the export equals the old file with that one substitution. SHA-256: `514f2e38b399cb1049bf740ba3e956e7ea7ff4996b08d59873ff4c86e306d760`.
