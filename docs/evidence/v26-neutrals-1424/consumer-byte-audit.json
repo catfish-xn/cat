@@ -1071,9 +1071,9 @@
     "tests/ekko-afterimages.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3937,
+      "currentBytes": 4155,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "37a702d67f89ca4e1a5411510b53f7c4a4e93b96d61d03e8ec5ee3c9b3658c83",
+      "currentSha256": "3ee2245adcbbd6694e23a1378c75bb20708fbf848275cae1c2531ecb3e2e0637",
       "firstDifferentByte": 0
     },
     "tests/epic-loot-reforger.test.ts": {
