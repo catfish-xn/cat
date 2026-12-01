@@ -25,6 +25,11 @@ describe('Mordekaiser post-cast attack playback', () => {
     // Review fix (12-01): the fifth slam starts with too few empowered ticks left, so its wind-up is shortened and it lands on the
     // last empowered tick (200; it would have landed at 202, after the empower, as a plain attack).
     expect(attacks.map(e => e.tick)).toEqual([54, 91, 128, 165, 200, 223]);
+    // Every attack in the empower is still a slam (magic) and as many as before the wind-up (five); the next one, after the
+    // empower, is a plain attack (physical).
+    const kinds = attacks.map(a => (ticks.flatMap(f => f.events).find(e => e.type === 'packetDamage' && e.tick === a.tick && (e as any).sourceId === 'a'
+      && (e as any).targetId === (a as any).targetId && (e as any).sourceKind === 'attack') as any)?.damageType);
+    expect(kinds).toEqual(['magic', 'magic', 'magic', 'magic', 'magic', 'physical']);
     expect(ticks.flatMap(frame => frame.events).filter(e => e.type === 'cast' && e.sourceId === 'a')).toHaveLength(1);
     const interval = (attacks[1].tick - attacks[0].tick) * 0.05;
     const f = fixture(), state = new UnitActionState('a', {

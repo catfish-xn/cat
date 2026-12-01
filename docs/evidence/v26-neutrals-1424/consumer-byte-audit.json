@@ -3181,9 +3181,9 @@
     "tests/rendering3d-mordekaiser-animation.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 8483,
+      "currentBytes": 9007,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a496519411721df5a0bbb86a4b28eca7fb351f6f8bd0f5e344ae20d42fc30270",
+      "currentSha256": "35374ff41205f4f99893d6d4bf8750dbbb77414ac2235747e0df410ddece39e7",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-overhead-follow.test.ts": {
