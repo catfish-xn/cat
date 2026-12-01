@@ -198,6 +198,14 @@
       "currentSha256": "3c25e804d3ab99af220eca5bcd48f1bac40832a4ed0cd072c8d5ea1940708f54",
       "firstDifferentByte": 0
     },
+    "tests/attack-critical-field.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 5041,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "a29c48287f3b2e73d1aca0ae5c54509bdc822753da819c5d45b83fd2d4894576",
+      "firstDifferentByte": 0
+    },
     "tests/audit-augment-icons.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
@@ -261,9 +269,9 @@
     },
     "tests/augment-history.test.ts": {
       "previousBytes": 42165,
-      "currentBytes": 43533,
+      "currentBytes": 43674,
       "previousSha256": "8bf22aebacdc2ac59541cbf4508b28ee2d33d88e40597c23195923959140dc49",
-      "currentSha256": "d49042cb954ff97e38af05cd73a9581f75cb4c5e8aedaa691b5fe5c5bc064825",
+      "currentSha256": "ab8815402aa6f62aa773f539860a375da12b137310da771024e5a7ff7f2ae195",
       "firstDifferentByte": 3029
     },
     "tests/augment-pool-batch1.test.ts": {
@@ -763,9 +771,9 @@
     "tests/cast-branch-rotations.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 8254,
+      "currentBytes": 8408,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "da96e4ed7ca42dbafd06c16416d883879df01c13fc66ef2162da0beb25d0ad7d",
+      "currentSha256": "0d1691425bd0babb05d449afc98d5e0a20c35b1ea14422e5a11844a76ab38fe0",
       "firstDifferentByte": 0
     },
     "tests/cast-windup-batch1.test.ts": {
@@ -2804,9 +2812,9 @@
     "tests/ranged-attack-landing.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 27354,
+      "currentBytes": 27437,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "42402b3e5279dfdc01635a0b0df9a65a62e05092eb4dcfd422ecaaf4b988e7d4",
+      "currentSha256": "de6784e3314e27816ad1601c01b4f447e0199a1235fc381efc380682f488e5f0",
       "firstDifferentByte": 0
     },
     "tests/ranged-attack-windup.test.ts": {
@@ -4384,17 +4392,17 @@
     "tests/targeting-p0.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 18077,
+      "currentBytes": 18144,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "ad0bcc5000f5513b69f8b5c4829af62e630c9f1ff9611bee931619daca8d5236",
+      "currentSha256": "20673b101a9b1f816cb1b298ec91dba947b9d563087c1ce5b585195b7fb05baf",
       "firstDifferentByte": 0
     },
     "tests/targeting-p1.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 24843,
+      "currentBytes": 24891,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "4df4d5c785305e155d8d6d244bb45da8e3d93a2568cd0fd2c5b614728be53498",
+      "currentSha256": "93d3b7912c8fa1975df7deb804b32942cb2a47404391cfc30bd47a02c54a1bff",
       "firstDifferentByte": 0
     },
     "tests/targeting-pathing-restore.test.ts": {
@@ -4613,9 +4621,9 @@
     "tests/v26-anomaly-identity-audit.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 7732,
+      "currentBytes": 7796,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "5bb4108eb920e4aa391f76f86ef4a3a370d740e5c94ce564f7c6dbb3ce97cd68",
+      "currentSha256": "f79d0a72c23b8212351ae85d0352a3f014a312b36f55e8cdbe206c9a344a6f54",
       "firstDifferentByte": 0
     },
     "tests/v26-anomaly-r5.test.ts": {
