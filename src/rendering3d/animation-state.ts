@@ -22,10 +22,13 @@ export const isForcefulPacket = (event: Extract<AnimationEvent, { type: 'packetD
 export interface ActionPlayback { clips: readonly string[]; durationSeconds: number; holdSeconds?: number;
   release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } };
   /** Each clip's own speed and the seconds its last pose is held after it (a cast timeline, CastTimeline); parallel to `clips`. */
-  stages?: readonly { speed: number; pad: number }[] }
+  stages?: readonly { speed: number; pad: number }[]
+  /** Seconds the unit stands idle before the clips start (CastStrike `later`); `durationSeconds` includes them. */
+  leadSeconds?: number }
 /** `spawn`: the model's rise clip (shown in the cast state), null when it has none. */
 /** The cast's own number comes from the rule's cast event (the resolver reads it); this state machine counts nothing. */
-export type ResolveActionPlayback = (state: 'cast' | 'attack' | 'spawn') => ActionPlayback | null;
+/** `finish`: the clips the unit's cast ends with when the rules end its effect (CastFinish), null when its model has none. */
+export type ResolveActionPlayback = (state: 'cast' | 'attack' | 'spawn' | 'finish') => ActionPlayback | null;
 export interface ActionOutput { state: ActionState; previous: ActionState; blendSeconds: number; loop: boolean; revision: number; playback?: ActionPlayback }
 export interface ActionConfig { blendSeconds?: number; durations?: Partial<Record<Exclude<ActionState, 'idle' | 'death'>, number>>; resolvePlayback?: ResolveActionPlayback;
   /** The unit's observed attack interval (seconds), when known: sets how long a held swing waits at most (ATTACK_HOLD_FALLBACK). */
@@ -89,6 +92,20 @@ export class UnitActionState {
     if (!playback || this.state === 'death') return this.output;
     if (!playback.clips.length || !Number.isFinite(playback.durationSeconds) || playback.durationSeconds <= 0) throw new Error('invalid-playback');
     this.playback = playback;
+    this.previous = this.state; this.state = 'cast'; this.revision++; this.remaining = playback.durationSeconds;
+    return this.output;
+  }
+  /**
+   * The rules ended the effect of the unit's cast (CastFinish): its finish plays now, in place of the cast or of whatever
+   * followed it. A unit without one, a dead unit or a controlled one changes nothing.
+   */
+  finishCast(): ActionOutput {
+    if (this.state === 'death' || this.held) return this.output;
+    const playback = this.resolvePlayback?.('finish');
+    if (!playback) return this.output;
+    if (!playback.clips.length || !Number.isFinite(playback.durationSeconds) || playback.durationSeconds <= 0
+      || playback.holdSeconds !== undefined && !(Number.isFinite(playback.holdSeconds) && playback.holdSeconds >= 0 && playback.holdSeconds <= playback.durationSeconds)) throw new Error('invalid-playback');
+    this.playback = playback; this.holding = false;
     this.previous = this.state; this.state = 'cast'; this.revision++; this.remaining = playback.durationSeconds;
     return this.output;
   }

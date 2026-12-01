@@ -24,6 +24,13 @@ export const SLOT_BONE = OVERHEAD_TOP;
 export const SLOT_LIFT = -19;
 /** The rolled spell lands when the right reel stops: G23_POLICY.highRoller.slotTicks (25) × 0.05 s. */
 export const SEVIKA_SLOT_SECONDS = 1.25;
+/**
+ * Her fist lands this many rule ticks after the slot machine stops: the rules' SEVIKA_PUNCH_HIT_TICKS (src/simulation/
+ * cast-windup.ts), mirrored here as cue-overrides.ts mirrors CAST_WINDUP_TICKS (a test keeps the two equal). Her punch's
+ * strike frame (CAST_STRIKE) and its glove layers are timed to it.
+ */
+export const SEVIKA_PUNCH_LAND_TICKS = 20;
+const PUNCH_LANDS = SEVIKA_PUNCH_LAND_TICKS * 0.05;
 const SLOT_LAYERS = { flamethrower: '75cc1285', punch: '5875fa39', thrash: '85a3c691',
   rocket: '5dbfcb42', shield: 'e9258aa9', coin: 'ba45e98d', jackpot: '066fd22b' } as const;
 /** Each spell layer's right-reel emitters (Flamethrower: Alpha_Right_Slot, Punch: _Slot2, Thrash: _Slot3; all: Add_Right_Slot). */
@@ -40,11 +47,19 @@ export const sevikaSkills: Record<string, readonly TimelineCue[]> = {
     { system: '83de8443', event: 'cast-start', bone: 'L_ClampB', delay: 0, duration: 3, stopAfter: 2 },
     { system: '892df721', event: 'hit', delay: .2, duration: 2, stopAfter: 1.5 },
   ],
+  // Her glove's whoosh and spring, a little before her fist is farthest out, which lands with the rules' fist (CAST_STRIKE):
+  // the same times after the slot machine as before, now tied to that landing.
   'sevika-punch': [
-    { system: '42ceec5b', event: 'cast-start', bone: 'BoxingGlove', delay: 20 / 30, duration: .7, stopAfter: 20 / 30 },
-    { system: '0badab98', event: 'cast-start', bone: 'BoxingGlove', delay: 22 / 30, duration: .6, stopAfter: .5, fadeOut: true },
-    { system: '8ccb497d', event: 'hit', primary: true, delay: .8, duration: .8 },
-    { system: '95fb90ce', event: 'hit', primary: true, delay: .8, duration: .8 },
+    { system: '42ceec5b', event: 'cast-start', bone: 'BoxingGlove', delay: PUNCH_LANDS - 10 / 30, duration: .7, stopAfter: 20 / 30 },
+    { system: '0badab98', event: 'cast-start', bone: 'BoxingGlove', delay: PUNCH_LANDS - 8 / 30, duration: .6, stopAfter: .5, fadeOut: true },
+  ],
+  // Her punch's hits play on the rules' landing of her fist (batch2-bridge.ts: the 'sevika-punch-thrown' marker's arrival
+  // tick), where her punch's damage settles; they used to play a fixed time after the slot machine stopped, a little early.
+  // Known difference (Fable 12-01): which hit the original's punch shows is uncertain; clean original footage shows no clear
+  // hit effect there, and these two small ones are kept as they are until there is layer-by-layer evidence.
+  'sevika-punch-hit': [
+    { system: '8ccb497d', event: 'hit', delay: 0, duration: .8 },
+    { system: '95fb90ce', event: 'hit', delay: 0, duration: .8 },
   ],
   'sevika-chomp': [
     { system: '7029bc3c', event: 'projectile', bone: 'BUFFBONE_GLB_WEAPON_1', delay: 11 / 30, duration: .3, travelSeconds: .3 },
