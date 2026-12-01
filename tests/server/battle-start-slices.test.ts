@@ -211,7 +211,9 @@ describe('battle opening slices', () => {
         // #808 (Violet's combo settles per hit; battle-start.json re-recorded at its epoch): the route changes again.
         // #791 (ranged attack wind-up; battle-start.json re-recorded at its epoch): the route changes again.
         // #877 (rule chain; battle-start.json re-recorded at its epoch from seed 20261013): the route changes again.
-        .toEqual([7, 8, 8, 7, 8, 9, 7]); // [8, 8, 9, 8, 8, 8, 8] before #877; [7, 8, 8, 7, 8, 8, 8] before #791; [8, 8, 9, 7, 8, 8, 7] before #808; [8, 8, 8, 8, 7, 8, 8] before #797; [8, 8, 8, 7, 7, 8, 8] before the landing batch; was [8, 8, 8, 7, 9, 8, 8] before #739; v26 recording (battle-start.json checkpoint round 23); seed 20261016 after P-CONQ-PVE-01 (PvE grants no Conquest, 2026-11-03); seat 4 fields 7 after Nunu's 3 s cast lock re-rec; seat 5 fields 9 (was 8) in the wind-up batch 2 re-recordording; the fifth live seat fields 8 (was 9) after the 14.24b unit values re-recording (2026-11-12)
+        // #889 (Jinx's rocket flight by distance, Camille's kick re-timed; battle-start.json re-recorded at its epoch): seat 1 now
+        // fields 8 (was 7). The first difference is round 3's seat-7 Camille fight (it ends two ticks sooner, her earlier kick).
+        .toEqual([8, 8, 8, 7, 8, 9, 7]); // [7, 8, 8, 7, 8, 9, 7] before #889; [8, 8, 9, 8, 8, 8, 8] before #877; [7, 8, 8, 7, 8, 8, 8] before #791; [8, 8, 9, 7, 8, 8, 7] before #808; [8, 8, 8, 8, 7, 8, 8] before #797; [8, 8, 8, 7, 7, 8, 8] before the landing batch; was [8, 8, 8, 7, 9, 8, 8] before #739; v26 recording (battle-start.json checkpoint round 23); seed 20261016 after P-CONQ-PVE-01 (PvE grants no Conquest, 2026-11-03); seat 4 fields 7 after Nunu's 3 s cast lock re-rec; seat 5 fields 9 (was 8) in the wind-up batch 2 re-recordording; the fifth live seat fields 8 (was 9) after the 14.24b unit values re-recording (2026-11-12)
       seam(room).freezeAndResolve();
       expect(cpu).toBeLessThanOrEqual(50);
       let slices = 1;

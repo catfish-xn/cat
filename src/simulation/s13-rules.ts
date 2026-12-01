@@ -63,7 +63,8 @@ export const S13_COMBAT_RULES = Object.freeze({
   // Violet's combo (11-21; v2 11-24: its ticks re-aligned from her mana bar emptying): two jabs and the uppercut each settle on their own tick (cast-windup.ts); the knock-up starts with the uppercut.
   violetCombo: 'violet-combo-settle-per-hit-v2',
   // Jinx's rocket v1 (11-21): it leaves and explodes later (cast-windup.ts) and settles where it explodes. Zap and chompers unchanged.
-  jinxRocket: 'jinx-rocket-settle-on-explosion-v1',
+  // v2 (12-01, user decision): its flight follows the hexes from her cell at the launch to the epicenter (jinxRocketFlightTicks).
+  jinxRocket: 'jinx-rocket-settle-on-explosion-flight-by-distance-v2',
   // Vi's slam v2 (11-21): it lands VI_SLAM_TICKS after the cast, aligned to the original (v1 was a fitted wait); the row shockwave stays on the slam.
   viSlam: 'vi-slam-aligned-to-original-v2',
   // Mel's normal-cast bolts v1 (11-21): a volley of bolts per target (MEL_BOLTS_PER_TARGET), each its own projectile, staggered by
@@ -91,6 +92,8 @@ export const S13_COMBAT_RULES = Object.freeze({
   sevikaPunch: 'sevika-punch-lands-on-fist-hit-after-slot-stop-v1',
   // Twitch's Experiment bonus (11-25, user decision): its max-HP share comes from the 14.24 client data (g2-3-experiment.ts).
   twitchExperimentShare: 'twitch-experiment-max-hp-share-from-client-data-v1',
+  // Camille's kick (12-01, user decision): it lands CAMILLE_KICK_TICKS after her cast, re-timed from official footage (combat-g2-2.ts).
+  camilleKick: 'camille-kick-lands-on-official-footage-timing-v1',
   // The ranged attack wind-up's cancel cases (11-24 Fable): the wind-up holds only for the attacker's current target; when that target changes (dies,
   // turns unselectable, is forced away) or the attacker cannot act this tick, it is cancelled.
   rangedAttackWindupCancel: 'ranged-attack-windup-cancels-when-current-target-changes-or-attacker-idle-v1',
