@@ -49,7 +49,8 @@ export const sevikaSkills: Record<string, readonly TimelineCue[]> = {
   // her extending punch, which the original's punch does not show (judged from footage; which set the original plays is
   // inferred from the names and the look, not read from a cast). It plays on the rules' landing of the fist
   // (batch2-bridge.ts, the 'sevika-punch-thrown' marker's arrival tick), where her punch's damage settles.
-  'sevika-punch-hit': [{ system: 'aff783f8', event: 'hit', delay: 0, duration: .8 }],
+  // On the target's chest (Fable 12-01: the original's burst covers the struck unit's body; without a bone it sat at its feet).
+  'sevika-punch-hit': [{ system: 'aff783f8', event: 'hit', bone: CHEST, delay: 0, duration: .8 }],
   'sevika-chomp': [
     { system: '7029bc3c', event: 'projectile', bone: 'BUFFBONE_GLB_WEAPON_1', delay: 11 / 30, duration: .3, travelSeconds: .3 },
     { system: '0fbf9f17', event: 'hit', primary: true, delay: 11 / 30 + .3, duration: .8 },

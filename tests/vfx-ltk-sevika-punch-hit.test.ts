@@ -13,7 +13,7 @@ describe("Sevika's punch hit", () => {
     const cues = CUE_OVERRIDES['sevika-punch']!;
     expect(cues).toBe(sevikaSkills['sevika-punch']);
     expect(cues.map(c => [c.system, c.event])).toEqual([['42ceec5b', 'cast-start'], ['0badab98', 'cast-start']]);
-    expect(CUE_EXTRA_SKILLS['sevika-punch-hit']!.map(c => [c.system, c.event, c.delay])).toEqual([['aff783f8', 'hit', 0]]);
+    expect(CUE_EXTRA_SKILLS['sevika-punch-hit']!.map(c => [c.system, c.event, c.delay, c.bone])).toEqual([['aff783f8', 'hit', 0, 'C_BUFFBONE_GLB_CHEST_LOC']]);
   });
   it("plays on her cast's target when the rules land her fist, not before", () => {
     const play = vi.fn((_c: string, _s: string, _t: readonly string[], _a: string, _o: LtkPlayOptions) => true);

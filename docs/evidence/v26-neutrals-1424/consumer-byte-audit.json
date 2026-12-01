@@ -5406,9 +5406,9 @@
     "tests/vfx-ltk-sevika-punch-hit.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 2881,
+      "currentBytes": 2917,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "8e2b1e1bdc35f165c7f612c5a1e397ef97a475bd16f0d9a5701aeee967d6f42b",
+      "currentSha256": "99791beca53ded73627264ec09581d7d58641b42e7f651fae6ba52618cd1055f",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-sevika-reels.test.ts": {
