@@ -449,14 +449,31 @@ export interface BeamParticle {
   readonly uvAt: number;
   /** `textureMult`'s transform for the particle, [`UV_STRIDE`] numbers, read only where the emitter carries one. */
   readonly multUv: Float32Array;
+  /**
+   * The particle's birth offsets, the part of each layer's offset that does not scroll: base u, base v, multiply u,
+   * multiply v. Read only under BEAM_UV `texture-scale`; absent reads as none.
+   */
+  readonly birthOffsets?: Float32Array;
   /** Two: where the particle reads the colour ramp. */
   readonly lookup: Float32Array;
   /** The erosion drive, the map value the particle's alpha is cut below. */
   erode: number;
 }
 
+/**
+ * Which axes a beam layer's own texture transform acts on (recording experiment, 12-02; the default is the convention so far):
+ * - `beam`: on the beam's length and width, so its first axis runs along the beam (decision 2.34);
+ * - `texture`: on the texture's own axes, its second axis along the beam (scale, offset, scroll and turn alike);
+ * - `texture-scale`: scale and birth offset on the texture's own axes, scroll and turn as under `beam`.
+ * Plain beams only; segment beams and trails are not affected.
+ */
+export type BeamTextureAxes = 'beam' | 'texture' | 'texture-scale';
+export const BEAM_UV: { axes: BeamTextureAxes } = { axes: 'beam' };
+
 /** Scratch the beam write reuses. */
 const DELTA = new Float32Array(3);
+const SWAPPED = new Float32Array(UV_STRIDE);
+const SWAPPED_MULT = new Float32Array(UV_STRIDE);
 const TO_EYE = new Float32Array(3);
 const WIDE = new Float32Array(3);
 const CORNER = new Float32Array(3);
@@ -620,12 +637,21 @@ function cornerInto(
     CORNER[axis] = end[axis] + delta[axis] * share + wide[axis] * half;
     out.position[vertex * 3 + axis] = CORNER[axis] * AXIS_SIGN[axis];
   }
-  uvInto(out, vertex, along, across, particle.uv, particle.uvAt, layers.base);
-  transposeInto(out.uv, vertex);
-  transposeInto(out.alphaUv, vertex);
-  if (layers.mult !== null) {
-    placedInto(out.multUv, out.multCell, vertex, multAlong, multAcross, particle.multUv, 0, layers.mult);
-    transposeInto(out.multUv, vertex);
+  if (BEAM_UV.axes === 'texture') {
+    // The texture's own axes: u across the beam, v along it, and the transform acts on them as they are.
+    uvInto(out, vertex, across, along, particle.uv, particle.uvAt, layers.base);
+    if (layers.mult !== null) placedInto(out.multUv, out.multCell, vertex, multAcross, multAlong, particle.multUv, 0, layers.mult);
+  } else {
+    const swap = BEAM_UV.axes === 'texture-scale';
+    const base = swap ? swappedInto(SWAPPED, particle.uv, particle.uvAt, particle.birthOffsets, 0) : particle.uv;
+    uvInto(out, vertex, along, across, base, swap ? 0 : particle.uvAt, layers.base);
+    transposeInto(out.uv, vertex);
+    transposeInto(out.alphaUv, vertex);
+    if (layers.mult !== null) {
+      const mult = swap ? swappedInto(SWAPPED_MULT, particle.multUv, 0, particle.birthOffsets, 2) : particle.multUv;
+      placedInto(out.multUv, out.multCell, vertex, multAlong, multAcross, mult, 0, layers.mult);
+      transposeInto(out.multUv, vertex);
+    }
   }
   for (let channel = 0; channel < 4; channel += 1) {
     out.tint[vertex * 4 + channel] = particle.color[channel];
@@ -761,6 +787,20 @@ function ribInto(
   out.lookup[vertex * 2] = held.lookup[at * 2];
   out.lookup[vertex * 2 + 1] = held.lookup[at * 2 + 1];
   out.erode[vertex] = 0;
+}
+
+/**
+ * `transform` (from `at`) into `out` with its scale and its birth offset (`births` from `pair`) moved to the other axis
+ * (BEAM_UV `texture-scale`): the beam's transform runs along the beam first, so the texture's own second axis is its first.
+ */
+function swappedInto(out: Float32Array, transform: Float32Array, at: number, births: Float32Array | undefined, pair: number): Float32Array {
+  for (let k = 0; k < UV_STRIDE; k += 1) out[k] = transform[at + k];
+  out[1] = transform[at + 2];
+  out[2] = transform[at + 1];
+  const bu = births?.[pair] ?? 0, bv = births?.[pair + 1] ?? 0;
+  out[3] = transform[at + 3] - bu + bv;
+  out[4] = transform[at + 4] - bv + bu;
+  return out;
 }
 
 /** The two components of one vertex's pair swapped in place. */
