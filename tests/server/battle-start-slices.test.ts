@@ -7,6 +7,7 @@ import { CombatStream } from '../../src/server/room/combat-stream';
 import { TwoSidedBattleResolver } from '../../src/server/room/two-sided-resolver';
 import { CAROUSEL_RULES_BINDING } from '../../src/server/room/carousel';
 import { readLootView } from '../../src/simulation/match';
+import { UNIT_DEFINITIONS } from '../../src/simulation/units';
 import type { BattleInput, RoomState } from '../../src/server/room/types';
 import { captureRoomPrivate, restoreRoomPrivate, type RoomPrivate } from './room-checkpoint';
 
@@ -124,12 +125,12 @@ describe('battle opening slices', () => {
         if (!queued) finishOpening(room, clock);
         const seatId = 'seat-1';
         const match = () => room.state.seats.find(s => s.seatId === seatId)!.match;
-        // #791 scene re-pick (battle-start.json re-recorded at its epoch, c71b0759): the round-9 shop no longer offers Amumu, so
-        // the buy found no slot, nothing reached the bench and the sell callback threw inside the room (resolver-error). The
-        // one-cost Zyra is in this shop now; the bought hero is incidental to the FIFO check.
-        // #877 scene re-pick (battle-start.json re-recorded at its epoch from seed 20261013): the round-9 shop no longer offers
-        // Zyra; the first one-cost hero in its slot order is Violet.
-        execute('buy', () => room.handle(seatId, { type: 'buy', slot: match().shop.slots.findIndex(s => s.status === 'available' && s.definitionId === 'violet'), generation: match().shop.generation }));
+        // The bought hero is incidental to the FIFO check: the first available one-cost hero in slot order, so an epoch that
+        // re-records battle-start.json (and with it the round-9 shop) needs no new name here. A named hero (Amumu, then Zyra,
+        // then Violet) went missing after each re-record: the buy found no slot, the bench stayed empty and the sell callback
+        // threw inside the room (resolver-error).
+        const firstOneCost = () => match().shop.slots.findIndex(s => s.status === 'available' && UNIT_DEFINITIONS[s.definitionId]?.cost === 1);
+        execute('buy', () => room.handle(seatId, { type: 'buy', slot: firstOneCost(), generation: match().shop.generation }));
         execute('sell', () => room.handle(seatId, { type: 'sell', unitId: match().preparation.units.find(u => u.location.kind === 'bench' && !u.definitionId.startsWith('TFT_ArmoryKey'))!.id }));
         execute('reroll', () => room.handle(seatId, { type: 'reroll' }));
         const orb = readLootView(frozen.seats[0]!.match).unclaimedOrbs![0]!;
