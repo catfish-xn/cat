@@ -200,9 +200,26 @@ export function supportRotation(support: ModelSupport): Quaternion {
   return new Quaternion();
 }
 
+/**
+ * Cast clips whose feet stay where they stand (by model id): the clip's own travel is taken back out at the feet, so the
+ * body still leans or lunges from them but the feet do not slide. Judged from official-client footage (the feet and the
+ * bars stay put through the move, the body leans in and back), not from game data.
+ */
+export const FEET_IN_PLACE_CLIPS: Readonly<Record<string, readonly string[]>> = {
+  trundle: ['bite'],
+};
+export const feetInPlace = (modelId: string | null | undefined, clips: readonly string[] | undefined): boolean => {
+  const listed = modelId ? FEET_IN_PLACE_CLIPS[modelId] : undefined;
+  return !!listed && !!clips && clips.some(clip => listed.includes(clip));
+};
+
 interface GroundedModel {
   meshes: { mesh: SkinnedMesh; contacts: { vertex: number; foot: boolean; guard: boolean }[] }[];
   offset: number; floor: number; allowance: number; idle?: boolean; elapsed: number; from: number;
+  /** The feet's horizontal centre (parent frame, from the body's origin) in the last idle pose: where pinned feet stay. */
+  rest: { x: number; z: number } | null;
+  /** The horizontal offset now on the body's position for pinned feet, and its 120 ms blend in and out. */
+  pinX: number; pinZ: number; pinned?: boolean; pinElapsed: number; pinFromX: number; pinFromZ: number;
 }
 const grounded = new WeakMap<Object3D, GroundedModel>();
 const inverse = new Matrix4(), point = new Vector3();
@@ -217,7 +234,8 @@ export function registerModelGrounding(body: Object3D, support: ModelSupport, fl
       }
     }
     return { mesh, contacts: [...vertices.values()] };
-  }).filter(entry => entry.contacts.length), offset: 0, floor, allowance: support.height * scale * MESH_PENETRATION_RATIO, elapsed: 0, from: 0 });
+  }).filter(entry => entry.contacts.length), offset: 0, floor, allowance: support.height * scale * MESH_PENETRATION_RATIO, elapsed: 0, from: 0,
+    rest: null, pinX: 0, pinZ: 0, pinElapsed: GROUNDING_BLEND_SECONDS, pinFromX: 0, pinFromZ: 0 });
 }
 
 /**
@@ -228,10 +246,17 @@ export function rescaleModelGrounding(body: Object3D, ratio: number): void {
   const entry = grounded.get(body);
   if (!entry) return;
   entry.floor *= ratio; entry.allowance *= ratio; entry.offset *= ratio; entry.from *= ratio;
+  entry.pinX *= ratio; entry.pinZ *= ratio; entry.pinFromX *= ratio; entry.pinFromZ *= ratio;
+  if (entry.rest) entry.rest = { x: entry.rest.x * ratio, z: entry.rest.z * ratio };
 }
 
-/** After posing: follow idle, blend both entry and release over 120 ms, preserving external lifts/parent transforms. */
-export function updateModelGrounding(body: Object3D, idle: boolean, seconds: number): void {
+/**
+ * After posing: follow idle, blend both entry and release over 120 ms, preserving external lifts/parent transforms.
+ * `feet` (only for a model with FEET_IN_PLACE_CLIPS): `pin` while such a clip plays. The idle passes remember where the
+ * feet stand; a pinned clip's feet are held there horizontally, blended in and out over the same 120 ms; nothing else of
+ * the pose changes. Without `feet` nothing of this runs.
+ */
+export function updateModelGrounding(body: Object3D, idle: boolean, seconds: number, feet?: { readonly pin: boolean }): void {
   const entry = grounded.get(body);
   if (!entry) return;
   if (entry.idle !== idle) {
@@ -241,22 +266,55 @@ export function updateModelGrounding(body: Object3D, idle: boolean, seconds: num
   if (idle && entry.meshes.length) {
     // One hierarchy refresh. updateWorldMatrix alone does not refresh attached skins' inverse bind matrices.
     body.updateWorldMatrix(true, true); inverse.copy(body.matrixWorld).invert();
-    let foot = Infinity, meshLow = Infinity;
+    let foot = Infinity, meshLow = Infinity, sumX = 0, sumZ = 0, feetCount = 0;
     for (const { mesh, contacts } of entry.meshes) {
       if (mesh.bindMode === 'attached') mesh.bindMatrixInverse.copy(mesh.matrixWorld).invert();
       mesh.skeleton.update();
       for (const c of contacts) {
         mesh.getVertexPosition(c.vertex, point).applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);
         const y = point.multiply(body.scale).applyQuaternion(body.quaternion).y;
-        if (c.foot) foot = Math.min(foot, y);
+        if (c.foot) { foot = Math.min(foot, y); sumX += point.x; sumZ += point.z; feetCount++; }
         if (c.guard) meshLow = Math.min(meshLow, y);
       }
     }
     const low = Math.min(foot, meshLow + entry.allowance);
     if (Number.isFinite(low)) target = entry.floor - low;
+    if (feet && feetCount) entry.rest = { x: sumX / feetCount, z: sumZ / feetCount };
   }
   entry.elapsed = Math.min(GROUNDING_BLEND_SECONDS, entry.elapsed + Math.max(0, seconds));
   const t = entry.elapsed / GROUNDING_BLEND_SECONDS, blend = t * t * (3 - 2 * t);
   const next = entry.from + (target - entry.from) * blend;
   body.position.y += next - entry.offset; entry.offset = next;
+  if (feet) pinFeetInPlace(body, entry, feet.pin, seconds);
+}
+
+const feetAt = new Vector3();
+/** The foot contacts' horizontal centre in the parent's frame, measured from the body's origin (null without feet). */
+function feetCentre(body: Object3D, entry: GroundedModel): { x: number; z: number } | null {
+  body.updateWorldMatrix(true, true); inverse.copy(body.matrixWorld).invert();
+  let x = 0, z = 0, n = 0;
+  for (const { mesh, contacts } of entry.meshes) {
+    if (mesh.bindMode === 'attached') mesh.bindMatrixInverse.copy(mesh.matrixWorld).invert();
+    mesh.skeleton.update();
+    for (const c of contacts) {
+      if (!c.foot) continue;
+      mesh.getVertexPosition(c.vertex, feetAt).applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);
+      feetAt.multiply(body.scale).applyQuaternion(body.quaternion); x += feetAt.x; z += feetAt.z; n++;
+    }
+  }
+  return n ? { x: x / n, z: z / n } : null;
+}
+function pinFeetInPlace(body: Object3D, entry: GroundedModel, pinFeet: boolean, seconds: number): void {
+  if (!pinFeet && entry.pinX === 0 && entry.pinZ === 0 && entry.pinned !== true) return;
+  if (entry.pinned !== pinFeet) { entry.pinned = pinFeet; entry.pinElapsed = 0; entry.pinFromX = entry.pinX; entry.pinFromZ = entry.pinZ; }
+  let targetX = 0, targetZ = 0;
+  if (pinFeet && entry.rest) {
+    const now = feetCentre(body, entry);
+    if (now) { targetX = entry.rest.x - now.x; targetZ = entry.rest.z - now.z; }
+  }
+  entry.pinElapsed = Math.min(GROUNDING_BLEND_SECONDS, entry.pinElapsed + Math.max(0, seconds));
+  const t = entry.pinElapsed / GROUNDING_BLEND_SECONDS, blend = t * t * (3 - 2 * t);
+  const nextX = entry.pinFromX + (targetX - entry.pinFromX) * blend, nextZ = entry.pinFromZ + (targetZ - entry.pinFromZ) * blend;
+  body.position.x += nextX - entry.pinX; body.position.z += nextZ - entry.pinZ; entry.pinX = nextX; entry.pinZ = nextZ;
+  if (!pinFeet && blend >= 1) { entry.pinX = 0; entry.pinZ = 0; entry.pinned = undefined; }
 }
