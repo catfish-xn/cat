@@ -5026,9 +5026,9 @@
     "tests/vfx-ltk-from-primary.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5524,
+      "currentBytes": 7768,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "4a06278191f1caf63a9d5f5d3af1a7890693b06909fd266a5aac756013985db1",
+      "currentSha256": "e496322a48c3b6575323ebba6d37e324d2971886750faf8ef317de0e496d5c49",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-gangplank-ranged-attack.test.ts": {
@@ -5494,9 +5494,9 @@
     "tests/vfx-ltk-swain-crow.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 1154,
+      "currentBytes": 4497,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a30ec18d0f5566bb07db20fab0bb3e1004e175c2faeea6aa954934cec7436954",
+      "currentSha256": "365bfe2de3a96eb184207d60a58a08e2f8f12deb5f5dd3100f626fb958793ad3",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-tail-fade.test.ts": {

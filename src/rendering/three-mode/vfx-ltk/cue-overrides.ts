@@ -398,6 +398,14 @@ export const SWAIN_CROW_CURVES: readonly StrikeCurve[] = [
   { control1: [0.915, 0, 1.101], control2: [0.203, 0, 0.862] },
   { control1: [-1.143, 0, 1.744], control2: [-0.282, 0, 0.991] },
 ];
+/**
+ * Swain's back-row crows flying on from the primary target to the nearby enemies (display only, Fable 12-01): rule ticks a
+ * cell, and at least `minTicks`, flown straight from the primary target's place when the flock lands there. Fitted, not
+ * original data: slower than the flock by the ratio between the original's two crow flights' speeds, the flock's speed
+ * taken over a usual back-row distance to the primary. Where these crows leave from is inferred (the test-server footage
+ * cannot tell whether they leave the primary target or Swain). The rules' own crow flights are to use the same values.
+ */
+export const SWAIN_CROW_BOUNCE = Object.freeze({ perCell: 3, minTicks: 2 });
 export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // Elise's front-row cast as exported (batch3/elise.ts, baked into the asset index), with the Cocoon hit 6d6525e8 playing to its
   // system's own end instead of the default: no rule event ends it (11-15).
@@ -407,9 +415,18 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // (Fable 11-21). A flock, not one crow (Fable 12-01): one crow on each of the original's own curved flights
   // (SWAIN_CROW_CURVES), all leaving and landing on the primary target together, so they fan out from him and close in.
   // One flock: they start together or not at all and take one system slot between them (TimelineCue.together).
-  'swain-back': swainBatch3['swain-back']!.flatMap(cue => cue.system === '9ad716c2'
-    ? SWAIN_CROW_CURVES.map(curve => ({ ...cue, system: '3d2697ac', primary: true, curve, together: 'crows' }))
-    : [cue]),
+  // When they land, crows of the same system fly on from the primary target straight to each nearby enemy the cast strikes
+  // (SWAIN_CROW_BOUNCE), and the hit on each of those plays as its crow lands; the primary's hit stays where it was.
+  // Display only: the rules strike all of them on the cast's tick, so their damage numbers still show then (known
+  // difference until the rules time these crows themselves).
+  'swain-back': swainBatch3['swain-back']!.flatMap((cue): TimelineCue[] => {
+    const onward = { everyReceipt: true, fromPrimary: true, optional: true, flightTicks: { perCell: SWAIN_CROW_BOUNCE.perCell, min: SWAIN_CROW_BOUNCE.minTicks } };
+    if (cue.system === '9ad716c2') return [
+      ...SWAIN_CROW_CURVES.map(curve => ({ ...cue, system: '3d2697ac', primary: true, curve, together: 'crows' })),
+      { ...cue, system: '3d2697ac', delay: cue.delay + (cue.travelSeconds ?? 0), ...onward }];
+    if (cue.system === '7d6cdec7') return [{ ...cue, primary: true }, { ...cue, ...onward, mergeTicks: 1 }];
+    return [cue];
+  }),
   // Rell's list as exported (her defence-steal hit 5fe3dc8a plays once per hit, as the asset does: a resistance cut shows
   // nothing more in the original, 11-25), her basic-attack hit on the target's chest like every attack hit named here (#627).
   rell: rellBatch3.rell!.map(cue => cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest } : cue),
