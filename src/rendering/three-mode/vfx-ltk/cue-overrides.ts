@@ -208,6 +208,8 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // crow on each curved flight the game's own data gives his crows (assetCurves; straight, once, where the loaded index has
   // none), starting together. On each onward launch, one crow straight from the cell his target stood on to that enemy.
   // Every crow flies the rules' flight; each hit plays as its crow lands ('swain-crow-hit').
+  // Known difference (12-01): how many crows the original's flock has could not be counted from the test-server footage
+  // (four or five seen at once at most); we fly one on each curve the game's data gives.
   'swain-crow': [{ system: '3d2697ac', action: 'cast', event: 'projectile', delay: 0, duration: .6, travelSeconds: .4, assetCurves: true, together: 'crows' }],
   'swain-crow-onward': [{ system: '3d2697ac', action: 'cast', event: 'projectile', delay: 0, duration: .6, travelSeconds: .4 }],
   'swain-crow-hit': [{ system: '7d6cdec7', action: 'cast', event: 'hit', delay: 0, duration: swainBatch3['swain-back']!.find(cue => cue.system === '7d6cdec7')!.duration }],
