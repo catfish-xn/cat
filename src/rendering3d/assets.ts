@@ -12,7 +12,7 @@ import { holdRootInPlace, trimClip } from './clip-range';
 const WINDUP_ATTACK_RELEASE: Readonly<Record<string, import('./contracts').AttackRelease>> = Object.freeze({
   malzahar: { clipSeconds: 0.8666666666666667, windupRatio: 7 / 25, baseIntervalSeconds: 25 / 20 },
 });
-import { IN_PLACE_CLIPS, ROOT_BONE } from './in-place-clips';
+import { CODE_CLIP_SEGMENTS, IN_PLACE_CLIPS, ROOT_BONE } from './in-place-clips';
 
 export interface ModelTemplate { scene: Object3D; animations: AnimationClip[] }
 export interface ModelLease extends ModelTemplate, CastMetadata {
@@ -122,7 +122,9 @@ export class ModelCache {
           const rest = idle && idle.values.length >= 3 ? [idle.values[0], idle.values[1], idle.values[2]] as const : [root.position.x, root.position.y, root.position.z] as const;
           model = { ...model, animations: model.animations.map(clip => inPlace.includes(clip.name) ? holdRootInPlace(clip, ROOT_BONE, rest) : clip) };
         }
-        const segments = definition?.clipSegments;
+        // The manifest's clip segments, and those the code adds for a model (in-place-clips.ts CODE_CLIP_SEGMENTS).
+        const code = Object.hasOwn(CODE_CLIP_SEGMENTS, id) ? CODE_CLIP_SEGMENTS[id] : undefined;
+        const segments = code ? { ...code, ...definition?.clipSegments } : definition?.clipSegments;
         if (segments && model.animations.length) {
           const animations = [...model.animations];
           const names = new Set(animations.map(clip => clip.name));
