@@ -3165,9 +3165,9 @@
     "tests/rendering3d-mordekaiser-slam.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 10512,
+      "currentBytes": 14174,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "d5f53bab24afebdd8c4dbc85c3c48abe64a746a96c28e28f95caf90585ae1a8f",
+      "currentSha256": "6800cf4ae44ce83143d21543b2dc82d2e1de8b114475026dd293fff820fe86b6",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-overhead-follow.test.ts": {

@@ -162,7 +162,7 @@ const hex = (row: number, col: number) => ({ x: 35 + 34 * Math.sqrt(3) * (col + 
       clock: () => clock, status: r.status, detail: r.detail, real: { castTick: real.castIndex, startTick: Math.max(0, real.castIndex - real.lead), ticks: real.frames.length, combatStart: real.combatStart },
       // The recorded window as the rules played it: the cast's targets alive at its end, and anyone else's casts inside it.
       audit: (ms: number) => real.audit(ms),
-      systems: probes.systems, resetStarts: probes.resetStarts, attached: probes.attached, emitters: probes.emitters, missingClips: () => [...MISSING_SWING_CLIPS], missingClips: () => [...MISSING_SWING_CLIPS],
+      systems: probes.systems, resetStarts: probes.resetStarts, attached: probes.attached, emitters: probes.emitters, missingClips: () => [...MISSING_SWING_CLIPS],
       overhead: (id: string) => { const p: any = real.frames[at]!.find((x: any) => x.id === id); return p ? probes.overhead(p) : null; },
     };
     return;

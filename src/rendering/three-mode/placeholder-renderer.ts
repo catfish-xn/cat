@@ -1783,10 +1783,14 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'cast') {
         const source = pieces.get(event.sourceId); if (source) { source.castBranch = batch2Vfx.branch(event); source.castIndex = event.castIndex ?? 0; }
       }
-      // An empowered attack (batch1-events.ts) plays its own clip where the model has one (EMPOWERED_ATTACK_SWING); any other its usual one.
-      if (event.type === 'attack') {
+      // An empowered attack plays its own clip where the model has one (EMPOWERED_ATTACK_SWING); any other its usual one. Its
+      // downstroke lands on the rules' hit: a wind-up's launch tick (the rules wind up only these attacks of such a unit,
+      // combat-s13 attackWindupTicks), else the clip's hit beat after an attack that starts its swing (batch1-events.ts variant).
+      if (event.type === 'attackWindup' || event.type === 'attack' && (!launch || launchOf?.swing)) {
         const attacker = pieces.get(event.attackerId);
-        if (attacker) attacker.attackSwing = planned.variant === 'empowered' && Object.hasOwn(EMPOWERED_ATTACK_SWING, attacker.definitionId) ? EMPOWERED_ATTACK_SWING[attacker.definitionId] : undefined;
+        const swing = attacker && Object.hasOwn(EMPOWERED_ATTACK_SWING, attacker.definitionId) ? EMPOWERED_ATTACK_SWING[attacker.definitionId]! : undefined;
+        if (attacker) attacker.attackSwing = !swing ? undefined : event.type === 'attackWindup'
+          ? { ...swing, hitSeconds: Math.max(0, event.launchTick - event.tick) / 20 } : planned.variant === 'empowered' ? swing : undefined;
       }
       if (event.type === 'attackWindup') { for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
       else if (!launch || launchOf?.swing) for (const view of pieces.values()) view.state.consume(event as unknown as AnimationEvent);

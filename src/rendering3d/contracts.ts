@@ -58,8 +58,10 @@ export interface CastStrike { bone: string; ticks: number; land?: { bone: string
 /**
  * An attack played with its own clip instead of the model's attack clip (an empowered attack: Mordekaiser's slam). Its
  * downstroke (the moment `bone`, having been raised, first comes back down near its lowest) lands `hitSeconds` after the
- * attack starts, the head sped up to it (never slowed); the rest is fitted before the next attack. A model without the
- * clip plays its usual attack. Display only: the rules never read it.
+ * attack starts, at the clip's own speed: a shorter wind-up starts the clip that much into it, never faster (a longer one,
+ * should a rule give it, slows the head so it still lands then). The rest is fitted before the next attack, and an
+ * ability's hit does not cut the swing before its downstroke. A model without the clip plays its usual attack.
+ * Display only: the rules never read it.
  */
 export interface AttackSwing { clip: string; bone: string; hitSeconds: number }
 export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; statusPose?: StatusPose }
