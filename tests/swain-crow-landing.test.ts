@@ -3,9 +3,8 @@ import { stepCombat, type CombatEvent, type CombatState, type CombatUnit } from 
 import { resolveAbility } from '../src/simulation/combat-abilities';
 import { EMPTY_RUNTIME } from '../src/simulation/combat-s13-state';
 import { hexDistance } from '../src/simulation/board';
-import { SWAIN_CROW_BOUNCE, SWAIN_CROW_TICKS, swainCrowOnwardTicks } from '../src/simulation/cast-windup';
-import { CUE_OVERRIDES, SWAIN_CROW_BOUNCE as RENDER_SWAIN_CROW_BOUNCE } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
-import { flightTicksFor } from '../src/rendering/three-mode/vfx-ltk/runtime';
+import { SWAIN_CROW_TICKS, swainCrowOnwardTicks } from '../src/simulation/cast-windup';
+import { CUE_EXTRA_SKILLS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { S13_COMBAT_RULES } from '../src/simulation/s13-rules';
 import { CONTENT_DIGEST } from '../src/simulation/content';
 import { readCompatibility, routeSaveFile } from '../src/persistence/compatibility';
@@ -80,16 +79,12 @@ describe("Swain's back-row crows settle where they land", () => {
   });
 });
 
-describe("Swain's crow timing: the rules and the render agree", () => {
-  it('the onward flight by hexes is the render one, and the flock leaves and lands as the render does', () => {
-    expect(SWAIN_CROW_BOUNCE).toEqual(RENDER_SWAIN_CROW_BOUNCE);
-    for (let d = 0; d <= 12; d++) expect(swainCrowOnwardTicks(d), `${d} hexes`).toBe(flightTicksFor(d, RENDER_SWAIN_CROW_BOUNCE.perCell, RENDER_SWAIN_CROW_BOUNCE.minTicks, RENDER_SWAIN_CROW_BOUNCE.maxTicks));
-    const flock = CUE_OVERRIDES['swain-back']!.filter(c => c.system === '3d2697ac' && c.event === 'projectile' && c.together === 'crows');
-    expect(flock.length).toBeGreaterThan(0);
-    for (const crow of flock) {
-      expect(crow.delay).toBeCloseTo(SWAIN_CROW_TICKS.launch * 0.05, 9);
-      expect(crow.travelSeconds).toBeCloseTo(SWAIN_CROW_TICKS.flight * 0.05, 9);
+describe("Swain's crows are drawn from the rules' crows", () => {
+  it('every crow cue leaves on the rules\' launch and flies their flight (the render holds no timing of its own)', () => {
+    for (const skill of ['swain-crow', 'swain-crow-onward']) for (const crow of CUE_EXTRA_SKILLS[skill]!) {
+      expect(crow.event).toBe('projectile'); expect(crow.delay).toBe(0); expect(crow.flightTicks).toBeUndefined();
     }
+    expect(CUE_EXTRA_SKILLS['swain-crow-hit']!.map(c => [c.event, c.delay])).toEqual([['hit', 0]]);
   });
 });
 

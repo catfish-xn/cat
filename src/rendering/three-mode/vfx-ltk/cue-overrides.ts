@@ -189,6 +189,19 @@ export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; reado
 /** Tristana's shell flight in seconds (fitted, not original data). */
 const TRISTANA_SHELL_TRAVEL = 0.4;
 /**
+ * Swain's back-row crows: the curved flights the original's crows take from him to his target, one crow on each, as start
+ * and end tangents in the target-facing frame (shares of the distance; timeline.ts StrikeCurve). The original's own
+ * curves, not designed ones (Fable 12-01).
+ */
+export const SWAIN_CROW_CURVES: readonly StrikeCurve[] = [
+  { control1: [-1.635, 0, -1.066], control2: [0.124, 0, 0.902] },
+  { control1: [-0.627, 0, -1.357], control2: [0.35, 0, 0.821] },
+  { control1: [1.133, 0, -1.184], control2: [0.124, 0, 0.902] },
+  { control1: [1.33, 0, 0.092], control2: [-0.371, 0, 1.119] },
+  { control1: [0.915, 0, 1.101], control2: [0.203, 0, 0.862] },
+  { control1: [-1.143, 0, 1.744], control2: [-0.282, 0, 0.991] },
+];
+/**
  * Display branches the export never had, by `<champion>-<branch>` key, played through LtkPlayOptions.skill. Each is added
  * to a loaded index that has the champion's own list and every system the branch names (withCueOverrides).
  */
@@ -203,6 +216,15 @@ const TRISTANA_SHELL_TRAVEL = 0.4;
  */
 export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Swain's back-row crows (rules 'swain-crow' / 'swain-crow-onward', 12-01; batch2-bridge.ts): on the rules' launch at his
+  // target, a flock of the whole crow system 3d2697ac (its smoke and red flash, with the trail it carries), one crow on each of
+  // the original's curved flights (SWAIN_CROW_CURVES), starting together and taking one system slot; each flies the rules'
+  // flight. On the rules' onward launch, one crow from his target's place straight to that nearby enemy. Each hit plays as its
+  // crow lands ('swain-crow-hit').
+  'swain-crow': SWAIN_CROW_CURVES.map((curve): TimelineCue => ({ system: '3d2697ac', action: 'cast', event: 'projectile', delay: 0, duration: .6, travelSeconds: .4,
+    curve, together: 'crows' })),
+  'swain-crow-onward': [{ system: '3d2697ac', action: 'cast', event: 'projectile', others: true, fromPrimary: true, delay: 0, duration: .6, travelSeconds: .4 }],
+  'swain-crow-hit': [{ system: '7d6cdec7', action: 'cast', event: 'hit', delay: 0, duration: swainBatch3['swain-back']!.find(cue => cue.system === '7d6cdec7')!.duration }],
   // Rumble's missiles (RUMBLE_MISSILE; placeholder-renderer.ts): on each cell of his row the renderer picks (rumble-row.ts
   // rowStrikeCells), its explosion on the ground and, before each but the first, its missile's short fall onto that cell.
   'rumble-drop': [{ system: '721e9fbc', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: RUMBLE_MISSILE.fall + 0.15,
@@ -385,48 +407,13 @@ export const AKALI_EXPOSURE = Object.freeze({ fromTick: 1, ticks: 80, ticksPerSe
  * replaces the mark: SUSTAIN_REFRESH); the target's death takes the mark at once (SUSTAIN_CAPS).
  */
 export const AKALI_MARK_SECONDS = (AKALI_EXPOSURE.fromTick + AKALI_EXPOSURE.ticks) / AKALI_EXPOSURE.ticksPerSecond - AKALI_MARK_DELAY;
-/**
- * Swain's back-row crows: the curved flights the original's crows take from him to his target, one crow on each, as start
- * and end tangents in the target-facing frame (shares of the distance; timeline.ts StrikeCurve). The original's own
- * curves, not designed ones (Fable 12-01).
- */
-export const SWAIN_CROW_CURVES: readonly StrikeCurve[] = [
-  { control1: [-1.635, 0, -1.066], control2: [0.124, 0, 0.902] },
-  { control1: [-0.627, 0, -1.357], control2: [0.35, 0, 0.821] },
-  { control1: [1.133, 0, -1.184], control2: [0.124, 0, 0.902] },
-  { control1: [1.33, 0, 0.092], control2: [-0.371, 0, 1.119] },
-  { control1: [0.915, 0, 1.101], control2: [0.203, 0, 0.862] },
-  { control1: [-1.143, 0, 1.744], control2: [-0.282, 0, 0.991] },
-];
-/**
- * Swain's back-row crows flying on from the primary target to the nearby enemies (display only, Fable 12-01): rule ticks a
- * cell, at least `minTicks` and at most `maxTicks` (Fable 12-01: the hits they carry are never more than that late), flown straight from the primary target's place when the flock lands there. Fitted, not
- * original data: slower than the flock by the ratio between the original's two crow flights' speeds, the flock's speed
- * taken over a usual back-row distance to the primary. Where these crows leave from is inferred (the test-server footage
- * cannot tell whether they leave the primary target or Swain). The rules' own crow flights are to use the same values.
- */
-export const SWAIN_CROW_BOUNCE = Object.freeze({ perCell: 3, minTicks: 2, maxTicks: 8 });
 export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // Elise's front-row cast as exported (batch3/elise.ts, baked into the asset index), with the Cocoon hit 6d6525e8 playing to its
   // system's own end instead of the default: no rule event ends it (11-15).
   'elise-front': eliseBatch3['elise-front']!.map(cue => cue.system === '6d6525e8' ? { ...cue, duration: 2.1 } : cue),
-  // Swain's back-row cast as exported (batch3/swain.ts, baked into the asset index), its crow flying as the whole crow
-  // system 3d2697ac (its smoke and red flash, with the trail 9ad716c2 that system carries) rather than the bare trail
-  // (Fable 11-21). A flock, not one crow (Fable 12-01): one crow on each of the original's own curved flights
-  // (SWAIN_CROW_CURVES), all leaving and landing on the primary target together, so they fan out from him and close in.
-  // One flock: they start together or not at all and take one system slot between them (TimelineCue.together).
-  // When they land, crows of the same system fly on from the primary target straight to each nearby enemy the cast strikes
-  // (SWAIN_CROW_BOUNCE), and the hit on each of those plays as its crow lands; the primary's hit stays where it was.
-  // Display only: the rules strike all of them on the cast's tick, so their damage numbers still show then (known
-  // difference until the rules time these crows themselves).
-  'swain-back': swainBatch3['swain-back']!.flatMap((cue): TimelineCue[] => {
-    const onward = { everyReceipt: true, fromPrimary: true, optional: true, flightTicks: { perCell: SWAIN_CROW_BOUNCE.perCell, min: SWAIN_CROW_BOUNCE.minTicks, max: SWAIN_CROW_BOUNCE.maxTicks } };
-    if (cue.system === '9ad716c2') return [
-      ...SWAIN_CROW_CURVES.map(curve => ({ ...cue, system: '3d2697ac', primary: true, curve, together: 'crows' })),
-      { ...cue, system: '3d2697ac', delay: cue.delay + (cue.travelSeconds ?? 0), ...onward }];
-    if (cue.system === '7d6cdec7') return [{ ...cue, primary: true }, { ...cue, ...onward, mergeTicks: 1 }];
-    return [cue];
-  }),
+  // Swain's back-row cast as exported (batch3/swain.ts, baked into the asset index), its own effect only: his crows and
+  // their hits play from the rules' crows (CUE_EXTRA_SKILLS 'swain-crow', 'swain-crow-onward', 'swain-crow-hit'; Fable 12-01).
+  'swain-back': swainBatch3['swain-back']!.filter(cue => cue.system !== '9ad716c2' && cue.system !== '7d6cdec7'),
   // Rell's list as exported (her defence-steal hit 5fe3dc8a plays once per hit, as the asset does: a resistance cut shows
   // nothing more in the original, 11-25), her basic-attack hit on the target's chest like every attack hit named here (#627).
   rell: rellBatch3.rell!.map(cue => cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest } : cue),

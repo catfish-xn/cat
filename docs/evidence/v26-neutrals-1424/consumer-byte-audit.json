@@ -1136,9 +1136,9 @@
     "tests/fixtures/cue-dropped-systems.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3933,
+      "currentBytes": 4105,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "4325b96859db42368f3695f9a078d24df71856b325fbd96780bd7ecc0404012b",
+      "currentSha256": "d8b3777bce4282d31b20f73e0f9c752646b14080d9a61e8a61596b04ad858469",
       "firstDifferentByte": 0
     },
     "tests/fixtures/cue-index-systems.json": {
@@ -4315,9 +4315,9 @@
     "tests/swain-crow-landing.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 9522,
+      "currentBytes": 9065,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "73a39d269a591cc3c382e3af949ccf44999adf151b8f2e76ee562bdd8c044646",
+      "currentSha256": "2b458694ec543579c5b1302ff2229e6ceb063e29a69f37b01f919da63e187be5",
       "firstDifferentByte": 0
     },
     "tests/swain-drain.test.ts": {
@@ -5526,9 +5526,9 @@
     "tests/vfx-ltk-swain-crow.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4848,
+      "currentBytes": 4935,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "10bf1478c6b1f8942c25bcc85e9d97d0ef4486d674ecc455e4758eb18cafb174",
+      "currentSha256": "8fd7d7f0195bf0229dc20c73d81941a863eda55144a4fddd7018b180a4d93416",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-tail-fade.test.ts": {

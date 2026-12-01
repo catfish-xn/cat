@@ -81,6 +81,8 @@ export function createBatch2VfxBridge(host: Host) {
   // Where each Jinx rocket explodes, by `<jinx>:<landing tick>`: the rules' 'jinx-rocket-epicenter' marker, which comes on its
   // launch tick (read in begin(), so the launch already knows it) and is kept until the rocket lands.
   const rocketCells = new Map<string, Cell>();
+  // Swain's crows: his target per cast (by caster and action), from the rules' crows to it, for the onward crows that fly on from it.
+  const swainTargets = new Map<string, string>();
   // Warwicks whose frenzy runs (the rules' bloodFrenzyChanged), with the frenzied attacks drawn so far: their strikes take turns.
   const frenzied = new Map<string, number>();
   // The timeline variant of the attack being played (Warwick's frenzy strikes); only attack plays carry it.
@@ -241,7 +243,26 @@ export function createBatch2VfxBridge(host: Host) {
       const viSlam = event.type === 'packetDamage' && event.sourceKind === 'ability' && event.delivery === 'ability-direct' && event.definitionId === 'vi-ability'
         && host.unit(event.sourceId)?.definitionId === 'vi' && viSlamTicks.get(event.sourceId) !== event.tick;
       if (viSlam) viSlamTicks.set(event.sourceId, event.tick);
+      // Swain's back-row crows (rules 'swain-crow' / 'swain-crow-onward', 12-01): his target is taken from the rules' crows to it,
+      // observed in catch-up too, so a later onward crow still knows where to fly on from.
+      const swainCrow = (event.type === 'abilityProjectileLaunched' || event.type === 'abilityProjectileLanded')
+        && (event.skill === 'swain-crow' || event.skill === 'swain-crow-onward');
+      if (swainCrow && event.type === 'abilityProjectileLaunched' && event.skill === 'swain-crow') {
+        swainTargets.set(`${event.sourceId}:${event.actionSeq}`, event.targetId);
+        for (const key of [...swainTargets.keys()].slice(0, -8)) swainTargets.delete(key);
+      }
       if (!current) return;
+      if (swainCrow) {
+        // Each crow flies the rules' flight (arrivalTick − tick, 50 ms a tick) and outlives Swain, as the rules' crow does; its
+        // hit plays when it lands on a target still there. An onward crow whose cast's target is unknown is not drawn.
+        if (event.type === 'abilityProjectileLaunched') {
+          const flightSeconds = Math.max(0, event.arrivalTick - event.tick) * 0.05;
+          const from = event.skill === 'swain-crow-onward' ? swainTargets.get(`${event.sourceId}:${event.actionSeq}`) : undefined;
+          if (event.skill === 'swain-crow' || from !== undefined)
+            host.play('swain', event.sourceId, from !== undefined ? [from, event.targetId] : [event.targetId], 'cast',
+              { skill: event.skill, board: batch2BoardPoint(host.board()), snapshotTargets: true, outlivesSource: true, flightSeconds });
+        } else if (event.hit) play('swain', event.sourceId, [event.targetId], 'swain-crow-hit', 'cast', true);
+      }
       if (melDash) play('mel', event.unitId, [], 'mel-dash');
       if (melBolt) {
         const record = melCasts.get(event.sourceId)?.get(event.actionSeq), third = record?.third === true;
