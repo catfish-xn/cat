@@ -1619,9 +1619,9 @@
     },
     "tests/g2-4a-crown-history.test.ts": {
       "previousBytes": 54772,
-      "currentBytes": 56056,
+      "currentBytes": 56258,
       "previousSha256": "3fadffdb1b3382a485c63168e86e4cfa3d5790e41f9d49c4a07ae2e32b68146d",
-      "currentSha256": "b407543d61a7a86960f6baa65ca5f983a31d3ae65b6cd5dc250f942f85a00675",
+      "currentSha256": "70ba6dc132a390269fceee3c116177ad85cdf5f9fa3949000d5ed9851db2c1d7",
       "firstDifferentByte": 132
     },
     "tests/g2-4a-crown.test.ts": {
