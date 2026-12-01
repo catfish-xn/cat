@@ -1,4 +1,4 @@
-import { Vector3, type Camera, type Material, type Object3D, type Scene, type WebGLRenderer } from 'three';
+import { Object3D, Vector3, type Camera, type Material, type Scene, type WebGLRenderer } from 'three';
 import { applyStencil, stencilStates, type StencilClaim } from './rendering/utils/stencil';
 import { BOARD_CELL, cueSize } from './fx-size';
 import { createLtkParticles, measurePeak, measureChildren, childRoomOf, pointAnchor, rootRoomOf, unitAnchor, unitJoints, FX_SCALE, ROOT_PARTICLES, ROOT_PARTICLES_ATTACK_MOST, ROOT_PARTICLES_MOST, CHILD_PARTICLES, type ChildRoom, type LtkParticles } from './particles';
@@ -132,7 +132,14 @@ export const LTK_RUN_STATS = { peakRunning: 0, started: {} as Record<string, num
    * Give-way cues (TimelineCue.giveWay), by system: not started for want of free room, or ended for a newcomer. Kept apart
    * from `dropped`: such a cue never takes room another run needs (Fable 11-21, as #812's tails give way).
    */
-  gaveWay: {} as Record<string, number> };
+  gaveWay: {} as Record<string, number>,
+  /**
+   * Attack plays split by the rules' landing (LtkPlayOptions.landing) that had no cue in their phase although every cue of the
+   * attack was ready, by `${champion} ${phase}`: a wind-up for an attack whose timeline is only its shot (projectile and hit) is
+   * done (nothing of it plays before the launch; not a refusal, no host fallback); an empty launch is still refused
+   * ('nothing-left') and listed here to be explained. A play whose cues are not all loaded is refused 'not-ready' as before.
+   */
+  emptyPhase: {} as Record<string, number> };
 const countGaveWay = (system: string) => { LTK_RUN_STATS.gaveWay[system] = (LTK_RUN_STATS.gaveWay[system] ?? 0) + 1; };
 /**
  * Why a cast played without one of its cues: the timeline could not map it (timeline.ts unsupported reasons), its target
@@ -232,6 +239,10 @@ export interface LtkPlayOptions {
    * and spanFlight cues last it, in place of a flight estimated from the distance (TimelineCue.flightTicks).
    */
   flightSeconds?: number;
+  /** Its projectile cues reach their target this share of the way through their flight and wait there (TimelineCue.arriveShare). */
+  arriveShare?: number;
+  /** Its cast-start cues on the caster face this board point instead of the cast's primary target (TimelineSpawn.aimPoint). */
+  aimPoint?: WorldPoint;
 }
 interface Waiting { at: number; spawn: TimelineSpawn; library: VfxLibrary; snapshot?: WorldPoint; persistent?: boolean; group?: string; withSource?: boolean;
   /** Its projectile flies on without its caster (LtkPlayOptions.outlivesSource). */
@@ -874,6 +885,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         const shift = Math.min(2, Math.max(-2, context.releaseShift));
         selected = selected?.map(cue => (cue.action ?? 'cast') === 'attack' ? { ...cue, delay: Math.max(0, cue.delay + shift) } : cue);
       }
+      const beforeLanding = selected;
       if (context.landing !== undefined) {
         if (!Number.isFinite(context.landing.seconds) || context.landing.seconds < 0 || context.landing.seconds > 5) return false;
         selected = selected && landingCues(selected, context.landing);
@@ -888,7 +900,18 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       }
       const cues = selectTimeline(champion, selected, id => !!catalog.get(id), !!available);
       const source = findUnit(sourceId);
-      if (!cues) return refuse('not-ready');
+      if (!cues) {
+        // Readiness first: a play whose cues are not all loaded is refused 'not-ready' (the host plays its own effect), as before.
+        // Only when every cue was ready and the landing's phase left none is the phase empty (LTK_RUN_STATS.emptyPhase).
+        const ready = !!available && !!beforeLanding?.length && beforeLanding.every(cue => !!catalog.get(cue.system));
+        if (ready && context.landing !== undefined && selected?.length === 0) {
+          const key = `${champion} ${context.landing.phase ?? 'landing'}`;
+          LTK_RUN_STATS.emptyPhase[key] = (LTK_RUN_STATS.emptyPhase[key] ?? 0) + 1;
+          if (context.landing.phase === 'windup') return true;
+          return refuse('nothing-left');
+        }
+        return refuse('not-ready');
+      }
       const mapped = mapSkillTimeline(cues, sourceId, targetIds, context.board);
       const facing = context.boardFacing;
       const faced = facing ? mapped.spawns.map(spawn => spawn.point && spawn.location === 'board' ? { ...spawn, facing } : spawn) : mapped.spawns;
@@ -962,6 +985,9 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           const to = snapshot ?? (aimed && !aimed.disposed ? standingPoint(aimed.root) : undefined);
           spawn = withFlight(spawn, caster && !caster.disposed && to ? flightCells(standingPoint(caster.root), to, options.board?.() ?? null) : null);
         }
+        // Flown in and waiting (TimelineCue.arriveShare), whatever timed the flight.
+        if (context.arriveShare !== undefined && spawn.event === 'projectile') spawn = { ...spawn, arriveShare: context.arriveShare };
+        if (context.aimPoint && spawn.event === 'cast-start') spawn = { ...spawn, aimPoint: context.aimPoint };
         waiting.push({ at: clock + spawn.delay, spawn, seed: seedOf(spawn), library: catalog, snapshot, persistent: independent && context.persistAcrossPhase, ...(context.cancelWithSource ? { withSource: true } : {}), ...(context.outlivesSource && spawn.event === 'projectile' ? { outlives: true } : {}), ...(from ? { from } : {}),
           ...(spawn.together ? { together: `${play}:${spawn.together}` } : together ? { together: `${play}:${together}` } : {}), ...(part ? { part } : {}),
           ...(place ? { place } : {}), ...(atPlace ? { atPlace } : {}), ...(fan ? { fan } : {}) });
@@ -1271,7 +1297,10 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         const fixed = snapshot ?? spawn.point;
         // A cast faces its primary target; a cast on itself faces the nearest foe, though the model may still look elsewhere
         // (11-07 field: Irelia's W swipe, 1.5 s after a self-cast, cut toward the camera or away from her attackers).
-        const aim = spawn.aimId ? () => { const unit = findUnit(spawn.aimId!); return unit?.alive && !unit.disposed ? unit.root : null; }
+        // A play aimed at a board point (LtkPlayOptions.aimPoint) faces it; else the cast's primary target, while it lives.
+        const aimAt = spawn.aimPoint ? new Object3D() : null;
+        if (aimAt) aimAt.position.set(spawn.aimPoint![0], spawn.aimPoint![1], spawn.aimPoint![2]);
+        const aim = aimAt ? () => aimAt : spawn.aimId ? () => { const unit = findUnit(spawn.aimId!); return unit?.alive && !unit.disposed ? unit.root : null; }
           : spawn.event === 'cast-start' && (spawn.action ?? 'cast') === 'cast' && options.foe ? () => options.foe!(spawn.sourceId) : undefined;
         // A row's ends, else a ground line's: either runs between two fixed board points, on no unit.
         const rowEnds = rowStart ? rowPath(rowStart, spawn.rowSide!, rowCells, board ? Math.sqrt(3) * board.radius : BOARD_CELL) : lineEnds;
@@ -1302,6 +1331,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           duration: runFor, projectileSeconds: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? flight : undefined, fixedTime: !!dropFrom,
           arc: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.arc : undefined,
           curve: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.curve : undefined,
+          arriveShare: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.arriveShare : undefined,
           brightness: spawn.brightness,
           stopAfter: spawn.stopAfter, fadeOut: spawn.fadeOut, fadeFrom, seed: runSeed, scale, childRoom: room, rootRoom,
           // A cue (not a projectile) that plays out past its end still fades, as a plain cue would, the emitters whose
@@ -1322,7 +1352,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           fx.object.userData.poolUnit = attachment ? (spawn.event === 'hit' ? spawn.targetId : spawn.sourceId) : undefined;
           scene.add(fx.object); fx.update(clock - when, camera);
           if (options.budget) options.budget.live += own;
-          running.add({ reserved: own, system: spawn.system, event: spawn.event, ...(spawn.giveWay ? { giveWay: true } : {}), ranked: spawn.rank === 'decorative', source: spawn.sourceId, target: snapshot ? undefined : spawn.targetId, action: spawn.action ?? 'cast', until: when + runFor, started: clock, span: runFor, fx, persistent, boundToSource: needsLivingSource(spawn) && !row.outlives, group, importance, playOut: !!rowStart || (spawn.event === 'projectile' && (!!loaded.playOut || !!loaded.lingerPlayOut)) || !!spawn.playOut || undefined, lingerTail: (spawn.event === 'projectile' && !rowStart && !loaded.playOut && !spawn.playOut && !!loaded.lingerPlayOut) || undefined,
+          running.add({ reserved: own, system: spawn.system, event: spawn.event, ...(spawn.giveWay ? { giveWay: true } : {}), ranked: spawn.rank === 'decorative', source: spawn.sourceId, target: snapshot ? undefined : spawn.targetId, action: spawn.action ?? 'cast', until: when + runFor, started: clock, span: runFor, fx, persistent, boundToSource: needsLivingSource(spawn) && !row.outlives && !(spawn.event === 'projectile' && spawn.flightOutlivesSource), group, importance, playOut: !!rowStart || (spawn.event === 'projectile' && (!!loaded.playOut || !!loaded.lingerPlayOut)) || !!spawn.playOut || undefined, lingerTail: (spawn.event === 'projectile' && !rowStart && !loaded.playOut && !spawn.playOut && !!loaded.lingerPlayOut) || undefined,
             playOutEnd: spawn.playOut ? { seconds: spawn.playOut, fade: spawn.playOut } : spawn.event === 'projectile' && !rowStart ? loaded.playOut : undefined, together: row.together, fan: row.fan, ...(row.fan && spawn.perStrike ? { strike: true as const } : {}), ...(held ? { holdTarget: held.hold } : {}), ...(atPlace ? { atPlace } : {}),
             ...(readmit ? { again: row } : {}) }); starts++;
           if (atPlace) LTK_RUN_STATS.placeStarted[spawn.system] = (LTK_RUN_STATS.placeStarted[spawn.system] ?? 0) + 1;
