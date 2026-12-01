@@ -157,6 +157,9 @@ export function unitAnchor(root: Object3D, body: Object3D | null, bone?: string,
   // The top of the unit's overhead bar row (timeline.ts OVERHEAD_TOP) is no bone: over the unit at the bar's height, or
   // without a bar, the overhead locator (or its share of the body's height).
   const barTop = bone === OVERHEAD_TOP ? overheadTop : undefined;
+  // The bar's top as it stood when the effect first found one: kept, so a cast's body travel that carries the bar up and
+  // away (a dash) does not carry the effect off with it.
+  let heldTop: number | undefined;
   const named = bone === OVERHEAD_TOP ? 'C_BUFFBONE_GLB_OVERHEAD_LOC' : bone;
   // The named bone, or for a torso bone the skeleton lacks its own nearest torso bone (findCueBone).
   const found = named ? findCueBone(body, named) : undefined, attachment: Object3D | undefined = found?.node;
@@ -165,7 +168,7 @@ export function unitAnchor(root: Object3D, body: Object3D | null, bone?: string,
   const lift = !attachment && named && body ? missingLocatorLift(named, bodyHeightAbove(root, body)) : 0;
   return {
     originAt() {
-      const top = barTop?.();
+      const top = heldTop ?? (heldTop = barTop?.());
       if (top !== undefined) { root.getWorldPosition(point); point.y = top; } else { node().getWorldPosition(point); point.y += lift; }
       point.y += raise;
       return [point.x * AXIS_SIGN[0] / FX_SCALE, point.y / FX_SCALE, point.z / FX_SCALE];
