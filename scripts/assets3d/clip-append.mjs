@@ -189,6 +189,19 @@ export async function clipAgreement(base, donorGlb, name) {
   return { ...worst, translationShare: worst.translation / reach, reach };
 }
 
+/** Refuses clip names that repeat (two graph keys naming one file, or a key naming the check clip): one name, one clip. */
+export function assertDistinctClips(names, id = '') {
+  if (new Set(names).size !== names.length) throw new Error(`clip-append-duplicate-clip:${id}`);
+}
+/**
+ * The manifest entry after an append: plain clips (--keys) leave it as it was, the same object; a timed form's clips are
+ * recorded as `timedFormClips` (and its own actions as `timedFormAnimations`).
+ */
+export function entryAfterAppend(entry, { plain, enter, exit, formActions = {} }) {
+  if (plain) return entry;
+  return { ...entry, timedFormClips: { enter, exit }, ...(Object.keys(formActions).length ? { timedFormAnimations: formActions } : {}) };
+}
+
 /** The names in `names` that `base` (a GLB) does not carry yet, in order. */
 export function clipsToAppend(base, names) {
   const present = new Set((parseGlb(base).json.animations ?? []).map(a => a.name));
@@ -278,7 +291,7 @@ export async function buildClipAppend({ from, source = 'assets3d-local/trial/loc
     const paths = plainKeys ? plainKeys.map(clipPath) : [clipPath(keys.enter), clipPath(keys.exit)];
     const sources = [...await Promise.all(paths.map(async path => ({ name: name(path), bytes: await verified(path.toLowerCase()) }))),
       { name: checkName, bytes: await verified(`${config.base}/${checkFile}`) }];
-    if (new Set(sources.map(s => s.name)).size !== sources.length) throw new Error(`clip-append-duplicate-clip:${id}`);
+    assertDistinctClips(sources.map(s => s.name), id);
     // The form's own actions, from its character's graph (a raw extraction: each file's sha256 goes in the report).
     const actionKeys = Object.hasOwn(TIMED_FORM_ACTION_KEYS, id) ? TIMED_FORM_ACTION_KEYS[id] : null, formActions = {}, formFiles = {};
     if (actionKeys && formSource) {
@@ -301,8 +314,7 @@ export async function buildClipAppend({ from, source = 'assets3d-local/trial/loc
     const wanted = sources.filter(s => s.name !== checkName).map(s => s.name), appended = clipsToAppend(before, wanted);
     const after = appended.length ? await appendClips(before, donor, appended) : before;
     changed.set(entry.path, after);
-    if (!plainKeys) manifest.models[id] = { ...entry, timedFormClips: { enter: sources[0].name, exit: sources[1].name },
-      ...(Object.keys(formActions).length ? { timedFormAnimations: formActions } : {}) };
+    manifest.models[id] = entryAfterAppend(entry, { plain: !!plainKeys, enter: sources[0].name, exit: sources[1].name, formActions });
     report.units[id] = { appended, checkClip: checkName, agreement, before: hash(before), after: hash(after), path: entry.path,
       ...(Object.keys(formFiles).length ? { formFiles } : {}) };
     report.units[id].kept = wanted.filter(n => !appended.includes(n));
