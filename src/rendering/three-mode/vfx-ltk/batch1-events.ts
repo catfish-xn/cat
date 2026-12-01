@@ -5,11 +5,11 @@ import type { TimelineAction, TimelineVariant } from './timeline';
 export const SOFT_STOP_SECONDS = 0.6;
 
 /** Play one extra visual; a `once` visual is skipped while its source already runs that action at full strength. */
-export function playBatch1Visual(ltk: { play(champion: string, sourceId: string, targets: readonly string[], action: TimelineAction, options?: TimelineVariant | { variant?: TimelineVariant; skill?: string; snapshotTargets?: boolean; flightSeconds?: number }): boolean; playing(sourceId: string, action: TimelineAction): boolean }, fx: Batch1Visual): boolean {
+export function playBatch1Visual(ltk: { play(champion: string, sourceId: string, targets: readonly string[], action: TimelineAction, options?: TimelineVariant | { variant?: TimelineVariant; skill?: string; snapshotTargets?: boolean; flightSeconds?: number; delay?: number }): boolean; playing(sourceId: string, action: TimelineAction): boolean }, fx: Batch1Visual): boolean {
   if (fx.once && ltk.playing(fx.sourceId, fx.action)) return false;
   return ltk.play(fx.champion, fx.sourceId, fx.targets, fx.action,
-    fx.skill || fx.snapshotTargets || fx.flightSeconds !== undefined ? { variant: fx.variant, skill: fx.skill, snapshotTargets: fx.snapshotTargets,
-      ...(fx.flightSeconds !== undefined ? { flightSeconds: fx.flightSeconds } : {}) } : fx.variant);
+    fx.skill || fx.snapshotTargets || fx.flightSeconds !== undefined || fx.delay !== undefined ? { variant: fx.variant, skill: fx.skill, snapshotTargets: fx.snapshotTargets,
+      ...(fx.flightSeconds !== undefined ? { flightSeconds: fx.flightSeconds } : {}), ...(fx.delay !== undefined && fx.delay > 0 ? { delay: fx.delay } : {}) } : fx.variant);
 }
 
 export interface Batch1Visual {
@@ -22,6 +22,8 @@ export interface Batch1Visual {
   snapshotTargets?: boolean;
   /** A projectile cue flies this long (LtkPlayOptions.flightSeconds): the rules' own flight, from their launch. */
   flightSeconds?: number;
+  /** Seconds after now it plays (LtkPlayOptions.delay): a landing the rules put at a later tick. */
+  delay?: number;
 }
 export interface Batch1EventPlan {
   /** fresh gates batch 1 VFX selection only; animation and lifecycle consumers always receive event. */
@@ -112,6 +114,8 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
   const empoweredMorde = new Set<string>();
   /** LeBlanc: her empowered attacks left since her last cast (LEBLANC_EMPOWERED_ATTACKS from each cast). */
   const leblancAttacks = new Map<string, number>();
+  /** Zoe's star per cast (`source:actionSeq`): the enemy its last hop flew to, where its next hop leaves from. */
+  const zoeStars = new Map<string, string>();
   let lastSeq = -1;
   const unit = (id: string) => {
     let state = units.get(id);
@@ -119,7 +123,7 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
     return state;
   };
   return {
-    clear() { units.clear(); shots.clear(); nunu.clear(); mundo.clear(); grabs.clear(); strikes.clear(); smeech.clear(); empoweredMorde.clear(); leblancAttacks.clear(); lastSeq = -1; },
+    clear() { units.clear(); shots.clear(); nunu.clear(); mundo.clear(); grabs.clear(); strikes.clear(); smeech.clear(); empoweredMorde.clear(); leblancAttacks.clear(); zoeStars.clear(); lastSeq = -1; },
     batch(events: readonly DisplayCombatEvent[]): Batch1EventPlan[] {
       const packets = new Map<string, string[]>(), attacks = new Set<string>(), bounces = new Map<string, string[]>();
       const key = (tick: number, id: string, type: string) => JSON.stringify([tick, id, type]);
@@ -288,6 +292,20 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
         if (event.type === 'packetDamage' && isAbilityDirect(event) && definition(event.sourceId) === 'camille'
           && (event.damageType === 'physical' || event.damageType === 'magic'))
           plan.extra.push({ champion: 'camille', sourceId: event.sourceId, targets: [event.targetId], action: 'passive', skill: `camille-q-${event.damageType}` });
+        // Zoe: her star flies hop by hop as the rules launch it ('zoe-star', one launch per hop): its first hop from her hand to
+        // her target, each later one from the enemy the last hop struck (its place, alive or not) to the next; each lands on
+        // the rules' arrival tick, where its hit plays. Older replays without these launches keep her cast's own flight.
+        if (event.type === 'abilityProjectileLaunched' && (event.skill as string) === 'zoe-star' && definition(event.sourceId) === 'zoe') {
+          const cast = `${event.sourceId}:${event.actionSeq}`, from = event.ordinal > 0 ? zoeStars.get(cast) : undefined;
+          const flight = Math.max(0, event.arrivalTick - event.tick) / 20;
+          zoeStars.set(cast, event.targetId);
+          if (zoeStars.size > 16) zoeStars.delete(zoeStars.keys().next().value!);
+          plan.extra.push(from
+            ? { champion: 'zoe', sourceId: event.sourceId, targets: [from, event.targetId], action: 'passive', skill: 'zoe-star-hop', flightSeconds: flight, snapshotTargets: true }
+            : { champion: 'zoe', sourceId: event.sourceId, targets: [event.targetId], action: 'passive', skill: 'zoe-star-first', flightSeconds: flight });
+          plan.extra.push({ champion: 'zoe', sourceId: event.sourceId, targets: [event.targetId], action: 'passive', skill: 'zoe-star-hit', delay: flight, snapshotTargets: true });
+        }
+        // A cast whose star the rules launch hop by hop plays only its hand flash from the cast list (zoe: CUE_OVERRIDES).
         // Irelia: her stance and her swipe follow her shield, not fixed times. Her cast plays the stance; when the rules end
         // her ability shield (shieldLayerChanged depleted, emptied early, or expired, at the end of its time) the stance stops
         // and the swipe plays there, as her strike lands (its damage packet follows within a tick). A cast that grants her
