@@ -3026,9 +3026,9 @@
     },
     "tests/rendering3d-facing.test.ts": {
       "previousBytes": 9973,
-      "currentBytes": 15415,
+      "currentBytes": 16088,
       "previousSha256": "7ec7b45359a732688dea3449c29ea2b4d239878ed1f2646f66d03e5d279da9d8",
-      "currentSha256": "8d9b21eae8430626b5c1930e3e7c13d2e9617b78e04347e01585618c153e8381",
+      "currentSha256": "7937329a83628619e8ca1c97c41d77e7833b6981fe3d72fab5144427a1e657f3",
       "firstDifferentByte": 1539
     },
     "tests/rendering3d-feet-in-place-mount.test.ts": {
@@ -3087,9 +3087,9 @@
     "tests/rendering3d-jinx-rocket-facing.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 12982,
+      "currentBytes": 13862,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "e22fd9648a781f6a8b101df3856c1df7d67636ca8828055153674c2ca3ad4496",
+      "currentSha256": "eda4e7c17c07f87c2c3a58ef31812cf87f38b9dc446560e19e0524a90d0fc8db",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-landing-fallback.test.ts": {
@@ -5121,9 +5121,9 @@
     "tests/vfx-ltk-jinx-events.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 21905,
+      "currentBytes": 22562,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "5f0e4b6bdf0f0778ec52810c687d7221fbb16b5a450f1af2419e2e7d2fcdf531",
+      "currentSha256": "1609cc9116b7dff3083c538511ef369ff3b9ddc24b67bf9962d5fc8de8fe5da4",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-jinx-rocket-render.test.ts": {
