@@ -17,6 +17,10 @@ export const CUE_DROPPED_SYSTEMS: Readonly<Record<string, Readonly<Record<string
   sett: {
     '0856b131': { status: 'replaced', reason: 'drawn inside f7d4d344, which his cast plays whole instead (PR #674)' },
   },
+  'sevika-punch': {
+    '8ccb497d': { status: 'replaced', reason: 'her extending punch\'s cyan ground slam; her punch now lands with her first spell\'s own hit, aff783f8 (Fable 12-01)' },
+    '95fb90ce': { status: 'replaced', reason: 'her extending punch\'s bubble on the target; her punch now lands with aff783f8 (Fable 12-01)' },
+  },
   'swain-back': {
     '9ad716c2': { status: 'replaced', reason: 'drawn inside 3d2697ac, which his back-row cast now flies whole instead (Fable 11-21)' },
   },

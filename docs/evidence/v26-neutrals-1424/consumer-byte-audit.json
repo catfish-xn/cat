@@ -1120,9 +1120,9 @@
     "tests/fixtures/cue-dropped-systems.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3748,
+      "currentBytes": 4085,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a1e8481bd87950f353435e7e0d9898bc42a2d285169ccb5175487399137ba9b7",
+      "currentSha256": "d94a6e9b870d7c7d4e9c2e712181a141a157a28784b71da63ee9ad6459df567d",
       "firstDifferentByte": 0
     },
     "tests/fixtures/cue-index-systems.json": {
@@ -5401,6 +5401,14 @@
       "currentBytes": 3244,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "26f86d0139e8c6391b1ed143eec885e4b6b99283e113419a566319ab7003c932",
+      "firstDifferentByte": 0
+    },
+    "tests/vfx-ltk-sevika-punch-hit.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 1079,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "e9958c28d52da7a26f1693404ccf1b7c01d640a978f07a93bd98a0b02129e907",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-sevika-reels.test.ts": {

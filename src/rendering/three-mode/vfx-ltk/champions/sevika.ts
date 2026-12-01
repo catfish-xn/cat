@@ -43,8 +43,11 @@ export const sevikaSkills: Record<string, readonly TimelineCue[]> = {
   'sevika-punch': [
     { system: '42ceec5b', event: 'cast-start', bone: 'BoxingGlove', delay: 20 / 30, duration: .7, stopAfter: 20 / 30 },
     { system: '0badab98', event: 'cast-start', bone: 'BoxingGlove', delay: 22 / 30, duration: .6, stopAfter: .5, fadeOut: true },
-    { system: '8ccb497d', event: 'hit', primary: true, delay: .8, duration: .8 },
-    { system: '95fb90ce', event: 'hit', primary: true, delay: .8, duration: .8 },
+    // Its hit (Fable 12-01): the white-cored orange burst the original shows where the punch lands, the hit her first spell's
+    // own data names (her punch is that spell in our rules). It used to play the cyan ground slam and the bubble of her
+    // extending punch, which the original's punch does not show (judged from footage; which set the original plays is
+    // inferred from the names and the look, not read from a cast).
+    { system: 'aff783f8', event: 'hit', primary: true, delay: .8, duration: .8 },
   ],
   'sevika-chomp': [
     { system: '7029bc3c', event: 'projectile', bone: 'BUFFBONE_GLB_WEAPON_1', delay: 11 / 30, duration: .3, travelSeconds: .3 },
