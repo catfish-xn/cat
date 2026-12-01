@@ -374,3 +374,45 @@ describe('the final standings and the placement card before and after their chun
     expect(rankingChunk()).toBe(rankingChunk());
   });
 });
+
+describe('the scouting minimap before and after its chunk (2D bundle budget 12-01)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type Map = { root: { hidden: boolean }; render: (...args: unknown[]) => void; dispose: () => void };
+  const minimapModule = (calls: unknown[][], made: { onSelect?: unknown }) => ({ ScoutMinimap: class {
+    root = { hidden: false };
+    constructor(_holder: unknown, onSelect: unknown) { made.onSelect = onSelect; }
+    render(...args: unknown[]) { calls.push(['render', ...args]); } dispose() { calls.push(['dispose']); } } as unknown as new (...args: unknown[]) => Map });
+  it('keeps a hidden place, draws only the latest board once it arrives with the latest hidden state, where the place was', async () => {
+    const { LazyScoutMinimap } = await import('../src/rendering/online/scout-minimap-loader');
+    const { made, host } = stubPlaces(), app = host(), held = heldChunk<ReturnType<typeof minimapModule>>(), onSelect = vi.fn();
+    const map = new LazyScoutMinimap(app as never, onSelect, held.chunk as never);
+    expect(held.prefetches).toHaveBeenCalledTimes(1);
+    expect(app.appended).toEqual([made[0]]); expect(made[0]!.hidden).toBe(true);
+    map.hidden = true; expect(held.loads).not.toHaveBeenCalled();
+    map.render({ seats: [1] } as never, null); map.render({ seats: [2] } as never, 's2'); map.hidden = false;
+    expect(held.loads).toHaveBeenCalled();
+    const calls: unknown[][] = [], built: { onSelect?: unknown } = {};
+    held.arrive(minimapModule(calls, built));
+    expect(calls).toEqual([['render', { seats: [2] }, 's2']]); expect(built.onSelect).toBe(onSelect);
+    const root = (made[0]!.replacedWith as { hidden: boolean }[])[0]!;
+    expect(root.hidden).toBe(false);
+    map.hidden = true; expect(root.hidden).toBe(true); expect(map.hidden).toBe(true);
+    map.render(null, null); expect(calls.at(-1)).toEqual(['render', null, null]);
+    map.dispose(); expect(calls.at(-1)).toEqual(['dispose']);
+  });
+  it('a map hidden before its chunk arrives is built hidden; one disposed first never builds and leaves no place', async () => {
+    const { LazyScoutMinimap } = await import('../src/rendering/online/scout-minimap-loader');
+    const { made, host } = stubPlaces(), held = heldChunk<ReturnType<typeof minimapModule>>();
+    const map = new LazyScoutMinimap(host() as never, () => undefined, held.chunk as never);
+    map.render(null, null); map.hidden = true;
+    const gone = new LazyScoutMinimap(host() as never, () => undefined, held.chunk as never); gone.dispose();
+    const calls: unknown[][] = []; held.arrive(minimapModule(calls, {}));
+    expect((made[0]!.replacedWith as { hidden: boolean }[])[0]!.hidden).toBe(true);
+    expect(calls).toEqual([['render', null, null]]); expect(made[1]!.removed).toBe(true); expect(made[1]!.replacedWith).toBeUndefined();
+  });
+  it('loads the minimap module on demand, once per page', async () => {
+    const { createScoutMinimapChunk, scoutMinimapChunk } = await import('../src/rendering/online/scout-minimap-loader');
+    expect(typeof (await createScoutMinimapChunk().load()).ScoutMinimap).toBe('function');
+    expect(scoutMinimapChunk()).toBe(scoutMinimapChunk());
+  });
+});

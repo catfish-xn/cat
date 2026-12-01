@@ -11,8 +11,11 @@ class Node {
   textContent = ''; id = ''; style = { setProperty() {} }; classList = { add() {}, remove() {}, toggle() {} };
   private attributes = new Set<string>();
   private listeners = new Map<string, () => void>();
-  append(...nodes: Node[]) { this.children.push(...nodes); }
-  prepend(...nodes: Node[]) { this.children.unshift(...nodes); }
+  parent: Node | null = null;
+  append(...nodes: Node[]) { for (const node of nodes) node.parent = this; this.children.push(...nodes); }
+  prepend(...nodes: Node[]) { for (const node of nodes) node.parent = this; this.children.unshift(...nodes); }
+  /** A split panel (the minimap, 12-01) takes its kept place when its chunk arrives. */
+  replaceWith(...nodes: Node[]) { const at = this.parent?.children.indexOf(this) ?? -1; if (at < 0) return; for (const node of nodes) node.parent = this.parent; this.parent!.children.splice(at, 1, ...nodes); this.parent = null; }
   replaceChildren(...nodes: Node[]) { this.children = nodes; }
   insertAdjacentHTML() {} // portraits and trait icons are passive in this DOM double
   setAttribute(name: string) { this.attributes.add(name); }
@@ -77,6 +80,8 @@ describe('3D scouting shop availability', () => {
     for (const name of sceneMocks) vi.doUnmock(name);
     vi.restoreAllMocks(); vi.resetModules();
   });
+  // The minimap is its own chunk (12-01): the real one, arrived before the first view as after the idle prefetch.
+  const minimapArrives = async () => { await (await import('../src/rendering/online/scout-minimap-loader')).scoutMinimapChunk().load(); };
   const nodes = (node: Node): Node[] => [node, ...node.children.flatMap(nodes)];
   const select = (seatId: string) => {
     const minimap = nodes(root).find(node => node.dataset.debug === 'online:minimap')!;
@@ -89,18 +94,21 @@ describe('3D scouting shop availability', () => {
       rank: null, alive: true, hp: 100, level: 1, publicBoard: { units: [] } })) };
 
   async function mount() {
+    await import('../src/rendering/online/scout-minimap'); // before the application, in the order it loaded when it was static
     const { OnlineApplication } = await import('../src/rendering/online/online-application');
     const client = { transport: 'websocket', listen(next: ClientListeners) { listeners = next; return () => {}; }, dispose() {} } as unknown as GameClient;
     const session = { state: { phase: 'preparation', preparation: { board: { columns: 7, rows: 8, deploymentZones: { player: { firstRow: 4, lastRow: 7 } } } } },
       watchedSeat: null, stopWatching() {}, pause() {}, resume() {}, subscribe: () => () => {}, dispose() {} } as unknown as RemoteSession;
     app = new OnlineApplication(session, client, { refresh() {}, clearInput() {}, status() {} },
       { shopDock: shop, countdown: new Node() } as unknown as OnlineBoardMounts);
+    await minimapArrives();
     listeners.view(view);
     expect(app.debug().mode).toBe('active');
     expect(shop.inert).toBe(false);
   }
 
   it('refreshes replay opens, seat switches and revisions but keeps appended own/watched chunks off the refresh path', async () => {
+    await import('../src/rendering/online/scout-minimap');
     const { OnlineApplication } = await import('../src/rendering/online/online-application');
     const { RemoteSession } = await import('../src/rendering/online/remote-session');
     const { createMatch } = await import('../src/simulation/match');
@@ -112,6 +120,7 @@ describe('3D scouting shop availability', () => {
     const client = { transport: 'websocket', watch() {}, listen(next: ClientListeners) { listeners = next; return () => {}; }, dispose() {} } as unknown as GameClient;
     const initial = createMatch(42), session = new RemoteSession(client, initial, () => 0);
     app = new OnlineApplication(session, client, { refresh, clearInput, status() {} });
+    await minimapArrives();
     listeners.view({ ...view, phase: { ...view.phase, kind: 'combat' } });
     const opening = toCombatViewState(createCombat(initial.preparation));
     const frames = Array.from({ length: 10 }, (_, tick) => ({ tick, events: [], keyframe: { ...opening, tick } }));
@@ -274,9 +283,11 @@ describe('3D scouting shop availability', () => {
         }
       } };
     });
+    await import('../src/rendering/online/scout-minimap');
     const { BoardScene } = await import('../src/rendering/BoardScene');
     const scene = new BoardScene();
     scene.create();
+    await minimapArrives();
     shutdown = () => { for (const stop of stops) stop(); };
     listeners.state(initial);
     const unit = initial.preparation.units.find(unit => unit.team === 'player')!;

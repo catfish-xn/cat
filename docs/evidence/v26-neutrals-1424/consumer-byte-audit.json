@@ -3008,9 +3008,9 @@
     },
     "tests/rendering3d-isolation.test.ts": {
       "previousBytes": 11507,
-      "currentBytes": 15852,
+      "currentBytes": 15885,
       "previousSha256": "410858593844d8fd1f0c8aae9131239745a0cfaf8c73d0653312a53fe96be725",
-      "currentSha256": "c98ab6f5136333f42db13e1e58fe8be72cfddbd9c8bd8f82423976994b20fe68",
+      "currentSha256": "1d59b8efef02a7b64ab0279398486adbf7037b290ea5827fac5ab13ad830ef3f",
       "firstDifferentByte": 4868
     },
     "tests/rendering3d-jayce-forge.test.ts": {
@@ -3175,10 +3175,10 @@
     },
     "tests/rendering3d-scout-shop.test.ts": {
       "previousBytes": 29133,
-      "currentBytes": 32955,
+      "currentBytes": 33980,
       "previousSha256": "c1bae1f4cb13c64770330d264d0ad68d36d6cf1d01ea2d4b1ea7794abbc8b779",
-      "currentSha256": "c5d7db77f3b376cba3b73e629978af3dcb436b025f5a775133c5ebe087c0fb02",
-      "firstDifferentByte": 1665
+      "currentSha256": "de32c694d1e70785a6c1bbf2e4cfaafce33b991d56910b212b9f5a0cefe5a932",
+      "firstDifferentByte": 898
     },
     "tests/rendering3d-scout.test.ts": {
       "previousBytes": 13330,
@@ -4388,9 +4388,9 @@
     "tests/ui-chunk-split.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 26240,
+      "currentBytes": 29439,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "eaa90da2f37ae9d1a382bd8ce3ae4f41845419ecf682d5369c8d8b10e941d5ef",
+      "currentSha256": "e56af0bd0183e91ebaceb493e29f874d2b3d64c55592a4be08f980b912c65362",
       "firstDifferentByte": 0
     },
     "tests/ur-i3-combat-statuses.test.ts": {
@@ -4534,9 +4534,9 @@
     "tests/v26-confiscation-display.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 17259,
+      "currentBytes": 17270,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "c91522f4d3fd36295a91806d9c6a27dc4765c2bcf3a23195317f6cfe2e20a805",
+      "currentSha256": "dc79b3fb2b576c97e70423b344e03e1ee80c907ceab973c539134ae5003bd1d2",
       "firstDifferentByte": 0
     },
     "tests/v26-entry-strings.test.ts": {

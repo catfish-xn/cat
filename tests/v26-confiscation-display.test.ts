@@ -12,7 +12,7 @@ const widgets = vi.hoisted(() => {
 vi.mock('../src/rendering/online/lobby', () => ({ Lobby: widgets.Widget }));
 vi.mock('../src/rendering/online/players-sidebar', () => ({ PlayersSidebar: widgets.Widget }));
 vi.mock('../src/rendering/online/opponent-board', () => ({ OpponentBoardPanel: widgets.Widget }));
-vi.mock('../src/rendering/online/scout-minimap', () => ({ ScoutMinimap: widgets.Widget }));
+vi.mock('../src/rendering/online/scout-minimap-loader', () => ({ LazyScoutMinimap: widgets.Widget }));
 vi.mock('../src/rendering/online/carousel-holding', () => ({ CarouselHoldingSlot: widgets.Widget, readHeldCarouselUnits: () => [] }));
 vi.mock('../src/rendering/online/carousel-panel-loader', () => ({ LazyCarouselPanel: widgets.Widget }));
 vi.mock('../src/rendering/online/battle-summary-loader', () => ({ LazyBattleSummary: widgets.Widget }));

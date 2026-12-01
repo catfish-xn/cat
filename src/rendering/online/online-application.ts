@@ -31,7 +31,7 @@ import { EconomyHint } from './economy-hint';
 import { LeftPanelToggle } from './left-panel-toggle';
 import { OnlineSound, type SoundCue } from './sound';
 import { Lobby } from './lobby';
-import { ScoutMinimap } from './scout-minimap';
+import { LazyScoutMinimap } from './scout-minimap-loader';
 import { OpponentBoardPanel, publicTraitRows } from './opponent-board';
 import { traitColumnShowRows } from '../trait-column';
 import { PlayersSidebar } from './players-sidebar';
@@ -92,7 +92,7 @@ export class OnlineApplication implements SceneApplication {
   private lobby: Lobby;
   private sidebar: PlayersSidebar;
   private opponentBoard: OpponentBoardPanel;
-  private minimap: ScoutMinimap;
+  private minimap: LazyScoutMinimap;
   /** TFT: the opponent's chosen augments on their side of the board during my PvP battle (lazy chunk). */
   private opponentAugments: import('./opponent-augment-strip').OpponentAugmentStrip | null = null;
   private carousel: LazyCarouselPanel;
@@ -151,7 +151,7 @@ export class OnlineApplication implements SceneApplication {
     }).catch(error => { console.warn('PvP 扣血表现加载失败', error); return null; });
     const frame = document.getElementById('board-frame') ?? app;
     this.opponentBoard = new OpponentBoardPanel(frame, () => this.session.state.preparation.board, () => { this.sidebar.setViewing(null); this.syncScout(); });
-    this.minimap = new ScoutMinimap(app, seatId => this.toggleBoard(seatId));
+    this.minimap = new LazyScoutMinimap(app, seatId => this.toggleBoard(seatId));
     void import('./opponent-augment-strip').then(module => {
       if (this.disposed) return;
       this.opponentAugments = new module.OpponentAugmentStrip(document.getElementById('board-root') ?? frame);
@@ -580,7 +580,7 @@ export class OnlineApplication implements SceneApplication {
     document.body.dataset.onlineMode = this.mode;
     if (this.spectating) document.body.dataset.onlineSpectating = 'true'; else delete document.body.dataset.onlineSpectating;
     const inGame = this.mode !== 'online-lobby', playing = this.mode === 'active' && !this.spectating;
-    this.lobby.show(!inGame); this.sidebar.show(inGame); this.minimap.root.hidden = !inGame;
+    this.lobby.show(!inGame); this.sidebar.show(inGame); this.minimap.hidden = !inGame;
     if (!inGame) this.opponentBoard.close();
     const strategy = document.getElementById('strategy-root'); if (strategy) strategy.inert = !playing;
     if (this.mounts) this.mounts.countdown.hidden = !inGame;
