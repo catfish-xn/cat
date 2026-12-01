@@ -8,6 +8,8 @@ import { jayceSkill } from './champions/jayce';
 import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, jinxRocketTimes } from './champions/jinx';
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
 import { melSkill } from './champions/mel';
+/** The rules' marker of Sevika's thrown punch: it names the tick her fist lands (arrivalTick). */
+const SEVIKA_PUNCH_THROWN = 'sevika-punch-thrown';
 
 interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean; team?: 'player' | 'enemy' }
 type Cast = Extract<DisplayCombatEvent, { type: 'cast' }>;
@@ -81,6 +83,8 @@ export function createBatch2VfxBridge(host: Host) {
   // Where each Jinx rocket explodes, by `<jinx>:<landing tick>`: the rules' 'jinx-rocket-epicenter' marker, which comes on its
   // launch tick (read in begin(), so the launch already knows it) and is kept until the rocket lands.
   const rocketCells = new Map<string, Cell>();
+  // Sevika's punch: the target of her latest cast, by caster, for the hit her fist's landing plays on.
+  const punchTargets = new Map<string, string>();
   // Warwicks whose frenzy runs (the rules' bloodFrenzyChanged), with the frenzied attacks drawn so far: their strikes take turns.
   const frenzied = new Map<string, number>();
   // The timeline variant of the attack being played (Warwick's frenzy strikes); only attack plays carry it.
@@ -134,6 +138,7 @@ export function createBatch2VfxBridge(host: Host) {
         const outcome = cast && outcomes.get(`${source}:${cast.actionSeq}`);
         const skill = outcome?.castVariant && sevikaSkill(outcome.castVariant.move, outcome.outcome);
         if (!skill) return false; // Never guess a random move from the cast count.
+        if (targets[0] !== undefined) punchTargets.set(source, targets[0]); else punchTargets.delete(source);
         const channel = outcome!.castVariant!.move === 'flamethrower' ? outcome!.castVariant!.channelTicks : 0;
         // The rolled spell and its mod land when the slot machine stops, as the rules do.
         const handled = play(champion, source, targets, skill, 'cast', false, channel > 0 ? channel * .05 : undefined, false, SEVIKA_SLOT_SECONDS);
@@ -242,6 +247,12 @@ export function createBatch2VfxBridge(host: Host) {
         && host.unit(event.sourceId)?.definitionId === 'vi' && viSlamTicks.get(event.sourceId) !== event.tick;
       if (viSlam) viSlamTicks.set(event.sourceId, event.tick);
       if (!current) return;
+      // Sevika's punch (rules 'sevika-punch-thrown'): its hit plays on her cast's target when the rules land the fist (the
+      // marker's arrival tick), where the punch's damage settles; a target dead by then gets it where it stood.
+      if (event.type === 'abilityMarker' && (event.marker as string) === SEVIKA_PUNCH_THROWN) {
+        const target = punchTargets.get(event.unitId);
+        if (target !== undefined) play('sevika', event.unitId, [target], 'sevika-punch-hit', 'cast', true, undefined, false, Math.max(0, event.arrivalTick - event.tick) * 0.05);
+      }
       if (melDash) play('mel', event.unitId, [], 'mel-dash');
       if (melBolt) {
         const record = melCasts.get(event.sourceId)?.get(event.actionSeq), third = record?.third === true;

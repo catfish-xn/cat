@@ -228,6 +228,8 @@ const TRISTANA_SHELL_TRAVEL = 0.4;
  */
 export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Sevika's punch hit, on the rules' landing of her fist (champions/sevika.ts, batch2-bridge.ts).
+  'sevika-punch-hit': sevikaSkills['sevika-punch-hit']!,
   // Rumble's missiles (RUMBLE_MISSILE; placeholder-renderer.ts): on each cell of his row the renderer picks (rumble-row.ts
   // rowStrikeCells), its explosion on the ground and, before each but the first, its missile's short fall onto that cell.
   'rumble-drop': [{ system: '721e9fbc', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: RUMBLE_MISSILE.fall + 0.15,
@@ -918,7 +920,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   'mel-third': melSkills['mel-third'],
   'mel-shield': melSkills['mel-shield'],
   sevika: sevikaSkills.sevika,
-  // Her punch from code (champions/sevika.ts): its hit is no longer the one the asset index's copy names (Fable 12-01).
+  // Her punch from code (champions/sevika.ts): its hit is no longer in it (the asset index's copy has another), it plays on
+  // the rules' landing of the fist ('sevika-punch-hit', Fable 12-01).
   'sevika-punch': sevikaSkills['sevika-punch'],
   // Her slot machine and its result layers over her bar (champions/sevika.ts SLOT_BONE, 11-25), from code likewise: the
   // asset index's copy stands them on her feet.
