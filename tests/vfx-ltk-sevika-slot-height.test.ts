@@ -40,14 +40,26 @@ describe('the bar-top anchor', () => {
     body.add(overhead); root.add(body); root.updateMatrixWorld(true);
     return { root, body };
   };
-  it('stands straight over the unit at the bar\'s top, plus the cue\'s lift, and follows the bar', () => {
+  it('stands straight over the unit at the bar\'s top, plus the cue\'s lift, at the height the bar had when it started', () => {
     const { root, body } = unit();
     let top: number | undefined = 120;
     const anchor = unitAnchor(root, body, OVERHEAD_TOP, undefined, () => top, -6);
     const [x, y, z] = anchor.originAt(0);
     expect(Math.abs(x) * FX_SCALE).toBeCloseTo(30, 6); expect(z * FX_SCALE).toBeCloseTo(-12, 6);
     expect(y * FX_SCALE).toBeCloseTo(114, 6);
-    top = 150; expect(anchor.originAt(0)[1] * FX_SCALE).toBeCloseTo(144, 6);
+    // 12-01: her punch's dash carries her bar up while the machine still shows; the machine stays where it opened.
+    top = 150; expect(anchor.originAt(0)[1] * FX_SCALE).toBeCloseTo(114, 6);
+    // It still stands over the unit's spot.
+    root.position.set(40, 0, -12); root.updateMatrixWorld(true);
+    expect(Math.abs(anchor.originAt(0)[0]) * FX_SCALE).toBeCloseTo(40, 6);
+  });
+  it('a bar that shows only later is taken when it first shows', () => {
+    const { root, body } = unit();
+    let top: number | undefined;
+    const anchor = unitAnchor(root, body, OVERHEAD_TOP, undefined, () => top);
+    expect(anchor.originAt(0)[1] * FX_SCALE).toBeCloseTo(80, 6);
+    top = 130; expect(anchor.originAt(0)[1] * FX_SCALE).toBeCloseTo(130, 6);
+    top = 170; expect(anchor.originAt(0)[1] * FX_SCALE).toBeCloseTo(130, 6);
   });
   it('without a bar drawn, the overhead locator', () => {
     const { root, body } = unit();

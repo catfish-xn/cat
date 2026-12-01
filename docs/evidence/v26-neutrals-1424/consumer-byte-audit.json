@@ -2970,6 +2970,14 @@
       "currentSha256": "83afbdc4766812e50d17f435a66576c3f76800d70bf5be4bb155fd95a2e37b2e",
       "firstDifferentByte": 1358
     },
+    "tests/rendering3d-cast-strike-later.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 6977,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "13dd4c32ee047109a34a540e9d77d997b2bced3a2f6fcadda895a91d32ad4302",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-cast-strike-mount.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
@@ -4807,7 +4815,7 @@
       "previousBytes": 0,
       "currentBytes": 32433,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a486b5a738f1f3b4757f87ce0ae8fb7104e6dac94250b6819aebdff7a283fc9c",
+      "currentSha256": "ae83b427501a5ff202e1b715e7d9895019cde0663e5ae455f42f8451082d3538",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-batch3.test.ts": {
@@ -5475,6 +5483,14 @@
       "currentSha256": "26f86d0139e8c6391b1ed143eec885e4b6b99283e113419a566319ab7003c932",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-sevika-punch-landing.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 2786,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "51c0bf6a454a7ffa975ce016124af9ecf78f3dfdfcb72c28234f713d1b0d1d8a",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-sevika-reels.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
@@ -5486,9 +5502,9 @@
     "tests/vfx-ltk-sevika-slot-height.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4521,
+      "currentBytes": 5289,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "cefd6038769caa5f49e6c1a2599b8052bffa117ad9ea4c95c37375bd28c0bea5",
+      "currentSha256": "e96365af341bd9d21d67f505dba48b0e131c1ebd2fa80498fd8ef4e2ea6029a1",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-shield-break-fade.test.ts": {

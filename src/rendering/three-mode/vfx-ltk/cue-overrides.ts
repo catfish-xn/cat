@@ -18,7 +18,7 @@ import { BATCH1_TIMELINES } from './batch1-timelines';
 import { JINX_EVENT_SKILLS, jinxSkills } from './champions/jinx';
 import { JAYCE_EVENT_SKILLS, jayceSkills } from './champions/jayce';
 import { MEL_EVENT_SKILLS, melSkills } from './champions/mel';
-import { sevikaSkills } from './champions/sevika';
+import { SEVIKA_PUNCH_LAND_TICKS, SEVIKA_SLOT_SECONDS, sevikaSkills } from './champions/sevika';
 import { viktorSkills } from './champions/viktor';
 import { warwickSkills } from './champions/warwick';
 import { S13_TIMELINES, VI_LANDING } from './s13-timelines';
@@ -226,8 +226,14 @@ export const CAMILLE_LANDING_SECONDS = 0.64;
  * lands at CAMILLE_LANDING_SECONDS; her recovery after landing plays at 1x. The original plays both faster than the clip
  * (live footage: the damage number shows before she leaves the ground, and she is down before her slam's burst).
  */
-export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; readonly ticks: number; readonly land?: { readonly bone: string; readonly seconds: number } }>> = Object.freeze({
+export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; readonly ticks: number; readonly land?: { readonly bone: string; readonly seconds: number };
+  readonly clip?: string; readonly later?: boolean }>> = Object.freeze({
   camille: { bone: 'L_Foot', ticks: CAMILLE_KICK_TICKS, land: { bone: 'Pelvis', seconds: CAMILLE_LANDING_SECONDS } },
+  // Sevika's punch (Fable 12-01): her glove is farthest out on the tick the rules land her fist (her slot machine's stop, then
+  // SEVIKA_PUNCH_LAND_TICKS). Played straight through, her clips reached it well before; she now stands idle while the
+  // slot machine turns (later) and the punch then plays at 1x. Only her punch's sequence holds that clip: her other rolls
+  // play as before.
+  sevika: { bone: 'BoxingGlove', ticks: Math.round(SEVIKA_SLOT_SECONDS * 20) + SEVIKA_PUNCH_LAND_TICKS, clip: 'spell2_punch', later: true },
 });
 /**
  * Casts the rules end by an event rather than a fixed time (rendering3d CastFinish), by model id. Irelia: her guard clip
@@ -260,6 +266,8 @@ export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const
 /** Zyra's vines on the targets they root (CUE_EXTRA_SKILLS zyra-vines): sizes fitted to a live-server 2-star cast, not original data. */
 export const ZYRA_VINE_SIZE = { vines: 0.2, roots: 0.6, spikes: 0.5 } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Sevika's punch hits, on the rules' landing of her fist (champions/sevika.ts, batch2-bridge.ts).
+  'sevika-punch-hit': sevikaSkills['sevika-punch-hit']!,
   // Rumble's missiles (RUMBLE_MISSILE; placeholder-renderer.ts): on each cell of his row the renderer picks (rumble-row.ts
   // rowStrikeCells), its explosion on the ground and, before each but the first, its missile's short fall onto that cell.
   'rumble-drop': [{ system: '721e9fbc', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: RUMBLE_MISSILE.fall + 0.15,
@@ -981,6 +989,9 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   'mel-third': melSkills['mel-third'],
   'mel-shield': melSkills['mel-shield'],
   sevika: sevikaSkills.sevika,
+  // Her punch from code (champions/sevika.ts): its hits are not in it (the asset index's copy has them a fixed time in);
+  // they play on the rules' landing of her fist ('sevika-punch-hit').
+  'sevika-punch': sevikaSkills['sevika-punch'],
   // Her slot machine and its result layers over her bar (champions/sevika.ts SLOT_BONE, 11-25), from code likewise: the
   // asset index's copy stands them on her feet.
   ...Object.fromEntries(Object.entries(sevikaSkills).filter(([key]) => key.startsWith('sevika-slots'))),
