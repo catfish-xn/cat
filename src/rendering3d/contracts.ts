@@ -54,7 +54,13 @@ export interface StatusPose { clip: string; atSeconds: number; mask: Readonly<Re
  * Without `land`, everything after the strike plays at 1x. Display only: the rules never read it. Without it the cast plays
  * as before.
  */
-export interface CastStrike { bone: string; ticks: number; land?: { bone: string; seconds: number } }
+/**
+ * A cast whose strike the rules settle `ticks` after the cast: the frame where `bone` reaches farthest forward plays on that
+ * tick. `clip`: the clip of the cast's sequence holding that frame (default its first); a cast whose sequence lacks it has no
+ * strike. `later`: a strike that would come before its tick is not slowed down but starts later: the unit stands idle for the
+ * difference, then the clips play at 1x (off by default).
+ */
+export interface CastStrike { bone: string; ticks: number; land?: { bone: string; seconds: number }; clip?: string; later?: boolean }
 export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; statusPose?: StatusPose }
 /** Seconds after the attack starts at which it releases, for the observed interval (else the base one). */
 export function attackReleaseSeconds(release: AttackRelease | undefined, intervalSeconds?: number): number | undefined {

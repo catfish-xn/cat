@@ -2946,6 +2946,14 @@
       "currentSha256": "83afbdc4766812e50d17f435a66576c3f76800d70bf5be4bb155fd95a2e37b2e",
       "firstDifferentByte": 1358
     },
+    "tests/rendering3d-cast-strike-later.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 5548,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "dd041881111573461728aee27f6e0fd50044d74f2c55acfa1b445ef69b457931",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-cast-strike-mount.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
