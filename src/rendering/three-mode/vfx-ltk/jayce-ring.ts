@@ -9,8 +9,13 @@ import type { StrikePlan, WorldPoint } from './timeline';
  * values, not original data.
  */
 export const JAYCE_RING_STAR = 3;
-/** Seconds a crystal flies from its gate, and how long before it leaves its gate opens; the gate closes after its landing. */
-export const JAYCE_RING_TIMING = Object.freeze({ flight: 0.3, openBefore: 0.2, closeAfter: 0.4 } as const);
+/**
+ * Seconds a crystal flies from its gate, and how long before it leaves its gate opens. Every gate then stands until the
+ * volley is over and they all close together, `closeAfterLast` past the last crystal's landing: in the original the gates
+ * open one by one and the whole ring stands at once (Fable 12-01). That closing time is provisional (收门时刻暂定): the
+ * live footage on hand is sampled about 0.6 s apart and only bounds it, roughly 0.7 to 1.3 s past the last landing.
+ */
+export const JAYCE_RING_TIMING = Object.freeze({ flight: 0.3, openBefore: 0.2, closeAfterLast: 1.0 } as const);
 /** Gates stand this far outside the outermost hex centres (in hex widths), and their centre this high (in hex widths). */
 const GATE_MARGIN_HEXES = 1.1, GATE_HEIGHT_HEXES = 0.55;
 
@@ -53,12 +58,13 @@ export function gateRing(board: RingBoard, count: number, from?: WorldPoint): { 
 /**
  * The ring's strike plan for one cast whose crystal k lands on `cells[k]` (a board point): crystal k's gate opens
  * `openBefore` before it leaves, it flies `flight` and lands on `landSeconds(k)` after the cast (never leaving before the
- * cast), and its gate closes `closeAfter` past its landing.
+ * cast), and its gate stands until every gate closes together, `closeAfterLast` past the last crystal's landing.
  */
 export function jayceRingPlan(board: RingBoard, cells: readonly WorldPoint[], landSeconds: (k: number) => number, from?: WorldPoint): StrikePlan[] {
-  const { flight, openBefore, closeAfter } = JAYCE_RING_TIMING;
+  const { flight, openBefore, closeAfterLast } = JAYCE_RING_TIMING;
+  const lands = cells.map((_, k) => landSeconds(k)), close = Math.max(...lands) + closeAfterLast;
   return gateRing(board, cells.length, from).map((gate, k) => {
-    const land = landSeconds(k), launch = Math.max(0, land - flight), open = Math.max(0, launch - openBefore);
-    return { ...gate, to: cells[k]!, open, gate: land + closeAfter - open, launch, flight: land - launch };
+    const land = lands[k]!, launch = Math.max(0, land - flight), open = Math.max(0, launch - openBefore);
+    return { ...gate, to: cells[k]!, open, gate: close - open, launch, flight: land - launch };
   });
 }

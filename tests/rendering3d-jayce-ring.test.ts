@@ -120,6 +120,9 @@ describe("Jayce's 3-star gate ring from a real cast, through the real mountRende
     // Twenty different gates, each crystal leaving from its own.
     expect(new Set(gates.map(gate => gate.point!.map(n => n.toFixed(3)).join())).size).toBe(20);
     expect(crystals.map(c => c.fromPoint)).toEqual(gates.map(g => g.point));
+    // The whole ring stands at once: 0.3 s after the last gate opens, every gate is still up.
+    const allOpen = Math.max(...gates.map(g => g.delay)) + 0.3;
+    for (const gate of gates) { expect(gate.delay).toBeLessThanOrEqual(allOpen); expect(gate.delay + gate.duration).toBeGreaterThan(allOpen); }
     // Crystal k lands where the rules land crystal k.
     for (const event of landed) {
       const at = centre(event.cell);
