@@ -4239,9 +4239,9 @@
     "tests/sevika-high-roller-triple.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 11306,
+      "currentBytes": 11353,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "80e72ee2e4b1b09f73f3e675f9486d26bddc34c49d8060e129ac963a2938eb61",
+      "currentSha256": "447944ea5e3413e64b069c259e00bb0972285687bd50784a361ce1581998c762",
       "firstDifferentByte": 0
     },
     "tests/shared-pool-cache.test.ts": {
@@ -4572,9 +4572,9 @@
     },
     "tests/v19-part2.test.ts": {
       "previousBytes": 31379,
-      "currentBytes": 32678,
+      "currentBytes": 32664,
       "previousSha256": "5d4c4b6b7805173e9d47146f5d18ce4332a50cbd075784d3220ec002973b2d5e",
-      "currentSha256": "16bb03ccedf864f7fcfba6749c8fb94095229112e58935d93a2b4482809bb099",
+      "currentSha256": "504cf4555f0e40a8b6d9566d4dac26f3d048092864be8a4b7e17980f3a5d2a16",
       "firstDifferentByte": 9
     },
     "tests/v20-menaces-death-sample.test.ts": {
@@ -5645,9 +5645,9 @@
     "tests/viktor-storm-timing.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5692,
+      "currentBytes": 7685,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "394998633e330ede65567e0752559a998626aa62085ba59c4052dace28ae3b7e",
+      "currentSha256": "4ae89cc41e4385957e92ff7ce1fc4a2ead00ecff1ba0f77bccc9929e279025a1",
       "firstDifferentByte": 0
     },
     "tests/violet-combo.test.ts": {
