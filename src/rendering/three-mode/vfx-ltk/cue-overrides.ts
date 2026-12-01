@@ -1146,11 +1146,12 @@ export const EMITTER_ALPHA: Readonly<Record<string, Readonly<Record<string, numb
   // Irelia's shield bubble read as a solid ball over her at full strength; half lets her body show through it (Fable 11-20,
   // three-column toggle: this is that column as recorded, the swirl meshes included).
   '67665513': { Add_Shield: 0.5, Swirl_Mesh: 0.5, Swirl_Mesh1: 0.5 },
-  // Ambessa's chain swipe: the original shows only its thin red arc with an orange edge, then a faint trace. Its dark red
-  // under-arc and backing fan, its chain blur and its grey ground scratch drew a solid red fan and dark bands that the
-  // live-server 3-star footage does not show (11-27 layer-by-layer review). Fainter, not off; the arc, its edge and the
-  // short red scratch keep full strength. Fitted, measured on live-server footage, not original data; the cause of the
-  // difference is unknown (known difference, AMBESSA_CHAIN_SWIPE_FADE).
+  // Ambessa's chain swipe: the original shows only its thin red arc with an orange edge, then a faint trace. Its backing
+  // fan, its chain blur and its grey ground scratch drew a solid red fan and dark bands that the live-server 3-star footage
+  // does not show (11-27 layer-by-layer review): those are much fainter (AMBESSA_CHAIN_SWIPE_FADE). The dark red layer under
+  // the arc itself is fainter by less (AMBESSA_CHAIN_SWIPE_ARC_FADE), so the arc stays red rather than orange. Fainter, not
+  // off; the arc's bright layer, its edge and the short red scratch keep full strength. Fitted, measured on live-server
+  // footage, not original data; the cause of the difference is unknown (known difference).
   '3b4c15e0': { Alpha_leadSwipe: AMBESSA_CHAIN_SWIPE_ARC_FADE, Alpha_bodySwipe_coreBacker: AMBESSA_CHAIN_SWIPE_FADE,
     blurChains: AMBESSA_CHAIN_SWIPE_FADE, groundScratch: AMBESSA_CHAIN_SWIPE_FADE },
 };
