@@ -12,7 +12,7 @@ import { flickerInto, integratedInto, sampleCurveInto } from "../utils/sampleCur
 import { instanceScaleOf } from "./flex";
 import type { EmitterState, World } from "./integrate";
 import { FRAME_SLOTS, NOT_LINGERING, type Pool } from "./pool";
-import { cueScale } from "./systemScale";
+import { cueScale, inAuthoredUnits } from "./systemScale";
 
 export { emitterPhase };
 
@@ -353,8 +353,9 @@ const UPRIGHT_BASIS = [1, 0, 0, 0, 1, 0, 0, 0, 1];
  * `directionVelocityMinScale` at the least. A camera quad stretches its up and an
  * arbitrary quad its side. The field is read whether or not the emitter is direction
  * oriented, and zero turns it off. A ray, a mesh, a ribbon and a simple emitter read none.
+ * The speed is in the system's own units at its cue `scale` (authoredSpeedOf).
  */
-export function stretchOf(pool: Pool, index: number, emitter: EmitterModel): number {
+export function stretchOf(pool: Pool, index: number, emitter: EmitterModel, scale: number | undefined): number {
   if (emitter.directionVelocityScale === 0 || emitter.legacySimple !== null) return 1;
   if (
     emitter.quadType !== QUAD_TYPE.cameraQuad &&
@@ -364,12 +365,16 @@ export function stretchOf(pool: Pool, index: number, emitter: EmitterModel): num
     return 1;
   }
 
-  const speed = Math.hypot(
-    pool.travel[index * 3],
-    pool.travel[index * 3 + 1],
-    pool.travel[index * 3 + 2],
-  );
-  return Math.max(emitter.directionVelocityMinScale, speed * emitter.directionVelocityScale);
+  return Math.max(emitter.directionVelocityMinScale, authoredSpeedOf(pool, index, scale) * emitter.directionVelocityScale);
+}
+
+/**
+ * How fast the particle at `index` travelled over the last step, in the system's own units a second at its cue
+ * `scale` (systemScale.ts inAuthoredUnits): what a stretch and a velocity colour lookup hold against their authored
+ * factors.
+ */
+export function authoredSpeedOf(pool: Pool, index: number, scale: number | undefined): number {
+  return inAuthoredUnits(Math.hypot(pool.travel[index * 3], pool.travel[index * 3 + 1], pool.travel[index * 3 + 2]), scale);
 }
 
 /**

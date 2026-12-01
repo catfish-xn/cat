@@ -26,6 +26,21 @@ describe('Jayce crystals follow the rules\' events', () => {
     const other = (withCueOverrides({ version: 1, systems, assets: {}, skills: { 'vi-back': [{ system: 'ee2e840c', event: 'hit', delay: 0, duration: 1 }] } } as never) as unknown as { skills: Record<string, unknown> }).skills;
     for (const skill of JAYCE_EVENT_SKILLS) expect(other[skill]).toBeUndefined();
   });
+  it('a phase other than a landing or an explosion neither plays nor ends a standing crystal', () => {
+    const calls: string[] = [];
+    const crystals = createJayceCrystals({
+      stopSystems: (source, systems) => { calls.push(`stop ${source} ${systems.join(',')}`); },
+      play: (_champion, source, _targets, _action, context) => { calls.push(`play ${source} ${context.skill}`); return true; },
+    });
+    const at = [1, 0, 2] as const;
+    crystals.crystal({ type: 'jayceCrystal', unitId: 'j', phase: 'landed', crystal: 0 }, at, true);
+    calls.length = 0;
+    crystals.crystal({ type: 'jayceCrystal', unitId: 'j', phase: 'thrown', crystal: 0 }, at, true);
+    expect(calls).toEqual([]);
+    // The crystal that stood before still ends with its Jayce's death.
+    crystals.death('j');
+    expect(calls).toEqual([`stop @jayce-crystal:j:0 ${JAYCE_CRYSTAL_STAY}`]);
+  });
   it('the renderer wiring: each crystal is its own source, stopped before anything of it plays; its explosion ends its stay', () => {
     const calls: string[] = [];
     const crystals = createJayceCrystals({

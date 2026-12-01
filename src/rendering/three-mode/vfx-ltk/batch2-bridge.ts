@@ -3,12 +3,14 @@ import type { DisplayCombatEvent } from '../../../presentation/combat-display';
 import type { BoardFrame } from '../../board-feed';
 import type { LtkPlayOptions } from './runtime';
 import type { TimelineVariant, WorldPoint } from './timeline';
-import { CUE_RULE_STOPS, VI_HAND_TRAIL } from './cue-overrides';
+import { CUE_RULE_STOPS, VI_HAND_TRAIL, VIOLET_JABS } from './cue-overrides';
 import { JAYCE_RING_SKILL, jayceCrystalLandTick, jayceSkill } from './champions/jayce';
 import { JAYCE_RING_STAR, jayceRingPlan } from './jayce-ring';
-import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, jinxRocketTimes } from './champions/jinx';
+import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, JINX_ROCKET_LAUNCH_TICKS, jinxRocketTimes } from './champions/jinx';
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
 import { melSkill } from './champions/mel';
+/** The rules' marker of Sevika's thrown punch: it names the tick her fist lands (arrivalTick). */
+const SEVIKA_PUNCH_THROWN = 'sevika-punch-thrown';
 
 interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean; team?: 'player' | 'enemy'; root?: { readonly position: { readonly x: number; readonly y: number; readonly z: number } } }
 type Cast = Extract<DisplayCombatEvent, { type: 'cast' }>;
@@ -21,9 +23,10 @@ interface Host {
   stopSystems?(source: string, systems: readonly string[]): void;
   /**
    * Turns the unit (smoothly, as any turn) to look at a board point for at most `seconds`, or back to its target with null;
-   * absent where nothing draws units turning.
+   * with `afterSeconds`, it keeps looking at its target that long first (the `seconds` count from now); with `turnSeconds`, the
+   * turn to the point takes that long instead of the usual. Absent where nothing draws units turning.
    */
-  facePoint?(unitId: string, point: WorldPoint | null, seconds: number): void;
+  facePoint?(unitId: string, point: WorldPoint | null, seconds: number, afterSeconds?: number, turnSeconds?: number): void;
 }
 export function batch2BoardPoint(frame: ReturnType<Host['board']>): WorldPoint | undefined {
   if (!frame) return;
@@ -88,11 +91,16 @@ export function createBatch2VfxBridge(host: Host) {
   // Vi casters' grabbed target (the cast's first target), for her slam; and the tick each slam was drawn on (one per tick).
   const viTargets = new Map<string, string>();
   const viSlamTicks = new Map<string, number>();
+  // Violet casters: the packets of their latest cast seen so far (its first VIOLET_JABS damage packets are its jabs, the next
+  // its uppercut).
+  const violetJabs = new Map<string, number>();
   // Jinx casters' cells at their latest cast (cast.completionCell): where her rocket is drawn leaving from.
   const jinxCells = new Map<string, Cell>();
   // Where each Jinx rocket explodes, by `<jinx>:<landing tick>`: the rules' 'jinx-rocket-epicenter' marker, which comes on its
   // launch tick (read in begin(), so the launch already knows it) and is kept until the rocket lands.
   const rocketCells = new Map<string, Cell>();
+  // Sevika's punch: the target of her latest cast, by caster, for the hits her fist's landing plays on.
+  const punchTargets = new Map<string, string>();
   // Warwicks whose frenzy runs (the rules' bloodFrenzyChanged), with the frenzied attacks drawn so far: their strikes take turns.
   const frenzied = new Map<string, number>();
   // The timeline variant of the attack being played (Warwick's frenzy strikes); only attack plays carry it.
@@ -146,6 +154,7 @@ export function createBatch2VfxBridge(host: Host) {
         const outcome = cast && outcomes.get(`${source}:${cast.actionSeq}`);
         const skill = outcome?.castVariant && sevikaSkill(outcome.castVariant.move, outcome.outcome);
         if (!skill) return false; // Never guess a random move from the cast count.
+        if (targets[0] !== undefined) punchTargets.set(source, targets[0]); else punchTargets.delete(source);
         const channel = outcome!.castVariant!.move === 'flamethrower' ? outcome!.castVariant!.channelTicks : 0;
         // The rolled spell and its mod land when the slot machine stops, as the rules do.
         const handled = play(champion, source, targets, skill, 'cast', false, channel > 0 ? channel * .05 : undefined, false, SEVIKA_SLOT_SECONDS);
@@ -198,6 +207,13 @@ export function createBatch2VfxBridge(host: Host) {
         if (event.type === 'attackLanded' && event.hit)
           host.play('gangplank', event.attackerId, [event.targetId], 'passive', { skill: 'gangplank-ranged-land', board: batch2BoardPoint(host.board()) });
       }
+      // Cassiopeia (rules 'cassiopeia-bolt'): her comet leaves on the rules' launch and flies their flight, arrivalTick − tick
+      // at 50 ms a tick; its hit plays on a landing that hit (one whose target died in flight lands on nothing).
+      if (current && (event.type === 'abilityProjectileLaunched' || event.type === 'abilityProjectileLanded') && event.skill === 'cassiopeia-bolt') {
+        if (event.type === 'abilityProjectileLaunched')
+          host.play('cassiopeia', event.sourceId, [event.targetId], 'passive', { skill: 'cassiopeia-bolt', board: batch2BoardPoint(host.board()), flightSeconds: Math.max(0, event.arrivalTick - event.tick) * 0.05 });
+        else if (event.hit) host.play('cassiopeia', event.sourceId, [event.targetId], 'passive', { skill: 'cassiopeia-bolt-hit', board: batch2BoardPoint(host.board()) });
+      }
       // Catch-up still observes every cast and landing in order, even when its
       // warning/impact is too old to play. State must not depend on action().
       if (event.type === 'cast') {
@@ -226,11 +242,12 @@ export function createBatch2VfxBridge(host: Host) {
       // Where each Jinx stands when she casts (its completion cell), for her rocket's drawn flight.
       if (event.type === 'cast' && host.unit(event.sourceId)?.definitionId === 'jinx') {
         jinxCells.set(event.sourceId, event.completionCell);
-        // Her rocket cast: she turns to where it will land (the centre cell on her enemies' side, jinxRocketCell, until the
-        // rules name the cell at its launch) while she fires it, not to the unit she targets (JINX_ROCKET_FACING).
+        // Her rocket cast: shortly before the rules launch it she turns to where it will land (the centre cell on her enemies'
+        // side, jinxRocketCell, until the rules name the cell at its launch), not to the unit she targets (JINX_ROCKET_FACING).
         const cell = jinxRocketCell(host.board(), host.unit(event.sourceId)?.team), at = cell ? batch2CellPoint(host.board(), cell) : undefined;
+        const turnAt = Math.max(0, JINX_ROCKET_LAUNCH_TICKS * 0.05 - JINX_ROCKET_FACING.turnBeforeLaunch);
         // Only on a current event: a replayed old cast (joining or seeking) would turn her to a rocket long since landed.
-        if (current && event.branch?.branch === 'rocket' && at) host.facePoint?.(event.sourceId, at, JINX_ROCKET_FACING.holdSeconds);
+        if (current && event.branch?.branch === 'rocket' && at) host.facePoint?.(event.sourceId, at, JINX_ROCKET_FACING.holdSeconds, turnAt, JINX_ROCKET_FACING.turnSeconds);
       }
       // Mel (rules 'mel-barrage'): her dash lands, then her bolts leave and land, each reported by the rules; observed in
       // catch-up too, so a later bolt still knows its cast.
@@ -261,7 +278,23 @@ export function createBatch2VfxBridge(host: Host) {
       const viSlam = event.type === 'packetDamage' && event.sourceKind === 'ability' && event.delivery === 'ability-direct' && event.definitionId === 'vi-ability'
         && host.unit(event.sourceId)?.definitionId === 'vi' && viSlamTicks.get(event.sourceId) !== event.tick;
       if (viSlam) viSlamTicks.set(event.sourceId, event.tick);
+      // Violet's jabs and uppercut land (combat-g2.ts g2Landing): her cast's first VIOLET_JABS packets, then one more, counted
+      // in catch-up too.
+      if (event.type === 'cast' && host.unit(event.sourceId)?.definitionId === 'violet') violetJabs.set(event.sourceId, 0);
+      const jabs = event.type === 'packetDamage' && event.sourceKind === 'ability' && event.delivery === 'ability-direct'
+        && event.definitionId === 'violet-ability' ? violetJabs.get(event.sourceId) : undefined;
+      const violetJab = jabs !== undefined && jabs < VIOLET_JABS, violetUppercut = jabs === VIOLET_JABS;
+      // After its jabs, the cast's next packet is its uppercut; later ones (another source's hit) draw nothing.
+      if (violetJab || violetUppercut) violetJabs.set((event as { sourceId: string }).sourceId, jabs! + 1);
       if (!current) return;
+      // Sevika's punch (rules 'sevika-punch-thrown'): its hits play on her cast's target when the rules land the fist (the
+      // marker's arrival tick), where the punch's damage settles; a target dead by then gets them where it stood.
+      if (event.type === 'abilityMarker' && (event.marker as string) === SEVIKA_PUNCH_THROWN) {
+        const target = punchTargets.get(event.unitId);
+        if (target !== undefined) play('sevika', event.unitId, [target], 'sevika-punch-hit', 'cast', true, undefined, false, Math.max(0, event.arrivalTick - event.tick) * 0.05);
+      }
+      if (violetJab && event.type === 'packetDamage' && event.hit) play('violet', event.sourceId, [event.targetId], 'violet-jab', 'cast', true);
+      if (violetUppercut && event.type === 'packetDamage' && event.hit) play('violet', event.sourceId, [event.targetId], 'violet-uppercut', 'cast', true);
       if (melDash) play('mel', event.unitId, [], 'mel-dash');
       if (melBolt) {
         const record = melCasts.get(event.sourceId)?.get(event.actionSeq), third = record?.third === true;
@@ -328,7 +361,7 @@ export function createBatch2VfxBridge(host: Host) {
       }
     },
     save(battleId: string) { return play('mel', `@mel-save:${battleId}`, [], 'mel-save'); },
-    clear() { outcomes.clear(); consequences.clear(); attacks.clear(); storms.clear(); frenzied.clear(); melCasts.clear(); melDashing.clear(); viTargets.clear(); viSlamTicks.clear(); jinxCells.clear(); rocketCells.clear(); },
+    clear() { outcomes.clear(); consequences.clear(); attacks.clear(); storms.clear(); frenzied.clear(); melCasts.clear(); melDashing.clear(); viTargets.clear(); viSlamTicks.clear(); violetJabs.clear(); jinxCells.clear(); rocketCells.clear(); },
   };
   return bridge;
 }
