@@ -1,4 +1,6 @@
-import { Camera, Group, Scene, Texture } from 'three';
+import { Camera, Group, PerspectiveCamera, Scene, Texture, Vector3 } from 'three';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { mapSkillTimeline, type StrikePlan, type TimelineCue } from '../src/rendering/three-mode/vfx-ltk/timeline';
 
@@ -10,6 +12,7 @@ vi.mock('../src/rendering/three-mode/vfx-ltk/particles', async importOriginal =>
 });
 import { createVfxLibrary } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { createLtkRuntime, LTK_RUN_STATS, MAX_LTK_SYSTEMS } from '../src/rendering/three-mode/vfx-ltk/runtime';
+import { cameraPitchAt, pointAnchor, type CameraView } from '../src/rendering/three-mode/vfx-ltk/particles';
 import { createBatch2VfxBridge } from '../src/rendering/three-mode/vfx-ltk/batch2-bridge';
 import { JAYCE_RING_SKILL, jayceCrystalLandTick as renderLandTick, jayceSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jayce';
 import { JAYCE_RING_TIMING, gateRing, jayceRingPlan } from '../src/rendering/three-mode/vfx-ltk/jayce-ring';
@@ -102,7 +105,7 @@ describe("Jayce's 3-star gate ring", () => {
 // The runtime: a plan's rows take no system slot past each cue's first, and still need particle room.
 const ringSkills: Record<string, TimelineCue[]> = {
   ring: [
-    { system: 'gate', action: 'cast', event: 'hit', location: 'board', delay: 0, duration: 1, perStrike: { staggerTicks: 0, spreadTicks: 0, plan: true } },
+    { system: 'gate', action: 'cast', event: 'hit', location: 'board', delay: 0, duration: 1, cameraPitch: true, perStrike: { staggerTicks: 0, spreadTicks: 0, plan: true } },
     { system: 'crystal', action: 'cast', event: 'projectile', delay: 0, duration: 0.3, travelSeconds: 0.3, perStrike: { staggerTicks: 0, spreadTicks: 0, plan: true } },
   ],
   other: [{ system: 'spark', action: 'cast', event: 'hit', delay: 0, duration: 2 }],
@@ -164,5 +167,69 @@ describe("the ring's plan rows in the runtime", () => {
       const end = b.options.target.originAt(0);
       expect([end[0] * FX_SCALE * AXIS_SIGN[0], end[1] * FX_SCALE, end[2] * FX_SCALE].map(n => Math.round(n))).toEqual(plan[k]!.to.map(n => Math.round(n)));
     });
+  });
+});
+
+// The gates' camera pitch (TimelineCue.cameraPitch): each gate is seen at the angle the camera's forward sees, wherever it
+// stands, following the camera. Made-up cameras and places.
+describe("the gates' camera pitch", () => {
+  const camera = (at: [number, number, number], look: [number, number, number]) => {
+    const c = new PerspectiveCamera(36, 1, 1, 5000); c.position.set(...at); c.lookAt(...look); c.updateMatrixWorld(); return c;
+  };
+  const viewOf = (c: PerspectiveCamera): CameraView => {
+    const p = c.getWorldPosition(new Vector3()), f = c.getWorldDirection(new Vector3());
+    return { position: [p.x, p.y, p.z], forward: [f.x, f.y, f.z] };
+  };
+  /** The world facing (local +Z) of an anchor's basis (engine space, AXIS_SIGN mirrored back). */
+  const facingOf = (basis: Float32Array, sign: readonly number[]) => new Vector3(basis[2]! * sign[0]! * sign[2]!, basis[5]! * sign[1]! * sign[2]!, basis[8]! * sign[2]! * sign[2]!).normalize();
+  it('tips the sight line as steep as the camera forward onto the one at the place; none on the forward line itself', () => {
+    const c = camera([0, 500, 400], [0, 0, 0]), view = viewOf(c);
+    expect(cameraPitchAt([0, 0, 0], view)).toBeNull();
+    const near: [number, number, number] = [60, 0, 250], sight = new Vector3(...near).sub(c.position).normalize();
+    const forward = new Vector3(...view.forward), middle = Math.asin(-forward.y);
+    const across = Math.hypot(sight.x, sight.z), level = new Vector3(sight.x / across, 0, sight.z / across);
+    const asSteep = level.clone().multiplyScalar(Math.cos(middle)).add(new Vector3(0, -Math.sin(middle), 0));
+    const turned = asSteep.applyMatrix4(cameraPitchAt(near, view)!);
+    expect(turned.distanceTo(sight)).toBeLessThan(1e-9);
+  });
+  it('a gate is met by its sight line as a gate on the forward line is met by the forward, and follows the camera', async () => {
+    const { AXIS_SIGN } = await import('../src/rendering/three-mode/vfx-ltk/space');
+    let c = camera([0, 500, 400], [0, 0, 0]);
+    const facing: [number, number, number] = [0, 0, -1000];
+    const angleAt = (point: [number, number, number]) => {
+      const basis = pointAnchor(point, [point[0] + facing[0], point[1], point[2] + facing[2]], () => viewOf(c)).basisInto(0, new Float32Array(9));
+      return facingOf(basis, AXIS_SIGN).angleTo(new Vector3(...point).sub(c.position).normalize());
+    };
+    const middle = angleAt([0, 0, 0]);
+    for (const near of [[0, 0, 300], [0, 0, -300], [0, 30, 380]] as [number, number, number][]) expect(angleAt(near)).toBeCloseTo(middle, 6);
+    // The camera moves: the same gate takes the new camera's angle.
+    c = camera([0, 300, 700], [0, 0, 0]);
+    expect(angleAt([0, 0, 300])).toBeCloseTo(angleAt([0, 0, 0]), 6);
+    // Without the switch nothing tilts.
+    const plain = Array.from(pointAnchor([0, 0, 300], [0, 0, -700]).basisInto(0, new Float32Array(9)));
+    expect(Array.from(pointAnchor([0, 0, 300], [0, 0, -700], () => null).basisInto(0, new Float32Array(9)))).toEqual(plain);
+    expect(Array.from(pointAnchor([0, 0, 300], [0, 0, -700], () => viewOf(c)).basisInto(0, new Float32Array(9)))).not.toEqual(plain);
+  });
+  it('in the runtime the ring gates follow the camera they are drawn with', async () => {
+    const { runtime, step } = await setup();
+    const plan = jayceRingPlan(BOARD, cells(2), k => 0.4 + k * 0.05);
+    expect(runtime.play('ring', 'jy', ['t0'], 'cast', { strikePlan: plan })).toBe(true);
+    const near = camera([200, 400, 600], [200, 0, 200]);
+    for (let t = 0; t < 0.3; t += 1 / 60) runtime.update(1 / 60, near);
+    const gates = built.filter(b => b.options.projectileSeconds === undefined);
+    expect(gates.length).toBeGreaterThan(0);
+    const first = Array.from(gates[0]!.options.anchor.basisInto(0, new Float32Array(9)) as Float32Array);
+    runtime.update(1 / 60, camera([200, 900, 300], [200, 0, 200]));
+    const moved = Array.from(gates[0]!.options.anchor.basisInto(0, new Float32Array(9)) as Float32Array);
+    expect(moved).not.toEqual(first);
+    void step;
+  });
+  it('only Jayce\'s gate ring sets it (any other cue needs Fable\'s agreement first)', () => {
+    const files: string[] = [];
+    const walk = (dir: string) => { for (const name of readdirSync(dir)) { const path = join(dir, name); if (statSync(path).isDirectory()) walk(path); else if (path.endsWith('.ts')) files.push(path); } };
+    walk('src');
+    const users = files.flatMap(path => (readFileSync(path, 'utf8').match(/cameraPitch:\s*true/g) ?? []).map(() => path));
+    expect(users).toEqual([join('src', 'rendering', 'three-mode', 'vfx-ltk', 'champions', 'jayce.ts')]);
+    expect(jayceSkills[JAYCE_RING_SKILL]!.filter(cue => cue.cameraPitch).map(cue => cue.system)).toEqual(['f7fa1af5']);
   });
 });
