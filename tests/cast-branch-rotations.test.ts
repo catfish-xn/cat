@@ -35,7 +35,8 @@ function run(unit: string, star: number, foes: number, foeStar: number, casts: n
 // Ranged attack wind-up (#791): the ranged heroes' shots launch after their wind-up, which moves this combat again (was
 // db0a5dbf…, Mel's bolt volley).
 // Cassiopeia's main bolt settles where it lands (11-24), which moves this combat again (was 2685a486…, the ranged attack wind-up).
-const MIXED_DIGEST = '46f145c08b595d886a5f0bbd954d7ecf16a37eaddaa6f29d3de49a861d44991f';
+// Display only (11-21, #828): attacks carry critical, which moves these bytes again (was 46f145c0…, Cassiopeia's bolt; 7ce0f7da… on #828 before it).
+const MIXED_DIGEST = '7225f11698420807db79abe8c97b8a42029954cf8f8294ec2e6d016a95a2ad42';
 const hitTargets = (events: readonly CombatEvent[]) => new Set(events.flatMap(e => e.type === 'packetDamage'
   && e.outcome.context.source.ownerId === 'me' && e.outcome.context.delivery !== 'basic-attack' ? [e.outcome.context.targetId] : []));
 
