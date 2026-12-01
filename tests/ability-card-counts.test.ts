@@ -18,8 +18,7 @@ import { packets } from './helpers/replay2-views';
 //   1. a card number read from a raw ability variable equals the variable the fight reads, for every hero, form and star;
 //   2. for skills that pick the N nearest (or N random) enemies, a real cast on a crowded board hits exactly N;
 //   3. numbers written into the card text itself (not a variable) equal the rule constant behind them.
-// A real mismatch is kept as `it.fails`, so the suite stays green while it stands and turns red once either side moves; the
-// list goes to the coordinator, and the fix (display reads the rule) rides a rules chain because it changes display keys.
+// Where the card and the fight read differently and the decision is to keep both, both sides are pinned as they are.
 
 const STARS: readonly StarLevel[] = [1, 2, 3];
 const EXPERIMENT_BRANCH = /<spellActive enabled=TFT13_ExperimentActive[^>]*>[\s\S]*?<\/spellActive>/g;
@@ -94,11 +93,19 @@ describe('ability card: how many enemies a real cast hits', () => {
     const shielded = new Set(crowdedCast('mel', 'mel-ability', 2, 5, 3).filter(e => e.type === 'shieldLayerChanged' && e.reason === 'granted').map(e => (e as { layer: { targetId: string } }).layer.targetId));
     expect(shielded.size).toBe(1 + 2);
   });
-  // Known mismatch (12-01): the card sends its crow count of crows, each to a nearby enemy; the fight strikes the target and a
-  // smaller number of other enemies. Reported to the coordinator; not changed here.
-  it.fails('swain (back-row form), known mismatch pending a decision on card or rule: one crow to a nearby enemy per crow on the card', () => {
-    const events = crowdedCast('swain', 'swain-ranged-ability', 2, 6, 5);
-    expect(new Set(skillPackets(events).map(p => p.unitId)).size - 1).toBe(shown('swain-ranged', 2, 'NumOfCrows'));
+  // Swain's back-row form (12-01, Fable: rule and card both stay; no project note on the card): the card (official text) sends
+  // its crow count of crows, each to a nearby enemy, and does not say how many different enemies; the fight strikes the target
+  // and at most the ability's nearby-target count of other enemies. Both sides are pinned as they are until live footage
+  // settles it.
+  it('swain (back-row form): 官方文字没提附近目标数，等正式服片核实', () => {
+    for (const star of [1, 2] as const) {
+      const ability = resolveAbility('swain-ranged-ability', star);
+      if (ability.kind !== 's13') throw new Error('swain-ranged-ability is not an s13 ability');
+      expect(shown('swain-ranged', star, 'NumOfCrows'), `${star}★ card`).toBe(ability.variables.NumOfCrows! / 10000);
+      const nearby = ability.variables.NumOfNearbyTargets! / 10000;
+      const struck = new Set(skillPackets(crowdedCast('swain', 'swain-ranged-ability', star, 6, 5)).map(p => p.unitId));
+      expect(struck.size, `${star}★ fight`).toBe(1 + nearby);
+    }
   });
 });
 
