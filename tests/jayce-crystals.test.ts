@@ -31,6 +31,14 @@ describe("Jayce's crystals", () => {
   const cast = r.out.find(s => s.events.some(e => e.type === 'cast'))!.tick;
   const crystals = r.out.flatMap(s => s.events.filter(e => e.type === 'jayceCrystal') as any[]);
   const hits = r.out.flatMap(s => packets(s.events).filter(p => p.source.ownerId === 'p' && p.source.sourceKind === 'ability').map(p => ({ tick: s.tick, target: p.unitId, raw: p.raw })));
+  it('every crystal is announced as thrown on the cast tick, after the cast, in crystal order, with the cell it lands on', () => {
+    const castStep = r.out.find(s => s.tick === cast)!.events;
+    const thrown = castStep.filter(e => e.type === 'jayceCrystal') as any[];
+    expect(thrown.map(c => [c.phase, c.crystal, c.count])).toEqual([0, 1, 2].map(i => ['thrown', i, 3]));
+    expect(castStep.findIndex(e => e.type === 'cast')).toBeLessThan(castStep.indexOf(thrown[0]));
+    const landed = crystals.filter(c => c.phase === 'landed');
+    expect(thrown.map(c => c.cell)).toEqual(thrown.map(c => landed.find(l => l.crystal === c.crystal).cell));
+  });
   it('a crystal lands on each nearest enemy at its landing tick and stays on that cell', () => {
     const landed = crystals.filter(c => c.phase === 'landed');
     expect(landed.map(c => [c.tick - cast, c.crystal, c.count])).toEqual([0, 1, 2].map(i => [jayceCrystalLandTick(i), i, 3]));
@@ -111,7 +119,8 @@ const BEFORE_DIGEST = 'fnv1a32-utf16:57ffb53e';
 describe("Jayce's crystals: files written before them", () => {
   it('the constants, the rule identifier, and the digest moved', () => {
     expect([JAYCE_CRYSTAL_LANDS, JAYCE_MAIN_HIT_TICKS, JAYCE_CRYSTAL_BLASTS]).toEqual([[11, 14, 15], 33, [35, 37, 40]]);
-    expect(S13_COMBAT_RULES.jayceCrystals).toBe('jayce-crystals-land-then-chain-explode-v1');
+    // 12-01 re-pin: v1 'jayce-crystals-land-then-chain-explode-v1' -> v2 (each crystal also announced as thrown on the cast tick).
+    expect(S13_COMBAT_RULES.jayceCrystals).toBe('jayce-crystals-thrown-land-then-chain-explode-v2');
     expect(CONTENT_DIGEST).not.toBe(BEFORE_DIGEST);
   });
   it('a save carrying the earlier digest is rejected as another version, cannot resume or replay, and its archive is quarantined', () => {
