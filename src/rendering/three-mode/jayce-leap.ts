@@ -25,11 +25,16 @@ export const LEAP_GHOST_OPACITY = 0.55, LEAP_GHOST_WHITE = 0.35, LEAP_OUTLINE_OP
 /** The knock clip the leap plays beside the enemy, and the bone whose farthest frame is its strike. */
 const KNOCK = 'tft13_jayce_spell2_knockhexcrystals', STRIKE_BONE = 'Weapon';
 
-/** His back-row cast as a timeline (rendering3d CastTimeline): crouch, leap out, knock (strike on the rules' main hit), leap back. */
+/**
+ * His back-row cast as a timeline (rendering3d CastTimeline): standing on his hex in his ranged idle until he rises (the jump's
+ * own frames leave the ground from its start: played from the cast it lifted him at once, 12-01 recording), leap out, knock
+ * (strike on the rules' main hit), leap back.
+ */
+const RANGED_IDLE = 'tft13_jayce_idle1_ranged';
 export const JAYCE_LEAP_TIMELINE: CastTimeline = {
   form: 'back', belowStar: JAYCE_LEAP_BELOW_STAR,
   stages: [
-    { clip: 'jayce-leap-crouch', at: 0, until: JAYCE_LEAP.rise },
+    { clip: RANGED_IDLE, at: 0, until: JAYCE_LEAP.rise, speed: 1 },
     { clip: 'jayce-leap-flight', at: JAYCE_LEAP.rise, until: JAYCE_LEAP.arrive },
     { clip: KNOCK, at: JAYCE_LEAP.arrive, until: JAYCE_LEAP.leave, speed: 1, strike: { bone: STRIKE_BONE, at: JAYCE_LEAP.strike } },
     { clip: 'jayce-leap-flight', at: JAYCE_LEAP.leave, until: JAYCE_LEAP.home },

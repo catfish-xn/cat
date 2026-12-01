@@ -121,9 +121,9 @@ describe("Jayce's back-row leap in the real mountRenderer3d", () => {
     const track = (times: number[], values: number[]) => new three.NumberKeyframeTrack('Weapon.position[z]', times, values);
     const animations = [
       new three.AnimationClip('j_idle', 2, [track([0, 2], [0, 0])]),
+      new three.AnimationClip('tft13_jayce_idle1_ranged', 3, [track([0, 3], [0, 0])]),
       new three.AnimationClip('tft13_jayce_spell2_knockhexcrystals', 1.47, [track([0, 0.3, 1.47], [0, 10, 0])]),
       new three.AnimationClip('tft13_jayce_spell2_ranged_jump', 2.07, [track([0, 2.07], [0, 0])]),
-      new three.AnimationClip('jayce-leap-crouch', 0.27, [track([0, 0.27], [0, 0])]),
       new three.AnimationClip('jayce-leap-flight', 1.63, [track([0, 1.63], [0, 0])]),
       new three.AnimationClip('j_hammer', 1, [track([0, 1], [0, 0])]),
     ];
@@ -153,7 +153,9 @@ describe("Jayce's back-row leap in the real mountRenderer3d", () => {
     const lease = await setup();
     const home = bodyAt(lease), root = rootOf(lease);
     cast();
-    advance(1200); // standing beside the enemy
+    advance(550); // before he rises he stands on his hex
+    expect(bodyAt(lease).distanceTo(home)).toBeLessThan(1e-6);
+    advance(650); // standing beside the enemy
     const away = bodyAt(lease);
     expect(Math.hypot(away.x - FOE.x, away.z - FOE.y)).toBeCloseTo(JAYCE_LEAP_STANDOFF, 0);
     expect(away.z).toBeGreaterThan(FOE.y); // on his own side of it

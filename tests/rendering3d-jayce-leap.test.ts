@@ -11,7 +11,7 @@ function fixture(strikeAt = 0.5) {
   const knock = 'tft13_jayce_spell2_knockhexcrystals';
   const clips = [
     new AnimationClip('rest', 1, [new NumberKeyframeTrack('Weapon.position[z]', [0, 1], [0, 0])]),
-    new AnimationClip('jayce-leap-crouch', 0.3, [new NumberKeyframeTrack('Weapon.position[z]', [0, 0.3], [0, 0])]),
+    new AnimationClip('tft13_jayce_idle1_ranged', 3, [new NumberKeyframeTrack('Weapon.position[z]', [0, 3], [0, 0])]),
     new AnimationClip('jayce-leap-flight', 1.6, [new NumberKeyframeTrack('Weapon.position[z]', [0, 1.6], [0, 0])]),
     new AnimationClip(knock, 1.5, [new NumberKeyframeTrack('Weapon.position[z]', [0, strikeAt, 1.5], [0, 10, 0])]),
     new AnimationClip('hammer', 1.2, [new NumberKeyframeTrack('Weapon.position[z]', [0, 1.2], [0, 0])]),
@@ -26,14 +26,16 @@ describe("Jayce's back-row leap (jayce-leap.ts)", () => {
     expect(RENDER_MAIN_HIT).toBe(JAYCE_MAIN_HIT_TICKS);
     expect(JAYCE_LEAP.strike).toBeCloseTo(JAYCE_MAIN_HIT_TICKS * 0.05, 9);
   });
-  it('plays crouch, leap out, knock with its strike on the main hit, leap back, ending on his hex at home time', () => {
+  it('stands on his hex until rise, then leap out, knock with its strike on the main hit, leap back, ending on his hex at home time', () => {
     const { mixer } = fixture();
     const playback = mixer.resolvePlayback('cast', 0, { form: 'back', starLevel: 2 })!;
-    expect(playback.clips).toEqual(['jayce-leap-crouch', 'jayce-leap-flight', 'tft13_jayce_spell2_knockhexcrystals', 'jayce-leap-flight']);
+    expect(playback.clips).toEqual(['tft13_jayce_idle1_ranged', 'jayce-leap-flight', 'tft13_jayce_spell2_knockhexcrystals', 'jayce-leap-flight']);
     expect(playback.durationSeconds).toBeCloseTo(JAYCE_LEAP.home, 9);
-    const [crouch, out, knock, back] = playback.stages!;
-    // Each stage's start: crouch at 0, out at rise, the knock where its farthest frame (0.5 s in) meets the strike, back at leave.
-    const starts = [0, 0.3 / crouch!.speed + crouch!.pad];
+    const [stand, out, knock, back] = playback.stages!;
+    // Each stage's start: standing (his idle, cut at rise: he never leaves his hex before it), out at rise, the knock where
+    // its farthest frame (0.5 s in) meets the strike, back at leave.
+    expect(stand!.speed).toBe(1);
+    const starts = [0, 3 / stand!.speed + stand!.pad];
     starts.push(starts[1]! + 1.6 / out!.speed + out!.pad, 0);
     starts[3] = starts[2]! + 1.5 / knock!.speed + knock!.pad;
     expect(starts[1]).toBeCloseTo(JAYCE_LEAP.rise, 9);
