@@ -21,6 +21,12 @@ export const CUE_DROPPED_SYSTEMS: Readonly<Record<string, Readonly<Record<string
     '9ad716c2': { status: 'replaced', reason: 'drawn inside 3d2697ac, which his crows fly whole instead, from the rules\' crows (Fable 11-21, 12-01)' },
     '7d6cdec7': { status: 'replaced', reason: 'plays as each of his crows lands, from the rules\' crows (CUE_EXTRA_SKILLS swain-crow-hit; Fable 12-01)' },
   },
+  'viktor-slam': {
+    c4ef93f3: { status: 'replaced', reason: 'his storm field now plays a moment after his cast (CUE_EXTRA_SKILLS viktor-field), through the storm (Fable 12-01)' },
+  },
+  'viktor-slam-3star': {
+    efdd9461: { status: 'replaced', reason: 'his 3-star storm field now plays a moment after his cast (CUE_EXTRA_SKILLS viktor-field-3star) (Fable 12-01)' },
+  },
   blitzcrank: {
     fc6cdcf0: { status: 'dropped', reason: 'hook cast: our skill is the shield and the shock, no hook (PR #524)' },
     '00f6794e': { status: 'dropped', reason: 'hook flight: our skill has no hook (PR #524)' },
@@ -35,9 +41,6 @@ export const CUE_DROPPED_SYSTEMS: Readonly<Record<string, Readonly<Record<string
   },
   mordekaiser: {
     '7078e23e': { status: 'dropped', reason: 'an entry effect outside the cast we play, left out in the 11-03 review (PR #524)' },
-  },
-  malzahar: {
-    '7d0f4b1e': { status: 'dropped', reason: 'nothing flies from him on his cast in the original footage (11-21 review): his gate appears on the ground (PR #801)' },
   },
   cassiopeia: {
     c83f1f21: { status: 'pending', reason: 'purpose not verified: the asset is a large red light column that matches none of the original footage we have (11-21 per-layer render); not played until its use is found' },
