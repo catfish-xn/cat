@@ -20,6 +20,12 @@ export const CUE_DROPPED_SYSTEMS: Readonly<Record<string, Readonly<Record<string
   'swain-back': {
     '9ad716c2': { status: 'replaced', reason: 'drawn inside 3d2697ac, which his back-row cast now flies whole instead (Fable 11-21)' },
   },
+  'viktor-slam': {
+    c4ef93f3: { status: 'replaced', reason: 'his storm field now plays a moment after his cast (CUE_EXTRA_SKILLS viktor-field), through the storm (Fable 12-01)' },
+  },
+  'viktor-slam-3star': {
+    efdd9461: { status: 'replaced', reason: 'his 3-star storm field now plays a moment after his cast (CUE_EXTRA_SKILLS viktor-field-3star) (Fable 12-01)' },
+  },
   blitzcrank: {
     fc6cdcf0: { status: 'dropped', reason: 'hook cast: our skill is the shield and the shock, no hook (PR #524)' },
     '00f6794e': { status: 'dropped', reason: 'hook flight: our skill has no hook (PR #524)' },
@@ -58,5 +64,4 @@ const triage = (...ids: string[]): Readonly<Record<string, DroppedSystem>> =>
 export const SPELL_UNPLAYED_SYSTEMS: Readonly<Record<string, Readonly<Record<string, DroppedSystem>>>> = {
   caitlyn: triage('247720fe', '480f2392', '92c52047', 'b5a9a996'),
   jayce: triage('9eba4332'),
-  renata: triage('d7729373'),
 };
