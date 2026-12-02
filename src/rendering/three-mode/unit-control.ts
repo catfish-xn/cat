@@ -210,6 +210,8 @@ export const DISPLACEMENT_HOP = { seconds: 0.3, liftShare: 0.15 } as const;
 export const displacementHop = (elapsed: number, seconds = DISPLACEMENT_HOP.seconds): number =>
   seconds > 0 && elapsed > 0 && elapsed < seconds ? Math.sin(Math.PI * elapsed / seconds) : 0;
 
+/** One rule tick in seconds (the rules step every 50 ms; a 3D module must not import the rules). */
+const RULE_TICK_SECONDS = 0.05;
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 const easeInQuad = (t: number) => t * t;
 
@@ -263,9 +265,17 @@ export class ControlMotion {
     this.releasePending = false;
     return this.change(kind);
   }
-  /** A knock-up of `seconds` from now: a new flight, or one in the air kept up at least that long (a knock-up renewed). */
+  /**
+   * A knock-up of `seconds` from now: a new flight, or one in the air kept up longer when the rules' end really moved later
+   * (a knock-up renewed). The seconds left come in rule-tick steps while the flight runs on frame time, so an end later by
+   * less than a tick is that step, not a renewal, and does not keep the body up.
+   */
   private fly(seconds: number): void {
-    if (this.flight) { this.flight.total = Math.max(this.flight.total, this.flight.at + seconds); return; }
+    if (this.flight) {
+      const end = this.flight.at + seconds;
+      if (end > this.flight.total + RULE_TICK_SECONDS) this.flight.total = end;
+      return;
+    }
     if (this.kind === 'airborne') return; // already up without a length: it keeps the way it started
     const total = Math.max(seconds, this.spec.minShownSeconds ?? 0);
     this.flight = { at: 0, total, arc: total <= (this.spec.arcUpToSeconds ?? Infinity) };

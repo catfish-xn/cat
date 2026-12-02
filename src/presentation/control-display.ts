@@ -51,6 +51,14 @@ export function knockupSecondsLeft(runtime: CombatState | null, unit: ViewUnitSt
   return Number.isFinite(end) && end > runtime.tick ? (end - runtime.tick) * COMBAT_TICK_MS / 1000 : null;
 }
 
+/** What the scene hands the 3D view about a unit's control this frame: the control drawn, and a knock-up's seconds left. */
+export function controlFeed(runtime: CombatState | null, unit: ViewUnitStatuses, tick?: number): { readonly control?: ControlKind; readonly controlSeconds?: number } {
+  const control = unitControl(runtime, unit);
+  if (!control) return {};
+  const seconds = control === 'airborne' ? knockupSecondsLeft(runtime, unit, tick) : null;
+  return seconds === null ? { control } : { control, controlSeconds: seconds };
+}
+
 /**
  * Lift share (0 on the floor, 1 at the top) of a knock-up: eases up over `rise` seconds after it starts and, once it
  * has ended, back down over `fall` seconds from wherever it was. `since` is seconds airborne (null: not airborne);

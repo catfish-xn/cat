@@ -91,3 +91,13 @@ describe("a knock-up's length for the 3D lift (display only)", () => {
     expect(knockupSecondsLeft(null, { id: 'f', alive: true } as never)).toBeNull();
   });
 });
+
+describe('what the scene hands the 3D view about control (controlFeed)', () => {
+  it('a knock-up with its seconds left; a plain stun without; nothing when free', async () => {
+    const { controlFeed, knockupSecondsLeft } = await import('../src/presentation/control-display');
+    const state = stepCombat(viSlam().state).state;
+    expect(controlFeed(state, { id: 'f', alive: true } as never)).toEqual({ control: 'airborne', controlSeconds: knockupSecondsLeft(state, { id: 'f', alive: true } as never) });
+    expect(controlFeed(state, { id: 'e', alive: true } as never)).toEqual({ control: 'stun' });
+    expect(controlFeed(state, { id: 'p', alive: true } as never)).toEqual({});
+  });
+});

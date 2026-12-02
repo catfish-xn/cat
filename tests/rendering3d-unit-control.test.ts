@@ -176,6 +176,21 @@ describe('3D crowd control, client-style (11-10)', () => {
     expect(Math.max(...lift)).toBe(1);
     expect(lift[Math.round(0.8 * 60)]).toBe(1);
   });
+  it('with the seconds left coming in rule-tick steps, it still lands on the last tick, not a tick or more later', () => {
+    for (const seconds of [0.5, 0.8, 1.5]) {
+      const motion = new ControlMotion(CONTROL_3D);
+      let t = 0, landed = -1;
+      for (let k = 0; k < 240 && landed < 0; k++) {
+        // The scene reads the rules once a tick: the seconds left drop in 50 ms steps while frames run at 60 a second.
+        const shownTick = Math.floor(t / 0.05 + 1e-9), left = seconds - shownTick * 0.05;
+        motion.set(left > 1e-9 ? 'airborne' : null, left > 1e-9 ? left : undefined);
+        motion.update(1 / 60); t += 1 / 60;
+        if (t > 0.1 && !motion.active) landed = t;
+      }
+      expect(landed).toBeGreaterThan(seconds - 1e-6);
+      expect(landed).toBeLessThanOrEqual(seconds + 1 / 60 + 1e-6);
+    }
+  });
   it('a renewed knock-up keeps the body up until the later end', () => {
     const motion = new ControlMotion(CONTROL_3D);
     motion.set('airborne', 0.6); for (let k = 0; k < 18; k++) motion.update(1 / 60);
