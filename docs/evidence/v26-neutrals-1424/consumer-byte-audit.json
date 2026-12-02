@@ -5534,9 +5534,9 @@
     "tests/vfx-ltk-sevika-slot-height.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5289,
+      "currentBytes": 6077,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "e96365af341bd9d21d67f505dba48b0e131c1ebd2fa80498fd8ef4e2ea6029a1",
+      "currentSha256": "69d09ad9f1612631cf46ea9f171ccaed1a20c6f040cedd168ac1d24e90c6470f",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-shield-break-fade.test.ts": {

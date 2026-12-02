@@ -346,6 +346,8 @@ interface PieceView {
   readonly overhead: UnitOverhead;
   /** World height of the top of its bar row this frame, while one is drawn (vfx-ltk VfxUnit.overheadTop). */
   overheadTop?: number;
+  /** World place of the top of its bar row this frame, while one is drawn (vfx-ltk VfxUnit.overheadAt). */
+  overheadAt?: { x: number; y: number; z: number };
   body: Object3D | null; lease: ModelLease | null; mixer: UnitAnimationMixer | null; team: BoardPiece['team'];
   definitionId: string; model: UnitModelChoice; bodyRevision: number; target: Vector3; placed: boolean; disposed: boolean;
   /** A summon that appeared or was revived in the shown combat: plays its spawn clip once its mixer is ready. */
@@ -2429,6 +2431,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       // Above the star row (hidden under an original tier bar, the bar keeps its height); a monster has none.
       view.overhead.object.position.set(overX, over.bar, overZ);
       view.overheadTop = view.overhead.drawn ? over.bar + view.overhead.top : undefined;
+      if (view.overheadTop === undefined) view.overheadAt = undefined;
+      else { const at = (view.overheadAt ??= { x: 0, y: 0, z: 0 }); at.x = overX; at.y = view.overheadTop; at.z = overZ; }
       // The stars circle the head like the client's stun (at head level, under the bars), drawn over the model and bars.
       if (view.halo) {
         view.halo.update(seconds);
