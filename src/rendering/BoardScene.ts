@@ -1547,7 +1547,7 @@ export class BoardScene extends Phaser.Scene {
       this.views.get(unit.id)?.drawCombat(unit, runtime);
       const control = unitControl(runtime, unit);
       if (control) this.controls.set(unit.id, control); else this.controls.delete(unit.id);
-      const left = control === 'airborne' ? knockupSecondsLeft(runtime, unit) : null;
+      const left = control === 'airborne' ? knockupSecondsLeft(runtime, unit, combat.tick) : null;
       if (left !== null) this.controlSeconds.set(unit.id, left); else this.controlSeconds.delete(unit.id);
       this.views.get(unit.id)?.setControl?.(control);
     }
