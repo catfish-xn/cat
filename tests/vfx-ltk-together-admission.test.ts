@@ -2,7 +2,7 @@ import { Camera, Group, Scene, Texture } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { TimelineCue } from '../src/rendering/three-mode/vfx-ltk/timeline';
 import { createVfxLibrary } from '../src/rendering/three-mode/vfx-ltk/loader';
-import { createLtkRuntime, LTK_PASS_DEGRADE_AT, ltkRenderNeeds, MAX_LTK_SYSTEMS, MIN_RESERVE } from '../src/rendering/three-mode/vfx-ltk/runtime';
+import { createLtkRuntime, LTK_PASS_DEGRADE_AT, LTK_RUN_STATS, ltkPassFrame, ltkRenderNeeds, MAX_LTK_SYSTEMS, MIN_RESERVE, PASS_DEGRADE_RUNS_KEPT } from '../src/rendering/three-mode/vfx-ltk/runtime';
 import { syntheticSystem } from './vfx-ltk-synthetic';
 
 // A together group (Vi's two row shockwaves, a beam beside its flight) takes one system slot, and a group that has waited
@@ -106,5 +106,24 @@ describe('vfx-ltk together admission', () => {
     expect(ltkRenderNeeds(systems)).toEqual({ early: true, late: false, soft: false });
     // The same runs, one of them the second row of a pair: one slot fewer, under the threshold.
     expect(ltkRenderNeeds(systems, LTK_PASS_DEGRADE_AT - 1)).toEqual({ early: true, late: false, soft: true });
+  });
+
+  it('a frame draws the degraded passes and is counted as degraded only when a needed pass was left out', () => {
+    Object.assign(LTK_RUN_STATS, { passDegradedFrames: 0, passDegradeRuns: [], passDegradeOpen: 0 });
+    const late = { passes: { early: false, late: true, soft: false } }, plain = { passes: { early: false, late: false, soft: false } };
+    const busy = Array.from({ length: LTK_PASS_DEGRADE_AT }, (_, i) => i ? plain : late);
+    // At the threshold with a system that needs the late pass: the frame draws without it, and it counts.
+    expect(ltkPassFrame(busy)).toEqual({ early: false, late: false, soft: false });
+    expect(ltkPassFrame(busy)).toEqual({ early: false, late: false, soft: false });
+    expect(LTK_RUN_STATS.passDegradedFrames).toBe(2); expect(LTK_RUN_STATS.passDegradeOpen).toBe(2);
+    // Under the threshold the late pass is drawn: the stretch of two frames closes.
+    expect(ltkPassFrame(busy, LTK_PASS_DEGRADE_AT - 1)).toEqual({ early: false, late: true, soft: false });
+    expect(LTK_RUN_STATS.passDegradeRuns).toEqual([2]); expect(LTK_RUN_STATS.passDegradeOpen).toBe(0);
+    // Many systems that need neither pass lose nothing: not a degraded frame.
+    ltkPassFrame(Array.from({ length: LTK_PASS_DEGRADE_AT + 2 }, () => plain));
+    expect(LTK_RUN_STATS.passDegradedFrames).toBe(2);
+    // The kept stretches are capped (oldest first out).
+    for (let i = 0; i < PASS_DEGRADE_RUNS_KEPT + 3; i++) { ltkPassFrame(busy); ltkPassFrame(busy, 1); }
+    expect(LTK_RUN_STATS.passDegradeRuns).toHaveLength(PASS_DEGRADE_RUNS_KEPT);
   });
 });
