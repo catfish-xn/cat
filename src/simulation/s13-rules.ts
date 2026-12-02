@@ -94,6 +94,8 @@ export const S13_COMBAT_RULES = Object.freeze({
   twitchExperimentShare: 'twitch-experiment-max-hp-share-from-client-data-v1',
   // Camille's kick (12-01, user decision): it lands CAMILLE_KICK_TICKS after her cast, re-timed from official footage (combat-g2-2.ts).
   camilleKick: 'camille-kick-lands-on-official-footage-timing-v1',
+  // Heimerdinger's rockets (12-01, Fable, timing only): launch, stagger and flight re-fitted to official footage (cast-windup.ts HEIMER_ROCKET_TIMING).
+  heimerRocketTiming: 'heimer-rockets-launch-stagger-flight-fitted-to-official-footage-v1',
   // The ranged attack wind-up's cancel cases (11-24 Fable): the wind-up holds only for the attacker's current target; when that target changes (dies,
   // turns unselectable, is forced away) or the attacker cannot act this tick, it is cancelled.
   rangedAttackWindupCancel: 'ranged-attack-windup-cancels-when-current-target-changes-or-attacker-idle-v1',

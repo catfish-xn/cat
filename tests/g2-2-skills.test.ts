@@ -24,9 +24,11 @@ it.each([
   // before the first), Mordekaiser's claw MORDEKAISER_CLAW_TICKS[1].land after it.
   const later=({vi:VI_SLAM_TICKS,camille:CAMILLE_KICK_TICKS,trundle:CAST_WINDUP_TICKS.trundle,heimerdinger:heimerRocketLandTick(4,5),mordekaiser:MORDEKAISER_CLAW_TICKS[1].land} as Record<string,number>)[name];
   const first=({heimerdinger:heimerRocketLandTick(0,5)} as Record<string,number>)[name]??later;
-  // Only the skill's packets: over the claw's wait Mordekaiser also attacks.
+  // Only the skill's packets: over the claw's wait Mordekaiser also attacks, and so does Heimerdinger over his rockets' longer
+  // flight since the 12-01 re-fit (his last rocket now lands 29 ticks after the cast; his basic attack, 100, lands inside it).
+  const skillOnly=name==='mordekaiser'||name==='heimerdinger';
   const skill=(events:readonly CombatEvent[])=>packets(events).filter(x=>x.source.ownerId==='p'&&x.source.sourceKind==='ability').map(x=>x.raw);
-  expect((name==='mordekaiser'?skill:raw)(later?run(initial,1+later).events:stepCombat(initial).events)).toEqual(values);
+  expect((skillOnly?skill:raw)(later?run(initial,1+later).events:stepCombat(initial).events)).toEqual(values);
   if(later)expect((name==='mordekaiser'?skill:raw)(run(initial,first!).events)).toEqual([]);
   expect(initial.tick).toBe(0);});
 it('Camille heals actual mitigated damage, not raw damage',()=>{const r=run(battle([hero('camille'),dummy('e',{armor:100,magicResist:200})],{rngState:42}),1+CAMILLE_KICK_TICKS);expect(heals(r.events).find(x=>x.unitId==='p')?.actual).toBe(42);});

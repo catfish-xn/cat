@@ -157,7 +157,8 @@ describe('validated playback checkpoints preserve the unoptimized trajectory', (
     // 图奇试验品比例 v1: contentDigest 8ba38fcc -> 02b6424a in the record only.
     // 金克丝大火箭落地拍数 v2: contentDigest 02b6424a -> c5c7e7d4 in the record only.
     // 卡蜜尔踢中时刻 v1: contentDigest c5c7e7d4 -> 260eba41 in the record only.
-    const newer = JSON.stringify(before628).split('260eba41').join('c5c7e7d4').split('c5c7e7d4').join('02b6424a').split('02b6424a').join('8ba38fcc').split('8ba38fcc').join('190a62ea').split('190a62ea').join('85411c71').split('85411c71').join('eb067864').split('eb067864').join('64c5e278').split('64c5e278').join('8bb37864').split('8bb37864').join('d6493c11').split('d6493c11').join('33d330e9').split('33d330e9').join('57ffb53e').split('57ffb53e').join('36e7e2c1').split('36e7e2c1').join('946379e4').split('946379e4').join('6130956b').split('6130956b').join('1ca19aae').split('1ca19aae').join('b74b81b0').split('b74b81b0').join('31713f8c').split('31713f8c').join('57428247').split('57428247').join('6983672c').split('6983672c').join('2f642cc0').split('2f642cc0').join('cf212873').split('cf212873').join('d94c78f1').split('d94c78f1').join('db6dc9b6').split('db6dc9b6').join('f37c6970').split('f37c6970').join('c7f0a2f3').split('9c98c8ef').join('b53841c0');
+    // Heimerdinger rocket timing: contentDigest 260eba41 -> 758165f7 in the record only.
+    const newer = JSON.stringify(before628).split('758165f7').join('260eba41').split('260eba41').join('c5c7e7d4').split('c5c7e7d4').join('02b6424a').split('02b6424a').join('8ba38fcc').split('8ba38fcc').join('190a62ea').split('190a62ea').join('85411c71').split('85411c71').join('eb067864').split('eb067864').join('64c5e278').split('64c5e278').join('8bb37864').split('8bb37864').join('d6493c11').split('d6493c11').join('33d330e9').split('33d330e9').join('57ffb53e').split('57ffb53e').join('36e7e2c1').split('36e7e2c1').join('946379e4').split('946379e4').join('6130956b').split('6130956b').join('1ca19aae').split('1ca19aae').join('b74b81b0').split('b74b81b0').join('31713f8c').split('31713f8c').join('57428247').split('57428247').join('6983672c').split('6983672c').join('2f642cc0').split('2f642cc0').join('cf212873').split('cf212873').join('d94c78f1').split('d94c78f1').join('db6dc9b6').split('db6dc9b6').join('f37c6970').split('f37c6970').join('c7f0a2f3').split('9c98c8ef').join('b53841c0');
     expect(bytesHash(JSON.parse(newer))).toBe('ff7c6475fc01697770c432e41ced1a82ffe752423c05ac85dbf4ebe3db8c9da7');
     const back = newer.split('c7f0a2f3').join('150d825d').split('b53841c0').join('a56b2c4a');
     expect(bytesHash(JSON.parse(back.split('150d825d').join('ed366cad')))).toBe('2d9e2c247457f269ee8a7b8c99e87ad5f33714cc01e378c34251ba1ab8a77f3e');
@@ -188,7 +189,9 @@ describe('validated playback checkpoints preserve the unoptimized trajectory', (
     // terminal below are unchanged.
     // #889: the record's contentDigest moves (02b6424a -> 260eba41), so the record hash moves again (was 92c951d4…); events and
     // terminal below are unchanged.
-    expect(bytesHash(record)).toBe('43970251c590f8a2edfbcf006a8728d901c3cbd254a27045869b176584862d88');
+    // #901: the record's contentDigest moves (260eba41 -> 758165f7), so the record hash moves again (was 43970251…); events and
+    // terminal below are unchanged.
+    expect(bytesHash(record)).toBe('81d255915849643a3da65fabc46c05908f01842fda1a36511060ca1ff000da2d');
     expect(bytesHash(record.events)).toBe('b715375998a1f0c40802bdd0f0ac546bf5a4b9ff58d09a03824b903d09d84c3a');
     expect(bytesHash(expected.terminal)).toBe('2354ee5cc34b974c22f93879af691c7c0023cf36ae6a3c9d94cc520caa734294');
     // An external JSON record is cold on each constructor, like browser fixtures.
