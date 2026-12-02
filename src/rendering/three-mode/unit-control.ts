@@ -18,10 +18,14 @@ export const CONTROL_3D = {
   /** Knock-up peak, as a share of the drawn model height (MODEL_HEIGHT 92 board units → ~46). */
   liftShare: 0.5,
   /**
-   * A knock-up rises over riseSeconds, stays up for as long as the rules keep the unit airborne, and falls over fallSeconds
-   * once they end it (12-02, user: its time in the air follows the rules', no longer a fixed half-second arc). A motion
-   * built with an `arcSeconds` of its own still flies that one arc instead.
+   * A knock-up's time in the air is the rules' (12-02, user): it leaves the floor as the knock-up starts and lands on the
+   * tick the rules end it, never shorter than minShownSeconds. Up to arcUpToSeconds it is one arc over that time; longer,
+   * it rises over riseSeconds, stays up, and falls over fallSeconds to land on that tick. Both peak at liftShare. The
+   * threshold and the hold are our own choice (自定，非原版). Without the knock-up's length (a feed that has none), it
+   * rises, stays up while the rules keep it airborne and falls once they end it. A motion built with an `arcSeconds` of its
+   * own flies that one fixed arc instead.
    */
+  arcUpToSeconds: 1,
   riseSeconds: 0.18,
   fallSeconds: 0.22,
   /** Mixer time scale while controlled (0 freezes the pose; TFT's stunned units sway slowly). */
@@ -229,28 +233,43 @@ export class ControlMotion {
   private grabSeconds = 0;
   /** The knock-up shown now came with a grab: the grab carries it, and it does not lift the body again once the grab lands. */
   private grabbedKnockUp = false;
-  constructor(private readonly spec: { readonly riseSeconds: number; readonly fallSeconds: number; readonly arcSeconds?: number; readonly minShownSeconds?: number; readonly leanRadians?: number } = CONTROL_3D) {}
+  /** A knock-up whose length the rules gave (set's `seconds`): seconds into it, when it lands, and whether it is one arc. */
+  private flight: { at: number; total: number; arc: boolean } | null = null;
+  constructor(private readonly spec: { readonly riseSeconds: number; readonly fallSeconds: number; readonly arcSeconds?: number; readonly arcUpToSeconds?: number; readonly minShownSeconds?: number; readonly leanRadians?: number } = CONTROL_3D) {}
   get control(): ControlKind | null { return this.kind; }
   /** Lift share now: 0 on the floor, 1 at the top. */
   get lift(): number { return this.share; }
   /** Backward lean (radians) of a knocked-up body: follows the lift, so it straightens as it lands. */
   get lean(): number { return Math.min(1, this.share) * (this.spec.leanRadians ?? 0); }
   /** True from a control's start until the piece is back on the floor. */
-  get active(): boolean { return this.kind !== null || this.share > 0 || this.arc !== null || this.grabAt !== null; }
+  get active(): boolean { return this.kind !== null || this.share > 0 || this.arc !== null || this.grabAt !== null || this.flight !== null; }
   /**
    * Held up for `seconds` and slammed down to land as they end (GRAB_3D): replaces a knock-up arc already in flight, and
    * a knock-up shown during the grab starts no arc of its own.
    */
   grab(seconds: number): void {
     if (!(Number.isFinite(seconds) && seconds > 0)) return;
-    this.grabAt = 0; this.grabSeconds = seconds; this.arc = null; this.landing = null;
+    this.grabAt = 0; this.grabSeconds = seconds; this.arc = null; this.landing = null; this.flight = null;
     if (this.kind === 'airborne') this.grabbedKnockUp = true;
   }
-  /** The control shown now; returns true when one has just started (the host stops the piece's action). */
-  set(kind: ControlKind | null): boolean {
+  /**
+   * The control shown now; returns true when one has just started (the host stops the piece's action). `seconds`: for a
+   * knock-up, how long the rules keep it on from now, where the feed knows (display only); its flight then lands then.
+   */
+  set(kind: ControlKind | null, seconds?: number): boolean {
+    if (kind === 'airborne' && seconds !== undefined && Number.isFinite(seconds) && seconds > 0 && this.spec.arcSeconds === undefined
+      && this.grabAt === null && !this.grabbedKnockUp) this.fly(seconds);
     if (kind === null && this.kind !== null && this.shown < (this.spec.minShownSeconds ?? 0)) { this.releasePending = true; return false; }
     this.releasePending = false;
     return this.change(kind);
+  }
+  /** A knock-up of `seconds` from now: a new flight, or one in the air kept up at least that long (a knock-up renewed). */
+  private fly(seconds: number): void {
+    if (this.flight) { this.flight.total = Math.max(this.flight.total, this.flight.at + seconds); return; }
+    if (this.kind === 'airborne') return; // already up without a length: it keeps the way it started
+    const total = Math.max(seconds, this.spec.minShownSeconds ?? 0);
+    this.flight = { at: 0, total, arc: total <= (this.spec.arcUpToSeconds ?? Infinity) };
+    this.landing = null; this.share = 0;
   }
   private change(kind: ControlKind | null): boolean {
     if (kind === this.kind) return false;
@@ -259,8 +278,8 @@ export class ControlMotion {
     if (this.spec.arcSeconds !== undefined) {
       // Arc mode: a knock-up starts a new arc; ending or changing the control leaves the arc in flight until it lands.
       if (kind === 'airborne' && this.arc === null && this.grabAt === null) this.arc = 0;
-    } else if (kind === 'airborne') { this.since = 0; this.landing = null; this.grabbedKnockUp = this.grabAt !== null; }
-    else if (this.kind === 'airborne') { this.from = this.share; this.landing = 0; this.grabbedKnockUp = false; }
+    } else if (kind === 'airborne') { if (!this.flight) { this.since = 0; this.landing = null; } this.grabbedKnockUp = this.grabAt !== null; }
+    else if (this.kind === 'airborne') { if (!this.flight) { this.from = this.share; this.landing = 0; } this.grabbedKnockUp = false; }
     this.kind = kind;
     return started;
   }
@@ -278,6 +297,18 @@ export class ControlMotion {
       else if (t < rise) this.share = GRAB_3D.peakShare * easeOutCubic(t / rise);
       else if (t < total - slam) this.share = GRAB_3D.peakShare;
       else this.share = GRAB_3D.peakShare * (1 - easeInQuad((t - (total - slam)) / slam));
+      return this.share;
+    }
+    if (this.flight) {
+      const flight = this.flight;
+      flight.at += seconds;
+      const t = flight.at, total = flight.total;
+      if (t >= total) { this.flight = null; this.share = 0; }
+      else if (flight.arc) { const u = t / total; this.share = 4 * u * (1 - u); }
+      else {
+        const up = Math.min(rise, total / 2), down = Math.min(fall, total - up);
+        this.share = t < up ? easeOutCubic(t / up) : t < total - down ? 1 : 1 - easeInQuad((t - (total - down)) / down);
+      }
       return this.share;
     }
     const arcSeconds = this.spec.arcSeconds;
@@ -302,7 +333,7 @@ export class ControlMotion {
     return this.share;
   }
   /** Back on the floor with no control (a new combat, a reset action). */
-  clear(): void { this.kind = null; this.arc = null; this.landing = null; this.share = 0; this.from = 0; this.shown = 0; this.releasePending = false; this.grabAt = null; this.grabbedKnockUp = false; }
+  clear(): void { this.kind = null; this.arc = null; this.landing = null; this.share = 0; this.from = 0; this.shown = 0; this.releasePending = false; this.grabAt = null; this.grabbedKnockUp = false; this.flight = null; }
 }
 
 let starTexture: CanvasTexture | null = null;

@@ -1849,9 +1849,9 @@
     },
     "tests/knockup-status.test.ts": {
       "previousBytes": 4240,
-      "currentBytes": 6570,
+      "currentBytes": 7516,
       "previousSha256": "2d2a47b7e14ef43dc09c54b5465196da37d360da834b3fd37f469f9a98fc2e64",
-      "currentSha256": "98533a276cd541fec11ce47ec503ab38f0b700cc3284316ce245a6d27d10ef92",
+      "currentSha256": "2f5dc8b335aca99330a411169d7a068987ffe8ba2b5a68ca84fba6d846e026e4",
       "firstDifferentByte": 283
     },
     "tests/landing-settle.test.ts": {
@@ -3456,9 +3456,9 @@
     },
     "tests/rendering3d-unit-control.test.ts": {
       "previousBytes": 2957,
-      "currentBytes": 14169,
+      "currentBytes": 16810,
       "previousSha256": "292cef5d2b6c513eab2c8fecd4e48ccc29ac1998f7c4d7b2dc2c00162c2462d0",
-      "currentSha256": "2cd9b55d676063c267112df59dafd5c41a46706370f17e794f1f53c5ac898614",
+      "currentSha256": "03fc70063a331d547d4cb5c23e0cae88c7930d5d74dbd79cb0820b32b1fa08dd",
       "firstDifferentByte": 83
     },
     "tests/rendering3d-vi-grab.test.ts": {

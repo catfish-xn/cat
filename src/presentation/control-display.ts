@@ -3,7 +3,7 @@
  * which the replay view keeps on its stun status: a unit is drawn airborne while a knock-up stun is in effect on it and
  * stunned while only plain stuns are. Nothing here feeds back into the rules.
  */
-import type { CombatState } from '../simulation/combat-types';
+import { COMBAT_TICK_MS, type CombatState } from '../simulation/combat-types';
 import type { DisplayCombatEvent, DisplayUnit } from './combat-display';
 import { readUnitStatusRows } from './combat-status';
 
@@ -32,6 +32,18 @@ export function unitControl(runtime: CombatState | null, unit: ViewUnitStatuses)
     ? readUnitStatusRows(runtime, unit.id).filter(row => row.kind === 'stun' && row.state !== 'pending' && row.state !== 'suppressed')
     : (unit.statuses ?? []).filter(status => status.kind === 'stun');
   return !stuns.length ? null : stuns.some(stun => stun.knockup) ? 'airborne' : 'stun';
+}
+
+/**
+ * Seconds the knock-up on a unit lasts from now, as the rules have it (display only): the latest end of the knock-up stuns in
+ * effect, from the engine's statuses offline. Null online (the replay view's statuses carry no end) or with no knock-up.
+ */
+export function knockupSecondsLeft(runtime: CombatState | null, unit: ViewUnitStatuses): number | null {
+  if (!runtime || !unit.alive) return null;
+  let end = -Infinity;
+  for (const row of readUnitStatusRows(runtime, unit.id))
+    if (row.kind === 'stun' && row.knockup && row.state !== 'pending' && row.state !== 'suppressed' && row.expiresAtTick !== null) end = Math.max(end, row.expiresAtTick);
+  return Number.isFinite(end) && end > runtime.tick ? (end - runtime.tick) * COMBAT_TICK_MS / 1000 : null;
 }
 
 /**

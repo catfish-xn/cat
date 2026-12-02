@@ -24,7 +24,7 @@ import type { MatchEvent, MatchState } from '../simulation/match-types';
 import { COMBAT_TICK_MS } from '../simulation/combat';
 import type { LedgerCombatEvent } from '../simulation/combat-types';
 import { asDisplayEvents, type DisplayCombat, type DisplayCombatEvent, type SceneCombatEvent } from '../presentation/combat-display';
-import { DISPLACEMENT_SLIDE_2D, isDisplacement, unitControl, type ControlKind } from '../presentation/control-display';
+import { DISPLACEMENT_SLIDE_2D, isDisplacement, knockupSecondsLeft, unitControl, type ControlKind } from '../presentation/control-display';
 import { boardFeedActive, boardFeedBarBox, boardFeedScreenBox, boardFeedUnitAt, boardFeedWalkToOrb, provideBoardControls, publishPlayerSaved, publishBoardMerges, publishBoardFrame, publishCombatEvents, type BoardControls, type BoardDropHint, type BoardFrame, type BoardMechanics, type BoardMergePoint } from './board-feed';
 import { HexLayout, type Point } from './hex-layout';
 import { BOARD_LAYOUT } from './layout-config';
@@ -151,6 +151,8 @@ export class BoardScene extends Phaser.Scene {
   /** 眩晕 vs 击飞 as drawn (control-display.ts), for the 2D pieces and the 3D feed; cleared with each shown combat. */
   private controlCombat: unknown = null;
   private readonly controls = new Map<string, ControlKind>();
+  /** A knock-up's seconds left by the rules, where the engine's statuses give them (presentation/control-display.ts). */
+  private readonly controlSeconds = new Map<string, number>();
   private effects = new Set<Phaser.GameObjects.GameObject>();
   private namedObjects = new Map<string, Phaser.GameObjects.Text | Phaser.GameObjects.Container>();
   private draggingId: string | null = null;
@@ -1545,6 +1547,8 @@ export class BoardScene extends Phaser.Scene {
       this.views.get(unit.id)?.drawCombat(unit, runtime);
       const control = unitControl(runtime, unit);
       if (control) this.controls.set(unit.id, control); else this.controls.delete(unit.id);
+      const left = control === 'airborne' ? knockupSecondsLeft(runtime, unit) : null;
+      if (left !== null) this.controlSeconds.set(unit.id, left); else this.controlSeconds.delete(unit.id);
       this.views.get(unit.id)?.setControl?.(control);
     }
     this.timer.setText(`${(combat.tick * COMBAT_TICK_MS / 1000).toFixed(1)}s / ${(combat.maxTicks * COMBAT_TICK_MS / 1000).toFixed(0)}s`);
@@ -1594,7 +1598,7 @@ export class BoardScene extends Phaser.Scene {
   private followControlCombat() {
     const view = this.session.combatView, key = view ? `${view.combatId}` : null;
     if (key === this.controlCombat) return;
-    this.controlCombat = key; this.controls.clear();
+    this.controlCombat = key; this.controls.clear(); this.controlSeconds.clear();
   }
   private fadeEffect(effect: Phaser.GameObjects.Graphics | Phaser.GameObjects.Text | Phaser.GameObjects.Arc | Phaser.GameObjects.Container, duration: number) {
     this.effects.add(effect);
@@ -1624,7 +1628,8 @@ export class BoardScene extends Phaser.Scene {
         ...(isOverflowUnit(this.state,id)?{nonCombat:true as const}:{}),
         // The 2D token hides at death (syncCombat); the 3D piece stays up for its death action.
         visible: (token.visible || fallen.has(id)) && token.alpha > 0, ...this.feedGear(id),
-        control: combat ? this.controls.get(id) : undefined })),
+        control: combat ? this.controls.get(id) : undefined,
+        ...(combat && this.controlSeconds.has(id) ? { controlSeconds: this.controlSeconds.get(id) } : {}) })),
       fighting: combat !== null, dragging: this.draggingId, selectedId: this.selectedId,
       orbs: this.feedOrbs(),
       openedOrbs: grantedOrbIds(readOrbClaimReceipts(state)),

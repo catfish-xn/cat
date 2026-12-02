@@ -137,7 +137,53 @@ describe('3D crowd control', () => {
 });
 
 describe('3D crowd control, client-style (11-10)', () => {
-  it('a knock-up stays up for as long as the rules keep it airborne, then falls (12-02: no fixed half-second arc)', () => {
+  // 12-02 (user): a knock-up's time in the air is the rules'. The motion lands on the tick the rules end it.
+  /** Lift each 1/60 s while the rules keep it airborne for `seconds`, then off; until it lands (or 3 s). */
+  const flown = (seconds: number) => {
+    const motion = new ControlMotion(CONTROL_3D), lift: number[] = [];
+    motion.set('airborne', seconds);
+    for (let k = 1; k <= 180; k++) {
+      const left = seconds - (k - 1) / 60;
+      motion.set(left > 1e-9 ? 'airborne' : null, left > 1e-9 ? left : undefined);
+      lift.push(motion.update(1 / 60));
+      if (!motion.active) break;
+    }
+    return lift;
+  };
+  const landedAt = (lift: number[]) => (lift.findIndex((x, k) => k > 0 && x === 0) + 1) / 60;
+  it('a knock-up of up to a second is one arc over its whole time: off the floor as it starts, down on its last tick', () => {
+    for (const seconds of [0.55, 0.8, 1]) {
+      const lift = flown(seconds);
+      expect(landedAt(lift)).toBeCloseTo(seconds, 1);
+      expect(Math.max(...lift)).toBeLessThanOrEqual(1); expect(Math.max(...lift)).toBeGreaterThan(0.98);
+      // One arc: up, then down, no flat top.
+      const top = lift.indexOf(Math.max(...lift));
+      expect(Math.abs((top + 1) / 60 - seconds / 2)).toBeLessThan(1 / 30);
+      expect(lift.filter(x => x > 0.999).length).toBeLessThanOrEqual(2);
+    }
+  });
+  it('a knock-up shorter than the shown minimum flies the same half-second arc as before, frame for frame', () => {
+    const before = new ControlMotion({ riseSeconds: 0.18, fallSeconds: 0.22, arcSeconds: 0.5, minShownSeconds: 0.5 });
+    before.set('airborne');
+    const old: number[] = [];
+    for (let k = 1; k <= 40; k++) { if (k === 19) before.set(null); old.push(before.update(1 / 60)); }
+    const now = flown(0.3);
+    for (let k = 0; k < 40; k++) expect(now[k] ?? 0).toBeCloseTo(old[k]!, 9);
+  });
+  it('a knock-up longer than a second rises, stays up and comes down to land on its last tick, no higher than an arc', () => {
+    const lift = flown(1.6);
+    expect(landedAt(lift)).toBeCloseTo(1.6, 1);
+    expect(Math.max(...lift)).toBe(1);
+    expect(lift[Math.round(0.8 * 60)]).toBe(1);
+  });
+  it('a renewed knock-up keeps the body up until the later end', () => {
+    const motion = new ControlMotion(CONTROL_3D);
+    motion.set('airborne', 0.6); for (let k = 0; k < 18; k++) motion.update(1 / 60);
+    motion.set('airborne', 0.9); // renewed at 0.3 s: now ends at 1.2 s
+    let t = 0.3; while (motion.active && t < 3) { t += 1 / 60; motion.set(t < 1.2 ? 'airborne' : null, t < 1.2 ? 1.2 - t : undefined); motion.update(1 / 60); }
+    expect(t).toBeCloseTo(1.2, 1);
+  });
+  it('without its length (a feed that has none), a knock-up stays up for as long as the rules keep it airborne, then falls', () => {
     expect((CONTROL_3D as { arcSeconds?: number }).arcSeconds).toBeUndefined();
     const motion = new ControlMotion(CONTROL_3D);
     expect(motion.set('airborne')).toBe(true);
