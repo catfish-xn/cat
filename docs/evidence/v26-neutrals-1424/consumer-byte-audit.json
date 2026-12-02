@@ -5730,6 +5730,14 @@
       "currentSha256": "106be1f0aced6fbce96bc882aab9641245aad8770a8b5cb33d1b1c3d9823435d",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-variant-unsupported.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 3692,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "fcc94ffcaff2f5ec9339f1f61507e628e41bd4f9eb0347aa50492a8038c00a47",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-velocity-rate-units.test.ts": {
       "previousExists": false,
       "previousBytes": 0,

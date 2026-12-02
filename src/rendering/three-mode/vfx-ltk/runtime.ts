@@ -43,6 +43,26 @@ function needsLivingSource(spawn: TimelineSpawn): boolean {
  */
 export const MAX_LTK_SYSTEMS = 28, MAX_LTK_QUEUED = 64;
 /**
+ * Cue fields a variant play (playVariant: the batch-3 champions' casts and states) does not honour: it queues each cue as
+ * mapped, with no start from the primary target, no flight by distance, no together group, no own-life length and no
+ * variant or branch choice, all of which only play() applies. A cue naming one of them there plays without it, so such a
+ * cue belongs in a play() skill instead (12-01: Swain's onward crows were never drawn this way).
+ */
+export const VARIANT_UNSUPPORTED_FIELDS = ['fromPrimary', 'flightTicks', 'together', 'ownLife', 'variant', 'branch'] as const;
+/** The fields of VARIANT_UNSUPPORTED_FIELDS that `cues` name, each once. */
+export function variantUnsupported(cues: readonly TimelineCue[]): string[] {
+  return VARIANT_UNSUPPORTED_FIELDS.filter(field => cues.some(cue => cue[field] !== undefined));
+}
+const variantWarned = new Set<string>();
+/** Says once per variant and field that a variant play leaves a field out (VARIANT_UNSUPPORTED_FIELDS). */
+function warnVariantUnsupported(variant: string, cues: readonly TimelineCue[]): void {
+  for (const field of variantUnsupported(cues)) {
+    if (variantWarned.has(`${variant}:${field}`)) continue;
+    variantWarned.add(`${variant}:${field}`);
+    console.warn(`[vfx-ltk] variant '${variant}' names ${field}, which a variant play does not honour; it plays without it`);
+  }
+}
+/**
  * Runs that keep drawing without taking a system slot, at most OFF_SLOT_MAX of them at once (the earliest started); any
  * more hold a slot as before. All of them still hold their particles in the budget. Three kinds share this one room:
  * - a hold tail playing out (cue-overrides.ts PlayOut.hold; Fable 11-13: Gangplank's scorch held a slot through its 2.3 s
@@ -919,6 +939,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       const catalog = catalogs.get(champion) ?? library;
       const available = catalog.index?.skills[variant];
       const cues = selectTimeline(champion, available?.filter(cue => (cue.action ?? 'cast') === action), id => !!catalog.get(id), !!available);
+      if (cues) warnVariantUnsupported(variant, cues);
       const source = findUnit(sourceId);
       if (!cues) return refuse('not-ready');
       if (!source?.alive || source.disposed) return refuse('caster-dead');
