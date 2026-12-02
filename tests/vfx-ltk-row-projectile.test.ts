@@ -13,7 +13,7 @@ vi.mock('../src/rendering/three-mode/vfx-ltk/particles', async importOriginal =>
   } };
 });
 import { createVfxLibrary, parseIndex } from '../src/rendering/three-mode/vfx-ltk/loader';
-import { createLtkRuntime, MIN_RESERVE, PLAY_OUT_CAP, rowPath, rowReach, standingPoint } from '../src/rendering/three-mode/vfx-ltk/runtime';
+import { createLtkRuntime, MIN_RESERVE, needKey, PLAY_OUT_CAP, rowPath, rowReach, standingPoint, withDensity } from '../src/rendering/three-mode/vfx-ltk/runtime';
 import { FX_SCALE, measurePeak, ROOT_PARTICLES } from '../src/rendering/three-mode/vfx-ltk/particles';
 import { BOARD_CELL } from '../src/rendering/three-mode/vfx-ltk/fx-size';
 import { BOARD_LAYOUT } from '../src/rendering/layout-config';
@@ -65,6 +65,66 @@ describe('vfx-ltk row projectile (TimelineCue.rowSide)', () => {
     expect(left.projectileSeconds).toBeCloseTo(0.55, 9); expect(right.projectileSeconds).toBeCloseTo(0.15, 9);
     expect(left.duration).toBeCloseTo(0.55 + 0.3, 9); expect(right.duration).toBeCloseTo(0.15 + 0.3, 9);
     runtime.dispose();
+  });
+
+  it('a board-placed row projectile starts at its board point, with no target (Malzahar 3-star waves)', async () => {
+    built.length = 0;
+    const cue: TimelineCue = { system: 'sample', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: 0.6, travelSeconds: 0.3, rowSide: 1, rowCells: 3 };
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? index([cue]) : syntheticSystem(), readTexture: async () => new Texture() });
+    const units = new Map([['caster', { root: new Group(), body: null, alive: true }]]);
+    const runtime = createLtkRuntime(library, new Scene(), id => units.get(id), {});
+    await runtime.warm('vi');
+    expect(runtime.play('vi', 'caster', [], 'cast', { board: [40, 0, 70] })).toBe(true);
+    runtime.update(1 / 30, new Camera());
+    expect(built).toHaveLength(1);
+    const toSystem = (x: number, y: number, z: number) => [x * AXIS_SIGN[0] / FX_SCALE, y / FX_SCALE, z / FX_SCALE];
+    expect(built[0]!.options.anchor.originAt(0)).toEqual(toSystem(40, 0, 70));
+    expect(built[0]!.options.target.originAt(0)).toEqual(toSystem(40 + 3 * cell, 0, 70));
+    runtime.dispose();
+  });
+
+  it('a board cue with boardShift plays that many cells along the row from the board point; density thins its emission', async () => {
+    built.length = 0;
+    const board = { columns: 7, radius: BOARD_LAYOUT.hexRadius, origin: BOARD_LAYOUT.origin };
+    const cue: TimelineCue = { system: 'sample', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: 0.6, travelSeconds: 0.3, rowSide: -1, rowCells: 2, boardShift: 5, density: 0.5 };
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? index([cue]) : syntheticSystem(), readTexture: async () => new Texture() });
+    const units = new Map([['caster', { root: new Group(), body: null, alive: true }]]);
+    const runtime = createLtkRuntime(library, new Scene(), id => units.get(id), { board: () => board });
+    await runtime.warm('vi');
+    expect(runtime.play('vi', 'caster', [], 'cast', { board: [40, 0, 70] })).toBe(true);
+    runtime.update(1 / 30, new Camera());
+    expect(built).toHaveLength(1);
+    const toSystem = (x: number, y: number, z: number) => [x * AXIS_SIGN[0] / FX_SCALE, y / FX_SCALE, z / FX_SCALE];
+    const start = 40 + 5 * cell;
+    expect(built[0]!.options.anchor.originAt(0)).toEqual(toSystem(start, 0, 70));
+    expect(built[0]!.options.target.originAt(0)).toEqual(toSystem(start - 2 * cell, 0, 70));
+    runtime.dispose();
+    expect(needKey(cue)).toBe('sample@0.5');
+    expect(needKey({ system: 'sample' })).toBe('sample');
+    expect(() => parseIndex(index([{ ...cue, density: 0 }]))).toThrow();
+    expect(() => parseIndex(index([{ ...cue, boardShift: 9 }]))).toThrow();
+    expect(() => parseIndex(index([{ ...row(1), boardShift: 1 }]))).toThrow(); // board cues only
+  });
+
+  it('density: a cue without it plays its system exactly as before; with it, the emission thins and one-shots keep one', async () => {
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? index([row(1)]) : syntheticSystem(), readTexture: async () => new Texture() });
+    await library.ready;
+    const prepared = await library.load('sample');
+    // Omitted (or 1): the very same loaded system, so nothing about its emission can differ.
+    expect(withDensity(prepared, undefined)).toBe(prepared);
+    expect(withDensity(prepared, 1)).toBe(prepared);
+    expect(measurePeak(withDensity(prepared, undefined), 0.6)).toBe(measurePeak(prepared, 0.6));
+    // Halved: only the rate scale changes, and fewer particles live at the peak.
+    const half = withDensity(prepared, 0.5);
+    expect(half.model.emitters.map(e => e.rateScale)).toEqual(prepared.model.emitters.map(e => e.rateScale * 0.5));
+    expect(half.model.emitters.map(({ rateScale, ...rest }) => rest)).toEqual(prepared.model.emitters.map(({ rateScale, ...rest }) => rest));
+    expect(measurePeak(half, 0.6)).toBeLessThan(measurePeak(prepared, 0.6));
+    expect(withDensity(prepared, 0.5)).toBe(half);
+    // A one-shot of one particle keeps it.
+    const shot = await createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? index([row(1)])
+      : syntheticSystem({ isSingleParticle: { type: 'bool', value: true }, rate: constant(num(1)) }), readTexture: async () => new Texture() }).load('sample');
+    expect(measurePeak(withDensity(shot, 0.1), 0.6)).toBe(measurePeak(shot, 0.6));
+    library.dispose();
   });
 
   it('starts where its target stands: a knocked-up body under the root does not lift the start', () => {

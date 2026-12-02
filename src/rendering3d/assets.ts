@@ -2,7 +2,7 @@ import { AnimationClip, BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture,
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { assertManifest, assetUrl, DEFAULT_ASSET_ROOT, type AssetManifest, type AnimationNames, type CastMetadata, type SubmeshVisibility, type TimedFormClips, type TimedFormAnimations } from './contracts';
-import { CUTOUT_SUBMESHES, HELD_SUBMESHES, TIMED_FORMS, cutOutSubmeshes, hideInitialSubmeshes, unswitchedClips, withoutHeld } from './submesh-visibility';
+import { CLIP_HIDDEN_SUBMESHES, CUTOUT_SUBMESHES, HELD_SUBMESHES, TIMED_FORMS, cutOutSubmeshes, hideInitialSubmeshes, unswitchedClips, withClipHidden, withoutHeld } from './submesh-visibility';
 import { holdRootInPlace, trimClip } from './clip-range';
 /**
  * The rules cap a ranged wind-up at 7 ticks (cast-windup.ts RANGED_ATTACK_WINDUP_MAX, Fable 11-19); a hero whose swing fires later
@@ -12,7 +12,7 @@ import { holdRootInPlace, trimClip } from './clip-range';
 const WINDUP_ATTACK_RELEASE: Readonly<Record<string, import('./contracts').AttackRelease>> = Object.freeze({
   malzahar: { clipSeconds: 0.8666666666666667, windupRatio: 7 / 25, baseIntervalSeconds: 25 / 20 },
 });
-import { IN_PLACE_CLIPS, ROOT_BONE } from './in-place-clips';
+import { CODE_CLIP_SEGMENTS, IN_PLACE_CLIPS, ROOT_BONE } from './in-place-clips';
 
 export interface ModelTemplate { scene: Object3D; animations: AnimationClip[] }
 export interface ModelLease extends ModelTemplate, CastMetadata {
@@ -122,7 +122,9 @@ export class ModelCache {
           const rest = idle && idle.values.length >= 3 ? [idle.values[0], idle.values[1], idle.values[2]] as const : [root.position.x, root.position.y, root.position.z] as const;
           model = { ...model, animations: model.animations.map(clip => inPlace.includes(clip.name) ? holdRootInPlace(clip, ROOT_BONE, rest) : clip) };
         }
-        const segments = definition?.clipSegments;
+        // The manifest's clip segments, and those the code adds for a model (in-place-clips.ts CODE_CLIP_SEGMENTS).
+        const code = Object.hasOwn(CODE_CLIP_SEGMENTS, id) ? CODE_CLIP_SEGMENTS[id] : undefined;
+        const segments = code ? { ...code, ...definition?.clipSegments } : definition?.clipSegments;
         if (segments && model.animations.length) {
           const animations = [...model.animations];
           const names = new Set(animations.map(clip => clip.name));
@@ -153,7 +155,8 @@ export class ModelCache {
     const current = entry;
     const model = await current.promise;
     const scene = clone(model.scene);
-    const submeshVisibility = withoutHeld(this.manifest.models[id]?.submeshVisibility, Object.hasOwn(HELD_SUBMESHES, id) ? HELD_SUBMESHES[id] : undefined);
+    const submeshVisibility = withClipHidden(withoutHeld(this.manifest.models[id]?.submeshVisibility, Object.hasOwn(HELD_SUBMESHES, id) ? HELD_SUBMESHES[id] : undefined),
+      Object.hasOwn(CLIP_HIDDEN_SUBMESHES, id) ? CLIP_HIDDEN_SUBMESHES[id] : undefined);
     hideInitialSubmeshes(scene, submeshVisibility);
     let released = false;
     return { scene, animations: model.animations, placeholder: current.placeholder,
