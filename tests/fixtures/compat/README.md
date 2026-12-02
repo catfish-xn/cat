@@ -180,3 +180,11 @@ skipped as above; the export equals the old file with that one substitution. SHA
 2026-12-01 Jayce thrown crystals: identity-only refresh, `contentDigest` (×2) `758165f7` → `1a9f76b3` (`S13_COMBAT_RULES.jayceCrystals`);
 `m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
 skipped as above; the export equals the old file with that one substitution. SHA-256: `429538e19b5c25023b3a0b3b851eb1ddae49e73b941da183ea193f1c3e871e73`.
+
+2026-12-01 Swain crows land: identity-only refresh, `contentDigest` (×2) `1a9f76b3` → `2bbe3f6b` (`S13_COMBAT_RULES.swainCrowLanding`);
+`m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
+skipped as above; the export equals the old file with that one substitution. SHA-256: `514f2e38b399cb1049bf740ba3e956e7ea7ff4996b08d59873ff4c86e306d760`.
+
+2026-12-01 Viktor storm and Sevika flame: identity-only refresh, `contentDigest` (×2) `2bbe3f6b` → `0d91e0c5` (`S13_COMBAT_RULES.sevikaFlameFirst`);
+`m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
+skipped as above; the export equals the old file with that one substitution. SHA-256: `2e53d8f74e430b40cab6103ea9914f8dfe5fec9890879c8b07ede71869b1e9da`.

@@ -215,11 +215,12 @@ export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
  */
 export const VIKTOR_FIELD_DELAY = 1.05;
 /**
- * How long his storm holds the enemies up, by star (the rules' StunSeconds; combat-six-cost.ts: the storm ends that many
- * seconds after his cast and strikes then). Mirrored as CAST_WINDUP_TICKS is (tests/vfx-ltk-batch2.test.ts checks it against
- * the rules): the field is ended at this time at the latest, even when no strike comes (every enemy fell first).
+ * When his storm ends and strikes, in seconds after his cast, by star: the rules' forming lead (VIKTOR_STORM_FORM_TICKS, 12-01)
+ * plus how long it holds the enemies up (the rules' StunSeconds, unchanged); combat-six-cost.ts. Mirrored as CAST_WINDUP_TICKS is
+ * (tests/vfx-ltk-batch2.test.ts checks it against the rules): the field is ended at this time at the latest, even when no strike
+ * comes (every enemy fell first). Was { 1: 2, 2: 3, 3: 30 } before the forming lead.
  */
-export const VIKTOR_STORM_SECONDS: Readonly<Record<1 | 2 | 3, number>> = { 1: 2, 2: 3, 3: 30 };
+export const VIKTOR_STORM_SECONDS: Readonly<Record<1 | 2 | 3, number>> = { 1: 2.65, 2: 3.65, 3: 30.65 };
 /** The shorter field's own length (its cut, as approved 11-08): it is never taken off before this. */
 export const VIKTOR_FIELD_OWN_SECONDS = 2.1;
 /**
@@ -288,6 +289,16 @@ export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const
 /** Zyra's vines on the targets they root (CUE_EXTRA_SKILLS zyra-vines): sizes fitted to a live-server 2-star cast, not original data. */
 export const ZYRA_VINE_SIZE = { vines: 0.2, roots: 0.6, spikes: 0.5 } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Swain's back-row crows (rules 'swain-crow' / 'swain-crow-onward'; batch2-bridge.ts): the whole crow system 3d2697ac (its
+  // smoke and red flash, with the trail 9ad716c2 it carries, Fable 11-21). On the rules' launch at his target, a flock: one
+  // crow on each curved flight the game's own data gives his crows (assetCurves; straight, once, where the loaded index has
+  // none), starting together. On each onward launch, one crow straight from the cell his target stood on to that enemy.
+  // Every crow flies the rules' flight; each hit plays as its crow lands ('swain-crow-hit').
+  // Known difference (12-01): how many crows the original's flock has could not be counted from the test-server footage
+  // (four or five seen at once at most); we fly one on each curve the game's data gives.
+  'swain-crow': [{ system: '3d2697ac', action: 'cast', event: 'projectile', delay: 0, duration: .6, travelSeconds: .4, assetCurves: true, together: 'crows' }],
+  'swain-crow-onward': [{ system: '3d2697ac', action: 'cast', event: 'projectile', delay: 0, duration: .6, travelSeconds: .4 }],
+  'swain-crow-hit': [{ system: '7d6cdec7', action: 'cast', event: 'hit', delay: 0, duration: swainBatch3['swain-back']!.find(cue => cue.system === '7d6cdec7')!.duration }],
   // Sevika's punch hits, on the rules' landing of her fist (champions/sevika.ts, batch2-bridge.ts).
   'sevika-punch-hit': sevikaSkills['sevika-punch-hit']!,
   // Rumble's missiles (RUMBLE_MISSILE; placeholder-renderer.ts): on each cell of his row the renderer picks (rumble-row.ts
@@ -518,10 +529,9 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // Elise's front-row cast as exported (batch3/elise.ts, baked into the asset index), with the Cocoon hit 6d6525e8 playing to its
   // system's own end instead of the default: no rule event ends it (11-15).
   'elise-front': eliseBatch3['elise-front']!.map(cue => cue.system === '6d6525e8' ? { ...cue, duration: 2.1 } : cue),
-  // Swain's back-row cast as exported (batch3/swain.ts, baked into the asset index), its crow flying as the whole crow
-  // system 3d2697ac (its smoke and red flash, with the crow 9ad716c2 that system carries) rather than the bare crow, and
-  // to the primary target only for now; the nearby targets get none until the look is judged (Fable 11-21).
-  'swain-back': swainBatch3['swain-back']!.map(cue => cue.system === '9ad716c2' ? { ...cue, system: '3d2697ac', primary: true } : cue),
+  // Swain's back-row cast as exported (batch3/swain.ts, baked into the asset index), its own effect only: his crows and
+  // their hits play from the rules' crows (CUE_EXTRA_SKILLS 'swain-crow', 'swain-crow-onward', 'swain-crow-hit').
+  'swain-back': swainBatch3['swain-back']!.filter(cue => cue.system !== '9ad716c2' && cue.system !== '7d6cdec7'),
   // Rell's list as exported (her defence-steal hit 5fe3dc8a plays once per hit, as the asset does: a resistance cut shows
   // nothing more in the original, 11-25), her basic-attack hit on the target's chest like every attack hit named here (#627).
   rell: rellBatch3.rell!.map(cue => cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest } : cue),

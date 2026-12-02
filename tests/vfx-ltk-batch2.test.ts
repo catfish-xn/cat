@@ -304,15 +304,17 @@ describe('batch 2 runtime boundaries', () => {
     runtime.update(VIKTOR_FIELD_DELAY + .05, new Camera()); expect(field()).toBe(true);
     for (let second = 0; second < 28; second++) runtime.update(1, new Camera());
     expect(field()).toBe(true); // ~29 s after the cast
-    for (let i = 0; i < 15; i++) runtime.update(.1, new Camera());
-    expect(field()).toBe(false); // past the 3-star storm's 30 s, with no strike
+    // 12-01: the 3-star storm ends 30.65 s after the cast (the rules' forming lead; it was 30 s), so the window runs past it.
+    for (let i = 0; i < 22; i++) runtime.update(.1, new Camera());
+    expect(field()).toBe(false); // past the 3-star storm's end, with no strike
     runtime.dispose();
   });
   it('Viktor\'s field: about 1 s after his cast; to the storm\'s end at least, never cut before its own length', () => {
     expect(VIKTOR_FIELD_DELAY).toBeGreaterThanOrEqual(0.9); expect(VIKTOR_FIELD_DELAY).toBeLessThanOrEqual(1.2);
-    // A storm ending before the field's own end (1 and 2 stars today) leaves the field its own length...
+    // A storm ending before the field's own end (1 star) leaves the field its own length...
     expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[1])).toBeCloseTo(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS);
-    expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[2])).toBeCloseTo(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS);
+    // ...the 2-star storm now ends after it (the rules' forming lead, 12-01; it ended before it at 3 s), so it holds the field.
+    expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[2])).toBe(VIKTOR_STORM_SECONDS[2]);
     // ...and a longer one holds it to the storm's end.
     expect(viktorFieldEnd(4)).toBe(4);
   });
