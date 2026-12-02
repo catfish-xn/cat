@@ -238,7 +238,7 @@ function write(
 
     const age = time - pool.birthTime[at];
     const through = age01(pool, at, time);
-    colorLookupInto(emitter, pool, at, through, rows, row + LOOKUP);
+    colorLookupInto(emitter, pool, at, through, rows, row + LOOKUP, frame.scale);
     rows[row + LOOKUP + 2] = erosionDrive(pool, at, emitter, time);
 
     for (let layer = 0; layer < TURNS.length; layer += 1) {
@@ -264,7 +264,7 @@ function write(
     rows[row + CENTER + 2] = PLACED.place[2] * AXIS_SIGN[2];
 
     /* A camera quad stretches its up with its speed, and an arbitrary quad its side. */
-    const stretch = stretchOf(pool, at, emitter);
+    const stretch = stretchOf(pool, at, emitter, frame.scale);
     rows[row + SIZE] = DRAWN.scale[0] * (camera ? 1 : stretch);
     rows[row + SIZE + 1] = DRAWN.scale[1] * (camera ? stretch : 1);
     rows[row + SIZE + 2] = DRAWN.scale[2];
