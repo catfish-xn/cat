@@ -85,3 +85,27 @@ describe('knock-up stuns carry the rules mark', () => {
     expect(unitControl(null, { ...view([{ kind: 'stun', harmful: true, knockup: true }]), alive: false })).toBeNull();
   });
 });
+
+describe("a knock-up's length for the 3D lift (display only)", () => {
+  it('is the seconds left until the knock-up stuns end, from the engine statuses; none for a plain stun or online', async () => {
+    const { knockupSecondsLeft } = await import('../src/presentation/control-display');
+    // One step after the slam, when its stuns are in effect: 'f' is knocked up by the slam's row wave; 'e' (the slammed
+    // target) only stunned.
+    const state = stepCombat(viSlam().state).state;
+    const f = readUnitStatusRows(state, 'f').filter(row => row.kind === 'stun' && row.knockup);
+    const end = Math.max(...f.map(row => row.expiresAtTick!));
+    expect(knockupSecondsLeft(state, { id: 'f', alive: true } as never)).toBeCloseTo((end - state.tick) * 0.05, 9);
+    expect(knockupSecondsLeft(state, { id: 'e', alive: true } as never)).toBeNull();
+    expect(knockupSecondsLeft(null, { id: 'f', alive: true } as never)).toBeNull();
+  });
+});
+
+describe('what the scene hands the 3D view about control (controlFeed)', () => {
+  it('a knock-up with its seconds left; a plain stun without; nothing when free', async () => {
+    const { controlFeed, knockupSecondsLeft } = await import('../src/presentation/control-display');
+    const state = stepCombat(viSlam().state).state;
+    expect(controlFeed(state, { id: 'f', alive: true } as never)).toEqual({ control: 'airborne', controlSeconds: knockupSecondsLeft(state, { id: 'f', alive: true } as never) });
+    expect(controlFeed(state, { id: 'e', alive: true } as never)).toEqual({ control: 'stun' });
+    expect(controlFeed(state, { id: 'p', alive: true } as never)).toEqual({});
+  });
+});

@@ -1043,9 +1043,9 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     return halo;
   };
   /** Shows or ends a piece's control; a new one stops its action at once (no swing finishes while it is stunned). */
-  const setControl = (view: PieceView, kind: BoardPiece['control'] | null) => {
+  const setControl = (view: PieceView, kind: BoardPiece['control'] | null, seconds?: number) => {
     // The flinch pose is held for the control; the motion releases it (releaseControl) once the control may end.
-    if (view.control.set(kind ?? null)) { cancelLeap(view); view.attackCadence.pause(); view.state.stun(); view.held = true; if (view.dance !== 'clip') view.mixer?.apply(view.state.output); }
+    if (view.control.set(kind ?? null, seconds)) { cancelLeap(view); view.attackCadence.pause(); view.state.stun(); view.held = true; if (view.dance !== 'clip') view.mixer?.apply(view.state.output); }
     if (view.control.control && !view.halo) { view.halo = takeHalo(); scene.add(view.halo.object); }
   };
   /** Each frame: the pose comes back once the motion shows no control, the ring once the body is back on the floor. */
@@ -1616,7 +1616,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       }
       syncStars(view, piece);
       view.overhead.set(piece.team, piece.alive ? piece.meters : undefined, piece.items, piece.alive && piece.enforcerWanted, piece.alive && piece.itemsConfiscated, piece.anomalies, piece.nonCombat);
-      setControl(view, frame.fighting && piece.alive ? piece.control : null);
+      setControl(view, frame.fighting && piece.alive ? piece.control : null, frame.fighting && piece.alive ? piece.controlSeconds : undefined);
       // Dying: keep the piece up until its death action has played (the death event normally starts it already).
       if (piece.alive) {
         // Revived or a new combat: never stay locked in a death pose that had not finished.
