@@ -139,7 +139,7 @@ function write(
   particleBasisInto(pool, at, emitter, frame, BASIS);
   footprintInto(emitter, pool, at, DRAWN.scale, BASIS, FOOTPRINT);
   modulateInto(emitter, DRAWN.color, MODULATE);
-  colorLookupInto(emitter, pool, at, age01(pool, at, time), LOOKUP, 0);
+  colorLookupInto(emitter, pool, at, age01(pool, at, time), LOOKUP, 0, frame.scale);
 
   (buffers.center.array as Float32Array).set(PLACED.place, instance * 3);
   const footprints = buffers.footprint.array as Float32Array;

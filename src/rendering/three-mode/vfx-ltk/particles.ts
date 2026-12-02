@@ -19,6 +19,7 @@ import { createAttachedMeshes, type AttachedDraw } from './rendering/components/
 import { stencilOf, type StencilClaim } from './rendering/utils/stencil';
 import type { ParticleDraw, DrawFrameState } from './rendering/lifetime';
 import { meshPose } from './rendering/utils/meshPose';
+import type { Pose } from './assets/pose';
 import { drawLayersOf } from './rendering/utils/frame';
 import { drawPhases } from './rendering/utils/drawKind';
 import { fades } from './rendering/utils/softParticle';
@@ -152,14 +153,11 @@ const PLACE_ONLY_LOCATOR = /^c?_?buffbone_glb_(ground|center|chest|head|layout)_
  * cast event, and a cast-start from a resting unit otherwise faced the camera (11-07: Zyra's roots thrown at open ground).
  */
 export function unitAnchor(root: Object3D, body: Object3D | null, bone?: string, aim?: () => Object3D | null,
-  overheadTop?: () => number | undefined, raise = 0): Anchor {
+  overheadAt?: () => { readonly x: number; readonly y: number; readonly z: number } | undefined, raise = 0): Anchor {
   const point = new Vector3(), toward = new Vector3(), matrix = new Matrix4();
-  // The top of the unit's overhead bar row (timeline.ts OVERHEAD_TOP) is no bone: over the unit at the bar's height, or
-  // without a bar, the overhead locator (or its share of the body's height).
-  const barTop = bone === OVERHEAD_TOP ? overheadTop : undefined;
-  // The bar's top as it stood when the effect first found one: kept, so a cast's body travel that carries the bar up and
-  // away (a dash) does not carry the effect off with it.
-  let heldTop: number | undefined;
+  // The top of the unit's overhead bar row (timeline.ts OVERHEAD_TOP) is no bone: wherever the bar's top is drawn this
+  // frame, or without a bar, the overhead locator (or its share of the body's height).
+  const barTop = bone === OVERHEAD_TOP ? overheadAt : undefined;
   const named = bone === OVERHEAD_TOP ? 'C_BUFFBONE_GLB_OVERHEAD_LOC' : bone;
   // The named bone, or for a torso bone the skeleton lacks its own nearest torso bone (findCueBone).
   const found = named ? findCueBone(body, named) : undefined, attachment: Object3D | undefined = found?.node;
@@ -168,8 +166,8 @@ export function unitAnchor(root: Object3D, body: Object3D | null, bone?: string,
   const lift = !attachment && named && body ? missingLocatorLift(named, bodyHeightAbove(root, body)) : 0;
   return {
     originAt() {
-      const top = heldTop ?? (heldTop = barTop?.());
-      if (top !== undefined) { root.getWorldPosition(point); point.y = top; } else { node().getWorldPosition(point); point.y += lift; }
+      const top = barTop?.();
+      if (top !== undefined) point.set(top.x, top.y, top.z); else { node().getWorldPosition(point); point.y += lift; }
       point.y += raise;
       return [point.x * AXIS_SIGN[0] / FX_SCALE, point.y / FX_SCALE, point.z / FX_SCALE];
     },
@@ -193,6 +191,59 @@ export function unitAnchor(root: Object3D, body: Object3D | null, bone?: string,
       return out;
     },
   };
+}
+/**
+ * Children spawned on the bones of a mesh particle's own skeleton (a child set naming bones under a skinned mesh emitter:
+ * Swain's crows carry their trails on their body and wings) ride that particle's joints, posed at its age, as the engine's
+ * childBearing reads them; without them the engine looked for the bones on the host's skeleton and spawned none. On by
+ * default; false spawns none, as before.
+ */
+export const MESH_BONE_CHILDREN = true;
+/**
+ * A mesh's pose as joints in the particle's own frame, posed at the particle's age: the skeleton's space is the engine's
+ * (Meshes mirrors both the same way to draw), and the origin is scaled by the particle's drawn size (Anchor.inParticle).
+ */
+export function poseJoints(pose: Pose): Joints {
+  const anchors = new Map<string, Anchor | null>();
+  return name => {
+    if (anchors.has(name)) return anchors.get(name)!;
+    const slot = pose.jointNamed(name);
+    const world = new Float32Array(16);
+    const anchor: Anchor | null = slot < 0 ? null : {
+      originAt: time => { pose.worldInto(slot, Math.max(0, time), world); return [world[12]!, world[13]!, world[14]!]; },
+      basisInto: (time, out) => {
+        pose.worldInto(slot, Math.max(0, time), world);
+        for (let column = 0; column < 3; column++) {
+          const length = Math.hypot(world[column * 4]!, world[column * 4 + 1]!, world[column * 4 + 2]!) || 1;
+          for (let row = 0; row < 3; row++) out[row * 3 + column] = world[column * 4 + row]! / length;
+        }
+        return out;
+      },
+      inParticle: true,
+    };
+    anchors.set(name, anchor);
+    return anchor;
+  };
+}
+/**
+ * Systems left as before (no children on their mesh's own bones). Renata's cast: whether her canisters follow the
+ * missiles' size and flight is unproven against the original (ownership doubtful), and their path does not yet match it.
+ */
+export const MESH_BONE_CHILDREN_EXCLUDED: ReadonlySet<string> = new Set(['0xcff69d8a']);
+/** The joints of every skinned mesh emitter whose child set spawns on bones, by the key the engine looks them up by. */
+export function meshJointsOf(prepared: PreparedVfx): Map<string, Joints> {
+  const out = new Map<string, Joints>();
+  if (!MESH_BONE_CHILDREN) return out;
+  if (prepared.model?.entry && MESH_BONE_CHILDREN_EXCLUDED.has(prepared.model.entry)) return out;
+  for (const definition of prepared.drawn) {
+    const pose = definition.emitter.childSet?.bones.length ? prepared.poses?.get(definition.key) : undefined;
+    if (pose) out.set(definition.key, poseJoints(pose));
+  }
+  return out;
+}
+function bindMeshJoints(driver: { setMeshJoints(joints: ReadonlyMap<string, Joints>): void }, prepared: PreparedVfx): void {
+  const joints = meshJointsOf(prepared);
+  if (joints.size) driver.setMeshJoints(joints);
 }
 export function unitJoints(root: Object3D, body: Object3D | null): Joints {
   const anchors = new Map<string, Anchor>();
@@ -273,6 +324,7 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
   let rig = rigFor();
   driver.swap(prepared.model);
   if (prepared.surfaces) driver.setSurfaces(prepared.surfaces);
+  bindMeshJoints(driver, prepared);
   driver.steer(rig);
   const stencils: (StencilClaim & { material: ParticleDraw['material'] })[] = [];
   const draws: ParticleDraw[] = [], overlays: AttachedDraw[] = [], rootSources: Source[] = [driver];
@@ -402,6 +454,7 @@ export function measureChildren(prepared: PreparedVfx, seconds: number, stopAt?:
   const driver = createDriver(1, { capacity: ROOT_PARTICLES, seekable: false, childBudget: CHILD_ROOM_CAP, maxChildren: CHILD_COUNT_CAP });
   driver.swap(prepared.model);
   if (prepared.surfaces) driver.setSurfaces(prepared.surfaces);
+  bindMeshJoints(driver, prepared);
   driver.steer({ life: 'once', height: 0, joints: () => anchor, stopAt, motion: { kind: 'bone', anchor, target: null } });
   let room = 0, live = 0, particles = 0;
   for (let at = 0; at < seconds; at += 1 / 60) {
@@ -433,6 +486,7 @@ export function measurePeak(prepared: PreparedVfx, seconds: number, stopAfter?: 
   driver.setScale(scale);
   driver.swap(prepared.model);
   if (prepared.surfaces) driver.setSurfaces(prepared.surfaces);
+  bindMeshJoints(driver, prepared);
   driver.steer({ life: 'once', height: 0, joints: () => anchor, stopAt: stopAfter, motion: flies
     ? { kind: 'missile', from: [0, 0, 0], to: [MEASURE_FLIGHT, 0, 0], flight: { ...FIRST_FLIGHT, movement: { kind: 'fixedSpeed', speed: MEASURE_FLIGHT / travelSeconds! } } }
     : { kind: 'bone', anchor, target: null } });

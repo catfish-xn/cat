@@ -296,6 +296,7 @@ export function createChildren(lineage: Lineage, prefix: string, depth: number):
           : {
               originAt: (time: number) => held.originAt(time - bornAt),
               basisInto: (time: number, out: Float32Array) => held.basisInto(time - bornAt, out),
+              inParticle: held.inParticle,
             };
       if (anchor === null) continue;
       const path = childPath(prefix, emitter, slot);
