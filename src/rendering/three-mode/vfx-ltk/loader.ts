@@ -10,7 +10,7 @@ import { readConvertedMesh, type ConvertedMesh } from './assets/mesh';
 import type { Pose } from './assets/pose';
 import { reflectionCube } from './assets/reflectionCube';
 import { ATTACK_HIT_SECONDS, ATTACK_HIT_SYSTEM, CAST_START_RANKS } from './cue-ranks';
-import { ATTACHED_HELD_BACK, ATTACHED_OWN_MESH_DRAWN, ATTACHED_WHOLE_BODY, CRIT_SKILL_HIT, CUE_EXTRA_SKILLS, SUSTAIN_CAPS, SUSTAIN_RANKS, SUSTAIN_REFRESH, SUSTAIN_SKILL_CAPS, cueAdditions, cueOverride, DISABLED_EMITTERS, EMITTER_ALPHA, EMITTERS_HELD_ON, EMITTER_BLEND, WORLD_ACCELERATION_OFF, MUTED_EMITTERS, PLAY_OUT_SYSTEMS, TRAIL_END_FADE, withCueBranches, type PlayOut, LINGER_PLAY_OUT } from './cue-overrides';
+import { ATTACHED_HELD_BACK, ATTACHED_OWN_MESH_DRAWN, ATTACHED_WHOLE_BODY, CRIT_SKILL_HIT, CUE_EXTRA_SKILLS, SUSTAIN_CAPS, SUSTAIN_RANKS, SUSTAIN_REFRESH, SUSTAIN_SKILL_CAPS, cueAdditions, cueOverride, DISABLED_EMITTERS, EMITTER_ALPHA, EMITTER_WIDTH, EMITTERS_HELD_ON, EMITTER_BLEND, WORLD_ACCELERATION_OFF, MUTED_EMITTERS, PLAY_OUT_SYSTEMS, TRAIL_END_FADE, withCueBranches, type PlayOut, LINGER_PLAY_OUT } from './cue-overrides';
 import { convertedTimelines } from './s13-timelines';
 import { QUAD_TYPE, RENDER_PHASE, type BlendMode } from './engine/model/enums';
 import { readEmissionMesh } from './assets/emissionMesh';
@@ -376,6 +376,10 @@ export function createVfxLibrary(root: string, reader: VfxReader, options: VfxLi
         : unpushed?.includes(e.name ?? '') ? reblended({ ...e, worldAcceleration: { ...e.worldAcceleration, constant: [0, 0, 0], keys: [], tables: [] } }, blended)
         : faint?.[e.name ?? ''] !== undefined ? reblended({ ...e, modulation: fainter(e.modulation, faint[e.name ?? '']!) }, blended)
         : reblended(e, blended)) } : parsed;
+      // Trail emitters drawn wider (cue-overrides.ts EMITTER_WIDTH, fitted): their width, birthScale0.x, times the factor.
+      const wider = EMITTER_WIDTH[id];
+      if (wider) (model as { emitters: unknown }).emitters = model.emitters.map(e => wider[e.name ?? ''] === undefined ? e
+        : { ...e, birthScale0: { ...e.birthScale0, constant: e.birthScale0.constant.map((v, i) => i === 0 ? v * wider[e.name ?? '']! : v) } });
       const listed = drawnEmitters(model, true);
       // A mesh primitive that names no mesh draws nothing in the game either (Darius's Q_Heal FunnelTop1, 11-06).
       // After the phase checks below, it is left undrawn instead of failing the whole system back to the legacy ring.

@@ -1,5 +1,6 @@
 import { createJayceCrystals } from './vfx-ltk/jayce-crystals';
 import { attackCritKeys } from './attack-crits';
+import { playActionEffects } from './vfx-ltk/action-dispatch';
 import { projectedBox, spritesScreenBox } from './description-pick';
 import type { BoardDescription } from '../board-feed';
 import { pieceModel, type UnitModelChoice } from './unit-model';
@@ -28,8 +29,9 @@ import { createOriginalStarMark } from './original-stars';
 import {
   AmbientLight, LoopRepeat, Box3, BoxGeometry, Color, CylinderGeometry, DirectionalLight, Frustum, Group, Matrix4, Mesh, MeshStandardMaterial,
   PerspectiveCamera, Plane, Sphere, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, Sprite, SpriteMaterial, TextureLoader, Vector2, Vector3, WebGLRenderer,
-  type Object3D, type Texture,
+  type Material, type Object3D, type Texture,
 } from 'three';
+import { JAYCE_LEAP_BELOW_STAR, JAYCE_LEAP_TIMELINE, JayceLeap, LEAP_GHOST_OPACITY, LEAP_GHOST_WHITE, leapOffset } from './jayce-leap';
 import {
   ModelCache, UnitActionState, UnitAnimationMixer, readParticleMesh, assetUrl, createActionEffectResolver, hexCenter,
   type ActionOutput, type AnimationEvent, type HexGrid, type ModelLease, type ParticleEffect, type StarMark,
@@ -72,7 +74,7 @@ import { createEffectLibrary } from './effect-library';
 import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
 import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, windupLanding } from './vfx-ltk/attack-landing';
-import { CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
+import { CAST_FINISH, CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
 import { createAnvilIdleLoop } from './anvil-idle-vfx';
 import { createBatch2VfxBridge } from './vfx-ltk/batch2-bridge';
@@ -111,6 +113,14 @@ const MODEL_HEIGHT = 92, MODEL_WIDTH = 110;
 const DEATH_FALLBACK_SECONDS = 1.2;
 /** Seconds for a piece to glide to a new token position; the 2D tween itself is 0.22 s. */
 const FOLLOW_SECONDS = 0.12;
+/**
+ * Leaps the rules time with an abilityMarker (its tick = take-off, arrivalTick = landing, cell = landing cell): the piece flies
+ * there over those ticks instead of standing still until the landing's movement and then gliding after it. Smeech's re-leap
+ * after a kill (rules: SMEECH_RELEAP_FLIGHT_TICKS). The arc's height, as a share of the body's drawn height, is our own value
+ * (自定), not original data. A leap whose token has not reached the landing cell this long after landing lets go anyway.
+ */
+const RULE_LEAPS: ReadonlySet<string> = new Set(['smeech-leap-again']);
+const RULE_LEAP = { liftShare: 0.6, holdSeconds: 0.6 } as const;
 const TEAM_COLOR = { player: '#3d8fd1', enemy: '#d1504a' } as const;
 const ANIMATION_EVENTS = new Set(['movement', 'death', 'unitRevived', 'attack', 'cast', 'packetDamage', 'heal', 'attackWindup', 'attackWindupCancelled']);
 /** CSS pixels before a press becomes a drag; BoardScene's own threshold is 6. */
@@ -129,11 +139,22 @@ const MAX_EFFECTS = 48;
 const MAX_STARTS_PER_FRAME = 6, MAX_QUEUED = 64, STALE_SECONDS = 0.3;
 /** A batch of combat events spanning more ticks than this (catching up after dropped frames) plays effects for its last ticks only. */
 const EFFECT_TICKS = 2;
+/**
+ * A cast or a swing this many rule ticks (one second) or more before its batch's last tick starts no unit action: by then it
+ * would have played out (a view joining mid-combat hands over every earlier event at once). Shorter catch-ups start them all.
+ */
+const ACTION_STALE_TICKS = 20;
 /** A combat step lands every MOVE_INTERVAL_TICKS (250 ms): a run must outlast it, or the piece drops to idle between cells. */
 const ACTION_CONFIG = { durations: { move: 0.3 } };
-/** A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE). */
-const castMetadata = (definitionId: string, lease: ModelLease) =>
-  Object.hasOwn(CAST_STRIKE, definitionId) ? { ...lease, castStrike: CAST_STRIKE[definitionId] } : lease;
+/**
+ * A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE) and the finish
+ * the rules' event ends its cast with (CAST_FINISH).
+ */
+const castMetadata = (definitionId: string, lease: ModelLease) => ({ ...lease,
+  ...(Object.hasOwn(CAST_STRIKE, definitionId) ? { castStrike: CAST_STRIKE[definitionId] } : {}),
+  ...(Object.hasOwn(CAST_FINISH, definitionId) ? { castFinish: CAST_FINISH[definitionId] } : {}),
+  // Jayce's back-row cast below 3 stars is a leap out, a knock and a leap back (jayce-leap.ts).
+  ...(definitionId === 'jayce' ? { castTimeline: JAYCE_LEAP_TIMELINE } : {}) });
 /** League game units -> board units for particle effects, the same for every champion so a shared effect keeps its
  * authored size. The median of the drawn height over the models' own heights, taken from the assets as they are, not
  * hand-tuned (2026-10-20).
@@ -326,6 +347,8 @@ interface PieceView {
   readonly overhead: UnitOverhead;
   /** World height of the top of its bar row this frame, while one is drawn (vfx-ltk VfxUnit.overheadTop). */
   overheadTop?: number;
+  /** World place of the top of its bar row this frame, while one is drawn (vfx-ltk VfxUnit.overheadAt). */
+  overheadAt?: { x: number; y: number; z: number };
   body: Object3D | null; lease: ModelLease | null; mixer: UnitAnimationMixer | null; team: BoardPiece['team'];
   definitionId: string; model: UnitModelChoice; bodyRevision: number; target: Vector3; placed: boolean; disposed: boolean;
   /** A summon that appeared or was revived in the shown combat: plays its spawn clip once its mixer is ready. */
@@ -363,6 +386,12 @@ interface PieceView {
   lunge: CastLunge | null;
   /** The body-local (x, z) offset the lunge has put on `body`, taken off again before the body changes. */
   lungeOffset: { x: number; z: number };
+  /** Jayce's back-row leap (jayce-leap.ts): the body goes to the enemy and back; his bars and ring stay on his hex. */
+  jayceLeap: JayceLeap | null;
+  /** The body-local (x, z) offset the leap has put on `body`. */
+  leapApplied: { x: number; z: number };
+  /** While he is out of his hex: his body's materials swapped for faded clones. */
+  leapGhost: { swapped: Map<Mesh, Material | Material[]> } | null;
   /** Stun/knock-up drawn from BoardPiece.control (unit-control.ts): the lift curve and the star ring over the head. */
   readonly control: ControlMotion;
   halo: StunHalo | null;
@@ -374,6 +403,11 @@ interface PieceView {
   leanOffset: number;
   /** Seconds into a forced move's hop (pulled, grabbed, knocked back), null when none. */
   hop: number | null;
+  /**
+   * A leap the rules time with a marker (RULE_LEAPS): from where it stood to the landing cell, landing on the rules' landing
+   * tick, while the rules keep it on its old hex until then. Held on the landing cell until its token gets there.
+   */
+  leap: { readonly from: Vector3; readonly to: Vector3; readonly seconds: number; elapsed: number } | null;
   /** The world (x, z) the lunge has moved the body by (lungeOffset before it was turned into the body's frame). */
   lungeWorld: { x: number; z: number };
   /** Held up by another piece (unit-control.ts CarryMotion; presentation only), its holder's id, and the body-local (x, z) it has put on `body`. */
@@ -894,7 +928,49 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (view.body) { view.body.position.x += localX - applied.x; view.body.position.z += localZ - applied.z; }
     applied.x = localX; applied.z = localZ; view.lungeWorld.x = x; view.lungeWorld.z = z;
   };
-  function cancelLunge(view: PieceView): void { view.lunge = null; setLungeOffset(view, 0, 0); }
+  function cancelLunge(view: PieceView): void { view.lunge = null; setLungeOffset(view, 0, 0); cancelLeap(view); }
+  // Jayce's leap: its offset on the body like a lunge's, on its own applied part, and never followed by the bars.
+  const setLeapOffset = (view: PieceView, x: number, z: number) => {
+    const turn = view.root.rotation.y, cos = Math.cos(turn), sin = Math.sin(turn);
+    const localX = x * cos - z * sin, localZ = x * sin + z * cos, applied = view.leapApplied;
+    if (view.body) { view.body.position.x += localX - applied.x; view.body.position.z += localZ - applied.z; }
+    applied.x = localX; applied.z = localZ;
+  };
+  /** Faded while out of his hex (自定, a restrained custom look): his body whitened and half seen. */
+  const setLeapGhost = (view: PieceView, on: boolean) => {
+    if (on === !!view.leapGhost) return;
+    if (!on) {
+      const ghost = view.leapGhost!; view.leapGhost = null;
+      for (const [mesh, original] of ghost.swapped) {
+        const faded = mesh.material; mesh.material = original;
+        for (const material of Array.isArray(faded) ? faded : [faded]) material.dispose();
+      }
+      return;
+    }
+    const body = view.body; if (!body) return;
+    const swapped = new Map<Mesh, Material | Material[]>();
+    body.traverse(node => {
+      const mesh = node as Mesh; if (!mesh.isMesh) return;
+      const original = mesh.material; swapped.set(mesh, original);
+      const fade = (material: Material) => { const faded = material.clone(); faded.transparent = true; faded.opacity = LEAP_GHOST_OPACITY; faded.depthWrite = false;
+        if ((faded as MeshStandardMaterial).emissive) { (faded as MeshStandardMaterial).emissive = new Color(0xffffff); (faded as MeshStandardMaterial).emissiveIntensity = LEAP_GHOST_WHITE; }
+        return faded; };
+      mesh.material = Array.isArray(original) ? original.map(fade) : fade(original);
+    });
+    view.leapGhost = { swapped };
+  };
+  function cancelLeap(view: PieceView): void { view.jayceLeap = null; setLeapOffset(view, 0, 0); setLeapGhost(view, false); }
+  /** His back-row cast below 3 stars leaps to beside its target and back (jayce-leap.ts); the cast's action revision binds it. */
+  const startLeap = (sourceId: string, targetId: string | undefined) => {
+    const source = pieces.get(sourceId);
+    if (!source || source.definitionId !== 'jayce' || source.form !== 'back' || source.starLevel >= JAYCE_LEAP_BELOW_STAR || !source.alive || !source.body) return;
+    const target = targetId && targetId !== sourceId ? pieces.get(targetId) : undefined;
+    if (!target?.alive) return;
+    const offset = leapOffset(source.target, target.target);
+    if (!offset || source.state.output.state !== 'cast') return;
+    cancelLeap(source);
+    source.jayceLeap = new JayceLeap(offset.x, offset.z, source.state.output.revision);
+  };
   // A held body moves the same way, on its own applied offset so a lunge and a carry never undo each other.
   const setCarryOffset = (view: PieceView, x: number, z: number) => {
     const turn = view.root.rotation.y, cos = Math.cos(turn), sin = Math.sin(turn);
@@ -969,7 +1045,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   /** Shows or ends a piece's control; a new one stops its action at once (no swing finishes while it is stunned). */
   const setControl = (view: PieceView, kind: BoardPiece['control'] | null) => {
     // The flinch pose is held for the control; the motion releases it (releaseControl) once the control may end.
-    if (view.control.set(kind ?? null)) { view.attackCadence.pause(); view.state.stun(); view.held = true; if (view.dance !== 'clip') view.mixer?.apply(view.state.output); }
+    if (view.control.set(kind ?? null)) { cancelLeap(view); view.attackCadence.pause(); view.state.stun(); view.held = true; if (view.dance !== 'clip') view.mixer?.apply(view.state.output); }
     if (view.control.control && !view.halo) { view.halo = takeHalo(); scene.add(view.halo.object); }
   };
   /** Each frame: the pose comes back once the motion shows no control, the ring once the body is back on the floor. */
@@ -1128,7 +1204,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const view: PieceView = { root, stars: null, castIndex: 0, starHeight: PAWN_HEIGHT + STAR_GAP, overhead, state: new UnitActionState(piece.id, ACTION_CONFIG), body: null, lease: null, mixer: null, team: piece.team,
       definitionId: piece.definitionId, model, bodyRevision: 0, target: new Vector3(piece.x, 0, piece.y), placed: false, disposed: false, alive: true, dyingFor: null, modelScale: null,
       starLevel: piece.starLevel, form: 'back', attackCadence: new AttackCadence(), facing: null, facePoint: null, turn: new HeadingTurn(restHeading(piece.team)), onBench: false, dance: null, rise: false,
-      lunge: null, lungeOffset: { x: 0, z: 0 }, control: new ControlMotion(), halo: null, held: false, liftOffset: 0, leanOffset: 0, hop: null, starScale: 1,
+      lunge: null, lungeOffset: { x: 0, z: 0 }, control: new ControlMotion(), halo: null, held: false, liftOffset: 0, leanOffset: 0, hop: null, leap: null, jayceLeap: null, leapApplied: { x: 0, z: 0 }, leapGhost: null, starScale: 1,
       lungeWorld: { x: 0, z: 0 }, follow: new OverheadFollow(), bodyModelId: null, carry: new CarryMotion(), holdPose: new HolderPose(), carryHolder: null, carryApplied: { x: 0, z: 0 } };
     root.rotation.y = view.turn.heading;
     attachBody(view); syncStars(view, piece);
@@ -1350,11 +1426,9 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const variant = typeof extra === 'string' ? extra : extra && typeof extra === 'object' && 'variant' in extra ? extra.variant : undefined;
     // The rules' landing of a ranged attack (attackLaunched): its projectile lands and its hit plays on the arrival tick.
     const landing = action === 'attack' && extra && typeof extra === 'object' && 'landing' in extra ? extra.landing : undefined;
-    if (!reducedMotion()) {
-      const handled = action === 'cast' ? batch3?.cast(sourceId, targetIds) : undefined;
-      if (handled === true || (handled === undefined && (batch2Vfx.action(action, sourceId, targetIds, cast, action === 'attack' ? releaseOf(source) : undefined, landing, action === 'attack' && crit)
-        ?? ltk?.play(source.definitionId, sourceId, targetIds, action, action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch } : variant)))) return;
-    }
+    if (!reducedMotion() && playActionEffects({ batch3, batch2: batch2Vfx, ltk }, { action, champion: source.definitionId, source: sourceId, targets: targetIds, cast,
+      release: action === 'attack' ? releaseOf(source) : undefined, landing, critical: action === 'attack' && crit,
+      ltkExtra: action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch } : variant })) return;
     const owner = generation;
     const sample = skillFeelFor(source.definitionId);
     if (sample && action === 'attack') {
@@ -1587,8 +1661,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (heading !== null) { source.turn.set(heading); source.root.rotation.y = heading; }
   };
   const onEvents = (events: readonly DisplayCombatEvent[]) => {
-    // A batch spanning many ticks is the replay catching up after dropped frames: every event still moves the action
-    // states, but only its last EFFECT_TICKS start effects (the earlier ones would all burst in this one frame).
+    // A batch spanning many ticks is the replay catching up after dropped frames: only its last EFFECT_TICKS start effects
+    // (the earlier ones would all burst in this one frame); casts and swings a second or more old start no action.
     const tickOf = (event: DisplayCombatEvent) => 'tick' in event && typeof event.tick === 'number' ? event.tick : null;
     let latest = -Infinity;
     for (const event of events) latest = Math.max(latest, tickOf(event) ?? -Infinity);
@@ -1630,7 +1704,11 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       const { event } = planned;
       ltkTick = tickOf(event) ?? ltkTick;
       const currentEffect = (tickOf(event) ?? latest) > latest - EFFECT_TICKS;
-      if (planned.stopCast) ltk?.stopAction(planned.stopCast, 'cast');
+      if (planned.stopCast) {
+        ltk?.stopAction(planned.stopCast, 'cast');
+        // Where the rules end the cast's effect its model's finish plays (CAST_FINISH; none for most units).
+        pieces.get(planned.stopCast)?.state.finishCast();
+      }
       if (planned.fadeCast) ltk?.fadeAction(planned.fadeCast, 'cast', SOFT_STOP_SECONDS);
       // A held status pose (Singed's shield while his damage reduction lasts) follows the same cast and status events.
       const pose = statusPoses.next(event);
@@ -1706,6 +1784,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'death') jayceCrystals.death(event.unitId);
       if (event.type === 'abilityMarker' && grid) {
         const cell = hexCenter(event.cell, grid), owner = pieces.get(event.unitId);
+        if (RULE_LEAPS.has(event.marker) && currentEffect && owner?.alive)
+          owner.leap = { from: owner.root.position.clone().setY(owner.target.y), to: new Vector3(cell.x, owner.target.y, cell.z), seconds: Math.max(0.05, (event.arrivalTick - event.tick) / 20), elapsed: 0 };
         if (event.marker === 'powder-monkey-sent' && currentEffect && !reducedMotion()) {
           const hides = owner?.mixer?.castHides('Monkey'), cast = castAt.get(event.unitId);
           const swapIn = hides !== undefined && cast !== undefined ? cast + hides - clock : 0;
@@ -1777,9 +1857,14 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'cast') {
         const source = pieces.get(event.sourceId); if (source) { source.castBranch = batch2Vfx.branch(event); source.castIndex = event.castIndex ?? 0; }
       }
-      if (event.type === 'attackWindup') { for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
-      else if (!launch || launchOf?.swing) for (const view of pieces.values()) view.state.consume(event as unknown as AnimationEvent);
       const tick = tickOf(event), current = tick === null || tick > latest - EFFECT_TICKS;
+      // A cast or a swing ACTION_STALE_TICKS or more before this batch's last tick (a view joining a combat already under way)
+      // starts no action now: it began long ago, and starting it now held the unit in an old cast while its later swings went
+      // undrawn. A batch of a few ticks (a slow frame, a watched board's buffer released at once) still starts every one.
+      // Deaths, revivals and runs always count.
+      const stale = tick !== null && tick <= latest - ACTION_STALE_TICKS && (event.type === 'cast' || event.type === 'attack' || event.type === 'attackWindup');
+      if (!stale && event.type === 'attackWindup') { for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
+      else if (!stale && (!launch || launchOf?.swing)) for (const view of pieces.values()) view.state.consume(event as unknown as AnimationEvent);
       if (event.type === 'attackWindup') {
         face(event.attackerId, event.targetId);
         if (current && !pieces.get(event.attackerId)?.holdPose.active) playAction('attack', event.attackerId, event.targetId, [event.targetId],
@@ -1798,7 +1883,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         face(event.sourceId, event.targetIds[0]);
         // A cast that fires on its own first tick faces its target at once (unit-facing.ts CAST_AIMED_UNITS).
         if (current) aimAtOnce(event.sourceId, event.targetIds[0]);
-        if (current) { if (planned.fresh && !planned.noCastEffect) playAction('cast', event.sourceId, event.targetIds[0], event.targetIds, { variant: planned.variant, cast: event }); startLunge(event.sourceId, event.targetIds[0]); }
+        if (current) { if (planned.fresh && !planned.noCastEffect) playAction('cast', event.sourceId, event.targetIds[0], event.targetIds, { variant: planned.variant, cast: event }); startLunge(event.sourceId, event.targetIds[0]); startLeap(event.sourceId, event.targetIds[0]); }
         // A holder's cast is its lift: its hold pose runs from here until the rules let go (or no lift comes).
         const caster = pieces.get(event.sourceId);
         if (current && caster && CARRY_HOLDS[caster.definitionId]?.pose) caster.holdPose.cast(clock);
@@ -2252,7 +2337,14 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         view.root.rotation.y = view.turn.update(desiredHeading({ team: view.team,
           alive: view.alive, fighting: !!fighting, onBench: view.onBench, position: { x: view.root.position.x, z: view.root.position.z },
           destination: { x: view.target.x, z: view.target.z }, target }), seconds, looking?.turnSeconds);
-        view.root.position.addScaledVector(step, follow);
+        if (view.leap) {
+          // A rule-timed leap: along the line to the landing cell on one arc, landing on the rules' landing tick; then held
+          // there until the token (the 2D tween after the landing's movement) gets there, so it never glides back.
+          const leap = view.leap, t = Math.min(1, (leap.elapsed += seconds) / leap.seconds);
+          view.root.position.lerpVectors(leap.from, leap.to, t);
+          view.root.position.y += Math.sin(Math.PI * t) * (view.starHeight - STAR_GAP) * RULE_LEAP.liftShare;
+          if (t >= 1 && (view.target.distanceTo(leap.to) < 1 || leap.elapsed >= leap.seconds + RULE_LEAP.holdSeconds || !view.alive)) view.leap = null;
+        } else view.root.position.addScaledVector(step, follow);
         if (view.alive && id === lastFrame?.selectedId) view.root.position.y += SELECT_LIFT;
         // Hop: two bounces a second, each dancer a little out of step with the next.
         if (view.dance === 'hop') view.root.position.y += Math.abs(Math.sin(now / 1000 * Math.PI * 2 + view.root.position.x / 40)) * MODEL_HEIGHT * 0.14;
@@ -2260,6 +2352,12 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       portal.apply(id);
       lighting.update(view, view.starHeight - STAR_GAP); // the contact shadow follows the drawn body
       if (view.lunge) { const offset = view.lunge.update(seconds); if (offset) setLungeOffset(view, offset.x, offset.z); else cancelLunge(view); }
+      // Jayce's leap: on his hex again at once when he dies, is controlled or his cast gives way to anything else.
+      if (view.jayceLeap) {
+        const output = view.state.output;
+        const step = view.alive && !view.control.control && output.state === 'cast' && output.revision === view.jayceLeap.revision ? view.jayceLeap.update(seconds) : null;
+        if (step) { setLeapOffset(view, step.x, step.z); setLeapGhost(view, step.ghosted); } else cancelLeap(view);
+      }
       // Held up by another piece: it follows the holder's grip, and drops back at once if either of them dies.
       let carryLift = 0, carryX = 0, carryZ = 0;
       if (view.carry.active || view.carryApplied.x || view.carryApplied.z) {
@@ -2292,7 +2390,10 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         const kept = held.get(view), same = !!kept && kept.mixer === view.mixer && kept.revision === output.revision;
         // Controlled: the clip runs slow (a dazed sway rather than a frozen statue or a full idle).
         const pace = view.control.control ? CONTROL_3D.clipTimeScale : 1;
-        // A cast's impact hold: the pose stays put and the held time is skipped, not caught up.
+        // A cast's impact hold: the pose stays put and the held time is skipped, not caught up. Not for a cast drawn as a
+        // timeline (CastTimeline: Jayce's leap), whose stages are placed on the cast's own clock and on rule ticks.
+        const timed = !!output.playback?.stages;
+        if (timed) holds.delete(view); // dropped, not kept for whatever plays after the cast
         const hold = holds.get(view), step = hold === undefined ? seconds : 0;
         if (hold !== undefined) { if (hold - seconds > 0) holds.set(view, hold - seconds); else holds.delete(view); }
         if (seen(view)) { view.mixer.update((step + (same ? kept!.seconds : 0)) * pace); held.set(view, { seconds: 0, revision: output.revision, mixer: view.mixer }); }
@@ -2330,6 +2431,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       // Above the star row (hidden under an original tier bar, the bar keeps its height); a monster has none.
       view.overhead.object.position.set(overX, over.bar, overZ);
       view.overheadTop = view.overhead.drawn ? over.bar + view.overhead.top : undefined;
+      if (view.overheadTop === undefined) view.overheadAt = undefined;
+      else { const at = (view.overheadAt ??= { x: 0, y: 0, z: 0 }); at.x = overX; at.y = view.overheadTop; at.z = overZ; }
       // The stars circle the head like the client's stun (at head level, under the bars), drawn over the model and bars.
       if (view.halo) {
         view.halo.update(seconds);

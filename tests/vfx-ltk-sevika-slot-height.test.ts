@@ -40,14 +40,34 @@ describe('the bar-top anchor', () => {
     body.add(overhead); root.add(body); root.updateMatrixWorld(true);
     return { root, body };
   };
-  it('stands straight over the unit at the bar\'s top, plus the cue\'s lift, and follows the bar', () => {
+  it('stands on the bar\'s top wherever the bar is drawn this frame, plus the cue\'s lift', () => {
     const { root, body } = unit();
-    let top: number | undefined = 120;
-    const anchor = unitAnchor(root, body, OVERHEAD_TOP, undefined, () => top, -6);
+    let bar: { x: number; y: number; z: number } | undefined = { x: 30, y: 120, z: -12 };
+    const anchor = unitAnchor(root, body, OVERHEAD_TOP, undefined, () => bar, -6);
     const [x, y, z] = anchor.originAt(0);
     expect(Math.abs(x) * FX_SCALE).toBeCloseTo(30, 6); expect(z * FX_SCALE).toBeCloseTo(-12, 6);
     expect(y * FX_SCALE).toBeCloseTo(114, 6);
-    top = 150; expect(anchor.originAt(0)[1] * FX_SCALE).toBeCloseTo(144, 6);
+    // 12-02: the bar rises (a lift, a cast that carries it with the body) or moves aside: the machine goes with it, the same
+    // small gap above it, not left where it opened (that left the bar over or through the machine).
+    bar = { x: 44, y: 150, z: -20 };
+    const [x2, y2, z2] = anchor.originAt(0);
+    expect(Math.abs(x2) * FX_SCALE).toBeCloseTo(44, 6); expect(y2 * FX_SCALE).toBeCloseTo(144, 6); expect(z2 * FX_SCALE).toBeCloseTo(-20, 6);
+  });
+  it('the body\'s own swing does not move it: only the bar does', () => {
+    const { root, body } = unit();
+    const bar = { x: 30, y: 120, z: -12 };
+    const anchor = unitAnchor(root, body, OVERHEAD_TOP, undefined, () => bar);
+    const before = anchor.originAt(0);
+    body.children[0]!.position.set(25, 95, -15); body.position.set(10, 5, 0); root.updateMatrixWorld(true);
+    expect(anchor.originAt(0)).toEqual(before);
+  });
+  it('a bar that shows only later is followed from when it shows', () => {
+    const { root, body } = unit();
+    let bar: { x: number; y: number; z: number } | undefined;
+    const anchor = unitAnchor(root, body, OVERHEAD_TOP, undefined, () => bar);
+    expect(anchor.originAt(0)[1] * FX_SCALE).toBeCloseTo(80, 6);
+    bar = { x: 30, y: 130, z: -12 }; expect(anchor.originAt(0)[1] * FX_SCALE).toBeCloseTo(130, 6);
+    bar = { x: 30, y: 170, z: -12 }; expect(anchor.originAt(0)[1] * FX_SCALE).toBeCloseTo(170, 6);
   });
   it('without a bar drawn, the overhead locator', () => {
     const { root, body } = unit();
@@ -56,8 +76,10 @@ describe('the bar-top anchor', () => {
   it('the renderer hands each drawn bar\'s top to the effects', () => {
     const source = readFileSync(new URL('../src/rendering/three-mode/placeholder-renderer.ts', import.meta.url), 'utf8');
     expect(source).toContain('view.overheadTop = view.overhead.drawn ? over.bar + view.overhead.top : undefined;');
+    // The bar's whole place, over the spot the bar is drawn at (overX, overZ), not only its height.
+    expect(source).toContain('at.x = overX; at.y = view.overheadTop; at.z = overZ;');
     expect(readFileSync(new URL('../src/rendering/three-mode/vfx-ltk/runtime.ts', import.meta.url), 'utf8'))
-      .toContain('unitAnchor(host!.root, host!.body, spawn.bone, aim, () => host!.overheadTop, spawn.lift);');
+      .toContain('unitAnchor(host!.root, host!.body, spawn.bone, aim, () => host!.overheadAt, spawn.lift);');
   });
   it('the bar row\'s top is over its origin while a bar shows, and 0 with none', () => {
     const view = createUnitOverhead({ colors: () => DEFAULT_METER_COLORS, itemTexture: async () => null });
