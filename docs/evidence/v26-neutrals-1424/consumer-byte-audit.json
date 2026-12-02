@@ -5669,9 +5669,9 @@
     "tests/vfx-ltk-together-admission.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 7459,
+      "currentBytes": 9087,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "fa8614844569c53352766576bb3d401f9b0ede9da8b5f685b9b10c25b8b0b0ab",
+      "currentSha256": "b880839e5942c93a3bf8321121e48f35b7a7e59cfaf4ae5e07a6791a09bd5285",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-trail-brightness.test.ts": {

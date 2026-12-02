@@ -173,9 +173,23 @@ export const MIN_RESERVE = 24;
  * c4ef93f3 as a blue-white band with a round hole; Fable 11-13).
  */
 export const LTK_PASS_DEGRADE_AT = 4;
+/** At most this many finished stretches are kept in LTK_RUN_STATS.passDegradeRuns (the oldest go first): a long session never grows it. */
+export const PASS_DEGRADE_RUNS_KEPT = 512;
 /** Closes the pass-degrade stretch counted in LTK_RUN_STATS (dev reading only). */
 function endDegradeRun(): void {
-  if (LTK_RUN_STATS.passDegradeOpen) { LTK_RUN_STATS.passDegradeRuns.push(LTK_RUN_STATS.passDegradeOpen); LTK_RUN_STATS.passDegradeOpen = 0; }
+  if (!LTK_RUN_STATS.passDegradeOpen) return;
+  const runs = LTK_RUN_STATS.passDegradeRuns; runs.push(LTK_RUN_STATS.passDegradeOpen); LTK_RUN_STATS.passDegradeOpen = 0;
+  if (runs.length > PASS_DEGRADE_RUNS_KEPT) runs.splice(0, runs.length - PASS_DEGRADE_RUNS_KEPT);
+}
+/**
+ * One drawn frame with systems live: the passes to draw (ltkRenderNeeds at the slots in use, so the pass degrade applies),
+ * counted in LTK_RUN_STATS as degraded when it left out a late distortion or soft pass one of them needed.
+ */
+export function ltkPassFrame(systems: readonly { readonly passes: LtkPassFlags }[], slots = systems.length): { early: boolean; late: boolean; soft: boolean } {
+  const needs = ltkRenderNeeds(systems, slots), wanted = ltkRenderNeeds(systems, 0);
+  if ((wanted.late && !needs.late) || (wanted.soft && !needs.soft)) { LTK_RUN_STATS.passDegradedFrames++; LTK_RUN_STATS.passDegradeOpen++; }
+  else endDegradeRun();
+  return needs;
 }
 export interface LtkPassFlags { readonly early: boolean; readonly late: boolean; readonly soft: boolean }
 export function ltkRenderNeeds(systems: readonly { readonly passes: LtkPassFlags }[], slots = systems.length): { early: boolean; late: boolean; soft: boolean } {
@@ -1508,10 +1522,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       if (!running.size) { endDegradeRun(); options.renderer!.render(scene as Scene, camera); return; }
       liveFx.length = 0;
       for (const { fx } of running) liveFx.push(fx);
-      const needs = ltkRenderNeeds(liveFx, slotsNow(true)), wanted = ltkRenderNeeds(liveFx, 0);
-      if ((wanted.late && !needs.late) || (wanted.soft && !needs.soft)) { LTK_RUN_STATS.passDegradedFrames++; LTK_RUN_STATS.passDegradeOpen++; }
-      else endDegradeRun();
-      passes.render(scene as Scene, camera, needs);
+      passes.render(scene as Scene, camera, ltkPassFrame(liveFx, slotsNow(true)));
     },
     get active() { return running.size; },
     /** System slots in use as MAX_LTK_SYSTEMS counts them, and as LTK_PASS_DEGRADE_AT counts them (long runs in the background included). */

@@ -77,7 +77,7 @@ export function createRenderQuality(options: {
       const next = LEVELS[LEVELS.indexOf(autoLevel) + 1];
       if (!next) return false;
       autoLevel = next; settleUntil = now + SETTLE_MS;
-      RENDER_QUALITY_STATS.autoSteps.push({ at: Math.round(now), level: next });
+      if (RENDER_QUALITY_STATS.autoSteps.length < 16) RENDER_QUALITY_STATS.autoSteps.push({ at: Math.round(now), level: next });
       return true;
     },
     cycle(now) {
