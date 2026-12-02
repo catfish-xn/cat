@@ -3289,9 +3289,9 @@
     "tests/rendering3d-render-quality.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 6836,
+      "currentBytes": 7198,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "77f70c310f830f282c66f388c2abd5ab2fb8c6507243e3f40b4c417c88b24fb3",
+      "currentSha256": "a03d30452ad5d43ab696077ce6f9f9ad548e8b0379b7f82ceadf74ee4c6b8824",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-rule-leap.test.ts": {

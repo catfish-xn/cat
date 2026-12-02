@@ -39,6 +39,12 @@ function writeQualityChoice(storage: Pick<Storage, 'setItem'> | null, choice: Qu
   try { storage?.setItem(QUALITY_STORAGE_KEY, choice); } catch { /* not kept: this visit only */ }
 }
 
+/**
+ * Auto steps, dev reading only (the castcmp measure tools): FPS readings judged, and each step down with the time it
+ * happened (the renderer's clock, ms) and the level it went to.
+ */
+export const RENDER_QUALITY_STATS = { readings: 0, autoSteps: [] as { at: number; level: QualityLevel }[] };
+
 export interface RenderQuality {
   readonly choice: QualityChoice;
   /** The level drawn now: the player's, or what auto has come down to. */
@@ -64,12 +70,14 @@ export function createRenderQuality(options: {
     get level() { return level(); },
     reading(fps, spanMs, now) {
       if (choice !== 'auto' || options.hidden?.() || spanMs > MAX_READING_MS || now < settleUntil) { lowRun = 0; return false; }
+      RENDER_QUALITY_STATS.readings++;
       lowRun = fps < LOW_FPS ? lowRun + 1 : 0;
       if (lowRun < LOW_READINGS) return false;
       lowRun = 0;
       const next = LEVELS[LEVELS.indexOf(autoLevel) + 1];
       if (!next) return false;
       autoLevel = next; settleUntil = now + SETTLE_MS;
+      RENDER_QUALITY_STATS.autoSteps.push({ at: Math.round(now), level: next });
       return true;
     },
     cycle(now) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRenderQuality, LOW_READINGS, pixelRatioFor, placeQualityButton, QUALITY_STORAGE_KEY, readQualityChoice, SETTLE_MS, WARMUP_MS } from '../src/rendering/three-mode/render-quality';
+import { createRenderQuality, LOW_READINGS, RENDER_QUALITY_STATS, pixelRatioFor, placeQualityButton, QUALITY_STORAGE_KEY, readQualityChoice, SETTLE_MS, WARMUP_MS } from '../src/rendering/three-mode/render-quality';
 
 const memory = (initial?: string) => {
   const values = new Map<string, string>(initial ? [[QUALITY_STORAGE_KEY, initial]] : []);
@@ -25,6 +25,7 @@ describe('3D 画质档位', () => {
   });
 
   it('auto steps down one level after five low seconds in a row, only after the warm-up, and never below low', () => {
+    Object.assign(RENDER_QUALITY_STATS, { readings: 0, autoSteps: [] });
     const quality = createRenderQuality({ storage: memory(), start: 0 });
     expect(quality.level).toBe('high');
     // Loading: slow readings during the warm-up do not count.
@@ -45,6 +46,9 @@ describe('3D 画质档位', () => {
     for (let i = 0; i < LOW_READINGS * 2; i++) expect(second(5)).toBe(false);
     expect(quality.level).toBe('low');
     expect(quality.choice).toBe('auto');
+    // The measure tools' reading: each step down with its time and level (only judged readings are counted).
+    expect(RENDER_QUALITY_STATS.autoSteps.map(step => step.level)).toEqual(['medium', 'low']);
+    expect(RENDER_QUALITY_STATS.readings).toBeGreaterThan(0);
   });
 
   it('a paused page (hidden tab, a long reading) is not a slow one', () => {
