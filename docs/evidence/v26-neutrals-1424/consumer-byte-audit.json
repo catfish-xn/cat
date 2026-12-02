@@ -763,9 +763,9 @@
     "tests/card-rules-1201.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 8008,
+      "currentBytes": 8140,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "75cc478edf61ee1aa6abcd80993354e0561196b40c5026692e264b444cae58ef",
+      "currentSha256": "aef27500e049e3f0271c00a69fe19bce62863cae843bc933485150c0efaef978",
       "firstDifferentByte": 0
     },
     "tests/carousel-composition.test.ts": {
@@ -2361,9 +2361,9 @@
     },
     "tests/m8-b8-live-reveal.test.ts": {
       "previousBytes": 13403,
-      "currentBytes": 22049,
+      "currentBytes": 22259,
       "previousSha256": "f1b0aa9a11ff07cd57acadfd64d260f23a5148101ea4e22772e48b7eb3a5baa9",
-      "currentSha256": "601ed3ba97fcbe0aa6fb007b93c5400ce1ad30461b705a641d15a6ca562f03c6",
+      "currentSha256": "b4dd1a4b6a8bb21fbd2c30bcc8c95d9466ccbde30d59d750507a9e5b07549a3d",
       "firstDifferentByte": 527
     },
     "tests/m8-b8-live-transfer.test.ts": {

@@ -246,10 +246,11 @@ export const NAMI_WAVE = Object.freeze({ releaseTicks: 8, firstHitTicks: 16, bou
 /**
  * Zoe's star (12-01, user via the coordinator: it bounces to the farthest enemy and back, as the 14.24 description says): it lands
  * on her target ZOE_STAR.firstHitTicks after her cast; each repeat lands on its far enemy outTicks after the hit before it and
- * back on her target backTicks after that; each hit settles where the star lands. 量自正式服画面，非原版数据 (one 1★ sample, its
- * first and clearer round trip; the star leaves her hand at releaseTicks); to be re-checked.
+ * back on her target backTicks after that; each hit settles where the star lands. 量自正式服画面，非原版数据 (official-server 1★
+ * footage read frame by frame from the mana bar's clear: the throw, the first hit and the next two; the star leaves her hand at
+ * releaseTicks); to be re-checked.
  */
-export const ZOE_STAR = Object.freeze({ releaseTicks: 13, firstHitTicks: 18, outTicks: 6, backTicks: 10 } as const);
+export const ZOE_STAR = Object.freeze({ releaseTicks: 9, firstHitTicks: 13, outTicks: 7, backTicks: 5 } as const);
 /** Ticks from Zoe's cast to her star's n-th hit (0: her target; then far enemy, her target, ...). Once thrown (releaseTicks) the
  * star lands every hit even if she dies (releasedLanding). */
 export function zoeStarHitTicks(n: number): number {

@@ -12,7 +12,8 @@ import { readyMatch } from './match-helpers';
 describe('card-acceptance timings', () => {
   it('the read or fitted tick counts', () => {
     expect(NAMI_WAVE).toEqual({ releaseTicks: 8, firstHitTicks: 16, bounceTicks: 8 });
-    expect(ZOE_STAR).toEqual({ releaseTicks: 13, firstHitTicks: 18, outTicks: 6, backTicks: 10 });
+    // 12-02 re-fit to the frame-by-frame official reading (was { releaseTicks: 13, firstHitTicks: 18, outTicks: 6, backTicks: 10 }).
+    expect(ZOE_STAR).toEqual({ releaseTicks: 9, firstHitTicks: 13, outTicks: 7, backTicks: 5 });
     expect(AKALI_DASH_HIT_TICKS).toBe(17);
     expect(CAST_WINDUP_TICKS.ekko).toBe(16);
     expect([VANDER_STRIKE_HIT_TICKS, MORDEKAISER_SLAM_HIT_TICKS]).toEqual([11, 16]);

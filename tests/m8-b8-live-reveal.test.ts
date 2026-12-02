@@ -131,7 +131,7 @@ describe('B8 real simultaneous loot-source deaths', () => {
       { unitId: '["pve","4-7","razorbeaks-v1","r03"]', tick: 130, eventSeq: 1492 },
       { unitId: '["pve","4-7","razorbeaks-v1","r04"]', tick: 130, eventSeq: 1493 },
       { unitId: '["pve","4-7","razorbeaks-v1","r01"]', tick: 139, eventSeq: 1608 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r02"]', tick: 166, eventSeq: 1799 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r02"]', tick: 166, eventSeq: 1803 }, // 12-02 (Zoe's star re-fitted): was 1799
       { unitId: '["pve","4-7","razorbeaks-v1","r00"]', tick: 185, eventSeq: 1894 },
     ];
     expect(state.combat!.neutralReceipts!.deaths).toEqual(expectedDeaths.slice(0,2));
@@ -177,11 +177,12 @@ describe('B8 real simultaneous loot-source deaths', () => {
     // 2026-11-25 re-pick (was Zyra (4,7): r04 40 463, r02 131 1291, r03 135 1325, r00/r01 165 1560/1561).
     // 2026-12-01 re-pick (was Zyra (3,6): r04 40 468, r02 115 1142, r01 139 1342, r00/r03 177 1546/1547).
     const terminalDeaths = [
-      { unitId: '["pve","4-7","razorbeaks-v1","r01"]', tick: 90, eventSeq: 849 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r03"]', tick: 96, eventSeq: 908 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r04"]', tick: 136, eventSeq: 1178 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r00"]', tick: 176, eventSeq: 1391 },
-      { unitId: '["pve","4-7","razorbeaks-v1","r02"]', tick: 176, eventSeq: 1392 },
+      // 12-02 (Zoe's star re-fitted; same scene): was r01 90 849, r03 96 908, r04 136 1178, r00/r02 176 1391/1392.
+      { unitId: '["pve","4-7","razorbeaks-v1","r03"]', tick: 87, eventSeq: 822 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r01"]', tick: 90, eventSeq: 866 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r04"]', tick: 118, eventSeq: 1063 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r00"]', tick: 173, eventSeq: 1338 },
+      { unitId: '["pve","4-7","razorbeaks-v1","r02"]', tick: 173, eventSeq: 1339 },
     ];
     expect(terminal.phase).toBe('settlement');
     expect(terminal.combat!.neutralReceipts!.deaths).toEqual(terminalDeaths);
@@ -189,10 +190,10 @@ describe('B8 real simultaneous loot-source deaths', () => {
     const terminalRevealed=terminalEvents.filter(e=>e.type==='lootRevealed');
     expect(terminalRevealed).toHaveLength(4); // 12-01: r00's two and r02's two (was r00's two and r03's one = 3)
     expect(terminalRevealed.map(e=>e.dropId)).toEqual(terminalPlan.encounterPlan.drops.filter(d=>d.sourceUnitId!.endsWith('r00"]')||d.sourceUnitId!.endsWith('r02"]')).map(d=>d.dropId));
-    expect(terminalRevealed.map(e=>e.death.eventSeq)).toEqual([1391,1391,1392,1392]); // 12-01 re-pick: was [1546,1546,1547]
+    expect(terminalRevealed.map(e=>e.death.eventSeq)).toEqual([1338,1338,1339,1339]); // 12-02: was [1391,1391,1392,1392] (12-01 re-pick: was [1546,1546,1547])
     expect(terminalEvents.flatMap(e=>e.type==='death'?[[e.unitId,e.tick,e.eventSeq]]:[])).toEqual(terminalDeaths.slice(3).map(d=>[d.unitId,d.tick,d.eventSeq]));
     const forgedTerminal=JSON.parse(serializeMatch(terminal));
-    forgedTerminal.m8.loot.earnedEvidence.find((e:{dropId:string})=>e.dropId===terminalRevealed[2].dropId).death.eventSeq=1391; // 12-01 re-pick: r00's 1391 on r02's first entry (was r00's 1546 on r03's)
+    forgedTerminal.m8.loot.earnedEvidence.find((e:{dropId:string})=>e.dropId===terminalRevealed[2].dropId).death.eventSeq=1338; // r00's 1338 on r02's first entry (12-02: was 1391; 12-01 re-pick: was r00's 1546 on r03's)
     expect(()=>restoreMatch(forgedTerminal)).toThrow('Invalid B8 Match: duplicate death identity');
     expect(revealMatchLoot(terminal,terminal.combat!)).toEqual({state:terminal,events:[]});
     expect(terminal.pendingChoice).toBeNull();expect(clone(terminal)).toEqual(terminal);
