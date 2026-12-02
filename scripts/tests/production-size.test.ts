@@ -104,10 +104,45 @@ describe('production representation preserves runtime semantics', () => {
     const before = execute(original), after = execute(compact);
     expect(after).toBe(before);
     const parsed = JSON.parse(after);
-    // Current content identities (src/simulation/content/identity-constants.ts;
-    // v25 integrated content + Starry Night levels 1/2 restored to v24 18%, 2026-10-28).
-    expect(parsed.content).toBe('fnv1a32-utf16:f671ab88');
-    expect(parsed.loot).toBe('fnv1a32-utf16:36ebfac2');
+    // The minified bundle recomputes the same digests the server pins in
+    // identity-constants.ts. v26 content replaced the v25 pins
+    // (fnv1a32-utf16:f671ab88 content, fnv1a32-utf16:36ebfac2 loot; 2026-10-28 Starry Night).
+    expect(parsed.content).toBe(parsed.CONTENT_DIGEST);
+    expect(parsed.loot).toBe(parsed.LOOT_REPLAY_DIGEST);
+    // v26 卯足全力内容变化 (2026-11-02): 9dc693dd → ed366cad.
+    // v26 选秀 8 件散件必出 (2026-11-02): ed366cad → 150d825d.
+    // 塞维卡三连/头奖 (2026-11-09): 150d825d → c7f0a2f3, loot a56b2c4a → b53841c0.
+    // 塞维卡老虎机转完再出手 (2026-11-09): c7f0a2f3 → f37c6970, loot b53841c0 → 9c98c8ef.
+    // 14.24b 七项英雄数值 (2026-11-12): f37c6970 → db6dc9b6.
+    // 施法事件带 castIndex、回放格式 8→9 (2026-11-12, #628): db6dc9b6 → d94c78f1 (content-digest.ts covers replayFormatVersion).
+    // 远程普攻命中才结算、存档/回放格式 9→10 (2026-11-19, #739): d94c78f1 → cf212873 (content-digest.ts covers M8_VERSION).
+    // 技能落地结算批 (2026-11-20): cf212873 → 2f642cc0 (S13_COMBAT_RULES.skillLanding).
+    // 死亡判定随机键 (2026-11-21): 2f642cc0 → 6983672c (S13_COMBAT_RULES.deathRollKeys).
+    // 玛尔扎哈门线 v1 (2026-11-21): 6983672c → 57428247 (S13_COMBAT_RULES.malzaharGate).
+    // 黑默丁格火箭集火 v1 (2026-11-21): 57428247 → 31713f8c (S13_COMBAT_RULES.heimerFocus).
+    // 斯维因吸取节奏 v2 (2026-11-21): 31713f8c → b74b81b0 (S13_COMBAT_RULES.swainDrain).
+    // 梅尔施法 v3 (2026-11-21): b74b81b0 → 1ca19aae (S13_COMBAT_RULES.melBarrage).
+    // 蔚奥莱连击 v1 (2026-11-21): 1ca19aae → 6130956b (S13_COMBAT_RULES.violetCombo).
+    // 金克丝飞弹 v1 (2026-11-21): 6130956b → 946379e4 (S13_COMBAT_RULES.jinxRocket).
+    // 蔚砸地时刻 v2 (2026-11-21): 946379e4 → 36e7e2c1 (S13_COMBAT_RULES.viSlam).
+    // 梅尔连发 v1 (2026-11-21): 36e7e2c1 → 57ffb53e (S13_COMBAT_RULES.melBolts).
+    // 杰斯水晶连锁 v1 (2026-11-21): 57ffb53e → 33d330e9 (S13_COMBAT_RULES.jayceCrystals).
+    // 远程普攻前摇 v1 (2026-11-21): 33d330e9 → d6493c11 (S13_COMBAT_RULES.rangedAttackWindup, rangedAttackWindupCancel).
+    // 蔚奥莱连击 v2 (2026-11-24): d6493c11 → 8bb37864 (S13_COMBAT_RULES.violetCombo).
+    // 塞薇卡重拳 v1 (2026-11-24): 8bb37864 → 64c5e278 (S13_COMBAT_RULES.sevikaPunch).
+    // 卡西奥佩娅主弹 v1 (2026-11-24): 64c5e278 → eb067864 (S13_COMBAT_RULES.cassiopeiaBolt).
+    // 斯特卜治疗 v1 (2026-11-24): eb067864 → 85411c71 (S13_COMBAT_RULES.stebHeal).
+    // 金克丝大火箭镜像 v1 (2026-11-25): 85411c71 → 190a62ea (S13_COMBAT_RULES.jinxRocketMirror).
+    // 史密奇击杀后再跳 v2 与刀间隔 v1 (2026-11-25): 190a62ea → 8ba38fcc (S13_COMBAT_RULES.smeechReleapAfterKill).
+    // 图奇试验品比例 v1 (2026-11-28): 8ba38fcc → 02b6424a (S13_COMBAT_RULES.twitchExperimentShare).
+    // 金克丝大火箭落地拍数 v2 (2026-12-01): 02b6424a → c5c7e7d4 (S13_COMBAT_RULES.jinxRocket).
+    // 卡蜜尔踢中时刻 v1 (2026-12-01): c5c7e7d4 → 260eba41 (S13_COMBAT_RULES.camilleKick).
+    // Heimerdinger rocket timing (2026-12-01): 260eba41 → 758165f7 (S13_COMBAT_RULES.heimerRocketTiming).
+    // Jayce thrown crystals (2026-12-01): 758165f7 → 1a9f76b3 (S13_COMBAT_RULES.jayceCrystals).
+    // Swain crows land (2026-12-01): 1a9f76b3 → 2bbe3f6b (S13_COMBAT_RULES.swainCrowLanding).
+    // Viktor storm and Sevika flame (2026-12-01): 2bbe3f6b → 0d91e0c5 (S13_COMBAT_RULES.sevikaFlameFirst).
+    expect(parsed.content).toBe('fnv1a32-utf16:0d91e0c5');
+    expect(parsed.loot).toBe('fnv1a32-utf16:9c98c8ef');
     for (const route of parsed.routes) expect(route.restored).toBe(route.serialized);
   }, 120_000);
 });

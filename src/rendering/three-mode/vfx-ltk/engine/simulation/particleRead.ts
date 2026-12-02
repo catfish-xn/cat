@@ -12,6 +12,7 @@ import { flickerInto, integratedInto, sampleCurveInto } from "../utils/sampleCur
 import { instanceScaleOf } from "./flex";
 import type { EmitterState, World } from "./integrate";
 import { FRAME_SLOTS, NOT_LINGERING, type Pool } from "./pool";
+import { cueScale, inAuthoredUnits } from "./systemScale";
 
 export { emitterPhase };
 
@@ -50,6 +51,8 @@ export interface DrawFrame {
   readonly orientation: Float32Array;
   /** The definition's own `transform`, the last factor of a particle's own matrix. */
   readonly world: World;
+  /** Cue scale about the anchor. 1 keeps an authored world-acceleration offset. */
+  readonly scale: number;
 }
 
 /**
@@ -71,18 +74,38 @@ export interface Source {
   readonly orientation: Float32Array;
   /** The definition's own `transform`. */
   readonly world: World;
+  /**
+   * Cue scale about the anchor. Omitted means 1. Particle positions are already stored
+   * scaled; this reaches draws that add a further world-space offset, and beam ends.
+   */
+  readonly scale?: number;
 }
 
-/** What `source` stands at this moment, for a draw of `emitter`. */
+/** A DrawFrame whose fields a hot path overwrites instead of allocating. */
+export interface FrameSlot {
+  emitter: EmitterModel;
+  now: number;
+  phase: number;
+  origin: Point;
+  orientation: Float32Array;
+  world: World;
+  scale: number;
+}
+export function frameInto(source: Source, emitter: EmitterModel, out: FrameSlot): DrawFrame {
+  out.emitter = emitter;
+  out.now = source.time;
+  out.phase = emitterPhase(emitter, source.elapsed);
+  out.origin = source.origin;
+  out.orientation = source.orientation;
+  out.world = source.world;
+  out.scale = cueScale(source.scale);
+  return out;
+}
 export function frameOf(source: Source, emitter: EmitterModel): DrawFrame {
-  return {
-    emitter,
-    now: source.time,
-    phase: emitterPhase(emitter, source.elapsed),
-    origin: source.origin,
-    orientation: source.orientation,
-    world: source.world,
-  };
+  return frameInto(source, emitter, {
+    emitter, now: 0, phase: 0, origin: source.origin, orientation: source.orientation, world: source.world,
+    scale: cueScale(source.scale),
+  });
 }
 
 /** Where one particle draws, of which a draw path keeps one. */
@@ -114,6 +137,17 @@ const UNIFORMLY_SCALED: ReadonlySet<number | null> = new Set([
  * progress instead, where its emitter switches them in. A table on either curve is read at
  * a fresh draw each step, so it flickers.
  */
+let drawFade = 1, drawGain = 1;
+/**
+ * Run `draw` with every particle it reads drawn at `fade` of its alpha (1 outside). A host-side fade for a cue whose
+ * particles outlive it: an additive emitter premultiplies alpha into its colour, so this fades every blend mode.
+ * `gain` multiplies each particle's red, green and blue (1 outside): a host-side brightness for one cue (TimelineCue.brightness).
+ */
+export function withDrawFade(fade: number, draw: () => void, gain = 1): void {
+  drawFade = fade; drawGain = gain;
+  try { draw(); } finally { drawFade = 1; drawGain = 1; }
+}
+
 export function appearance(
   pool: Pool,
   index: number,
@@ -155,6 +189,8 @@ export function appearance(
   for (let channel = 0; channel < 4; channel += 1) {
     out.color[channel] *= pool.birthColor[index * 4 + channel] * emitter.modulation[channel];
   }
+  out.color[3] *= drawFade;
+  if (drawGain !== 1) for (let channel = 0; channel < 3; channel += 1) out.color[channel] *= drawGain;
 }
 
 /**
@@ -199,7 +235,11 @@ export function drawnPlaceInto(pool: Pool, index: number, frame: DrawFrame, out:
 
   PUSHED.fill(0);
   integratedInto(emitter.worldAcceleration, age01(pool, index, frame.now), 2, PUSHED, 0);
-  for (let axis = 0; axis < 3; axis += 1) out.place[axis] += PUSHED[axis] * lifetime * lifetime;
+  const cue = cueScale(frame.scale);
+  for (let axis = 0; axis < 3; axis += 1) {
+    const gained = PUSHED[axis] * lifetime * lifetime;
+    out.place[axis] += cue === 1 ? gained : gained * cue;
+  }
 }
 
 /**
@@ -313,8 +353,9 @@ const UPRIGHT_BASIS = [1, 0, 0, 0, 1, 0, 0, 0, 1];
  * `directionVelocityMinScale` at the least. A camera quad stretches its up and an
  * arbitrary quad its side. The field is read whether or not the emitter is direction
  * oriented, and zero turns it off. A ray, a mesh, a ribbon and a simple emitter read none.
+ * The speed is in the system's own units at its cue `scale` (authoredSpeedOf).
  */
-export function stretchOf(pool: Pool, index: number, emitter: EmitterModel): number {
+export function stretchOf(pool: Pool, index: number, emitter: EmitterModel, scale: number | undefined): number {
   if (emitter.directionVelocityScale === 0 || emitter.legacySimple !== null) return 1;
   if (
     emitter.quadType !== QUAD_TYPE.cameraQuad &&
@@ -324,12 +365,16 @@ export function stretchOf(pool: Pool, index: number, emitter: EmitterModel): num
     return 1;
   }
 
-  const speed = Math.hypot(
-    pool.travel[index * 3],
-    pool.travel[index * 3 + 1],
-    pool.travel[index * 3 + 2],
-  );
-  return Math.max(emitter.directionVelocityMinScale, speed * emitter.directionVelocityScale);
+  return Math.max(emitter.directionVelocityMinScale, authoredSpeedOf(pool, index, scale) * emitter.directionVelocityScale);
+}
+
+/**
+ * How fast the particle at `index` travelled over the last step, in the system's own units a second at its cue
+ * `scale` (systemScale.ts inAuthoredUnits): what a stretch and a velocity colour lookup hold against their authored
+ * factors.
+ */
+export function authoredSpeedOf(pool: Pool, index: number, scale: number | undefined): number {
+  return inAuthoredUnits(Math.hypot(pool.travel[index * 3], pool.travel[index * 3 + 1], pool.travel[index * 3 + 2]), scale);
 }
 
 /**
