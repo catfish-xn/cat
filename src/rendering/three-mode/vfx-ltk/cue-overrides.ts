@@ -11,13 +11,14 @@
  * `hugged(x)` is such a size that wraps or hugs a body (shields, binds, per-target splashes): it shrinks with the body.
  */
 import { strikeOffsetTicks, type TimelineCue } from './timeline';
+import { MALZAHAR_WAVE } from './malzahar-waves';
 import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
 import { BLEND_MODE, type BlendMode } from './engine/model/enums';
 import { BATCH1_TIMELINES } from './batch1-timelines';
 import { JINX_EVENT_SKILLS, jinxSkills } from './champions/jinx';
 import { JAYCE_EVENT_SKILLS, jayceSkills } from './champions/jayce';
 import { MEL_EVENT_SKILLS, melSkills } from './champions/mel';
-import { sevikaSkills } from './champions/sevika';
+import { SEVIKA_PUNCH_LAND_TICKS, SEVIKA_SLOT_SECONDS, sevikaSkills } from './champions/sevika';
 import { viktorSkills } from './champions/viktor';
 import { warwickSkills } from './champions/warwick';
 import { S13_TIMELINES, VI_LANDING } from './s13-timelines';
@@ -26,8 +27,47 @@ import { swain as swainBatch3 } from './batch3/swain';
 import { rell as rellBatch3 } from './batch3/rell';
 
 const chest = 'C_BUFFBONE_GLB_CHEST_LOC';
+/** Seconds after Zeri's main-target spark that her bounces' sparks and arcs go off (fitted, not original data). */
+export const ZERI_BOUNCE_SECONDS = 0.07;
+/** Her bounce arc's missile part, drawn for one rule tick like her main-target arc's (runtime.ts BEAM_FLIGHT_SECONDS). */
+export const ZERI_BOUNCE_FLIGHT_SECONDS = 0.05;
 /** Seconds after Malzahar's cast that his gate's end portals open (fitted, 自定，非原版). */
 export const MALZAHAR_GATE_DELAY = 0.2;
+/**
+ * Malzahar's 3-star waves draw sixteen missiles and eight edge walls at once, so their streams and bursts run thinner
+ * (TimelineCue.density), the waves' heads and the crystals unchanged; the missiles keep enough of their trail to read as
+ * in the footage. Fitted, not from the original.
+ */
+export const MALZAHAR_WAVE_DENSITY = { missile: 0.4, wall: 0.15 } as const;
+/**
+ * How much brighter the thinned waves draw their trail (TimelineCue.trailBrightness): the light the thinning took from its
+ * overlapping additive trail, 1 / the missile density, so the trail reads as bright as the footage's. Fitted, not original.
+ */
+export const MALZAHAR_WAVE_TRAIL_BRIGHTNESS = 1 / MALZAHAR_WAVE_DENSITY.missile;
+/**
+ * The waves' own play-out (TimelineCue.playOut): none to speak of. Each wave has already faded out by its end (the play's
+ * hold), so nothing of its trail is left to finish; the shortest play-out ends it there, as it ended before this was
+ * written down (a projectile cue that sets no playOut is listed in LINGER_PLAY_OUT instead).
+ */
+export const MALZAHAR_WAVE_PLAY_OUT = 0.05;
+/**
+ * One row of Malzahar's 3-star cast, played at the row's left start (malzahar-waves.ts): his missile from each side edge to
+ * the middle (the right one MALZAHAR_WAVE.span cells over), the pair one together group so a row takes one system slot.
+ * Speed, length, size and life fitted to live-server footage (量自正式服画面，非原版数据): there the waves set out a little
+ * after their row's crystals, are about a cell wide, reach the middle in about half a second and wait there; every row's
+ * waves fade out together, a little before the walls (malzahar-waves.ts malzaharRowPlays, the play's hold and arriveShare).
+ */
+const MALZAHAR_WAVE_MISSILES: readonly TimelineCue[] = ([[1, 0], [-1, MALZAHAR_WAVE.span]] as const).map(([rowSide, boardShift]) => ({
+  system: '7d0f4b1e', action: 'cast', event: 'projectile', location: 'board', delay: MALZAHAR_WAVE.waveLead, duration: 0.8, travelSeconds: 0.8,
+  stopAfter: 0.55, fadeOut: true, rowSide, rowCells: 3.5, scale: 0.95, density: MALZAHAR_WAVE_DENSITY.missile, trailBrightness: MALZAHAR_WAVE_TRAIL_BRIGHTNESS, playOut: MALZAHAR_WAVE_PLAY_OUT, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
+/**
+ * The crystals at both edges of a row (the gate system), a together group of their own ranked decorative: short of room they
+ * give way before any wave does (coordinator 12-01), so a wave never goes missing for a wall. Drawn larger so that every
+ * other row's crystals close up into one wall along each edge, standing about 1.1 s as in the footage (fitted).
+ */
+const MALZAHAR_WAVE_WALLS: readonly TimelineCue[] = [0, MALZAHAR_WAVE.span].map(boardShift => ({
+  system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: 0, duration: 1.1, rank: 'decorative', scale: 1.4,
+  density: MALZAHAR_WAVE_DENSITY.wall, together: 'wall', ...(boardShift ? { boardShift } : {}) }));
 /**
  * Seconds after Ambessa's chain cast that her chain swipe (3b4c15e0) starts. Fitted, measured on live-server 3-star footage,
  * not original data: neither her character data nor her animation graph times it, and the export's estimate drew it
@@ -167,6 +207,9 @@ export function heimerRocketLandTick(k: number, n: number): number {
 }
 /** The rules' DRMUNDO_BLAST_AFTER_PULSE_TICKS (src/simulation/cast-windup.ts), mirrored like CAST_WINDUP_TICKS (rendering3d-timed-form checks it). */
 export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
+/** The rules' jab count of Violet's cast (src/simulation/cast-windup.ts VIOLET_JAB_TICKS.length), mirrored as CAST_WINDUP_TICKS
+ * is (tests/vfx-ltk-violet-jab.test.ts checks it): her cast's first damage packets are its jabs, the next its uppercut. */
+export const VIOLET_JABS = 2;
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
 export const CAMILLE_KICK_TICKS = 3;
 /**
@@ -183,8 +226,25 @@ export const CAMILLE_LANDING_SECONDS = 0.64;
  * lands at CAMILLE_LANDING_SECONDS; her recovery after landing plays at 1x. The original plays both faster than the clip
  * (live footage: the damage number shows before she leaves the ground, and she is down before her slam's burst).
  */
-export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; readonly ticks: number; readonly land?: { readonly bone: string; readonly seconds: number } }>> = Object.freeze({
+export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; readonly ticks: number; readonly land?: { readonly bone: string; readonly seconds: number };
+  readonly clip?: string; readonly later?: boolean }>> = Object.freeze({
   camille: { bone: 'L_Foot', ticks: CAMILLE_KICK_TICKS, land: { bone: 'Pelvis', seconds: CAMILLE_LANDING_SECONDS } },
+  // Sevika's punch (Fable 12-01): her glove is farthest out on the tick the rules land her fist (her slot machine's stop, then
+  // SEVIKA_PUNCH_LAND_TICKS). Played straight through, her clips reached it well before; she now stands idle while the
+  // slot machine turns (later) and the punch then plays at 1x. Only her punch's sequence holds that clip: her other rolls
+  // play as before.
+  sevika: { bone: 'BoxingGlove', ticks: Math.round(SEVIKA_SLOT_SECONDS * 20) + SEVIKA_PUNCH_LAND_TICKS, clip: 'spell2_punch', later: true },
+});
+/**
+ * Casts the rules end by an event rather than a fixed time (rendering3d CastFinish), by model id. Irelia: her guard clip
+ * holds its pose until her shield ends (shieldLayerChanged depleted or expired, batch1-events.ts), at most as long as her
+ * stance may last; there her strike and then her return to rest play from her model's own clips, her blades swinging out
+ * and coming back to her. Before, her guard clip ran out on its own time and her blades rose up through the board into
+ * the next clip, and her strike moved nothing. Which clips the original plays there is read from the clips her model
+ * carries, not seen in live footage (too crowded to tell).
+ */
+export const CAST_FINISH: Readonly<Record<string, { readonly after: string; readonly strike: string; readonly settle?: string; readonly waitSeconds: number }>> = Object.freeze({
+  irelia: { after: 'tft13_irelia_spell', strike: 'tft13_irelia_spellaction_attack', settle: 'tft13_irelia_spellaction_toidle', waitSeconds: IRELIA_STANCE_FALLBACK_SECONDS },
 });
 /** Tristana's shell flight in seconds (fitted, not original data). */
 const TRISTANA_SHELL_TRAVEL = 0.4;
@@ -202,7 +262,12 @@ const TRISTANA_SHELL_TRAVEL = 0.4;
  * damage's own tick.
  */
 export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const } as const;
+
+/** Zyra's vines on the targets they root (CUE_EXTRA_SKILLS zyra-vines): sizes fitted to a live-server 2-star cast, not original data. */
+export const ZYRA_VINE_SIZE = { vines: 0.2, roots: 0.6, spikes: 0.5 } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Sevika's punch hits, on the rules' landing of her fist (champions/sevika.ts, batch2-bridge.ts).
+  'sevika-punch-hit': sevikaSkills['sevika-punch-hit']!,
   // Rumble's missiles (RUMBLE_MISSILE; placeholder-renderer.ts): on each cell of his row the renderer picks (rumble-row.ts
   // rowStrikeCells), its explosion on the ground and, before each but the first, its missile's short fall onto that cell.
   'rumble-drop': [{ system: '721e9fbc', action: 'cast', event: 'projectile', location: 'board', delay: 0, duration: RUMBLE_MISSILE.fall + 0.15,
@@ -214,6 +279,15 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   'gangplank-ranged-flight': [
     { system: 'bb62fca2', action: 'passive', event: 'projectile', bone: 'r_hand', targetBone: chest, delay: 0, duration: 0.3, travelSeconds: 0.3 },
   ],
+  // Cassiopeia (rules 'cassiopeia-bolt', batch2-bridge.ts): her comet leaves on the rules' launch and flies their flight
+  // (LtkPlayOptions.flightSeconds), so it lands on the tick her damage does; its hit plays on a landing that hit. The
+  // comet's travelSeconds is only its fallback length.
+  'cassiopeia-bolt': [
+    { system: '9f19f946', action: 'passive', event: 'projectile', delay: 0, duration: 0.7, travelSeconds: 0.4, bone: 'C_buffbone_Glb_Chest_Loc', targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
+  ],
+  'cassiopeia-bolt-hit': [
+    { system: '259c4cbc', action: 'passive', event: 'hit', delay: 0, duration: 1, ownLife: true, bone: 'C_BUFFBONE_GLB_CENTER_LOC' },
+  ],
   'gangplank-ranged-land': [
     { system: '0f2af66b', action: 'passive', event: 'hit', bone: chest, delay: 0, duration: 1.5 },
   ],
@@ -223,21 +297,37 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // board, facing the other end. It opens just after his cast (fitted, 自定): its frame, crystals and ground band first, its
   // own close flash a moment later, after the damage the rules deal at the cast.
   'malzahar-gate': [{ system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: MALZAHAR_GATE_DELAY, duration: 2 }],
+  // Malzahar at 3 stars (placeholder-renderer.ts, malzahar-waves.ts): one play per row at its left start; on every row his
+  // missile runs from each side edge to the middle, and every other row also raises the gate's crystals at both edges, which
+  // stay there as a wall. The play's delay times the row.
+  'malzahar-wave': MALZAHAR_WAVE_MISSILES,
+  'malzahar-wall': MALZAHAR_WAVE_WALLS,
   'drmundo-beam': [{ system: 'b8ba6c19', action: 'passive', event: 'link', delay: 0, duration: 0.6, bone: chest, targetBone: chest }],
   'drmundo-zap': [{ system: '56c38cb9', action: 'passive', event: 'hit', delay: 0, duration: 1.5, bone: chest }],
   // Nocturne (batch1-events.ts): his strike on each other enemy his empowered swing bleeds, when its first bleed tick lands
   // (the swing's own target takes it with the swing's hit). Played to its own end (ownLife), like the swing's (C71).
   'nocturne-tar': [{ system: '6fb6c5e5', action: 'passive', event: 'hit', delay: 0, duration: 1, ownLife: true, bone: chest }],
   'drmundo-zap-body': [{ system: 'b8021b81', action: 'passive', event: 'cast-start', delay: 0, duration: 2, bone: chest }],
+  // Zeri's spark bounces (batch1-events.ts): on each enemy her empowered attack's bounce damage strikes (the rules' 'attack-extra'
+  // packets of that attack's tick), her empowered hit, and her empowered arc from her main target's chest to it, a moment after
+  // her main target's (ZERI_BOUNCE_SECONDS). Her own empowered pair, as she plays it on her main target, reused: her assets hold no
+  // other system that could draw a bounce. The arc's beam plays its own life (runtime.ts beamSeconds), as hers does.
+  'zeri-bounce': BATCH1_TIMELINES.zeri.filter(cue => cue.variant === 'empowered').map(({ variant: _variant, bone, ...cue }) =>
+    cue.event === 'projectile'
+      ? { ...cue, action: 'passive' as const, everyReceipt: true, fromPrimary: true, fromBone: chest, delay: ZERI_BOUNCE_SECONDS,
+        travelSeconds: ZERI_BOUNCE_FLIGHT_SECONDS, duration: ZERI_BOUNCE_FLIGHT_SECONDS }
+      : { ...cue, bone, action: 'passive' as const, everyReceipt: true, delay: ZERI_BOUNCE_SECONDS }),
   // Trundle's bite and Zyra's vines (batch1-events.ts): their hits play when the damage lands, CAST_WINDUP_TICKS after the cast,
   // on every enemy hit that tick (Zyra's first is her primary target). Cues as in their cast lists before.
   'trundle-bite': [{ system: '8bb9f6ab', action: 'passive', event: 'hit', delay: 0, duration: 1 }],
+  // Sizes fitted to a live-server 2-star cast (量自正式服画面，非原版数据; 12-01 same-star compare): there the root mass on the
+  // rooted target is about 1.1 cells wide and the spikes about 0.6 cells high, where ours drew about 3 and 1.2.
   'zyra-vines': [
-    { system: '7ce6b652', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, primary: true, scale: kept(0.5) },
-    { system: '7ce6b652', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, others: true, targetLimit: 2, optional: true, scale: kept(0.5) },
-    { system: 'b888a24f', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, primary: true, scale: kept(1.6) },
-    { system: '9d413df0', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest, primary: true, scale: hugged(1) },
-    { system: '9d413df0', action: 'passive', event: 'hit', delay: 0, duration: 0.6, bone: chest, others: true, scale: hugged(1) },
+    { system: '7ce6b652', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, primary: true, scale: kept(ZYRA_VINE_SIZE.vines) },
+    { system: '7ce6b652', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, others: true, targetLimit: 2, optional: true, scale: kept(ZYRA_VINE_SIZE.vines) },
+    { system: 'b888a24f', action: 'passive', event: 'hit', delay: 0, duration: 1.4, stopAfter: 0.8, fadeOut: true, bone: ground, primary: true, scale: kept(ZYRA_VINE_SIZE.roots) },
+    { system: '9d413df0', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest, primary: true, scale: hugged(ZYRA_VINE_SIZE.spikes) },
+    { system: '9d413df0', action: 'passive', event: 'hit', delay: 0, duration: 0.6, bone: chest, others: true, scale: hugged(ZYRA_VINE_SIZE.spikes) },
   ],
   // Draven (batch1-events.ts): an empowered axe that lands bounces off the enemy it hit and comes down into his hand in a
   // high arc. Travel and arc are our own (自定，非原版); decoration, never taking a slot from a skill; it goes at once when either
@@ -272,6 +362,15 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   'blitzcrank-shock': [
     { system: '9d35c42d', action: 'passive', event: 'link', delay: 0, duration: 0.28, bone: chest, targetBone: chest },
     { system: '065c16b8', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest },
+  ],
+  // Violet: the pink hit on her target as each jab of her cast lands (batch2-bridge.ts, the rules' jab packets). Her cast's
+  // export plays this hit only with the uppercut; the original's footage flashes it on each jab as well.
+  'violet-jab': [{ system: '31193cf8', action: 'cast', event: 'hit', bone: chest, delay: 0, duration: 1.5 }],
+  // Her uppercut's two hits, on her target as the rules' uppercut lands (batch2-bridge.ts, her cast's packet after its jabs),
+  // no longer at the export's fixed time after the cast (Fable 12-01: the rules' time was approved, this one had not followed).
+  'violet-uppercut': [
+    { system: '31193cf8', action: 'cast', event: 'hit', delay: 0, duration: 1.5 },
+    { system: '1bcbe1b7', action: 'cast', event: 'hit', delay: 0, duration: 1.5 },
   ],
   // Vi: her landing group (her landing's light column, burst, hit and row shockwave) when the rules' slam lands
   // (batch2-bridge.ts), each at its own offset from the export's landing frame (none lands before it).
@@ -341,10 +440,12 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   'steb-heal': [
     { system: 'cf50856e', action: 'passive', event: 'hit', delay: 0, duration: 1.2 },
   ],
-  // Irelia's swipe where her shield ends (batch1-events.ts). It reaches the front row, as in the original; at the 0.44 base
-  // it drew 2.9 cells and at the arena scale 1.9 (pr572-report 11-09 14:35), so it keeps the older size.
+  // Irelia's swipe where her shield ends (batch1-events.ts), at the arena scale like other ground effects. Live footage of a
+  // clean one-on-one strike (2★, measured from the picture, 12-01) shows its wedge reaching about half a cell past her
+  // target, some 1.7 cells from her; drawn at the older 0.44 base (kept(1), pr572-report 11-09) it reached about twice as
+  // far and its ground glow spread about twice as wide.
   'irelia-swipe': [
-    { system: '08b7a939', action: 'passive', event: 'cast-start', delay: 0, duration: 0.8, bone: 'Buffbone_Glb_Ground_Loc', scale: kept(1) },
+    { system: '08b7a939', action: 'passive', event: 'cast-start', delay: 0, duration: 0.8, bone: 'Buffbone_Glb_Ground_Loc' },
   ],
 };
 
@@ -645,6 +746,9 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   ],
   // Smeech: his swings, their hit and his leap's trail moved from his cast (which names no target) to his stabs' damage
   // (CUE_EXTRA_SKILLS smeech-stab, smeech-leap); his cast keeps the launch and the trail on him.
+  // Violet: her attack's hit as exported; her uppercut's two hits moved from a fixed time after her cast to the rules' uppercut
+  // (CUE_EXTRA_SKILLS violet-uppercut), so her cast plays nothing of its own.
+  violet: [{ system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_Buffbone_Glb_Chest_Loc', delay: 0.2, duration: 1.5 }],
   smeech: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: chest, delay: 0.30833333333333335, duration: 1.5 },
     // The horizontal swing his attack clip carries, with that clip (the one our renderer plays for his attacks), at its
@@ -681,17 +785,14 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '3b4c15e0', action: 'cast', event: 'cast-start', delay: AMBESSA_CHAIN_SWIPE_DELAY, duration: 0.7 },
     { system: '8a64f4dd', action: 'cast', event: 'hit', delay: 0.6, duration: 0.7 },
   ],
-  // The spell is a hand comet plus one primary splash. The third cast also splashes the next two receipt targets. There is
-  // no separate hand-glow system. Her bolt's hit lands on the primary target every cast, when the comet does. Her unplayed
-  // ground system stays out (purpose unverified, see tests/fixtures/cue-dropped-systems.ts).
+  // Her spell's comet and its hit are played from the rules' own projectile (CUE_EXTRA_SKILLS cassiopeia-bolt and
+  // cassiopeia-bolt-hit), so her cast list holds none. There is no separate hand-glow system. The exported list's ground
+  // hit is left out: it is her third cast's splash missile, which the export placed as a still hit on the
+  // ground; it waits for the original to show where it leaves from. Her ground system is left out too (both in
+  // tests/fixtures/cue-dropped-systems.ts).
   cassiopeia: [
     { system: '714bd6e8', action: 'attack', event: 'projectile', bone: 'L_Hand', delay: 0.31666666666666665, duration: 1.5, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.6166666666666667, duration: 1.5 },
-    { system: '9f19f946', action: 'cast', event: 'projectile', delay: 0.2, duration: 0.7, travelSeconds: 0.4, bone: 'C_buffbone_Glb_Chest_Loc', targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
-    // Branch from the rule's cast event (combat-g2-3.ts): `single` hits the primary target, `splash` every third cast.
-    { system: 'b124a9c5', action: 'cast', event: 'hit', delay: 0.6, duration: 1.2, bone: 'BUFFBONE_GLB_GROUND_LOC', primary: true, branch: 'single' },
-    { system: 'b124a9c5', action: 'cast', event: 'hit', delay: 0.6, duration: 1.2, bone: 'BUFFBONE_GLB_GROUND_LOC', branch: 'splash', targetLimit: 3 },
-    { system: '259c4cbc', action: 'cast', event: 'hit', delay: 0.6, duration: 1, ownLife: true, bone: 'C_BUFFBONE_GLB_CENTER_LOC', primary: true },
   ],
   // E: run/dash dust on self, fast shuriken, gold hit ~0.3s, mark on primary, blue dash hit ~1.1s (no back-dash motion in harness).
   akali: [
@@ -706,8 +807,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   ],
   // The gate (11-21): its portal (10e4e326) opens at the two ends of the line of cells the rules' cast names
   // (CastReceipt.area), facing each other, from the renderer (placeholder-renderer.ts, CUE_EXTRA_SKILLS malzahar-gate);
-  // nothing flies from him to it (Windows review 11-21: the gate appears on the ground straight away), so its bolt system
-  // (7d0f4b1e) is not played. Then the spell ring on targets and the infection, as before.
+  // nothing flies from him to it (Windows review 11-21: the gate appears on the ground straight away), so his missile
+  // (7d0f4b1e) is not played on his cast; at 3 stars it is the waves along the rows (CUE_EXTRA_SKILLS malzahar-wave-*). Then the spell ring on targets and the infection, as before.
   // The E mark (88a717e0, looping emitters) ends when the target's shred does (CUE_RULE_STOPS); its duration is only a cap.
   malzahar: [
     { system: '3c65ee71', action: 'attack', event: 'projectile', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.8666666666666667, duration: 1.5, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
@@ -888,6 +989,9 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   'mel-third': melSkills['mel-third'],
   'mel-shield': melSkills['mel-shield'],
   sevika: sevikaSkills.sevika,
+  // Her punch from code (champions/sevika.ts): its hits are not in it (the asset index's copy has them a fixed time in);
+  // they play on the rules' landing of her fist ('sevika-punch-hit').
+  'sevika-punch': sevikaSkills['sevika-punch'],
   // Her slot machine and its result layers over her bar (champions/sevika.ts SLOT_BONE, 11-25), from code likewise: the
   // asset index's copy stands them on her feet.
   ...Object.fromEntries(Object.entries(sevikaSkills).filter(([key]) => key.startsWith('sevika-slots'))),
@@ -1217,6 +1321,17 @@ export const WORLD_ACCELERATION_OFF: Readonly<Record<string, readonly string[]>>
   '97c28077': ['sword_drop'],
 };
 
+/**
+ * Mel's bolt arc drawn wider: her plain cast's bolt trails (fe407ac6, 'mel-bolt' / 'mel-bolt-alt') read as thin lines beside
+ * the broad gold arcs of the official-server footage, so their width (`birthScale0.x`) is multiplied by this factor. A fitted
+ * value measured from official-server footage, not original data (拟合值，量自正式服画面，非原版数据): arc width over Mel's
+ * drawn height, about 0.10 in 9FBR0elekcU (1657.58 s) against about 0.07 on our board (12-01).
+ */
+export const MEL_ARC_WIDTH = 1.5;
+/** Trail emitters drawn wider, by system and emitter name: each particle's width is multiplied by the factor (fitted). */
+export const EMITTER_WIDTH: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  fe407ac6: Object.fromEntries(['tail1', 'darkTrail1', 'curveTrail1', 'Trail_Liquid_Purple', 'Trail_Glow_Purple'].map(name => [name, MEL_ARC_WIDTH])),
+};
 /**
  * Emitters drawn with another blend mode than their asset reads as, by system and emitter name. Garen's falling sword
  * (97c28077 sword_drop) writes no blend mode, which reads as additive: its saturated yellow blade, added onto the bright

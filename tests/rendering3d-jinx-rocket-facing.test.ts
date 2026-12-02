@@ -6,7 +6,7 @@ import type { BoardControls, BoardFeedListener, BoardFrame, BoardPiece } from '.
 import type { Renderer3d } from '../src/rendering/three-mode/contract';
 import type { ModelLease } from '../src/rendering3d';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
-import { JINX_ROCKET_FACING } from '../src/rendering/three-mode/vfx-ltk/champions/jinx';
+import { JINX_ROCKET_FACING, JINX_ROCKET_LAUNCH_TICKS } from '../src/rendering/three-mode/vfx-ltk/champions/jinx';
 
 /** Only the GPU/DOM and asset I/O are substituted. Mounting, actions, mixers and ray picking are production code. */
 class Canvas {
@@ -107,6 +107,8 @@ describe("Jinx's rocket: she turns to where it lands while she fires it, in the 
   }
   // Jinx on the left, the unit she targets to her right; her rocket lands at the board's centre cell, up and to her left.
   const jinx = piece({ id: 'jx', definitionId: 'jinx', x: 200, y: 260 }), foe = piece({ id: 'f1', definitionId: 'zeri', team: 'enemy', x: 340, y: 260 });
+  // Milliseconds after her rocket cast at which she starts turning: shortly before the rules launch it.
+  const TURN_AT = Math.round((JINX_ROCKET_LAUNCH_TICKS * 0.05 - JINX_ROCKET_FACING.turnBeforeLaunch) * 1000);
   const send = async (events: readonly unknown[]) => { listener.events(events as DisplayCombatEvent[]); await Promise.resolve(); advance(1); };
   const headingOf = (id: string) => { const body = scene.getObjectByName(`model-${id}`); if (!body) { const names: string[] = []; scene.traverse(o => { if (o.name) names.push(o.name); }); throw new Error('no body; ' + names.slice(0, 40).join(',')); } return body.parent!.rotation.y; };
   const toward = (x: number, z: number) => Math.atan2(x - 200, z - 260);
@@ -130,17 +132,24 @@ describe("Jinx's rocket: she turns to where it lands while she fires it, in the 
 
   it('an enemy-side Jinx turns to the mirrored centre cell, her enemies\' side, on her rocket cast', async () => {
     await setUp('enemy');
-    await send([cast(10, 'rocket')]); advance(600);
+    await send([cast(10, 'rocket')]); advance(TURN_AT + 600);
     expect(headingOf('jinx')).toBeCloseTo(toward(mirrored.x, mirrored.z), 3);
     expect(Math.abs(headingOf('jinx') - toward(centre.x, centre.z))).toBeGreaterThan(0.05);
   }, 30000);
 
-  it('turns smoothly to the landing point from her rocket cast, and back to her target once it lands', async () => {
+  it('keeps looking at her target through the rocket wind-up, turns smoothly to the landing point shortly before the launch, and back once it lands', async () => {
     await setUp();
     await send([cast(10, 'rocket')]);
-    advance(100); // part-way: a smooth turn, not a snap
-    const midway = headingOf('jinx');
-    expect(Math.abs(midway - toward(centre.x, centre.z))).toBeGreaterThan(1e-3);
+    // Through her wind-up she keeps looking at her target, and starts turning only shortly before the launch.
+    advance(TURN_AT - 50);
+    expect(headingOf('jinx')).toBeCloseTo(toward(340, 260), 3);
+    advance(80); // part-way: a smooth turn, not a snap
+    const partway = headingOf('jinx');
+    expect(Math.abs(partway - toward(centre.x, centre.z))).toBeGreaterThan(1e-3);
+    // A quick turn, done before the launch (and so before her muzzle flash).
+    advance(Math.round(JINX_ROCKET_FACING.turnSeconds * 1000));
+    expect(TURN_AT + 30 + JINX_ROCKET_FACING.turnSeconds * 1000).toBeLessThan(JINX_ROCKET_LAUNCH_TICKS * 50);
+    expect(headingOf('jinx')).toBeCloseTo(toward(centre.x, centre.z), 3);
     advance(500);
     expect(headingOf('jinx')).toBeCloseTo(toward(centre.x, centre.z), 3);
     await send([rocket('abilityProjectileLaunched', 37)]); advance(300);
@@ -162,7 +171,7 @@ describe("Jinx's rocket: she turns to where it lands while she fires it, in the 
       for (const angle of seen) expect(Math.abs(angle)).toBeLessThanOrEqual(Math.abs(gap) + 1e-9);
       return start + gap;
     };
-    await send([cast(10, 'rocket')]);
+    await send([cast(10, 'rocket')]); advance(TURN_AT - 16);
     expect(wrap(sweep(480) - toward(centre.x, centre.z))).toBeCloseTo(0, 3);
     await send([rocket('abilityProjectileLaunched', 37)]);
     for (let t = 0; t < 300; t += 16) { advance(16); expect(headingOf('jinx')).toBeCloseTo(toward(centre.x, centre.z), 3); } // no second turn
@@ -174,7 +183,7 @@ describe("Jinx's rocket: she turns to where it lands while she fires it, in the 
     await setUp();
     await send([cast(10, 'zap')]); advance(500);
     expect(headingOf('jinx')).toBeCloseTo(toward(340, 260), 3);
-    await send([cast(20, 'rocket')]); advance(500);
+    await send([cast(20, 'rocket')]); advance(TURN_AT + 500);
     expect(headingOf('jinx')).toBeCloseTo(toward(centre.x, centre.z), 3);
     advance(JINX_ROCKET_FACING.holdSeconds * 1000); // no launch ever comes
     expect(headingOf('jinx')).toBeCloseTo(toward(340, 260), 3);
@@ -182,7 +191,7 @@ describe("Jinx's rocket: she turns to where it lands while she fires it, in the 
 
   it('dying drops the look at the landing point: brought back, she looks at her target again', async () => {
     await setUp();
-    await send([cast(10, 'rocket')]); advance(500);
+    await send([cast(10, 'rocket')]); advance(TURN_AT + 500);
     expect(headingOf('jinx')).toBeCloseTo(toward(centre.x, centre.z), 3);
     listener.frame(frame([{ ...jinx, alive: false }, foe], true)); advance(100);
     listener.frame(frame([jinx, foe], true)); advance(100);
@@ -193,7 +202,7 @@ describe("Jinx's rocket: she turns to where it lands while she fires it, in the 
 
   it('a new fight drops the look at the landing point: in it she looks at her target again', async () => {
     await setUp();
-    await send([cast(10, 'rocket')]); advance(500);
+    await send([cast(10, 'rocket')]); advance(TURN_AT + 500);
     expect(headingOf('jinx')).toBeCloseTo(toward(centre.x, centre.z), 3);
     // The fight ends and the next one starts, well within the rocket's hold.
     listener.frame(frame([jinx, foe], false)); advance(100);
