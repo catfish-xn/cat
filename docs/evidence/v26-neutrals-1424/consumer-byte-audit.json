@@ -11,9 +11,9 @@
     "tests/ability-card-counts.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 11919,
+      "currentBytes": 12055,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "4c1a44d2776f9189b1dd27552135c9abc6b58d5d8b67ac148686337f0ac0807d",
+      "currentSha256": "2c030dde9133dbbf2961c657ec97e4146ffbf97e27362ee174232404f8127209",
       "firstDifferentByte": 0
     },
     "tests/ability-effect-ended.test.ts": {
