@@ -137,7 +137,28 @@ describe('3D crowd control', () => {
 });
 
 describe('3D crowd control, client-style (11-10)', () => {
-  it('a knock-up is one arc of arcSeconds: peaks halfway, lands as it ends, with no hang at the top', () => {
+  it('a knock-up stays up for as long as the rules keep it airborne, then falls (12-02: no fixed half-second arc)', () => {
+    expect((CONTROL_3D as { arcSeconds?: number }).arcSeconds).toBeUndefined();
+    const motion = new ControlMotion(CONTROL_3D);
+    expect(motion.set('airborne')).toBe(true);
+    expect(motion.update(CONTROL_3D.riseSeconds)).toBeCloseTo(1);
+    // A long knock-up hangs at the top until the rules end it, well past half a second.
+    expect(motion.update(1.2)).toBe(1); expect(motion.control).toBe('airborne');
+    motion.set(null);
+    expect(motion.update(CONTROL_3D.fallSeconds / 2)).toBeGreaterThan(0);
+    expect(motion.update(CONTROL_3D.fallSeconds)).toBe(0);
+    expect(motion.active).toBe(false);
+  });
+  it('a knock-up the rules end early is still shown for minShownSeconds, then falls', () => {
+    const motion = new ControlMotion(CONTROL_3D);
+    motion.set('airborne'); motion.update(0.1);
+    motion.set(null); // the rules ended it at 0.1 s
+    expect(motion.update(CONTROL_3D.minShownSeconds - 0.1 - 0.01)).toBe(1);
+    expect(motion.update(0.02)).toBeLessThanOrEqual(1);
+    expect(motion.update(CONTROL_3D.fallSeconds + 0.01)).toBe(0);
+    expect(motion.active).toBe(false);
+  });
+  it('a motion built with its own arcSeconds still flies one arc: peaks halfway, lands as it ends, with no hang at the top', () => {
     const motion = new ControlMotion({ riseSeconds: 0.18, fallSeconds: 0.22, arcSeconds: 0.5, minShownSeconds: 0.5 });
     expect(motion.set('airborne')).toBe(true);
     expect(motion.update(0.125)).toBeCloseTo(0.75);
@@ -159,7 +180,6 @@ describe('3D crowd control, client-style (11-10)', () => {
     motion.set('stun'); expect(motion.update(0.125)).toBeCloseTo(0.75);
     expect(motion.update(0.2)).toBe(0); expect(motion.control).toBe('stun');
     const stun = new ControlMotion(CONTROL_3D); stun.set('stun'); expect(stun.update(1)).toBe(0);
-    expect(CONTROL_3D.arcSeconds).toBe(0.5);
     motion.clear(); expect(motion.active).toBe(false);
   });
 

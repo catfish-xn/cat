@@ -3456,9 +3456,9 @@
     },
     "tests/rendering3d-unit-control.test.ts": {
       "previousBytes": 2957,
-      "currentBytes": 12966,
+      "currentBytes": 14169,
       "previousSha256": "292cef5d2b6c513eab2c8fecd4e48ccc29ac1998f7c4d7b2dc2c00162c2462d0",
-      "currentSha256": "46b82b78498fafd8210f5deeee91274d4a0f876ae9ebece460155bacec1fd2c0",
+      "currentSha256": "2cd9b55d676063c267112df59dafd5c41a46706370f17e794f1f53c5ac898614",
       "firstDifferentByte": 83
     },
     "tests/rendering3d-vi-grab.test.ts": {
