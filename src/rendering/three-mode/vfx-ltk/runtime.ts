@@ -1,3 +1,4 @@
+import type { SystemModel } from './engine/model/model';
 import { Object3D, Vector3, type Camera, type Material, type Scene, type WebGLRenderer } from 'three';
 import { applyStencil, stencilStates, type StencilClaim } from './rendering/utils/stencil';
 import { BOARD_CELL, cueSize } from './fx-size';
@@ -544,9 +545,35 @@ export function withLifeTo(prepared: PreparedVfx, to: number | undefined): Prepa
   }
   return view;
 }
+/**
+ * A loaded system whose named emitters, at any depth, emit `thin[name]` times as many particles (TimelineCue.thin); one
+ * view per list. Only the rate scale of those layers changes, as `density` does for a whole system.
+ */
+const THIN = new WeakMap<PreparedVfx, Map<string, PreparedVfx>>();
+export function thinKey(thin: Readonly<Record<string, number>> | undefined): string {
+  return thin ? Object.keys(thin).sort().map(name => `${name}*${thin[name]}`).join(',') : '';
+}
+export function withThin(prepared: PreparedVfx, thin: Readonly<Record<string, number>> | undefined): PreparedVfx {
+  const key = thinKey(thin);
+  if (!key) return prepared;
+  let views = THIN.get(prepared);
+  if (!views) { views = new Map(); THIN.set(prepared, views); }
+  let view = views.get(key);
+  if (!view) {
+    const system = (model: SystemModel): SystemModel => ({ ...model, emitters: model.emitters.map(e => {
+      const k = e.name !== null && Object.hasOwn(thin!, e.name) ? thin![e.name]! : 1;
+      const childSet = e.childSet ? { ...e.childSet, children: e.childSet.children.map(child => child && system(child)) } : e.childSet;
+      return { ...e, rateScale: e.rateScale * k, childSet };
+    }) });
+    view = { ...prepared, model: system(prepared.model) };
+    views.set(key, view);
+  }
+  return view;
+}
 /** What a cue's runs are measured and reserved by: its system, apart per density (a thinner run reserves less). */
-export function needKey(cue: { readonly system: string; readonly density?: number; readonly hide?: readonly string[]; readonly hideSilent?: true }): string {
-  const thinner = cue.density !== undefined && cue.density < 1 ? `${cue.system}@${cue.density}` : cue.system;
+export function needKey(cue: { readonly system: string; readonly density?: number; readonly hide?: readonly string[]; readonly hideSilent?: true; readonly thin?: Readonly<Record<string, number>> }): string {
+  const dense = cue.density !== undefined && cue.density < 1 ? `${cue.system}@${cue.density}` : cue.system;
+  const thinner = cue.thin ? `${dense}~${thinKey(cue.thin)}` : dense;
   return cue.hideSilent && cue.hide?.length ? `${thinner}-${cue.hide.join(',')}` : thinner;
 }
 /**
@@ -826,7 +853,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         await new Promise(resolve => setTimeout(resolve, 0));
         const own = cues.filter(cue => needKey(cue) === key), id = own[0]!.system, loaded = catalog.get(id);
         if (closed || needs.has(key) || !loaded || loaded.empty) continue;
-        const prepared = withDensity(own[0]!.hideSilent && own[0]!.hide?.length ? withHidden(loaded, own[0]!.hide, true) : loaded, own[0]!.density);
+        const prepared = withThin(withDensity(own[0]!.hideSilent && own[0]!.hide?.length ? withHidden(loaded, own[0]!.hide, true) : loaded, own[0]!.density), own[0]!.thin);
         const longest = own.map(cue => withOwnLife(cue, prepared)).reduce((best, cue) => cue.duration > best.duration ? cue : best);
         const stopAt = longest.fadeOut ? undefined : longest.stopAfter;
         // A missile stops emitting where it lands, so its children are measured stopped at its flight.
@@ -1243,7 +1270,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         const lands = !!row.place && !snapshot && spawn.event === 'projectile' && !spawn.rowSide && !spawn.fromAbove && !row.from && row.part !== 'beam';
         const loaded = catalog.get(spawn.system); if (!loaded) continue;
         if (loaded.empty) { LTK_RUN_STATS.emptySkipped[spawn.system] = (LTK_RUN_STATS.emptySkipped[spawn.system] ?? 0) + 1; continue; }
-        const thinned = withDensity(spawn.hide ? withHidden(loaded, spawn.hide, !!spawn.hideSilent) : loaded, spawn.density);
+        const thinned = withThin(withDensity(spawn.hide ? withHidden(loaded, spawn.hide, !!spawn.hideSilent) : loaded, spawn.density), spawn.thin);
         const hidden = withLifeTo(thinned, spawn.lifeTo), split = row.part ? beamSplit(hidden) : null;
         const prepared = split ? (row.part === 'beam' ? split.beam : split.flight ?? hidden) : hidden;
         // A refreshing buff replaces its own earlier run from the same caster instead of drawing a second layer over it,
@@ -1441,7 +1468,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         // The body is part of the key: after a model swap or star-up an attached system must rebuild for the new mesh.
         // Scale is part of it too: a parked system must not be replayed at another size.
         // So is the child room: a system parked before its champion's warm measured it keeps the room it was built with.
-        const poolKey = `${spawn.system}${row.part ? `:${row.part}` : ''}\n${spawn.hide?.join(',') ?? ''}\n${attachment?.root.uuid ?? ''}\n${attachment?.body?.uuid ?? ''}\n${scale}${room ? `\n${room.budget}` : ''}${rootRoom ? `\nroot ${rootRoom}` : ''}`;
+        const poolKey = `${spawn.system}${row.part ? `:${row.part}` : ''}\n${spawn.hide?.join(',') ?? ''}${spawn.thin ? `~${thinKey(spawn.thin)}` : ''}\n${attachment?.root.uuid ?? ''}\n${attachment?.body?.uuid ?? ''}\n${scale}${room ? `\n${room.budget}` : ''}${rootRoom ? `\nroot ${rootRoom}` : ''}`;
         const spared = spareFx.findIndex(item => item.object.userData.poolKey === poolKey);
         let fx: LtkParticles | undefined = spared >= 0 ? spareFx.splice(spared, 1)[0] : undefined;
         try {

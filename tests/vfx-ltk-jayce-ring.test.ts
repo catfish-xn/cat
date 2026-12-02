@@ -180,6 +180,10 @@ describe('the ring under a crowded board', () => {
     expect(ring.find(cue => cue.system === 'f7fa1af5')!.rank).toBeUndefined();
     // The crystals' hidden layers are off, so they hold no particle room either (TimelineCue.hideSilent).
     expect(ring.find(cue => cue.system === 'ee2e840c')).toMatchObject({ hide: ['Add_Motes', 'Trail_Alpha'], hideSilent: true });
+    // One layer of each gate thins to three quarters, so twenty gates reserve less of the shared budget (TimelineCue.thin).
+    expect(ring.find(cue => cue.system === 'f7fa1af5')!.thin).toEqual({ Embers: 0.75 });
+    // The crystal's flight trail thins to three quarters too.
+    expect(ring.find(cue => cue.system === 'ee2e840c')!.thin).toEqual({ Trail_Add: 0.75 });
   });
 });
 

@@ -5233,9 +5233,9 @@
     "tests/vfx-ltk-jayce-ring.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 18360,
+      "currentBytes": 18729,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "3cf9b9dded2f394665465c10279d5fa65d4c015e3b7402ae5c24570b19ff9bbe",
+      "currentSha256": "4a2ecc34df97f8e74bc128753690f091fb97045d28e10d24261e4f8b446ff79c",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-jinx-events.test.ts": {
@@ -5673,6 +5673,14 @@
       "currentBytes": 6208,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "394388e635d0e1c2fa50bb1e82076693bbe3aac1443f9d7f1fca54e876e8e33a",
+      "firstDifferentByte": 0
+    },
+    "tests/vfx-ltk-thin.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 4472,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "fbce7822519c5d4df0723a80580e8d41b0b958fcaac4c4b7d35edf1e737ce2c7",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-timeline.test.ts": {

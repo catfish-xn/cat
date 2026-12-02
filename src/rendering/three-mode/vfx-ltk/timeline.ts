@@ -210,6 +210,12 @@ export interface TimelineCue {
    */
   readonly lifeTo?: number;
   /**
+   * Named emitters, at any depth (a child system's too), emit this many times as many particles, 0.05–1 each: only the
+   * layers named thin out (a one-shot keeps its one particle), the rest of the system is untouched. Measured and reserved
+   * apart (runtime needKey). For a run drawn many times at once (Jayce's 3-star gate ring, Fable 12-01). Omitted: none.
+   */
+  readonly thin?: Readonly<Record<string, number>>;
+  /**
    * With `location: 'board'`: it plays this many board cells along the row (world X, + to the right, −8 to 8) from the play's
    * board point, so one play can place cues at both ends of a row (Malzahar's 3-star waves from both side edges, one
    * together group per row).
