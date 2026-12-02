@@ -138,7 +138,8 @@ describe('production representation preserves runtime semantics', () => {
     // 金克丝大火箭落地拍数 v2 (2026-12-01): 02b6424a → c5c7e7d4 (S13_COMBAT_RULES.jinxRocket).
     // 卡蜜尔踢中时刻 v1 (2026-12-01): c5c7e7d4 → 260eba41 (S13_COMBAT_RULES.camilleKick).
     // Heimerdinger rocket timing (2026-12-01): 260eba41 → 758165f7 (S13_COMBAT_RULES.heimerRocketTiming).
-    expect(parsed.content).toBe('fnv1a32-utf16:758165f7');
+    // Jayce thrown crystals (2026-12-01): 758165f7 → 1a9f76b3 (S13_COMBAT_RULES.jayceCrystals).
+    expect(parsed.content).toBe('fnv1a32-utf16:1a9f76b3');
     expect(parsed.loot).toBe('fnv1a32-utf16:9c98c8ef');
     for (const route of parsed.routes) expect(route.restored).toBe(route.serialized);
   }, 120_000);
