@@ -71,7 +71,8 @@ export const S13_COMBAT_RULES = Object.freeze({
   // target and spread over a span.
   melBolts: 'mel-normal-cast-bolt-volley-per-target-staggered-v1',
   // Jayce's ranged cast v1 (11-21): his crystals land, stay and explode one after another around their cells (cast-windup.ts).
-  jayceCrystals: 'jayce-crystals-land-then-chain-explode-v1',
+  // v2 (12-01, Fable A): each crystal is also announced as thrown on the cast tick (display event only).
+  jayceCrystals: 'jayce-crystals-thrown-land-then-chain-explode-v2',
   // Ranged attack wind-up (11-19): a ranged attack starts, then launches RANGED_ATTACK_WINDUP_TICKS later (cast-windup.ts).
   rangedAttackWindup: 'ranged-attack-start-then-launch-after-windup-v1',
   // Smeech after a kill (11-25, user decision): when his stab kills the target he stands still, and SMEECH_RELEAP_AFTER_KILL_TICKS
