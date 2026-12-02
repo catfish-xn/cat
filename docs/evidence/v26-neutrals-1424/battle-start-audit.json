@@ -179,7 +179,7 @@
     "src/simulation/carousel-types.ts": "055372e4fa7e86b9321c354902ffb4e3a789999e3914b913abca960572e8ebae",
     "src/simulation/carousel-units.ts": "543124b87b5274a7b78431b014281b7f41db8b35fcc78940bde868ffcad7e845",
     "src/simulation/carousel.ts": "173001302eacd2630bed172a71734a66371112498dacd576e873120a2f2eec7e",
-    "src/simulation/cast-windup.ts": "1ac247ff338b13d6913374f1bb45496a30ad2c149be7fb9c01b59f5938d9a09b",
+    "src/simulation/cast-windup.ts": "c11434fdd797d06f44ac5d293561e6fadaa0b3fbddd2e30a8b20d6835e52a910",
     "src/simulation/choice-acquisition.ts": "0cadd1023ff0425aa00da94847237339fc21d10645aea64d5160f1901744c57b",
     "src/simulation/choices.ts": "f78264b8e97c450c8a7407c89d4cdc0758e36ea13e5dc422e38e26f660288961",
     "src/simulation/combat-abilities.ts": "2a485296e0ca8425f19afe9211f47630af196604efa30ae26dbf98ea8efd7dae",
@@ -324,7 +324,7 @@
     "src/simulation/content/g2-traits.ts": "c201f87f21a57f0d9d42137aca95341e040b67c71fe3769b5dbac4dffabd6f1b",
     "src/simulation/content/g2-units.ts": "6816656cf1a55347e9d1dcc7cd83483e036013de2cd8aaf15cf1ffc08ed7dc54",
     "src/simulation/content/gloves-off.ts": "af4a4997518fc0a188663ea81094aebb4cf3993395a1cab4bcf8f828e3c8da54",
-    "src/simulation/content/identity-constants.ts": "1fffe29d9f07623c26433f56efeb8209c1c8c224b0f5dc19bcb8cfc08a1c8f0e",
+    "src/simulation/content/identity-constants.ts": "919b5a1549409d15a1466e6bb47e6d277ae7445c42e00da476b457a702039941",
     "src/simulation/content/index.ts": "e3757680ec002ca4e64bf747279df57e0a6fa5a77c5675691137259651fd9ccf",
     "src/simulation/content/item-programs.ts": "d07fa79d4f5281373c344ca558d87348ac654461723f900cfdfcfce3daea0f64",
     "src/simulation/content/items-belt.ts": "56079211a8d570d6aaea5e02f7c4d411b215203d70162424f86609e7e88dd342",
@@ -602,7 +602,7 @@
     "src/simulation/s13-augments-p2-strategy.ts": "a38577954f2a3a53617df55963ca01c1db1a8b2ddd4d0c64478c3d0304c68eeb",
     "src/simulation/s13-p3-combat.ts": "9796af159ea92ceb29f22d28261cc916aa8308769f99ac882eec24ac5ed2044a",
     "src/simulation/s13-p3-programs.ts": "5368142348225dfe8d63b5913481192c4bf49d8fc7028b534d93e2e28c467769",
-    "src/simulation/s13-rules.ts": "be2628a6998365784e564b167c4bff12a64dabdc69c42515f9ac692145e27094",
+    "src/simulation/s13-rules.ts": "af9100ad4263bc3b7bebc89db9d37212d4d5bd0d17d1a3e6000c7385b04629ec",
     "src/simulation/seat-mechanics/choices.ts": "f68964fa36561844dc5524632ef78fb4c86cc22f305579d62fcc08c5ba7d2c60",
     "src/simulation/seat-mechanics/combat-events.ts": "58a7c5ef305e8fbb31d4d2130925ef13add07c13af839da1f2e51cf7da9a1579",
     "src/simulation/seat-mechanics/forms.ts": "4d6e378e85e942d5922cfb75d2c09a5d4e242f97af26728aba51b7f69eb2b90a",
@@ -647,16 +647,16 @@
     "src/simulation/view-fields.ts": "758328ac0d4935b74548418de09ef1f63683f5049af8b8fe5a89c197c7f1f81d"
   },
   "previousBytes": 4979457,
-  "currentBytes": 7564263,
+  "currentBytes": 7564447,
   "previousSha256": "23ae0c381311cdff05560f2e39f33c6e68d96df79b9f51df56537fdbe6418b1e",
-  "currentSha256": "29e6cc4c16031aea212b6104d6cdfafd4ba0909c91191490a0e036693ab2bb7f",
+  "currentSha256": "c069904773dc912b228096bf526651b351f86971dca1ac58d828b882e3c946be",
   "firstDifferentByte": 13,
   "checkpoints": [
     {
       "round": 3,
       "time": 81100,
-      "initialHash": "4729af98b487ad0bc59e840dc36d8cb54f2d5c2fa2077a66043a5634ebaf3480",
-      "firstHash": "b4584cc09388cd2b3b9b43234c4a94b957a4c8c5beec697a9fd44c7c4fc1a881",
+      "initialHash": "6969ce7b42af8d4077797d94b9b725ff7f19061b98796f7367b819acad31fadf",
+      "firstHash": "b33672c7d4aa17b67d6be270189733ee013d3d7a95b8eb1d2cee9673398e83aa",
       "boardCounts": [
         1,
         3,
@@ -672,8 +672,8 @@
     {
       "round": 9,
       "time": 428400,
-      "initialHash": "f2975c05bfd04640e2cb03645b6fefc22a88c49bf7d7c34e480dbab5bf472b83",
-      "firstHash": "ea0c452e76e49f16c977ed3d869993fabb9803e3d9eca1b579ab6272ef3c7760",
+      "initialHash": "88e2e8eea33a96bd43693d8b258ac9b57a00cfa6f796f67421650c3e4869a515",
+      "firstHash": "db29762478e84e52df1749717da4d2081a89dc6a369f3b39265a96608bfc2069",
       "boardCounts": [
         3,
         5,
@@ -688,9 +688,9 @@
     },
     {
       "round": 23,
-      "time": 1273375,
-      "initialHash": "52f2ef84d731487e50282c0833bde5396a9781b515496cbfe472fb846c3db999",
-      "firstHash": "3357be7210bc9613ef9644bf761e66a70c945295c528d1b77fa18338c71ff8b9",
+      "time": 1273125,
+      "initialHash": "7c952351d85da16d500fe2835a7c92688f24a6c1c7336aa9d897ab560ec02e8b",
+      "firstHash": "e239221d041257e76151620de1c8a50b75e5c65dd14239baedf9032aa8042eb0",
       "boardCounts": [
         8,
         8,
