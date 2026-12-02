@@ -44,21 +44,21 @@ export type G23CombatEventData =
    * Display only, no rule effect (ranged attack landing): a ranged hero's attack sends a shot at targetId, landing on
    * arrivalTick; projectile 'flight' flies there, 'beam' is an instant beam (arrivalTick is the attack tick).
    */
-  | { readonly type: 'attackLaunched'; readonly tick: number; readonly attackerId: string; readonly targetId: string; readonly arrivalTick: number; readonly projectile: 'flight' | 'beam' }
+  | { readonly type: 'attackLaunched'; readonly tick: number; readonly attackerId: string; readonly targetId: string; readonly arrivalTick: number; readonly projectile: 'flight' | 'beam'; readonly critical: boolean }
   /** Display only, no rule effect: a ranged hero starts an attack on targetId (its animation); the shot launches on launchTick. */
   | { readonly type: 'attackWindup'; readonly tick: number; readonly attackerId: string; readonly targetId: string; readonly launchTick: number }
-  /** Display only, no rule effect: a winding-up ranged attack was cancelled (attacker controlled, target dead or out of range). */
+  /** Display only, no rule effect: a winding-up ranged attack was cancelled (its current target changed or it cannot act this tick). */
   | { readonly type: 'attackWindupCancelled'; readonly tick: number; readonly attackerId: string; readonly targetId: string }
   /** Display only, no rule effect: a flying shot reached targetId; hit false when the target died in flight (the shot did nothing). */
   | { readonly type: 'attackLanded'; readonly tick: number; readonly attackerId: string; readonly targetId: string; readonly hit: boolean }
   /** Display only, no rule effect: a takedown of victimId extended Swain's demon form from beforeUntilTick to untilTick (once per victim). */
-  | { readonly type: 'jayceCrystal'; readonly tick: number; readonly unitId: string; readonly phase: 'landed' | 'exploded'; readonly crystal: number; readonly count: number; readonly cell: { readonly col: number; readonly row: number } }
+  | { readonly type: 'jayceCrystal'; readonly tick: number; readonly unitId: string; readonly phase: 'thrown' | 'landed' | 'exploded'; readonly crystal: number; readonly count: number; readonly cell: { readonly col: number; readonly row: number } }
   | { readonly type: 'swainAscensionExtended'; readonly tick: number; readonly unitId: string; readonly victimId: string; readonly beforeUntilTick: number; readonly untilTick: number }
   /**
    * Display only, no rule effect (landing batch, 11-20): one projectile of a skill (skill names it; ordinal of count in the
    * cast actionSeq) leaves sourceId for targetId on this tick and lands on arrivalTick, where its effect settles.
    */
-  | { readonly type: 'abilityProjectileLaunched'; readonly tick: number; readonly sourceId: string; readonly targetId: string; readonly arrivalTick: number; readonly skill: import('../ability-projectile').AbilityProjectileSkill; readonly ordinal: number; readonly actionSeq: number; readonly count: number }
+  | { readonly type: 'abilityProjectileLaunched'; readonly tick: number; readonly sourceId: string; readonly targetId: string; readonly arrivalTick: number; readonly skill: import('../ability-projectile').AbilityProjectileSkill; readonly ordinal: number; readonly actionSeq: number; readonly count: number; /** Where it leaves from when not its caster (Swain's onward crows: his target's cell then, alive or fallen). */ readonly fromCell?: { readonly col: number; readonly row: number } }
   /** Display only, no rule effect: that projectile reached targetId; hit false when the target died in flight (nothing settles, no retarget). Comes before its damage. */
   | { readonly type: 'abilityProjectileLanded'; readonly tick: number; readonly sourceId: string; readonly targetId: string; readonly skill: import('../ability-projectile').AbilityProjectileSkill; readonly ordinal: number; readonly actionSeq: number; readonly count: number; readonly hit: boolean }
   /**

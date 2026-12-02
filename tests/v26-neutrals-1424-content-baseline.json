@@ -1,6 +1,6 @@
 {
   "parentEpoch": "v25-online-rules",
-  "contentDigest": "fnv1a32-utf16:260eba41",
+  "contentDigest": "fnv1a32-utf16:0d91e0c5",
   "lootReplayDigest": "fnv1a32-utf16:9c98c8ef",
   "rulesVersion": "s13-g2-3-v26-neutrals-1424",
   "contentVersion": "s13-14.24b-g2-3-v26-neutrals-1424",
@@ -12,8 +12,8 @@
   "previousContentDigest": "fnv1a32-utf16:f671ab88",
   "previousLootReplayDigest": "fnv1a32-utf16:36ebfac2",
   "traceHashes": {
-    "state": "7ba0564e356f83b8ee532142a0d82e81e3c4c4a30e81dacfcba4e02e7f8794be",
-    "events": "c37a30cf6ef2bb73a771275c33aba9ec422d0239b95a6195da668c35aa56e5d5",
+    "state": "52b2a0a810b8cdf9c6ae5b86f0f5336cfe2af1d8a7b81d5b6e0e3e99a0f4d8b9",
+    "events": "e4e9da47fa5799fb09dc3d3a8231f3f9b4ceb028bce8712c903e6924b4ceece1",
     "rng": "6a51e9d56c70d5c04656107c3820eecd28fedfaf4bd83f84a3770c3c8e6245fa"
   },
   "firstBattle": {
@@ -22,7 +22,7 @@
     "events": 147,
     "result": "playerWin",
     "stateHash": "fnv1a32-utf16:0453f70d",
-    "eventHash": "fnv1a32-utf16:6df1c9ca"
+    "eventHash": "fnv1a32-utf16:367c8375"
   },
   "reason": "v26 integrates the 14.24 neutral restore, targeting-p0/p1, melee pathing, anomaly-ui and d5-register on v25; schema/save/replay/command 12/9/8/7 (save 9: compact battle exports), NET6. Old identities are rejected without migration."
 }

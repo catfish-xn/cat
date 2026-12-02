@@ -5,8 +5,9 @@ export type TimelineAction = 'cast' | 'attack' | 'passive' | 'end';
 /** `empowered-alt`: an empowered attack thrown from the other hand (Draven's every second empowered attack). */
 export type TimelineVariant = 'empowered' | 'empowered-alt' | 'self' | 'single';
 /**
- * A cue `bone` that is no bone: the top of the unit's overhead bar row, straight over the unit (VfxUnit.overheadTop), so a
- * cue on it follows the bar wherever the host draws it, at every star level. Without a bar, the unit's overhead locator.
+ * A cue `bone` that is no bone: the top of the unit's overhead bar row (VfxUnit.overheadAt), so a cue on it stands on the bar
+ * wherever the host draws it this frame, at every star level, row and side: it goes where the bar goes (a step, a lift, a
+ * cast that carries the bar with the body) and never with the body's own swing. Without a bar, the unit's overhead locator.
  */
 export const OVERHEAD_TOP = 'render3d-overhead-top';
 export interface TimelineCue {
@@ -78,6 +79,12 @@ export interface TimelineCue {
    */
   readonly curve?: StrikeCurve;
   /**
+   * A projectile flown once on each curve the loaded index holds for its system (VfxIndex.missileCurves, read from the
+   * game's own spell data by scripts/assets3d/vfx-missile-curves.mjs), each copy with that `curve`; the copies start
+   * together. With no curve there it flies once, straight, and the loader says so (withCueOverrides).
+   */
+  readonly assetCurves?: boolean;
+  /**
    * A projectile that flies in at a steady pace and waits there: it reaches its target `arriveShare` of the way through its
    * flight and stays until travelSeconds runs out (MissileMovement "fixedTimeThenHold"). Set by the play
    * (LtkPlayOptions.arriveShare), not by a cue list.
@@ -133,6 +140,12 @@ export interface TimelineCue {
    */
   readonly brightness?: number;
   /**
+   * Like `brightness`, only for its system's trails: the emitters whose emission follows the distance the system travels.
+   * Multiplies with `brightness`. A thinned run (`density`) draws its trail with fewer overlapping additive particles, so it
+   * reads shorter and darker; this gives that light back without adding particles. Omitted means 1.
+   */
+  readonly trailBrightness?: number;
+  /**
    * It plays as long as its system does on its own (runtime.ts ownSeconds, read from the asset) and is not cut short:
    * `duration` is only what it keeps where the asset gives no end. Never with `stopAfter`.
    */
@@ -145,6 +158,9 @@ export interface TimelineCue {
   /** A projectile that starts where the play's primary target (its first receipt target) stands when the play comes, not at
    * its caster: Ziggs's split bombs leave his main bomb's crater. It plays even once that target is gone. */
   readonly fromPrimary?: boolean;
+  /** With `fromPrimary`: the bone of the primary target it leaves from (its place taken when the play comes), instead of
+   * where that target stands. Zeri's bounced arcs leave her main target's chest. */
+  readonly fromBone?: string;
   /**
    * A target cue the cast can do without: with no living recipient it is left out instead of
    * refusing the whole plan (Darius's spin with nobody adjacent, Nunu's cloud whose receipt names no one).
@@ -172,6 +188,11 @@ export interface TimelineCue {
    * particle budget (runtime needKey). Omitted means 1.
    */
   readonly density?: number;
+  /**
+   * Seconds its one-shot particles last to: each one's life is stretched (never shortened, at most four times) so that,
+   * born at its own time, it ends then (runtime withLifeTo). Set by a play's hold, not a cue list.
+   */
+  readonly lifeTo?: number;
   /**
    * With `location: 'board'`: it plays this many board cells along the row (world X, + to the right, −8 to 8) from the play's
    * board point, so one play can place cues at both ends of a row (Malzahar's 3-star waves from both side edges, one

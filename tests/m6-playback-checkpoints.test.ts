@@ -69,10 +69,14 @@ describe('validated playback checkpoints preserve the unoptimized trajectory', (
     // are still 3 abilityEffectEnded events. Were: fork prefix a3263291… / bea88f0b…; Zyra prefix 2df4d506… / 6162d58b…;
     // frames 19d2537c…; #690 chain bfae10b4…, 68638973…, a21b0ae7…; #628 chain aed1abb5…, 0c786425…, 4855c22c…;
     // record c148afc0…, events 3d9c7fc1…, terminal fbf3b60e…. New values printed by dev/m6-pins.cjs.
+    // #892 re-pin (display chain, #828's attack `critical` field): every attack / attackLaunched event carries the new display
+    // field, so the hashes of event lists and of the record move; frames, terminal and every count are unchanged (the field
+    // changes no state). Were: fork-prefix events 468807fe…, Zyra-prefix events b48510ea…, #690 chain events e59369e5…,
+    // #628 chain 2e8c99f4… / acb1bd79… / a02e1b16…, record 1aac5a8d…, events cf0fb716…. New values printed by dev/m6-pins.cjs.
     const fork = record.events.find(e => e.type === 'attackLaunched')!.tick;
     expect(fork).toBe(6);
     expect(bytesHash([...expected.hashes].filter(([tick]) => tick < fork))).toBe('913f902d1e79d8e97174327005d5fe59b5a11545b8a150a29c8caf493f024d0a');
-    expect(bytesHash(record.events.filter(e => e.tick < fork))).toBe('468807fed0c8b3fe4694320da1de81795223a15e6d57c0deca1da4c8d0f3c989');
+    expect(bytesHash(record.events.filter(e => e.tick < fork))).toBe('2cff2a0efeb643f9cd5b17096c6c28601b8f073ad515024cf0639f997fb3abe3');
     // Landing batch (re-recorded on a3d6db81): the B9 battle now ends on 657 with 5235 events.
     expect(record.endTick).toBe(623); expect(record.events).toHaveLength(5233); // #791: was 657 and 5235 (before: 669 and 5422)
     // Independent native stepping of the v26 input: pin all 603 native frame byte
@@ -96,7 +100,7 @@ describe('validated playback checkpoints preserve the unoptimized trajectory', (
     const zyraCast = record.events.find(e => e.type === 'cast' && e.receipt.source.definitionId === 'zyra-ability')!.tick;
     expect(zyraCast).toBe(125); // #791: was 118
     expect(bytesHash([...expected.hashes].filter(([tick]) => tick < zyraCast))).toBe('0f1998d218a96b4691ad257110bb93c96b8a0fac75528e048756dc6a6699e3ac');
-    expect(bytesHash(record.events.filter(e => e.tick < zyraCast))).toBe('b48510ea5444714fd271c5436f0e4876cbdd846d76a3df92c269b6a4c35b4a1f');
+    expect(bytesHash(record.events.filter(e => e.tick < zyraCast))).toBe('0af712233f8e9ba43e8773ea5ade0c74b55185f258bee01302ce4aeab2bac321');
     expect(bytesHash([...expected.hashes])).toBe('9ea0a637210fba472aac794e29e38e003906f2632626c4b4a66c239286f6d2dc');
     const ended = record.events.filter(e => e.type === 'abilityEffectEnded');
     expect(ended).toHaveLength(3); // #739: was 4 (see above)
@@ -105,7 +109,7 @@ describe('validated playback checkpoints preserve the unoptimized trajectory', (
       ? Object.fromEntries(Object.entries(value).map(([key, x]) => [key, (key === 'eventSeq' || key === 'nextEventSeq') && typeof x === 'number' ? x - shift(x) : renumber(x)]))
       : value;
     const before690Events = record.events.filter(e => e.type !== 'abilityEffectEnded').map(renumber);
-    expect(bytesHash(before690Events)).toBe('e59369e5399ee0974feef191d0d66073f014a90b4b192ebbf57abee3b0a38fd9');
+    expect(bytesHash(before690Events)).toBe('e09aa1349ec3d3f0206b0c7ed75872e047c08cf9e0e654cef76a0d0d987b502f');
     let replayed = structuredClone(record.initial); const before690Frames: [number, string][] = [[0, bytesHash(renumber(replayed))]];
     while (replayed.tick < record.endTick) { replayed = stepCombat(replayed).state; before690Frames.push([replayed.tick, bytesHash(renumber(replayed))]); }
     expect(bytesHash(before690Frames)).toBe('21665e9f85f42d419ab10b0698705b4e0949a9040d7f8cb8c377d9d3ebea1bf3');
@@ -153,11 +157,15 @@ describe('validated playback checkpoints preserve the unoptimized trajectory', (
     // 图奇试验品比例 v1: contentDigest 8ba38fcc -> 02b6424a in the record only.
     // 金克丝大火箭落地拍数 v2: contentDigest 02b6424a -> c5c7e7d4 in the record only.
     // 卡蜜尔踢中时刻 v1: contentDigest c5c7e7d4 -> 260eba41 in the record only.
-    const newer = JSON.stringify(before628).split('260eba41').join('c5c7e7d4').split('c5c7e7d4').join('02b6424a').split('02b6424a').join('8ba38fcc').split('8ba38fcc').join('190a62ea').split('190a62ea').join('85411c71').split('85411c71').join('eb067864').split('eb067864').join('64c5e278').split('64c5e278').join('8bb37864').split('8bb37864').join('d6493c11').split('d6493c11').join('33d330e9').split('33d330e9').join('57ffb53e').split('57ffb53e').join('36e7e2c1').split('36e7e2c1').join('946379e4').split('946379e4').join('6130956b').split('6130956b').join('1ca19aae').split('1ca19aae').join('b74b81b0').split('b74b81b0').join('31713f8c').split('31713f8c').join('57428247').split('57428247').join('6983672c').split('6983672c').join('2f642cc0').split('2f642cc0').join('cf212873').split('cf212873').join('d94c78f1').split('d94c78f1').join('db6dc9b6').split('db6dc9b6').join('f37c6970').split('f37c6970').join('c7f0a2f3').split('9c98c8ef').join('b53841c0');
-    expect(bytesHash(JSON.parse(newer))).toBe('2e8c99f41632f1bc97531fb7dc2219404d73b2f395e9b21a871cd59c7b9f2e39');
+    // Heimerdinger rocket timing: contentDigest 260eba41 -> 758165f7 in the record only.
+    // Jayce thrown crystals: contentDigest 758165f7 -> 1a9f76b3 in the record only.
+    // Swain crows land: contentDigest 1a9f76b3 -> 2bbe3f6b in the record only.
+    // Viktor storm and Sevika flame: contentDigest 2bbe3f6b -> 0d91e0c5 in the record only.
+    const newer = JSON.stringify(before628).split('0d91e0c5').join('2bbe3f6b').split('2bbe3f6b').join('1a9f76b3').split('1a9f76b3').join('758165f7').split('758165f7').join('260eba41').split('260eba41').join('c5c7e7d4').split('c5c7e7d4').join('02b6424a').split('02b6424a').join('8ba38fcc').split('8ba38fcc').join('190a62ea').split('190a62ea').join('85411c71').split('85411c71').join('eb067864').split('eb067864').join('64c5e278').split('64c5e278').join('8bb37864').split('8bb37864').join('d6493c11').split('d6493c11').join('33d330e9').split('33d330e9').join('57ffb53e').split('57ffb53e').join('36e7e2c1').split('36e7e2c1').join('946379e4').split('946379e4').join('6130956b').split('6130956b').join('1ca19aae').split('1ca19aae').join('b74b81b0').split('b74b81b0').join('31713f8c').split('31713f8c').join('57428247').split('57428247').join('6983672c').split('6983672c').join('2f642cc0').split('2f642cc0').join('cf212873').split('cf212873').join('d94c78f1').split('d94c78f1').join('db6dc9b6').split('db6dc9b6').join('f37c6970').split('f37c6970').join('c7f0a2f3').split('9c98c8ef').join('b53841c0');
+    expect(bytesHash(JSON.parse(newer))).toBe('ff7c6475fc01697770c432e41ced1a82ffe752423c05ac85dbf4ebe3db8c9da7');
     const back = newer.split('c7f0a2f3').join('150d825d').split('b53841c0').join('a56b2c4a');
-    expect(bytesHash(JSON.parse(back.split('150d825d').join('ed366cad')))).toBe('acb1bd7937a74cc34d6ee7af3f917dbbb8230e08acd0fa59b292168c33fa686a');
-    expect(bytesHash(JSON.parse(back))).toBe('a02e1b1669eaaad458a89697a2c45fdab54928abc4f21bf74bafbef3ca683a0b');
+    expect(bytesHash(JSON.parse(back.split('150d825d').join('ed366cad')))).toBe('2d9e2c247457f269ee8a7b8c99e87ad5f33714cc01e378c34251ba1ab8a77f3e');
+    expect(bytesHash(JSON.parse(back))).toBe('4d4368a58035bddcbd4a5a1bc2b3891d6b2bb2d6de447362ecf7ecd19f4aedc1');
     // #739 save/replay 9 -> 10: record.version carries replayFormatVersion 10 and contentDigest cf212873 (was d94c78f1), so the
     // record hash moves again (was 4a7302a1… with replay 9 / d94c78f1); the chain above substitutes both back, so its pins hold.
     // #795: the record's contentDigest is now the death-keyed rolls' digest, so the record hash moves (was bd21423e…, landing
@@ -184,8 +192,14 @@ describe('validated playback checkpoints preserve the unoptimized trajectory', (
     // terminal below are unchanged.
     // #889: the record's contentDigest moves (02b6424a -> 260eba41), so the record hash moves again (was 92c951d4…); events and
     // terminal below are unchanged.
-    expect(bytesHash(record)).toBe('1aac5a8d9bf71c1e1d1e377b37a954ff43405eb504a7312eba5ff235751ea21a');
-    expect(bytesHash(record.events)).toBe('cf0fb7160e053b24fa7c8a0edd9eb05ed9a833f9499ccee99f59c2279d08912e');
+    // #901: the record's contentDigest moves (260eba41 -> 758165f7), so the record hash moves again (was 43970251…); events and
+    // terminal below are unchanged.
+    // #905: the record's contentDigest moves (758165f7 -> 1a9f76b3), so the record hash moves again (was 81d25591…); events and
+    // terminal below are unchanged.
+    // Swain/Viktor/Sevika rules: the record's contentDigest moves (1a9f76b3 -> 0d91e0c5), so the record hash moves again (was 147353fc…); events and
+    // terminal below are unchanged.
+    expect(bytesHash(record)).toBe('96b9d2e5d9ffdd149708ab310f923a9933ec2c0311d1325833a4b11efa954a82');
+    expect(bytesHash(record.events)).toBe('b715375998a1f0c40802bdd0f0ac546bf5a4b9ff58d09a03824b903d09d84c3a');
     expect(bytesHash(expected.terminal)).toBe('2354ee5cc34b974c22f93879af691c7c0023cf36ae6a3c9d94cc520caa734294');
     // An external JSON record is cold on each constructor, like browser fixtures.
     const imported = JSON.parse(originalBytes) as BattleRecord;
