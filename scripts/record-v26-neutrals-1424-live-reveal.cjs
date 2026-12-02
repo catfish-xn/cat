@@ -28,7 +28,9 @@ async function main(){
   if(deaths.length)batches.push({terminal:state.phase!=='combat',deaths,reveals:step.events.filter(e=>e.type==='lootRevealed').map(e=>e.death.eventSeq)});}
  return {deaths:state.combat.neutralReceipts.deaths,reveals:events.filter(e=>e.type==='lootRevealed').map(e=>({dropId:e.dropId,death:e.death})),batches,result:state.combat.result,phase:state.phase,eventHash:sha(events),terminalHash:sha(state),receipts:state.m8.loot.receipts.length-base.m8.loot.receipts.length,unitSerialDelta:state.nextUnitSerial-base.nextUnitSerial,itemSerialDelta:state.nextItemSerial-base.nextItemSerial};
  }
- const branches={full:resolve(prefix),simultaneous:resolve(helpers.simultaneousB8Preparation(prefix)),terminal:resolve(helpers.simultaneousB8Preparation(prefix,{col:3,row:6}))};
+ // 2026-12-01/02 terminal re-pick (as tests/m8-b8-live-reveal.test.ts): Zyra to (5,4) with Nami to (6,4).
+ const terminalPrep=helpers.simultaneousB8Preparation(prefix,{col:5,row:4}),terminalNami=terminalPrep.preparation.units.find(u=>u.team==='player'&&u.definitionId==='nami');
+ const branches={full:resolve(prefix),simultaneous:resolve(helpers.simultaneousB8Preparation(prefix)),terminal:resolve(accept(api.deployMatchUnit(terminalPrep,terminalNami.id,{kind:'board',cell:{col:6,row:4}})))};
  // 2026-11-16 (#693: Zyra's vines land CAST_WINDUP_TICKS.zyra after her cast) the old board lost its same-tick pairs. Seed 15972
  // after the lawful Leona/Loris swap and one public deploy of Zyra, as tests/m8-b8-live-reveal.test.ts: from (3,4) r02/r04 die in
  // the live tick-56 batch; from (4,7) r00/r01 die in the terminal tick-165 batch.
@@ -40,22 +42,27 @@ async function main(){
  // 2026-11-25 scene re-pick (#791 ranged attack wind-up split both pairs; scene only, same assertions), as tests/m8-b8-live-reveal.test.ts:
  // Zyra onto Leona's post-swap (6,5) (the deploy swaps the two): r01/r04 die in the live tick-124 batch; Zyra to the empty (3,6):
  // r00/r03 die in the terminal tick-177 batch. Was (3,4) r02/r04@56 525/526, r03@86 730, r01@130 968, r00@147 1072.
- const expectedDeaths=[{unitId:bird('r01'),tick:124,eventSeq:1398},{unitId:bird('r04'),tick:124,eventSeq:1399},{unitId:bird('r03'),tick:128,eventSeq:1452},{unitId:bird('r02'),tick:137,eventSeq:1535},{unitId:bird('r00'),tick:192,eventSeq:1782}];
+ // 2026-12-01/02 (the card-acceptance rules: Nami's wave and Zoe's star land hit by hit, the melee strikes after their wind-ups; same
+ // scene, same assertions): the live pair is r03/r04 at tick 130. Was r01/r04@124 1398/1399, r03@128 1452, r02@137 1535, r00@192 1782.
+ const expectedDeaths=[{unitId:bird('r03'),tick:130,eventSeq:1492},{unitId:bird('r04'),tick:130,eventSeq:1493},{unitId:bird('r01'),tick:139,eventSeq:1608},{unitId:bird('r02'),tick:166,eventSeq:1803},{unitId:bird('r00'),tick:185,eventSeq:1894}];
  assert.deepEqual(branches.simultaneous.deaths,expectedDeaths);
  const sameTick=branches.simultaneous.deaths.slice(0,2);
  const batches=branches.simultaneous.batches;
  assert.deepEqual(batches.map(b=>b.deaths),[sameTick,expectedDeaths.slice(2,3),expectedDeaths.slice(3,4),expectedDeaths.slice(4)]);
  assert.deepEqual(batches.map(b=>b.terminal),[false,false,false,true]);
- assert.deepEqual(batches[0].reveals,[1398,1399,1399,1399]); // re-pick: was [525,525,526,526,526]
+ assert.deepEqual(batches[0].reveals,[1492,1493,1493,1493]); // 12-01/02: was [1398,1399,1399,1399] (re-pick: was [525,525,526,526,526])
  assert.equal(branches.simultaneous.phase,'settlement');
  // Re-pick: terminal was (4,7) r04@40 463, r02@131 1291, r03@135 1325, r00/r01@165 1560/1561.
- const expectedTerminalDeaths=[{unitId:bird('r04'),tick:40,eventSeq:468},{unitId:bird('r02'),tick:115,eventSeq:1142},{unitId:bird('r01'),tick:139,eventSeq:1342},{unitId:bird('r00'),tick:177,eventSeq:1546},{unitId:bird('r03'),tick:177,eventSeq:1547}];
+ // 2026-12-01/02: no Zyra hex alone kept a terminal pair after the card-acceptance rules; searched Zyra x one more public deploy
+ // (Nami, Zoe, Lux, Irelia) over every player hex, first hit Zyra (5,4) + Nami (6,4): r00/r02 die in the terminal tick-173 batch.
+ // Was Zyra (3,6): r04@40 468, r02@115 1142, r01@139 1342, r00/r03@177 1546/1547.
+ const expectedTerminalDeaths=[{unitId:bird('r03'),tick:87,eventSeq:822},{unitId:bird('r01'),tick:90,eventSeq:866},{unitId:bird('r04'),tick:118,eventSeq:1063},{unitId:bird('r00'),tick:173,eventSeq:1338},{unitId:bird('r02'),tick:173,eventSeq:1339}];
  assert.deepEqual(branches.terminal.deaths,expectedTerminalDeaths);
  const terminalBatch=branches.terminal.deaths.slice(3);
  const terminalBatches=branches.terminal.batches;
  assert.deepEqual(terminalBatches.map(b=>b.deaths),[expectedTerminalDeaths.slice(0,1),expectedTerminalDeaths.slice(1,2),expectedTerminalDeaths.slice(2,3),terminalBatch]);
  assert.deepEqual(terminalBatches.map(b=>b.terminal),[false,false,false,true]);
- assert.deepEqual(terminalBatches[3].reveals,[1546,1546,1547]); // re-pick: was [1560,1560,1561]
+ assert.deepEqual(terminalBatches[3].reveals,[1338,1338,1339,1339]); // 12-01/02: was [1546,1546,1547] (re-pick: was [1560,1560,1561])
  assert.equal(branches.terminal.phase,'settlement');
  // Seed 54239 inventory Shojin/Gargoyle/Crownguard on bare two-star Loris: (6,7) kills only r04, (0,6) only r01.
  for(const [source,cell,deathTick,directReceipts,itemBirths,unitBirths] of [['r04',{col:6,row:7},520,2,0,1],['r01',{col:0,row:6},353,1,1,0]]){
