@@ -246,6 +246,9 @@ export function planG23Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):s
       const targets=foes(),count=v('NumOfCrystals'),nearest=targets[0];
       if(nearest){
         const hitsSoFar=new Map<string,number>(),blast=physical('PercentAttackDamage'),hits:[S13Unit,number,number][]=[];
+        // Display only (12-01, Fable A, authorization ①): every crystal is announced as thrown on the cast tick, in crystal order,
+        // with the cell it will land on (the cell its landing and explosion use). Nothing else reads it.
+        for(let i=0;i<count;i++)ctx.events.push({type:'jayceCrystal',tick:ctx.tick,unitId:u.id,phase:'thrown',crystal:i,count,cell:{...targets[i%targets.length]!.cell}});
         // Crystals in chain order, so "first explosion" follows the order they go off.
         for(const i of Array.from({length:count},(_,k)=>k).sort((a,b)=>jayceCrystalChainPlace(a,count)-jayceCrystalChainPlace(b,count))){
           const aim=targets[i%targets.length]!,cell={...aim.cell};

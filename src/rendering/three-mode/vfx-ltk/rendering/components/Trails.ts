@@ -26,6 +26,7 @@ import {
   particleBasisInto,
   type Source,
 } from "../../engine/simulation/particleRead";
+import { inDrawnUnits } from "../../engine/simulation/systemScale";
 import { AXIS, axisInto } from "../../engine/utils/basis";
 import type { EmitterSamplers } from "../hooks/useVfxTextures";
 import { fragmentTests, premultiplyInto } from "../utils/blend";
@@ -142,7 +143,8 @@ export function createTrails({ emitter, sources, samplers, rank, hidden, endFade
           wake: trail.mode === TRAIL_MODE.wake,
           smoothing: trail.smoothing,
           reach: smoothingReachAt(emitter.effectsQuality),
-          cutoff: trail.cutoff,
+          // Authored in the system's own units, like the tiling; the ribbon is walked where it draws.
+          cutoff: inDrawnUnits(trail.cutoff, strandScale),
           layers: { base: emitter.uv, mult: emitter.multUv },
         },
         buffers.arrays,
@@ -158,10 +160,13 @@ export function createTrails({ emitter, sources, samplers, rank, hidden, endFade
 
 /** One source's particles of `emitter` as a strand, into `STRAND`, in the order they were born. */
 let trailFrame: FrameSlot | undefined;
+/** The cue scale of the source `strandInto` strung last. */
+let strandScale = 1;
 function strandInto(source: Source, emitter: EmitterModel, stamp: number, fadeHead: boolean): void {
   const pool = source.pool;
   trailFrame ??= frameOf(source, emitter) as FrameSlot;
   const frame = frameInto(source, emitter, trailFrame);
+  strandScale = frame.scale;
   const time = frame.now;
   let held = 0;
   const buckets = bucketsOf(pool, stamp);
@@ -182,7 +187,10 @@ function strandInto(source: Source, emitter: EmitterModel, stamp: number, fadeHe
     STRAND.position.set(PLACED.place, slot * 3);
     STRAND.width[slot] = DRAWN.scale[0];
     STRAND.color.set(DRAWN.color, slot * 4);
-    STRAND.tiling.set(pool.tiling.subarray(at * 2, at * 2 + 2), slot * 2);
+    // The tiling is authored in the system's own units; the ribbon is walked where it draws, at the cue's scale.
+    const tilingU = pool.tiling[at * 2], tilingV = pool.tiling[at * 2 + 1];
+    STRAND.tiling[slot * 2] = tilingU > 0 ? inDrawnUnits(tilingU, frame.scale) : tilingU;
+    STRAND.tiling[slot * 2 + 1] = tilingV > 0 ? inDrawnUnits(tilingV, frame.scale) : tilingV;
     STRAND.odometer[slot] = pool.odometer[at];
     STRAND.erode[slot] = erosionDrive(pool, at, emitter, time);
 
@@ -197,7 +205,7 @@ function strandInto(source: Source, emitter: EmitterModel, stamp: number, fadeHe
       uvTransformInto(pool, at, emitter.multUv, 1, age, through, time, UV_DRAWN);
       packUv(UV_DRAWN, STRAND.multUv, slot * UV_STRIDE);
     }
-    colorLookupInto(emitter, pool, at, through, STRAND.lookup, slot * 2);
+    colorLookupInto(emitter, pool, at, through, STRAND.lookup, slot * 2, frame.scale);
   }
   if (fadeHead && held > 1 && time - pool.birthTime[ORDER[held - 1]] > END_FADE_STOPPED) endFade(emitter, held);
 }

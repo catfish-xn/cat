@@ -277,14 +277,14 @@ describe('batch 2 runtime boundaries', () => {
     const units = new Map([['s', unit()], ['target', unit()]]);
     const runtime = createLtkRuntime(library, new Scene(), id => units.get(id));
     await runtime.warm('sevika');
-    const hits = skills['sevika-punch'].filter(c => c.event === 'hit').length;
+    const hits = skills['sevika-chomp'].filter(c => c.event === 'hit').length;
     expect(hits).toBeGreaterThan(0);
     // Without the flag a delayed target hit outlives its caster (a projectile already on its way)...
-    expect(runtime.play('sevika', 's', ['target'], 'cast', { skill: 'sevika-punch', delay: 1.25 })).toBe(true);
+    expect(runtime.play('sevika', 's', ['target'], 'cast', { skill: 'sevika-chomp', delay: 1.25 })).toBe(true);
     runtime.stopUnit('s'); expect(runtime.queued).toBe(hits);
     runtime.clear();
     // ...but Sevika's rolled spell is never delivered by the rules if she dies during the slot wait.
-    expect(runtime.play('sevika', 's', ['target'], 'cast', { skill: 'sevika-punch', delay: 1.25, cancelWithSource: true })).toBe(true);
+    expect(runtime.play('sevika', 's', ['target'], 'cast', { skill: 'sevika-chomp', delay: 1.25, cancelWithSource: true })).toBe(true);
     runtime.stopUnit('s'); expect(runtime.queued).toBe(0);
     runtime.dispose();
   });
