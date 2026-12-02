@@ -177,14 +177,11 @@ const PLACE_ONLY_LOCATOR = /^c?_?buffbone_glb_(ground|center|chest|head|layout)_
  * cast event, and a cast-start from a resting unit otherwise faced the camera (11-07: Zyra's roots thrown at open ground).
  */
 export function unitAnchor(root: Object3D, body: Object3D | null, bone?: string, aim?: () => Object3D | null,
-  overheadTop?: () => number | undefined, raise = 0): Anchor {
+  overheadAt?: () => { readonly x: number; readonly y: number; readonly z: number } | undefined, raise = 0): Anchor {
   const point = new Vector3(), toward = new Vector3(), matrix = new Matrix4();
-  // The top of the unit's overhead bar row (timeline.ts OVERHEAD_TOP) is no bone: over the unit at the bar's height, or
-  // without a bar, the overhead locator (or its share of the body's height).
-  const barTop = bone === OVERHEAD_TOP ? overheadTop : undefined;
-  // The bar's top as it stood when the effect first found one: kept, so a cast's body travel that carries the bar up and
-  // away (a dash) does not carry the effect off with it.
-  let heldTop: number | undefined;
+  // The top of the unit's overhead bar row (timeline.ts OVERHEAD_TOP) is no bone: wherever the bar's top is drawn this
+  // frame, or without a bar, the overhead locator (or its share of the body's height).
+  const barTop = bone === OVERHEAD_TOP ? overheadAt : undefined;
   const named = bone === OVERHEAD_TOP ? 'C_BUFFBONE_GLB_OVERHEAD_LOC' : bone;
   // The named bone, or for a torso bone the skeleton lacks its own nearest torso bone (findCueBone).
   const found = named ? findCueBone(body, named) : undefined, attachment: Object3D | undefined = found?.node;
@@ -193,8 +190,8 @@ export function unitAnchor(root: Object3D, body: Object3D | null, bone?: string,
   const lift = !attachment && named && body ? missingLocatorLift(named, bodyHeightAbove(root, body)) : 0;
   return {
     originAt() {
-      const top = heldTop ?? (heldTop = barTop?.());
-      if (top !== undefined) { root.getWorldPosition(point); point.y = top; } else { node().getWorldPosition(point); point.y += lift; }
+      const top = barTop?.();
+      if (top !== undefined) point.set(top.x, top.y, top.z); else { node().getWorldPosition(point); point.y += lift; }
       point.y += raise;
       return [point.x * AXIS_SIGN[0] / FX_SCALE, point.y / FX_SCALE, point.z / FX_SCALE];
     },

@@ -5,10 +5,9 @@ export type TimelineAction = 'cast' | 'attack' | 'passive' | 'end';
 /** `empowered-alt`: an empowered attack thrown from the other hand (Draven's every second empowered attack). */
 export type TimelineVariant = 'empowered' | 'empowered-alt' | 'self' | 'single';
 /**
- * A cue `bone` that is no bone: the top of the unit's overhead bar row, straight over the unit (VfxUnit.overheadTop), so a
- * cue on it stands on the bar wherever the host draws it, at every star level. The bar's height is taken when the cue first
- * finds a bar and kept (a cast's dash that carries the bar up does not carry the cue off with it, 12-01: Sevika's slot
- * machine left the frame while her punch's dash ran under it). Without a bar, the unit's overhead locator.
+ * A cue `bone` that is no bone: the top of the unit's overhead bar row (VfxUnit.overheadAt), so a cue on it stands on the bar
+ * wherever the host draws it this frame, at every star level, row and side: it goes where the bar goes (a step, a lift, a
+ * cast that carries the bar with the body) and never with the body's own swing. Without a bar, the unit's overhead locator.
  */
 export const OVERHEAD_TOP = 'render3d-overhead-top';
 export interface TimelineCue {
