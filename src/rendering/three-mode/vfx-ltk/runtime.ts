@@ -249,6 +249,8 @@ export interface LtkPlayOptions {
   persistAcrossPhase?: boolean;
   /** Seconds (0..2) added to every cue's delay: a receipt the board times itself (Renata's shield as her rocket passes). */
   delay?: number;
+  /** With `delay` and a cue that `landsOn` a layer: the earliest the play may be pulled forward to (seconds, ≤ `delay`). */
+  earliest?: number;
   /** Timeline variant (empowered, a form), as the string argument would name it. */
   variant?: TimelineVariant;
   /** The cast event's rule branch (`branch.branch`); never inferred from a cast count. Branched cues need it. */
@@ -659,6 +661,24 @@ export function ownSeconds(prepared: Pick<PreparedVfx, 'model'>): number | null 
 export function rootRoomMost(system: string, skill: boolean): number {
   return skill ? ROOT_ROOM_MOST[system] ?? ROOT_PARTICLES_MOST : ROOT_PARTICLES_ATTACK_MOST;
 }
+/** The wait before `layer` of a loaded system first emits, in seconds; null when the system or the layer is not there. */
+export function layerWait(prepared: Pick<PreparedVfx, 'model'> | undefined, layer: string): number | null {
+  const emitter = prepared?.model.emitters.find(e => e.name === layer && !e.disabled);
+  const wait = emitter?.timeBeforeFirstEmission;
+  return wait !== undefined && Number.isFinite(wait) && wait >= 0 ? wait : null;
+}
+
+/**
+ * How far a play with `delay` is pulled forward for its cues that land on a layer (TimelineCue.landsOn): the longest such
+ * layer's wait, but never past `earliest` (default 0) and never below nothing. A layer not loaded pulls nothing.
+ */
+export function landsOnPull(cues: readonly Pick<TimelineCue, 'system' | 'landsOn'>[] | undefined, prepared: (system: string) => Pick<PreparedVfx, 'model'> | undefined,
+  delay: number, earliest = 0): number {
+  let wait = 0;
+  for (const cue of cues ?? []) if (cue.landsOn !== undefined) wait = Math.max(wait, layerWait(prepared(cue.system), cue.landsOn) ?? 0);
+  return Math.max(0, Math.min(wait, delay - Math.max(0, earliest)));
+}
+
 /** A cue with `ownLife` lasts its system's own time (ownSeconds) once the system is loaded; any other cue is unchanged. */
 export function withOwnLife<T extends Pick<TimelineCue, 'ownLife' | 'duration'>>(cue: T, prepared: Pick<PreparedVfx, 'model'> | undefined): T {
   const own = cue.ownLife && prepared ? ownSeconds(prepared) : null;
@@ -1000,9 +1020,11 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
             ...(cue.event === 'projectile' && cue.travelSeconds !== undefined ? { travelSeconds: end } : {}) };
         });
       }
+      // A cue that lands on a layer pulls the play forward by that layer's own wait, within the delay (TimelineCue.landsOn).
+      const pull = context.delay === undefined ? 0 : landsOnPull(selected, id => catalog.get(id), context.delay, context.earliest);
       if (context.channelSeconds !== undefined) {
         if (!Number.isFinite(context.channelSeconds) || context.channelSeconds <= 0 || context.channelSeconds > 10) return false;
-        const end = context.channelSeconds;
+        const end = context.channelSeconds + pull;
         selected = selected?.map(cue => cue.stopAfter === undefined ? cue : { ...cue,
           duration: Math.min(10, Math.max(0, end - cue.delay) + .5), stopAfter: Math.max(0, end - cue.delay) });
       }
@@ -1025,7 +1047,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       if (context.crit && action === 'attack' && selected) selected = critAttack(champion, selected, critFlashesOut() < CRIT_FLASH_MAX, id => !!catalog.get(id));
       if (context.delay !== undefined) {
         if (!Number.isFinite(context.delay) || context.delay < 0 || context.delay > 2) return false;
-        const shift = context.delay;
+        const shift = context.delay - pull;
         selected = selected?.map(cue => ({ ...cue, delay: cue.delay + shift }));
       }
       const cues = selectTimeline(champion, selected, id => !!catalog.get(id), !!available);
