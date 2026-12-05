@@ -1,14 +1,14 @@
 import { Camera, Group, Scene, Texture } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { TimelineCue } from '../src/rendering/three-mode/vfx-ltk/timeline';
-import { createVfxLibrary } from '../src/rendering/three-mode/vfx-ltk/loader';
+import { createVfxLibrary, parseIndex } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { cueAdditions, TF_BLUE_LEAD_SECONDS, TF_CARD_LANES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { movementOf } from '../src/rendering/three-mode/vfx-ltk/engine/model/missileSteps';
-import { projectileFlight } from '../src/rendering/three-mode/vfx-ltk/particles';
+import { createLtkParticles, projectileFlight, unitAnchor, unitJoints } from '../src/rendering/three-mode/vfx-ltk/particles';
 import { BOARD_CELL } from '../src/rendering/three-mode/vfx-ltk/fx-size';
 import { FX_SCALE } from '../src/rendering/three-mode/vfx-ltk/particles';
 import { createLtkRuntime, LTK_RUN_STATS } from '../src/rendering/three-mode/vfx-ltk/runtime';
-import { syntheticSystem } from './vfx-ltk-synthetic';
+import { num, syntheticIndex, syntheticSystem } from './vfx-ltk-synthetic';
 
 const made: { fx: any; options: { lane?: unknown; projectileSeconds?: number } }[] = [];
 vi.mock('../src/rendering/three-mode/vfx-ltk/particles', async importOriginal => {
@@ -88,5 +88,34 @@ describe("Twisted Fate's three cards", () => {
     expect(side[0]!).toBeLessThan(lane / 2);
     expect(landed).toBe(true);
     expect(position.map(v => Math.round(v * 1000) / 1000)).toEqual(target);
+  });
+});
+
+describe('a lane on a projectile cue', () => {
+  it('is read from the index, and one that cannot fly is refused', () => {
+    const systems = { aa: 'aa.json' };
+    const cue = { system: 'aa', event: 'projectile' as const, delay: 0, duration: 0.4, travelSeconds: 0.4, lane: { cells: 0.5, out: 0.25, back: 0.3 } };
+    expect(parseIndex({ version: 1, systems, assets: {}, skills: { probe: [cue] } }).skills.probe?.[0]?.lane).toEqual(cue.lane);
+    const bad: Record<string, unknown>[] = [
+      { lane: { cells: 2.5, out: 0.2, back: 0.2 } }, { lane: { cells: 0.5, out: -0.1, back: 0.2 } }, { lane: { cells: 0.5, out: 0.6, back: 0.5 } },
+      { lane: { cells: Number.NaN, out: 0.2, back: 0.2 } }, { lane: { cells: 0.5, out: 0.2 } }, { lane: 0.5 },
+      { event: 'hit' }, { curve: { control1: [0, 0, 1], control2: [0, 0, 1] } }, { arc: { gravity: 100, targetOffset: 0 } },
+    ];
+    for (const change of bad) expect(() => parseIndex({ version: 1, systems, assets: {}, skills: { probe: [{ ...cue, ...change }] } }), JSON.stringify(change)).toThrow('timeline-cue');
+  });
+  it('a run that is reused takes the next play\'s lane, or flies straight without one', async () => {
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? syntheticIndex() : syntheticSystem({ lifetime: num(5) }), readTexture: async () => new Texture() });
+    const prepared = await library.load('sample');
+    const source = new Group(), target = new Group(), camera = new Camera(); target.position.z = 177;
+    const options = { anchor: unitAnchor(source, null), target: unitAnchor(target, null), joints: unitJoints(source, null), duration: 1, projectileSeconds: 0.4, seed: 1 };
+    const midSide = (fx: { update(dt: number, camera: Camera): void; driver: { origin: ArrayLike<number> } }) => { for (let i = 0; i < 12; i++) fx.update(1 / 60, camera); return fx.driver.origin[0]!; };
+    const fx = createLtkParticles(prepared, { ...options, lane: TF_CARD_LANES[1] });
+    const laned = midSide(fx);
+    expect(Math.abs(laned)).toBeGreaterThan(20);
+    fx.reuse({ ...options });
+    expect(Math.abs(midSide(fx))).toBeLessThan(1);
+    fx.reuse({ ...options, lane: TF_CARD_LANES[0] });
+    expect(midSide(fx)).toBeCloseTo(-laned, 3);
+    fx.dispose(); library.dispose();
   });
 });
