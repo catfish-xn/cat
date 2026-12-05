@@ -65,8 +65,10 @@ export const GRAB_3D = { riseSeconds: 0.2, slamSeconds: 0.08, peakShare: 2, viSl
 /**
  * Viktor's storm (rules: it forms some ticks after his cast and knocks up every enemy it took until it settles): each enemy
  * flies as any knock-up whose length the rules give (CONTROL_3D: up over riseSeconds, held, and slammed down over fallSeconds to
- * land on the tick the rules end it, with the storm's strike), only lower: `peakShare` of a knock-up's height. Kept low because
- * the original's height cannot be read from the footage. Self-chosen (自定，非原版).
+ * land on the tick the rules end it, with the storm's strike), only lower: `peakShare` of a knock-up's height (a knock-up's
+ * height is CONTROL_3D.liftShare of the drawn body, so 0.6 lifts the body by about 0.3 of its height). Measured from
+ * official-server footage of a 3-star storm, the enemies taken rise about 0.3 of their height (12-06); not measurable at 1 and
+ * 2 stars, so the same share serves every star. 量自正式服画面（3★），非原版数据.
  */
 export const VIKTOR_STORM_FLIGHT = Object.freeze({ peakShare: 0.6 } as const);
 /**
