@@ -527,6 +527,48 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(over('a').overhead.object.position.distanceTo(spot)).toBeLessThan(1);
   });
 
+  it.each([1, 2])('viktor %i-star: his storm\'s knock-ups fly lower, and his field goes up a moment after the cast, held to their end', async star => {
+    const { VIKTOR_FIELD_DELAY, VIKTOR_FIELD_OWN_SECONDS } = await import('../src/rendering/three-mode/vfx-ltk/cue-overrides');
+    const { VIKTOR_STORM_FLIGHT } = await import('../src/rendering/three-mode/unit-control');
+    const viktor = { ...frame.pieces[0], definitionId: 'viktor', starLevel: star }, enemy = { ...frame.pieces[0], id: 'b', team: 'enemy' as const, x: 250 };
+    const board: BoardFrame = { ...frame, pieces: [viktor, enemy] };
+    listener.frame({ ...board, fighting: false }); await flush(); listener.frame(board); await flush();
+    const play = vi.spyOn(debug().ltk, 'play');
+    const lift = () => (debug().pieces.get('b') as unknown as { control: { lift: number } }).control.lift;
+    // A knock-up the rules keep on from 0.65 s to `settle` (fed with its seconds left each 50 ms tick, as BoardScene does).
+    const formAt = .65, settle = formAt + star + .5;
+    const flyTo = async (to: number) => {
+      let peak = 0;
+      for (let t = 0; t < to - 1e-9; t += .05) {
+        const up = t >= formAt - 1e-9 && t < settle - 1e-9;
+        listener.frame({ ...board, pieces: [viktor, up ? { ...enemy, control: 'airborne', controlSeconds: settle - t } : enemy] });
+        await advance(50); peak = Math.max(peak, lift());
+      }
+      return peak;
+    };
+    // The same knock-up with no storm: its full height.
+    const normal = await flyTo(settle + .3);
+    for (let i = 0; i < 10; i++) { listener.frame(board); await advance(50); }
+    listener.events([{ ...cast(200), targetIds: ['b'] } as DisplayCombatEvent]);
+    expect(play.mock.calls.some(call => call[4] && (call[4] as { skill?: string }).skill === 'viktor-field')).toBe(false); // not on the cast
+    let fieldAt: number | undefined, held: unknown, elapsed = 0;
+    const clockNow = () => elapsed;
+    play.mockImplementation((...args) => { const options = args[4] as { skill?: string; channelSeconds?: number } | undefined;
+      if (options?.skill === 'viktor-field' && fieldAt === undefined) { fieldAt = clockNow(); held = options.channelSeconds; } return true; });
+    let peak = 0;
+    for (let t = 0; t < settle + .3 - 1e-9; t += .05) {
+      const up = t >= formAt - 1e-9 && t < settle - 1e-9;
+      listener.frame({ ...board, pieces: [viktor, up ? { ...enemy, control: 'airborne', controlSeconds: settle - t } : enemy] });
+      elapsed = t + .05; await advance(50); peak = Math.max(peak, lift());
+    }
+    expect(normal).toBeGreaterThan(.9);
+    expect(peak / normal).toBeCloseTo(VIKTOR_STORM_FLIGHT.peakShare, 1);
+    expect(lift()).toBe(0); // landed on the storm's end
+    expect(fieldAt).toBeGreaterThanOrEqual(VIKTOR_FIELD_DELAY - 1e-9); expect(fieldAt).toBeLessThan(VIKTOR_FIELD_DELAY + .06);
+    const endsIn = settle - fieldAt!;
+    if (endsIn > VIKTOR_FIELD_OWN_SECONDS) expect(held).toBeCloseTo(endsIn, 1); else expect(held).toBeUndefined();
+  });
+
   it('a cast begun after 1.2 seconds hidden starts at its own time on the first visible frame', async () => {
     const piece = debug().pieces.get('a')!, mixer = piece.mixer;
     const updates = vi.spyOn(mixer, 'update');

@@ -1,5 +1,8 @@
 import { Camera, Group, Scene, Texture } from 'three';
-import { VIKTOR_FIELD_DELAY, VIKTOR_FIELD_OWN_SECONDS, VIKTOR_STORM_SECONDS, viktorFieldEnd } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { VIKTOR_FIELD_3STAR_SECONDS, VIKTOR_FIELD_DELAY, VIKTOR_FIELD_OWN_SECONDS, VIKTOR_FIELD_SYSTEMS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { controlFeed } from '../src/presentation/control-display';
+import { ControlMotion } from '../src/rendering/three-mode/unit-control';
+import { ViktorStorms } from '../src/rendering/three-mode/viktor-storm';
 import { realUnits, runRealCombat } from '../dev/castcmp/real-combat';
 import { describe, expect, it, vi } from 'vitest';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
@@ -154,7 +157,9 @@ describe('batch 2 exact display stages', () => {
   it('does not consume Viktor pending storm on true burn, physical damage, another source or an unrelated target', () => {
     const { bridge: b, play } = bridge('viktor'), c = cast('v');
     b.begin([c]); b.event(c, true);
-    // The cast itself draws his storm field (VIKTOR_FIELD_DELAY after it), on the board.
+    // The cast itself draws nothing on the board: the renderer calls viktorField VIKTOR_FIELD_DELAY after it, on the board.
+    expect(play).not.toHaveBeenCalled();
+    b.viktorField('v', 1);
     expect(play.mock.calls.map(call => [call[4].skill, call[4].boardOnly])).toEqual([['viktor-field', true]]); play.mockClear();
     const damage = stormDamage();
     const unrelated: DisplayCombatEvent[] = [
@@ -257,12 +262,14 @@ describe('batch 2 runtime boundaries', () => {
     // (Fable 11-13; before, it was refused whole). The bridge still sends only the survivors.
     expect(runtime.play('viktor', 'v', c.targetIds, 'cast', { skill, board: point })).toBe(true);
     expect(runtime.queued).toBe(2); runtime.clear();
-    // 12-01: his cast draws the board field VIKTOR_FIELD_DELAY later (the star's own system); the storm's end only strikes.
+    // 12-01: the board field (the star's own system) goes up when the renderer calls viktorField, VIKTOR_FIELD_DELAY after his
+    // cast; the cast itself draws nothing on the board and the storm's end only strikes.
     b.begin([c]); b.event(c, true);
+    expect(play).not.toHaveBeenCalled();
+    b.viktorField('v', starLevel);
     expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: starLevel >= 3 ? 'viktor-field-3star' : 'viktor-field', boardOnly: true });
     expect(play.mock.results[0]?.value).toBe(true);
-    runtime.update(VIKTOR_FIELD_DELAY - .05, new Camera()); expect(scene.children.some(child => child.userData.ltkSystem === boardSystem)).toBe(false);
-    runtime.update(.1, new Camera()); expect(scene.children.map(child => child.userData.ltkSystem)).toEqual([boardSystem]);
+    runtime.update(.05, new Camera()); expect(scene.children.map(child => child.userData.ltkSystem)).toEqual([boardSystem]);
     runtime.clear(); play.mockClear();
     b.begin([stormDamage()]); b.event(stormDamage(), true);
     expect(play.mock.calls[0]?.[2]).toEqual(['target']);
@@ -292,45 +299,94 @@ describe('batch 2 runtime boundaries', () => {
     await runtime.warm('viktor');
     const c = { ...cast('v'), targetIds: ['target'] }, field = () => scene.children.some(child => child.userData.ltkSystem === 'efdd9461');
     b.begin([c]); b.event(c, true);
-    runtime.update(VIKTOR_FIELD_DELAY + .05, new Camera()); expect(field()).toBe(true);
+    b.viktorField('v', 3, 29.6);
+    runtime.update(.05, new Camera()); expect(field()).toBe(true);
     for (let second = 0; second < 25; second++) runtime.update(1, new Camera());
     expect(field()).toBe(true); // 25 s into his 3-star storm, still there
     b.begin([stormDamage(600)]); b.event(stormDamage(600), true);
     expect(stops).toEqual([['12ac9712', 'efdd9461']]);
     runtime.update(.3, new Camera()); runtime.update(.3, new Camera()); expect(field()).toBe(false); // off within the stop's half second
-    // Every enemy fell before the storm's end, so no strike comes: the field still goes at the storm's scheduled end.
+    // Every enemy fell before the storm's end, so no strike comes: the renderer takes the field off at the end its knock-ups gave.
+    runtime.clear(); b.clear(); stops.length = 0;
+    b.begin([c]); b.event(c, true);
+    b.viktorField('v', 3, 29.6);
+    runtime.update(.05, new Camera()); expect(field()).toBe(true);
+    for (let second = 0; second < 28; second++) runtime.update(1, new Camera());
+    expect(field()).toBe(true); // ~29 s after it went up
+    b.endViktorField('v');
+    expect(stops).toEqual([[...VIKTOR_FIELD_SYSTEMS]]);
+    runtime.update(.3, new Camera()); runtime.update(.3, new Camera()); expect(field()).toBe(false);
+    // No end read and no strike: its fallback ceiling ends it.
     runtime.clear(); b.clear();
     b.begin([c]); b.event(c, true);
-    runtime.update(VIKTOR_FIELD_DELAY + .05, new Camera()); expect(field()).toBe(true);
-    for (let second = 0; second < 28; second++) runtime.update(1, new Camera());
-    expect(field()).toBe(true); // ~29 s after the cast
-    // 12-01: the 3-star storm ends 30.65 s after the cast (the rules' forming lead; it was 30 s), so the window runs past it.
+    b.viktorField('v', 3);
+    runtime.update(.05, new Camera()); expect(field()).toBe(true);
+    for (let second = 0; second < Math.floor(VIKTOR_FIELD_3STAR_SECONDS) - 1; second++) runtime.update(1, new Camera());
+    expect(field()).toBe(true);
     for (let i = 0; i < 22; i++) runtime.update(.1, new Camera());
-    expect(field()).toBe(false); // past the 3-star storm's end, with no strike
+    expect(field()).toBe(false); // past the ceiling
     runtime.dispose();
   });
-  it('Viktor\'s field: about 1 s after his cast; to the storm\'s end at least, never cut before its own length', () => {
+  it('Viktor\'s field: about 1 s after his cast; held to the storm\'s end only when that outlasts its own length', () => {
     expect(VIKTOR_FIELD_DELAY).toBeGreaterThanOrEqual(0.9); expect(VIKTOR_FIELD_DELAY).toBeLessThanOrEqual(1.2);
-    // A storm ending before the field's own end (1 star) leaves the field its own length...
-    expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[1])).toBeCloseTo(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS);
-    // ...the 2-star storm now ends after it (the rules' forming lead, 12-01; it ended before it at 3 s), so it holds the field.
-    expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[2])).toBe(VIKTOR_STORM_SECONDS[2]);
-    // ...and a longer one holds it to the storm's end.
-    expect(viktorFieldEnd(4)).toBe(4);
+    const { bridge: b, play } = bridge('viktor');
+    b.viktorField('v', 1, VIKTOR_FIELD_OWN_SECONDS + 1);
+    expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: 'viktor-field', channelSeconds: VIKTOR_FIELD_OWN_SECONDS + 1 });
+    // A storm ending before the field's own end leaves the field its own length...
+    b.viktorField('v', 1, VIKTOR_FIELD_OWN_SECONDS - .5);
+    expect(play.mock.calls[1]?.[4].channelSeconds).toBeUndefined();
+    // ...and so does a storm whose end was never read.
+    b.viktorField('v', 2);
+    expect(play.mock.calls[2]?.[4].channelSeconds).toBeUndefined();
+    // The 3-star field is never cut: it runs its own length and is taken off (endViktorField, the strike).
+    b.viktorField('v', 3, 29.6);
+    expect(play.mock.calls[3]?.[4]).toMatchObject({ skill: 'viktor-field-3star' }); expect(play.mock.calls[3]?.[4].channelSeconds).toBeUndefined();
   });
-  it('mirrors how long the rules\' storm holds the enemies up, per star', () => {
+  it('reads the storm\'s end from the rules\' knock-ups: the field is held to the tick they settle it, per star', () => {
     for (const star of [1, 2, 3] as const) {
-      // Enough tough enemies that even a 3-star Viktor reaches his cast.
-      const units = realUnits({ unit: 'viktor', star, form: null, foe: 'drmundo', dist: 4, nfoes: 4, foestar: 3, ally: 'amumu', allystar: 2, allyCell: { row: 3, col: 2 } } as never);
-      let length: number | undefined;
-      runRealCombat(units, 1, (state, shown) => {
-        if (length === undefined && (shown as any[]).some(e => e.type === 'cast' && e.sourceId === 'me'))
-          length = (state.units.find((u: any) => u.id === 'me').sixCost.storm.due - state.tick) / 20;
+      // Enough tough enemies that even a 3-star Viktor reaches his cast, and a tank that keeps him alive until his storm forms.
+      const units = realUnits({ unit: 'viktor', star, form: null, foe: 'drmundo', dist: 4, nfoes: 4, foestar: 3, ally: 'amumu', allystar: 3, allyCell: { row: 3, col: 2 } } as never);
+      const storms = new ViktorStorms(), motions = new Map<string, ControlMotion>();
+      let castTick: number | undefined, due: number | undefined, taken: ReturnType<ViktorStorms['take']> | undefined, flown = 0;
+      runRealCombat(units, 40, (state, shown) => {
+        const now = state.tick / 20, me = state.units.find((u: any) => u.id === 'me');
+        const cast = (shown as any[]).find(e => e.type === 'cast' && e.sourceId === 'me');
+        if (castTick === undefined && cast) { castTick = state.tick; due = me.sixCost.storm.due; storms.cast('me', star, cast.targetIds, now); }
+        for (const unit of state.units) {
+          const motion = motions.get(unit.id) ?? new ControlMotion(); motions.set(unit.id, motion);
+          const feed = controlFeed(state, unit, state.tick);
+          motion.set(feed.control ?? null, feed.controlSeconds); motion.update(.05);
+          if (motion.flightNow) flown++;
+          storms.seen(unit.id, motion, now);
+        }
+        if (castTick !== undefined && taken === undefined && now >= castTick / 20 + VIKTOR_FIELD_DELAY - 1e-9) taken = storms.take('me', now);
       });
-      expect(length, `${star} star`).toBe(VIKTOR_STORM_SECONDS[star]);
+      expect(castTick, `${star} star cast`).toBeDefined(); expect(flown, `${star} star knock-ups`).toBeGreaterThan(0);
+      // The field goes up VIKTOR_FIELD_DELAY after the cast and is held to the rules' settling tick, read from the knock-ups.
+      const fieldAt = Math.ceil(castTick! + VIKTOR_FIELD_DELAY * 20 - 1e-9) / 20;
+      expect(taken, `${star} star`).toEqual({ star, endsIn: expect.any(Number) });
+      expect(taken!.endsIn!, `${star} star`).toBeCloseTo(due! / 20 - fieldAt, 1);
     }
   });
-  it.each([[1, 2], [2, 3]])('Viktor %i-star field: not there half a second in, there at its delay, kept past an early strike, off by its own end', async (star, storm) => {
+  it('the storm\'s end comes only from its own knock-ups, is kept once read, and is the latest of them', () => {
+    const storms = new ViktorStorms();
+    const flying = (at: number, left: number) => { const lowered: number[] = []; return { flightNow: { at, left }, lowerFlight: (p: number) => { lowered.push(p); }, lowered }; };
+    const grounded = { flightNow: null, lowerFlight: () => { throw new Error('not in the air'); } };
+    storms.cast('v', 2, ['a', 'b', 'c'], 10);
+    const early = flying(.5, 3); storms.seen('a', early, 10.2); // in the air since before the cast: not this storm's
+    expect(early.lowered).toEqual([]);
+    const a = flying(.05, 3), b = flying(.05, 3.2), other = flying(.05, 9);
+    storms.seen('a', a, 10.7); storms.seen('b', b, 10.7); storms.seen('x', other, 10.7); storms.seen('c', grounded, 10.7);
+    expect(a.lowered.length).toBeGreaterThan(0); expect(other.lowered).toEqual([]);
+    // 'b' dies in the air: its read end stays.
+    storms.seen('b', grounded, 10.9);
+    expect(storms.take('v', 11.05)).toEqual({ star: 2, endsIn: expect.closeTo(10.7 + 3.2 - 11.05, 9) });
+    expect(storms.take('v', 11.05)).toBeNull();
+    // Every enemy fell before the storm formed: nothing read, the field plays its own length.
+    storms.cast('v', 1, ['a'], 20); storms.seen('a', grounded, 20.7);
+    expect(storms.take('v', 21.05)).toEqual({ star: 1 });
+  });
+  it.each([[1, 2 - VIKTOR_FIELD_DELAY + .65], [2, 3 - VIKTOR_FIELD_DELAY + .65]])('Viktor %i-star field: there once played, kept past an early strike, off by its own end or the storm\'s', async (star, endsIn) => {
     const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
     const long = syntheticSystem({ particleLifetime: constant(num(40)), lifetime: num(40), rate: constant(num(1)) });
     const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
@@ -342,26 +398,17 @@ describe('batch 2 runtime boundaries', () => {
     await runtime.warm('viktor');
     const c = { ...cast('v'), targetIds: ['target'] }, field = () => scene.children.some(child => child.userData.ltkSystem === 'c4ef93f3');
     b.begin([c]); b.event(c, true);
-    runtime.update(.5, new Camera()); expect(field()).toBe(false);
-    runtime.update(VIKTOR_FIELD_DELAY - .5 + .05, new Camera()); expect(field()).toBe(true);
-    runtime.update(storm - VIKTOR_FIELD_DELAY - .05, new Camera()); // the storm's end
-    b.begin([stormDamage(40 + storm * 20)]); b.event(stormDamage(40 + storm * 20), true);
-    if (storm + .3 < VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS) { runtime.update(.3, new Camera()); expect(field()).toBe(true); } // not taken off early
+    runtime.update(.5, new Camera()); expect(field()).toBe(false); // the cast draws no field
+    b.viktorField('v', star, endsIn);
+    runtime.update(.05, new Camera()); expect(field()).toBe(true);
+    runtime.update(endsIn - .05, new Camera()); // the storm's end
+    const strikeTick = Math.round((.5 + VIKTOR_FIELD_DELAY - .5 + endsIn) * 20) + 40;
+    b.begin([stormDamage(strikeTick)]); b.event(stormDamage(strikeTick), true);
+    const end = Math.max(endsIn, VIKTOR_FIELD_OWN_SECONDS);
+    if (endsIn + .3 < end) { runtime.update(.3, new Camera()); expect(field()).toBe(true); } // not taken off early
     for (let i = 0; i < 20; i++) runtime.update(.1, new Camera());
-    expect(field()).toBe(false); // gone after its own end
+    expect(field()).toBe(false); // gone after its own end, or the storm's
     runtime.dispose();
-  });
-  it('the bridge holds the field to a storm that outlasts the field\'s own length (as a later storm end would)', () => {
-    const table = VIKTOR_STORM_SECONDS as Record<number, number>, before = table[1]!;
-    try {
-      table[1] = 4; // a storm (the harness's units are 1-star) ending after the field's own end
-      const { bridge: b, play } = bridge('viktor'), c = cast('v');
-      b.begin([c]); b.event(c, true);
-      expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: 'viktor-field', channelSeconds: 4 });
-      table[1] = before; play.mockClear();
-      b.begin([c]); b.event(c, true);
-      expect(play.mock.calls[0]?.[4].channelSeconds).toBeUndefined(); // today's 2 s storm: the field's own length
-    } finally { table[1] = before; }
   });
   it('holds Viktor\'s field to a storm that outlasts its own length, then takes it off', async () => {
     const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
@@ -372,12 +419,13 @@ describe('batch 2 runtime boundaries', () => {
     const scene = new Scene(), runtime = createLtkRuntime(library, scene, id => units.get(id) as never);
     await runtime.warm('viktor');
     const field = () => scene.children.some(child => child.userData.ltkSystem === 'c4ef93f3');
-    // As the bridge plays it for a 4 s storm (longer than the field's own end).
-    expect(runtime.play('viktor', 'v', [], 'cast', { skill: 'viktor-field', board: point, boardOnly: true, channelSeconds: viktorFieldEnd(4) })).toBe(true);
-    runtime.update(VIKTOR_FIELD_DELAY + .05, new Camera()); expect(field()).toBe(true);
-    runtime.update(3.8 - VIKTOR_FIELD_DELAY - .05, new Camera()); expect(field()).toBe(true); // past its own end, the storm still on
+    const b = createBatch2VfxBridge({ unit: id => units.get(id) as never, board: () => board, play: runtime.play, stopSystems: runtime.stopSystems });
+    // As the renderer plays it for a storm ending 2.75 s after the field went up (longer than the field's own end).
+    expect(b.viktorField('v', 2, 2.75)).toBe(true);
+    runtime.update(.05, new Camera()); expect(field()).toBe(true);
+    runtime.update(2.6, new Camera()); expect(field()).toBe(true); // past its own end, the storm still on
     for (let i = 0; i < 10; i++) runtime.update(.1, new Camera());
-    expect(field()).toBe(false); // the storm's scheduled end took it off, strike or none
+    expect(field()).toBe(false); // the storm's end took it off, strike or none
     runtime.dispose();
   });
   it('drops a Sevika spell still waiting on the slot machine, target hits included, when she dies first', async () => {

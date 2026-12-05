@@ -601,6 +601,11 @@ export interface EmitterModel {
   readonly name: string;
   /** The emitter is not instantiated: its `disabled` flag is set, or a gate in `culled` removed it. */
   readonly disabled: boolean;
+  /**
+   * Display code only, never parsed from an asset (cue-overrides.ts EMITTER_AGES_HELD): its particles stop ageing at this many
+   * seconds until the run stops, then age on and fade as authored. Omitted: they age as authored.
+   */
+  readonly holdAgeAt?: number;
   /** The instantiation gate that removed the emitter from the preview, and null for none. */
   readonly culled: EmitterCull | null;
 

@@ -214,22 +214,16 @@ export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
  * official-server footage, not original data. It played at the storm's end before.
  */
 export const VIKTOR_FIELD_DELAY = 1.05;
-/**
- * When his storm ends and strikes, in seconds after his cast, by star: the rules' forming lead (VIKTOR_STORM_FORM_TICKS, 12-01)
- * plus how long it holds the enemies up (the rules' StunSeconds, unchanged); combat-six-cost.ts. Mirrored as CAST_WINDUP_TICKS is
- * (tests/vfx-ltk-batch2.test.ts checks it against the rules): the field is ended at this time at the latest, even when no strike
- * comes (every enemy fell first). Was { 1: 2, 2: 3, 3: 30 } before the forming lead.
- */
-export const VIKTOR_STORM_SECONDS: Readonly<Record<1 | 2 | 3, number>> = { 1: 2.65, 2: 3.65, 3: 30.65 };
 /** The shorter field's own length (its cut, as approved 11-08): it is never taken off before this. */
 export const VIKTOR_FIELD_OWN_SECONDS = 2.1;
 /**
- * When the field ends, in seconds after his cast: its own length, or the storm's end when that is later (it never leaves the
- * board empty before the strike), and never later than the storm's scheduled end beyond its own length.
+ * The 3-star field's longest run, a fallback ceiling only (自定，非原版): the field is taken off on the rules' end of the knock-up
+ * his storm gives (read from the knock-ups it took, placeholder-renderer.ts / viktor-storm.ts), or by the storm's strike
+ * (CUE_RULE_STOPS viktorSlamLanded), whichever comes first; this only bounds a field neither reaches.
  */
-export const viktorFieldEnd = (stormSeconds: number) => Math.max(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS, stormSeconds);
-/** The 3-star field runs at most to his 3-star storm's scheduled end (the strike ends it first: CUE_RULE_STOPS). */
-export const VIKTOR_FIELD_3STAR_SECONDS = VIKTOR_STORM_SECONDS[3] - VIKTOR_FIELD_DELAY;
+export const VIKTOR_FIELD_3STAR_SECONDS = 30;
+/** His storm field's board systems (1 and 2 stars, 3 stars): taken off on the storm's end (Batch2VfxBridge.endViktorField). */
+export const VIKTOR_FIELD_SYSTEMS = Object.freeze(['c4ef93f3', 'efdd9461'] as const);
 /** The rules' jab count of Violet's cast (src/simulation/cast-windup.ts VIOLET_JAB_TICKS.length), mirrored as CAST_WINDUP_TICKS
  * is (tests/vfx-ltk-violet-jab.test.ts checks it): her cast's first damage packets are its jabs, the next its uppercut. */
 export const VIOLET_JABS = 2;
@@ -396,12 +390,13 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
     { system: '9d35c42d', action: 'passive', event: 'link', delay: 0, duration: 0.28, bone: chest, targetBone: chest },
     { system: '065c16b8', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest },
   ],
-  // Viktor (batch2-bridge.ts): his storm field, VIKTOR_FIELD_DELAY after his cast, on the board (the 3-star one its own).
-  'viktor-field': viktorSkills['viktor-slam'].filter(cue => cue.system === 'c4ef93f3').map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY })),
+  // Viktor (batch2-bridge.ts viktorField): his storm field on the board (the 3-star one its own). The renderer plays it
+  // VIKTOR_FIELD_DELAY after his cast, once it knows from his knock-ups when the storm ends, so the cue itself starts at once.
+  'viktor-field': viktorSkills['viktor-slam'].filter(cue => cue.system === 'c4ef93f3').map(cue => ({ ...cue, delay: 0 })),
   // The 3-star field's own layers live as long as his 3-star storm holds the enemies up, so it plays at its own length and is
-  // taken off when the storm ends (CUE_RULE_STOPS viktorSlamLanded), not cut like the shorter field.
+  // taken off when the storm ends (its knock-ups' end, or CUE_RULE_STOPS viktorSlamLanded), not cut like the shorter field.
   'viktor-field-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system === 'efdd9461')
-    .map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY, duration: VIKTOR_FIELD_3STAR_SECONDS, stopAfter: undefined })),
+    .map(cue => ({ ...cue, delay: 0, duration: VIKTOR_FIELD_3STAR_SECONDS, stopAfter: undefined })),
   // Violet: the pink hit on her target as each jab of her cast lands (batch2-bridge.ts, the rules' jab packets). Her cast's
   // export plays this hit only with the uppercut; the original's footage flashes it on each jab as well.
   'violet-jab': [{ system: '31193cf8', action: 'cast', event: 'hit', bone: chest, delay: 0, duration: 1.5 }],
@@ -1405,6 +1400,25 @@ export const EMITTER_BLEND: Readonly<Record<string, Readonly<Record<string, Blen
  */
 export const EMITTERS_HELD_ON: Readonly<Record<string, readonly string[]>> = {
   '4caada37': ['Avatar2'],
+  // Viktor's storm field: its star background keeps twinkling until the field's run stops at the storm's end (its other
+  // steady layers: EMITTER_AGES_HELD). Self-chosen (自定，非原版).
+  c4ef93f3: ['STARS_BACKGROUND_1'],
+  efdd9461: ['STARS_BACKGROUND_1'],
+};
+
+/**
+ * Emitters whose particles stop ageing at the given seconds until their run stops (EmitterModel.holdAgeAt), then age on and fade
+ * as authored: a steady layer held at its full strength for as long as a rule state lasts, its opening untouched. Self-chosen
+ * display values (自定，非原版).
+ * Viktor's storm field (both systems): its board darkening, mask and cloud layers, held from 1 s of age (by then fully in)
+ * until the field's run stops at the storm's end; its burst layers play as authored.
+ */
+const VIKTOR_FIELD_HELD = Object.fromEntries(['MAP_DISC_HIGH_WRITE', 'Temp_Mesh4', 'STENCIL_MASK_WRITE3', 'STENCIL_MASK_WRITE4', 'STENCIL_MASK_WRITE5',
+  'STENCIL_MASK_WRITE6', 'STENCIL_MASK_WRITE7', 'STENCIL_MASK_WRITE8', 'moyun4', 'moyun5', 'moyun8', 'moyun10', 'moyun11', 'Add_CenterGlow', 'fireWave1']
+  .map(name => [name, 1]));
+export const EMITTER_AGES_HELD: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  c4ef93f3: VIKTOR_FIELD_HELD,
+  efdd9461: VIKTOR_FIELD_HELD,
 };
 
 /** Systems a unit's timed form (timed-form-events.ts) ends when it turns off: the form's look ends with it. */

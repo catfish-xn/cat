@@ -63,6 +63,13 @@ export const CONTROL_3D = {
  */
 export const GRAB_3D = { riseSeconds: 0.2, slamSeconds: 0.08, peakShare: 2, viSlamTicks: 17 } as const;
 /**
+ * Viktor's storm (rules: it forms some ticks after his cast and knocks up every enemy it took until it settles): each enemy
+ * flies as any knock-up whose length the rules give (CONTROL_3D: up over riseSeconds, held, and slammed down over fallSeconds to
+ * land on the tick the rules end it, with the storm's strike), only lower: `peakShare` of a knock-up's height. Kept low because
+ * the original's height cannot be read from the footage. Self-chosen (自定，非原版).
+ */
+export const VIKTOR_STORM_FLIGHT = Object.freeze({ peakShare: 0.6 } as const);
+/**
  * Held up by another unit (presentation only; the rules keep the unit on its cell): the body goes up to the holder's grip
  * point (a bone, CARRY_BONES) in `riseSeconds`, follows it while held, and comes back down onto its own spot in
  * `fallSeconds` when let go. If the holder or the held unit dies while held, it drops back at once. The fall is the
@@ -236,9 +243,17 @@ export class ControlMotion {
   /** The knock-up shown now came with a grab: the grab carries it, and it does not lift the body again once the grab lands. */
   private grabbedKnockUp = false;
   /** A knock-up whose length the rules gave (set's `seconds`): seconds into it, when it lands, and whether it is one arc. */
-  private flight: { at: number; total: number; arc: boolean } | null = null;
+  private flight: { at: number; total: number; arc: boolean; peak: number } | null = null;
   constructor(private readonly spec: { readonly riseSeconds: number; readonly fallSeconds: number; readonly arcSeconds?: number; readonly arcUpToSeconds?: number; readonly minShownSeconds?: number; readonly leanRadians?: number } = CONTROL_3D) {}
   get control(): ControlKind | null { return this.kind; }
+  /** The knock-up in the air now whose length the rules gave: seconds into it and seconds to its landing; null when none. */
+  get flightNow(): { readonly at: number; readonly left: number } | null {
+    return this.flight ? { at: this.flight.at, left: Math.max(0, this.flight.total - this.flight.at) } : null;
+  }
+  /** The knock-up in the air now (one with the rules' length) peaks at `peakShare` of a knock-up's height instead (≤ 1). */
+  lowerFlight(peakShare: number): void {
+    if (this.flight && Number.isFinite(peakShare) && peakShare > 0) this.flight.peak = Math.min(1, peakShare);
+  }
   /** Lift share now: 0 on the floor, 1 at the top. */
   get lift(): number { return this.share; }
   /** Backward lean (radians) of a knocked-up body: follows the lift, so it straightens as it lands. */
@@ -278,7 +293,7 @@ export class ControlMotion {
     }
     if (this.kind === 'airborne') return; // already up without a length: it keeps the way it started
     const total = Math.max(seconds, this.spec.minShownSeconds ?? 0);
-    this.flight = { at: 0, total, arc: total <= (this.spec.arcUpToSeconds ?? Infinity) };
+    this.flight = { at: 0, total, arc: total <= (this.spec.arcUpToSeconds ?? Infinity), peak: 1 };
     this.landing = null; this.share = 0;
   }
   private change(kind: ControlKind | null): boolean {
@@ -314,10 +329,10 @@ export class ControlMotion {
       flight.at += seconds;
       const t = flight.at, total = flight.total;
       if (t >= total) { this.flight = null; this.share = 0; }
-      else if (flight.arc) { const u = t / total; this.share = 4 * u * (1 - u); }
+      else if (flight.arc) { const u = t / total; this.share = flight.peak * 4 * u * (1 - u); }
       else {
         const up = Math.min(rise, total / 2), down = Math.min(fall, total - up);
-        this.share = t < up ? easeOutCubic(t / up) : t < total - down ? 1 : 1 - easeInQuad((t - (total - down)) / down);
+        this.share = flight.peak * (t < up ? easeOutCubic(t / up) : t < total - down ? 1 : 1 - easeInQuad((t - (total - down)) / down));
       }
       return this.share;
     }
