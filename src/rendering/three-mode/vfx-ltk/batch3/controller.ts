@@ -18,6 +18,11 @@ const SWAIN_TAIL_SECONDS = 1.25;
  * while the jar is still flying (12-05). Display only: the rules keep no spawn moment for them.
  */
 export const SILCO_MINIONS_AFTER = silcoTimelines.silco!.find(cue => cue.system === '2276fa35')!.delay;
+/**
+ * They come out where the jar broke, already beside the struck enemy (never walking over from Silco), and grow to full size in
+ * this many seconds: a display value of our own (12-05), not original data.
+ */
+export const SILCO_MINION_GROW = 0.15;
 /** Effect keys are public nine-field tuples; use their source identity, never
  * interpret another caster's item/ally shield as this champion's ability. */
 export function ownAbilityShield(key: string, target: string): boolean {
@@ -186,7 +191,7 @@ export function createBatch3Vfx(runtime: Runtime, scene: Object3D, find: (id: st
               if (!current) fresh.add(key);
               const count = unit.starLevel >= 3 ? 8 : 4, target = event.targetIds[0], owner = event.sourceId, castTick = event.tick;
               summons.set(key, { key, owner, tick: castTick, duration: 12, delay: SILCO_MINIONS_AFTER, armedAt: clock, presented: false, ids: [], groups: [], run: remaining => {
-                const ids = proxies.spawn(owner, 'v20-silco-minion', count, remaining, target);
+                const ids = proxies.spawn(owner, 'v20-silco-minion', count, remaining, target, { atTarget: true, grow: SILCO_MINION_GROW });
                 const groups: string[] = [];
                 if (ids[0]) {
                   const group = `${ids[0]}:silco-minion`;

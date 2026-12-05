@@ -1,8 +1,8 @@
 import { AnimationClip, AnimationMixer, Camera, Group, Scene, Texture } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { createBatch3Vfx, SILCO_MINIONS_AFTER, type Batch3Unit } from '../src/rendering/three-mode/vfx-ltk/batch3/controller';
+import { createBatch3Vfx, SILCO_MINION_GROW, SILCO_MINIONS_AFTER, type Batch3Unit } from '../src/rendering/three-mode/vfx-ltk/batch3/controller';
 import { silco } from '../src/rendering/three-mode/vfx-ltk/batch3/silco';
-import { createSummonProxies } from '../src/rendering/three-mode/vfx-ltk/batch3/proxies';
+import { createSummonProxies, SPAWN_GROW_FROM } from '../src/rendering/three-mode/vfx-ltk/batch3/proxies';
 import { batch3Timelines } from '../src/rendering/three-mode/vfx-ltk/batch3';
 import { SionAnimation } from '../src/rendering/three-mode/vfx-ltk/batch3/sion';
 import { UnitActionState } from '../src/rendering3d/animation-state';
@@ -117,6 +117,34 @@ describe('batch 3 display lifecycle', () => {
     finish({ scene: new Group(), animations: [new AnimationClip('run', 1, [])], animationNames: {move: 'run'}, placeholder: false, release }); await Promise.resolve();
     expect(release).toHaveBeenCalledTimes(1); expect(scene.children).toHaveLength(0);
     manager.spawn('s', 'v20-silco-minion', 1, 12, 't'); target.alive = false; manager.update(.01); expect(manager.count).toBe(0);
+  });
+  it("Silco's monstrosities come out beside the struck enemy, small at first, never over by Silco", async () => {
+    const source = unit('silco'), target = { ...unit('enemy'), team: 'enemy' }, scene = new Scene();
+    source.root.position.set(-300, 0, 0); target.root.position.set(300, 0, 200);
+    const runtime = { playVariant: vi.fn(() => true), stopGroup: vi.fn() };
+    const controller = createBatch3Vfx(runtime as unknown as ReturnType<typeof createLtkRuntime>, scene, id => id === 's' ? source : target,
+      { load: async () => ({ scene: new Group(), animations: [], animationNames: {}, placeholder: false, release: vi.fn() }) });
+    controller.event(event({ type: 'cast', tick: 1, sourceId: 's', targetIds: ['t'] }), true);
+    controller.update(SILCO_MINIONS_AFTER + .01);
+    const shown = scene.children.filter(child => child.userData.visualProxy);
+    expect(shown).toHaveLength(4);
+    for (const proxy of shown) {
+      // On its first frame each one already stands beside the target, a step away from it, far from Silco.
+      expect(proxy.position.distanceTo(target.root.position)).toBeLessThan(30);
+      expect(proxy.position.distanceTo(source.root.position)).toBeGreaterThan(500);
+      expect(proxy.scale.x).toBeCloseTo(SPAWN_GROW_FROM);
+    }
+    controller.update(SILCO_MINION_GROW / 2);
+    for (const proxy of shown) { expect(proxy.scale.x).toBeGreaterThan(SPAWN_GROW_FROM); expect(proxy.scale.x).toBeLessThan(1); }
+    controller.update(SILCO_MINION_GROW);
+    for (const proxy of shown) expect(proxy.scale.x).toBe(1);
+  });
+  it('a summon placed without a target spot still starts beside its owner at full size', () => {
+    const source = unit('elise'), target = unit('enemy'), scene = new Scene();
+    source.root.position.set(-300, 0, 0); target.root.position.set(300, 0, 0);
+    const manager = createSummonProxies(scene, id => id === 's' ? source : target, () => new Promise(() => {}));
+    manager.spawn('s', 'vfx-elise-spider', 1, 12, 't');
+    expect(scene.children[0]!.position.toArray()).toEqual([-300, 0, 0]); expect(scene.children[0]!.scale.x).toBe(1);
   });
   it('uses an observed Silco cast for visible proxies and clears their leases when motion is disabled', async () => {
     const source = unit('silco'), target = { ...unit('enemy'), team: 'enemy' }, scene = new Scene(); source.starLevel = 3;
