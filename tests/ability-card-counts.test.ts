@@ -114,7 +114,8 @@ describe('ability card: how many enemies a real cast hits', () => {
       if (ability.kind !== 's13') throw new Error('swain-ranged-ability is not an s13 ability');
       expect(shown('swain-ranged', star, 'NumOfCrows'), `${star}★ card`).toBe(ability.variables.NumOfCrows! / 10000);
       const nearby = ability.variables.NumOfNearbyTargets! / 10000;
-      const struck = new Set(skillPackets(crowdedCast('swain', 'swain-ranged-ability', star, 6, 5)).map(p => p.unitId));
+      // The crows settle where they land (12-01), so the window runs past every landing (was 5 ticks, when they settled on the cast).
+      const struck = new Set(skillPackets(crowdedCast('swain', 'swain-ranged-ability', star, 6, 40)).map(p => p.unitId));
       expect(struck.size, `${star}★ fight`).toBe(1 + nearby);
     }
   });

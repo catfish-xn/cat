@@ -1,4 +1,5 @@
 import { createJayceCrystals } from './vfx-ltk/jayce-crystals';
+import { attackCritKeys } from './attack-crits';
 import { playActionEffects } from './vfx-ltk/action-dispatch';
 import { projectedBox, spritesScreenBox } from './description-pick';
 import type { BoardDescription } from '../board-feed';
@@ -1042,9 +1043,9 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     return halo;
   };
   /** Shows or ends a piece's control; a new one stops its action at once (no swing finishes while it is stunned). */
-  const setControl = (view: PieceView, kind: BoardPiece['control'] | null) => {
+  const setControl = (view: PieceView, kind: BoardPiece['control'] | null, seconds?: number) => {
     // The flinch pose is held for the control; the motion releases it (releaseControl) once the control may end.
-    if (view.control.set(kind ?? null)) { cancelLeap(view); view.attackCadence.pause(); view.state.stun(); view.held = true; if (view.dance !== 'clip') view.mixer?.apply(view.state.output); }
+    if (view.control.set(kind ?? null, seconds)) { cancelLeap(view); view.attackCadence.pause(); view.state.stun(); view.held = true; if (view.dance !== 'clip') view.mixer?.apply(view.state.output); }
     if (view.control.control && !view.halo) { view.halo = takeHalo(); scene.add(view.halo.object); }
   };
   /** Each frame: the pose comes back once the motion shows no control, the ring once the body is back on the floor. */
@@ -1615,7 +1616,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       }
       syncStars(view, piece);
       view.overhead.set(piece.team, piece.alive ? piece.meters : undefined, piece.items, piece.alive && piece.enforcerWanted, piece.alive && piece.itemsConfiscated, piece.anomalies, piece.nonCombat);
-      setControl(view, frame.fighting && piece.alive ? piece.control : null);
+      setControl(view, frame.fighting && piece.alive ? piece.control : null, frame.fighting && piece.alive ? piece.controlSeconds : undefined);
       // Dying: keep the piece up until its death action has played (the death event normally starts it already).
       if (piece.alive) {
         // Revived or a new combat: never stay locked in a death pose that had not finished.
@@ -1678,9 +1679,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     };
     batch2Vfx.begin(events);
     const landings = attackLandings(events);
-    // Basic attacks that crit (CRIT_ATTACK_HIT): the rules deal an attack's damage on its own tick, so its packet is in this batch.
-    const crits = new Set<string>();
-    for (const event of events) if (event.type === 'packetDamage' && event.critical && event.delivery === 'basic-attack') crits.add(`${event.sourceId}>${event.targetId}@${event.tick}`);
+    // Basic attacks that crit (CRIT_ATTACK_HIT), melee by their packet, ranged by their launch (attack-crits.ts).
+    const crits = attackCritKeys(events);
     // A skill's direct damage that crits flashes the crit system on its target (CRIT_SKILL_HIT). Only CRIT_FLASH_MAX are out at
     // once, so the batch's crits go hardest first (then by target id), never by chance: a recording replays the same flashes.
     if (!reducedMotion()) {

@@ -46,6 +46,26 @@ function needsLivingSource(spawn: TimelineSpawn): boolean {
  */
 export const MAX_LTK_SYSTEMS = 28, MAX_LTK_QUEUED = 64;
 /**
+ * Cue fields a variant play (playVariant: the batch-3 champions' casts and states) does not honour: it queues each cue as
+ * mapped, with no start from the primary target, no flight by distance, no together group, no own-life length and no
+ * variant or branch choice, all of which only play() applies. A cue naming one of them there plays without it, so such a
+ * cue belongs in a play() skill instead (12-01: Swain's onward crows were never drawn this way).
+ */
+export const VARIANT_UNSUPPORTED_FIELDS = ['fromPrimary', 'flightTicks', 'together', 'ownLife', 'variant', 'branch'] as const;
+/** The fields of VARIANT_UNSUPPORTED_FIELDS that `cues` name, each once. */
+export function variantUnsupported(cues: readonly TimelineCue[]): string[] {
+  return VARIANT_UNSUPPORTED_FIELDS.filter(field => cues.some(cue => cue[field] !== undefined));
+}
+const variantWarned = new Set<string>();
+/** Says once per variant and field that a variant play leaves a field out (VARIANT_UNSUPPORTED_FIELDS). */
+function warnVariantUnsupported(variant: string, cues: readonly TimelineCue[]): void {
+  for (const field of variantUnsupported(cues)) {
+    if (variantWarned.has(`${variant}:${field}`)) continue;
+    variantWarned.add(`${variant}:${field}`);
+    console.warn(`[vfx-ltk] variant '${variant}' names ${field}, which a variant play does not honour; it plays without it`);
+  }
+}
+/**
  * Runs that keep drawing without taking a system slot, at most OFF_SLOT_MAX of them at once (the earliest started); any
  * more hold a slot as before. All of them still hold their particles in the budget. Three kinds share this one room:
  * - a hold tail playing out (cue-overrides.ts PlayOut.hold; Fable 11-13: Gangplank's scorch held a slot through its 2.3 s
@@ -77,9 +97,12 @@ export const CRIT_FLASH_MAX = 4;
  * shared hit plays as the crit flash (not for keepHit champions), or the champion's own flash cue joins. A system `ready`
  * does not have keeps the cue as it was.
  */
-function critAttack(champion: string, cues: readonly TimelineCue[], flash: boolean, ready: (id: string) => boolean): TimelineCue[] {
+export function critAttack(champion: string, cues: readonly TimelineCue[], flash: boolean, ready: (id: string) => boolean): TimelineCue[] {
   const own = Object.hasOwn(CRIT_ATTACK_HIT.own, champion) ? CRIT_ATTACK_HIT.own[champion] : undefined;
-  const swap = (cue: TimelineCue, id: string | undefined) => id && ready(id) ? { ...cue, system: id } : cue;
+  const swap = (cue: TimelineCue, to: string | { readonly system: string; readonly bone: string } | undefined) => {
+    const id = typeof to === 'string' ? to : to?.system;
+    return id && ready(id) ? { ...cue, system: id, ...(typeof to === 'object' ? { bone: to.bone } : {}) } : cue;
+  };
   const out = cues.map(cue => (cue.action ?? 'cast') !== 'attack' ? cue
     : own?.swap && Object.hasOwn(own.swap, cue.system) ? swap(cue, own.swap[cue.system])
     : flash && cue.event === 'hit' && cue.system === CRIT_ATTACK_HIT.hit && !CRIT_ATTACK_HIT.keepHit.has(champion) ? swap(cue, CRIT_ATTACK_HIT.crit) : cue);
@@ -115,6 +138,12 @@ export const LTK_WARMING = { pending: 0 };
  * moment (overdue) or found no room and could not wait. Counting only; nothing reads them to decide.
  */
 export const LTK_RUN_STATS = { peakRunning: 0,
+  /**
+   * The pass degrade (LTK_PASS_DEGRADE_AT), dev reading only: frames drawn (`renderFrames`, idle ones too), frames where it
+   * left out a late distortion or soft pass a live system needed (`passDegradedFrames`), the length in frames of each finished
+   * stretch of such frames back to back (`passDegradeRuns`) and of the stretch still going (`passDegradeOpen`).
+   */
+  renderFrames: 0, passDegradedFrames: 0, passDegradeRuns: [] as number[], passDegradeOpen: 0,
   /** The most system slots (MAX_LTK_SYSTEMS) and the most shared-budget particles reserved at once (dev reading only). */
   peakSlots: 0, peakReserved: 0, started: {} as Record<string, number>, dropped: {} as Record<string, number>,
   /** Cues a cast played without, by `${system} ${reason}` (LtkSkipReason): the rest of that cast still played. */
@@ -170,6 +199,24 @@ export const MIN_RESERVE = 24;
  * c4ef93f3 as a blue-white band with a round hole; Fable 11-13).
  */
 export const LTK_PASS_DEGRADE_AT = 4;
+/** At most this many finished stretches are kept in LTK_RUN_STATS.passDegradeRuns (the oldest go first): a long session never grows it. */
+export const PASS_DEGRADE_RUNS_KEPT = 512;
+/** Closes the pass-degrade stretch counted in LTK_RUN_STATS (dev reading only). */
+function endDegradeRun(): void {
+  if (!LTK_RUN_STATS.passDegradeOpen) return;
+  const runs = LTK_RUN_STATS.passDegradeRuns; runs.push(LTK_RUN_STATS.passDegradeOpen); LTK_RUN_STATS.passDegradeOpen = 0;
+  if (runs.length > PASS_DEGRADE_RUNS_KEPT) runs.splice(0, runs.length - PASS_DEGRADE_RUNS_KEPT);
+}
+/**
+ * One drawn frame with systems live: the passes to draw (ltkRenderNeeds at the slots in use, so the pass degrade applies),
+ * counted in LTK_RUN_STATS as degraded when it left out a late distortion or soft pass one of them needed.
+ */
+export function ltkPassFrame(systems: readonly { readonly passes: LtkPassFlags }[], slots = systems.length): { early: boolean; late: boolean; soft: boolean } {
+  const needs = ltkRenderNeeds(systems, slots), wanted = ltkRenderNeeds(systems, 0);
+  if ((wanted.late && !needs.late) || (wanted.soft && !needs.soft)) { LTK_RUN_STATS.passDegradedFrames++; LTK_RUN_STATS.passDegradeOpen++; }
+  else endDegradeRun();
+  return needs;
+}
 export interface LtkPassFlags { readonly early: boolean; readonly late: boolean; readonly soft: boolean }
 export function ltkRenderNeeds(systems: readonly { readonly passes: LtkPassFlags }[], slots = systems.length): { early: boolean; late: boolean; soft: boolean } {
   const needs = { early: false, late: false, soft: false };
@@ -237,6 +284,11 @@ export interface LtkPlayOptions {
    * projectile from the caster still goes with the caster.
    */
   outlivesSource?: boolean;
+  /**
+   * The point this play's projectiles leave from, in place of their caster's bone: the place a rules projectile flies on
+   * from (Swain's onward crows leave the cell his target stood on, alive or not). Hits and the rest keep their own places.
+   */
+  fromPoint?: WorldPoint;
   /** This attack crits (its packetDamage, same tick and target): its shared hit plays as the crit flash (CRIT_ATTACK_HIT). */
   crit?: boolean;
   /** This play is a crit flash of its own (CRIT_SKILL_HIT): refused while CRIT_FLASH_MAX of them are out. */
@@ -932,6 +984,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       const catalog = catalogs.get(champion) ?? library;
       const available = catalog.index?.skills[variant];
       const cues = selectTimeline(champion, available?.filter(cue => (cue.action ?? 'cast') === action), id => !!catalog.get(id), !!available);
+      if (cues) warnVariantUnsupported(variant, cues);
       const source = findUnit(sourceId);
       if (!cues) return refuse('not-ready');
       if (!source?.alive || source.disposed) return refuse('caster-dead');
@@ -1103,7 +1156,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         // A projectile from the primary target's place (TimelineCue.fromPrimary) takes that place now: the main bomb that lands
         // there may kill it first. Without that unit it does not play.
         const fromUnit = spawn.fromId !== undefined ? findUnit(spawn.fromId) : undefined;
-        const from = spawn.fromPoint ?? (fromUnit && !fromUnit.disposed ? spawn.fromBone ? bonePoint(fromUnit.root, fromUnit.body, spawn.fromBone) : standingPoint(fromUnit.root) : undefined);
+        const from = spawn.fromPoint ?? (spawn.event === 'projectile' && context.fromPoint ? context.fromPoint : fromUnit && !fromUnit.disposed ? spawn.fromBone ? bonePoint(fromUnit.root, fromUnit.body, spawn.fromBone) : standingPoint(fromUnit.root) : undefined);
         if (spawn.fromId !== undefined && !from) continue;
         // A flight the rule timed (LtkPlayOptions.flightSeconds), else one by distance (TimelineCue.flightTicks), from where
         // caster and target stand now.
@@ -1541,10 +1594,11 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       if (!passes) return;
       // The optional engine must leave the ordinary board draw untouched while idle
       // (including missing-data fallback); no frame/depth target is needed then.
-      if (!running.size) { options.renderer!.render(scene as Scene, camera); return; }
+      LTK_RUN_STATS.renderFrames++;
+      if (!running.size) { endDegradeRun(); options.renderer!.render(scene as Scene, camera); return; }
       liveFx.length = 0;
       for (const { fx } of running) liveFx.push(fx);
-      passes.render(scene as Scene, camera, ltkRenderNeeds(liveFx, slotsNow(true)));
+      passes.render(scene as Scene, camera, ltkPassFrame(liveFx, slotsNow(true)));
     },
     get active() { return running.size; },
     /** System slots in use as MAX_LTK_SYSTEMS counts them, and as LTK_PASS_DEGRADE_AT counts them (long runs in the background included). */
