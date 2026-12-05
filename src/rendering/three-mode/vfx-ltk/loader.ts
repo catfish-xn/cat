@@ -1,5 +1,5 @@
 /** Browser resource boundary. System documents are the upstream resolved VfxSystem JSON, unchanged. */
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, type BufferGeometry, type Texture } from 'three';
+import { DataTexture, LinearMipmapLinearFilter, NoColorSpace, type BufferGeometry, type Texture } from 'three';
 import type { NamedAsset, VfxSystem, VfxValue } from './bindings';
 import { readVfxSystem } from './engine/parsing/readVfxSystem';
 import { drawnEmitters, type DrawnEmitter } from './rendering/utils/definitions';
