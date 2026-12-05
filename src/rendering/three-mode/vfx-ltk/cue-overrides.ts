@@ -10,7 +10,7 @@
  * measured against footage at the older 0.44 base, drawn as it was: a range in cells (ground rings, blasts, swipes).
  * `hugged(x)` is such a size that wraps or hugs a body (shields, binds, per-target splashes): it shrinks with the body.
  */
-import { strikeOffsetTicks, type TimelineCue } from './timeline';
+import { strikeOffsetTicks, type StrikeCurve, type TimelineCue } from './timeline';
 import { MALZAHAR_WAVE } from './malzahar-waves';
 import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
 import { BLEND_MODE, type BlendMode } from './engine/model/enums';
@@ -1120,6 +1120,11 @@ function noteOverride(key: string, missing: readonly string[]): void {
   console.warn(`[vfx-ltk] cue override '${key}' skipped: system(s) ${missing.join(', ')} not in the loaded index`);
 }
 
+/** Twisted Fate's side cards: each bows out a quarter of the distance to its side and comes back onto the target (our fit). */
+export const TF_CARD_BOW: readonly [StrikeCurve, StrikeCurve] = [
+  { control1: [-0.25, 0, 0.35], control2: [0, 0, 1] },
+  { control1: [0.25, 0, 0.35], control2: [0, 0, 1] },
+];
 /**
  * Cues added to a champion's list (exported or replaced above), each only when its system is in the loaded index.
  * For a layer the export never cued, where copying the champion's whole list into CUE_OVERRIDES would freeze the rest.
@@ -1143,6 +1148,13 @@ export const CUE_ADDITIONS: Readonly<Record<string, readonly TimelineCue[]>> = {
   // empower, so it refreshes the layer rather than stacking a second (refresh).
   mordekaiser: [
     { system: '3292fe09', action: 'cast', event: 'cast-start', delay: 0, duration: 10, stopAfter: 9.5, fadeOut: true, bone: chest, refresh: true },
+  ],
+  // Twisted Fate: his cast throws three cards (the rules settle a blue, a red and a yellow card on it), and the original shows
+  // three cards with long trails flying side by side into the enemies; the export cues only the red one. The yellow and blue
+  // flights leave and land with it, one bowed out to each side so the three read apart (the bow is our fit, not original data).
+  twistedfate: [
+    { system: 'c1ee471b', action: 'cast', event: 'projectile', delay: 0.2, duration: 0.4, travelSeconds: 0.4, bone: 'R_Hand', targetBone: chest, curve: TF_CARD_BOW[0] },
+    { system: 'e49f834b', action: 'cast', event: 'projectile', delay: 0.2, duration: 0.4, travelSeconds: 0.4, bone: 'R_Hand', targetBone: chest, curve: TF_CARD_BOW[1] },
   ],
 };
 export function cueAdditions(champion: string, systems: Readonly<Record<string, string>>): readonly TimelineCue[] {
