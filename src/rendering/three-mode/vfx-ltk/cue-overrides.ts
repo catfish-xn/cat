@@ -25,6 +25,9 @@ import { S13_TIMELINES, VI_LANDING } from './s13-timelines';
 import { elise as eliseBatch3 } from './batch3/elise';
 import { swain as swainBatch3 } from './batch3/swain';
 import { rell as rellBatch3 } from './batch3/rell';
+import { silco as silcoBatch3 } from './batch3/silco';
+/** The target bone Silco's jar hit hangs from: the body centre locator (CUE_OVERRIDES.silco). */
+export const SILCO_JAR_HIT_BONE = 'C_Buffbone_Glb_Center_Loc';
 
 const chest = 'C_BUFFBONE_GLB_CHEST_LOC';
 /** Seconds after Zeri's main-target spark that her bounces' sparks and arcs go off (fitted, not original data). */
@@ -535,6 +538,12 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // Rell's list as exported (her defence-steal hit 5fe3dc8a plays once per hit, as the asset does: a resistance cut shows
   // nothing more in the original, 11-25), her basic-attack hit on the target's chest like every attack hit named here (#627).
   rell: rellBatch3.rell!.map(cue => cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest } : cue),
+  // Silco's jar hit: on the target's feet its pink flash and mist drew under the board and only its ground layers showed
+  // (12-05). It hangs from each target's body centre, as that model carries it. A row here replaces
+  // his whole list, so his attack's hit and missile name the target's chest as every other attack cue must (Rell's row too).
+  silco: silcoBatch3.silco!.map(cue => cue.system === '2276fa35' ? { ...cue, bone: SILCO_JAR_HIT_BONE }
+    : cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest }
+    : cue.action === 'attack' && cue.event === 'projectile' ? { ...cue, targetBone: chest } : cue),
   // Steb's cast keeps its strike on the enemy only; his heal missile and heal ring play from his heal events
   // (CUE_EXTRA_SKILLS 'steb-share' / 'steb-heal'), never on the cast's enemy target.
   steb: [

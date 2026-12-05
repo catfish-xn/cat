@@ -1,7 +1,7 @@
 import { effectImportance } from '../src/rendering/three-mode/effect-budget';
 import { Camera, Group, Scene, Texture } from 'three';
 import { describe, expect, it } from 'vitest';
-import { CUE_ADDITIONS, CUE_EXTRA_SKILLS, CUE_OVERRIDES, VI_HAND_TRAIL, VI_SLAM_SYSTEMS, cueOverride } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { CUE_ADDITIONS, CUE_EXTRA_SKILLS, CUE_OVERRIDES, SILCO_JAR_HIT_BONE, VI_HAND_TRAIL, VI_SLAM_SYSTEMS, cueOverride } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { elise } from '../src/rendering/three-mode/vfx-ltk/batch3/elise';
 import { silco } from '../src/rendering/three-mode/vfx-ltk/batch3/silco';
 import { sevikaSkills } from '../src/rendering/three-mode/vfx-ltk/champions/sevika';
@@ -275,6 +275,17 @@ describe('reviewed vfx-ltk cue overrides', () => {
       const cone = sevikaSkills[skill].find(cue => cue.system === '5d6a1033' || cue.system === '83de8443')!;
       expect((cone.scale ?? 1) * cueSize(cone), skill).toBeCloseTo(SKILL_FX_SIZE, 12);
     }
+  });
+
+  it('hangs Silco\'s jar hit from the target\'s body centre, and otherwise keeps his exported cues', () => {
+    // On the target's feet the jar hit's pink flash and mist drew under the board (12-05).
+    const row = CUE_OVERRIDES.silco, exported = silco.silco;
+    expect(SILCO_JAR_HIT_BONE).toBe('C_Buffbone_Glb_Center_Loc');
+    expect(row.find(cue => cue.system === '2276fa35')).toEqual({ ...exported.find(cue => cue.system === '2276fa35'), bone: SILCO_JAR_HIT_BONE });
+    expect(row.find(cue => cue.system === '2b0232bc')).toEqual(exported.find(cue => cue.system === '2b0232bc'));
+    expect(row.map(cue => cue.system)).toEqual(exported.map(cue => cue.system));
+    expect(row.find(cue => cue.action === 'attack' && cue.event === 'hit')?.bone).toBe('C_BUFFBONE_GLB_CHEST_LOC');
+    expect(row.find(cue => cue.action === 'attack' && cue.event === 'projectile')?.targetBone).toBe('C_BUFFBONE_GLB_CHEST_LOC');
   });
 
   it('aligns projectile launch bones with mStartBoneName when present in the model', () => {
