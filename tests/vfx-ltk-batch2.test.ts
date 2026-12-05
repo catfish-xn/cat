@@ -370,8 +370,8 @@ describe('batch 2 runtime boundaries', () => {
   });
   it('the storm\'s end comes only from its own knock-ups, is kept once read, and is the latest of them', () => {
     const storms = new ViktorStorms();
-    const flying = (at: number, left: number) => { const lowered: number[] = []; return { flightNow: { at, left }, lowerFlight: (p: number) => { lowered.push(p); }, lowered }; };
-    const grounded = { flightNow: null, lowerFlight: () => { throw new Error('not in the air'); } };
+    const flying = (at: number, left: number) => { const lowered: number[] = []; return { flightNow: { at, left }, shapeFlight: (shape: { peakShare: number }) => { lowered.push(shape.peakShare); }, lowered }; };
+    const grounded = { flightNow: null, shapeFlight: () => { throw new Error('not in the air'); } };
     storms.cast('v', 2, ['a', 'b', 'c'], 10);
     const early = flying(.5, 3); storms.seen('a', early, 10.2); // in the air since before the cast: not this storm's
     expect(early.lowered).toEqual([]);

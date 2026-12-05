@@ -536,7 +536,7 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     const play = vi.spyOn(debug().ltk, 'play');
     const lift = () => (debug().pieces.get('b') as unknown as { control: { lift: number } }).control.lift;
     // A knock-up the rules keep on from 0.65 s to `settle` (fed with its seconds left each 50 ms tick, as BoardScene does).
-    const formAt = .65, settle = formAt + star + .5;
+    const formAt = .65, settle = formAt + star + 1; // 2 s and 3 s in the air, as his storms hold
     const flyTo = async (to: number) => {
       let peak = 0;
       for (let t = 0; t < to - 1e-9; t += .05) {
@@ -555,12 +555,16 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     const clockNow = () => elapsed;
     play.mockImplementation((...args) => { const options = args[4] as { skill?: string; channelSeconds?: number } | undefined;
       if (options?.skill === 'viktor-field' && fieldAt === undefined) { fieldAt = clockNow(); held = options.channelSeconds; } return true; });
-    let peak = 0;
+    let peak = 0; const lifts: [number, number][] = [];
     for (let t = 0; t < settle + .3 - 1e-9; t += .05) {
       const up = t >= formAt - 1e-9 && t < settle - 1e-9;
       listener.frame({ ...board, pieces: [viktor, up ? { ...enemy, control: 'airborne', controlSeconds: settle - t } : enemy] });
-      elapsed = t + .05; await advance(50); peak = Math.max(peak, lift());
+      elapsed = t + .05; await advance(50); peak = Math.max(peak, lift()); lifts.push([elapsed, lift()]);
     }
+    // It rises slowly (VIKTOR_STORM_FLIGHT.riseSeconds): half a second after it leaves the floor it is still short of the top.
+    const left = lifts.find(([, l]) => l > 0)![0];
+    expect(lifts.find(([at]) => at >= left + .3 - 1e-9)![1]).toBeLessThan(.8 * peak);
+    expect(lifts.find(([at]) => at >= left + 1 - 1e-9)![1]).toBeGreaterThan(.97 * peak);
     expect(normal).toBeGreaterThan(.9);
     expect(peak / normal).toBeCloseTo(VIKTOR_STORM_FLIGHT.peakShare, 1);
     expect(lift()).toBe(0); // landed on the storm's end

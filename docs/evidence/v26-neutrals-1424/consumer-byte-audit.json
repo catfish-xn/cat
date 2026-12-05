@@ -3028,9 +3028,9 @@
     },
     "tests/rendering3d-catchup.test.ts": {
       "previousBytes": 25182,
-      "currentBytes": 62229,
+      "currentBytes": 62697,
       "previousSha256": "2255836a1fafe4766ebc69c57cd2c6ed11d6eb77defa8f83dc2486cd747c412c",
-      "currentSha256": "a7d4235a23a3f967206aefc805e7e4021b74fab7a77d6cf430ba1f8e26c34c3f",
+      "currentSha256": "95b2d34521ffff2469793d492350f1d80a1c22b327d961047a2cf423a39b4fee",
       "firstDifferentByte": 1280
     },
     "tests/rendering3d-champion-arena-scale.test.ts": {
@@ -3472,9 +3472,9 @@
     },
     "tests/rendering3d-unit-control.test.ts": {
       "previousBytes": 2957,
-      "currentBytes": 17643,
+      "currentBytes": 18928,
       "previousSha256": "292cef5d2b6c513eab2c8fecd4e48ccc29ac1998f7c4d7b2dc2c00162c2462d0",
-      "currentSha256": "fa1153463ab80ec95d78545602064d3ef1b9928058eab3bc20cb9489d0121631",
+      "currentSha256": "9cf3aa051af18749f26299dcc74c2adcc19343b789a1ec12eef996dce6e78af8",
       "firstDifferentByte": 83
     },
     "tests/rendering3d-vi-grab.test.ts": {
@@ -4869,9 +4869,9 @@
     "tests/vfx-ltk-batch2.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 45138,
+      "currentBytes": 45171,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "f05e507fedfc0c40c36512e8eed4815a3b4b373692d40b613f111cc5a90a3ce3",
+      "currentSha256": "23e65991d716a1342bf695f9fbc42d11414a0cd74034864b7643de7c6b93d3f0",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-batch3.test.ts": {

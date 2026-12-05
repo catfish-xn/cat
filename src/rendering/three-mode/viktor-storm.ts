@@ -3,14 +3,14 @@ import { VIKTOR_STORM_FLIGHT } from './unit-control';
 /** What a storm watcher needs from a piece's control motion (unit-control.ts ControlMotion). */
 export interface StormFlight {
   readonly flightNow: { readonly at: number; readonly left: number } | null;
-  lowerFlight(peakShare: number): void;
+  shapeFlight(shape: { readonly peakShare: number; readonly riseSeconds?: number }): void;
 }
 
 /**
  * Viktor's storms between his cast and the moment his field goes up (display only). The rules give no storm length to the
  * display: it is read from the knock-ups the storm gives the enemies it took (each flight carries the rules' end, where the
  * feed knows it), so nothing here copies a rules number.
- * - Each such knock-up flies lower (VIKTOR_STORM_FLIGHT).
+ * - Each such knock-up flies lower and rises slower (VIKTOR_STORM_FLIGHT).
  * - The storm's end is the latest end among them, kept once read: an enemy that dies in the air does not take it back.
  * - `take` hands it to the field as seconds from now; with none read (every enemy fell before the storm formed, or a feed
  *   without knock-up lengths) the field plays its own length.
@@ -29,7 +29,7 @@ export class ViktorStorms {
       if (!storm.targets.has(id)) continue;
       const flight = control.flightNow;
       if (!flight || now - flight.at < storm.castAt - 1e-6) continue;
-      control.lowerFlight(VIKTOR_STORM_FLIGHT.peakShare);
+      control.shapeFlight(VIKTOR_STORM_FLIGHT);
       storm.end = Math.max(storm.end ?? -Infinity, now + flight.left);
     }
   }
