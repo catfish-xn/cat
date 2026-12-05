@@ -181,6 +181,11 @@ export const IRELIA_STANCE_FALLBACK_SECONDS = 4;
  */
 export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 6, tristana: 12, renata: 17 } as const);
 /**
+ * Seconds from Sett's cast to his slam, where his collision hits play and the enemies he drags meet (placeholder-renderer.ts
+ * startYank). The index's timing today; it follows the rules' wind-up once they settle his damage there.
+ */
+export const SETT_SLAM_SECONDS = 0.6;
+/**
  * Heimerdinger's rockets, one a rule strike (combat-g2-2.ts strikes once per rocket, all on the cast tick today): the k-th of
  * n leaves HEIMER_ROCKETS.launchTicks plus its stagger after the mana bar empties and lands flightTicks later, so it lands at
  * cast tick + heimerRocketLandTick(k, n). The stagger is 2.5 ticks a rocket (rounded), the whole volley squeezed into
@@ -758,10 +763,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   sett: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BUFFBONE_GLB_CENTER_LOC', delay: 0.2990000089009603, duration: 1.5 },
     { system: 'f7d4d344', action: 'cast', event: 'cast-start', delay: 0, duration: 0.6, bone: 'Buffbone_Glb_Ground_Loc' },
-    { system: '5c1a47f1', action: 'cast', event: 'hit', delay: 0.6, duration: 1 },
-    { system: 'c6d42f70', action: 'cast', event: 'hit', delay: 0.6, duration: 1 },
+    { system: '5c1a47f1', action: 'cast', event: 'hit', delay: SETT_SLAM_SECONDS, duration: 1 },
+    { system: 'c6d42f70', action: 'cast', event: 'hit', delay: SETT_SLAM_SECONDS, duration: 1 },
     { system: 'f7d4d344', action: 'cast', variant: 'single', event: 'cast-start', delay: 0, duration: 0.6, bone: 'Buffbone_Glb_Ground_Loc' },
-    { system: '2794d903', action: 'cast', variant: 'single', event: 'hit', delay: 0.6, duration: 1 },
+    { system: '2794d903', action: 'cast', variant: 'single', event: 'hit', delay: SETT_SLAM_SECONDS, duration: 1 },
   ],
   // Draven: his index list, plus his other hand's axe for every second empowered attack (variant empowered-alt, chosen in
   // batch1-events.ts), from his left hand, with the same hit.

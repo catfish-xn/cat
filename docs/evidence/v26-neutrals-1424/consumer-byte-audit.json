@@ -3347,6 +3347,14 @@
       "currentSha256": "81cdace56e137920466275fc494432e4b9495ac713a811ad35e37418c6e1e640",
       "firstDifferentByte": 60
     },
+    "tests/rendering3d-sett-yank.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 11395,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "6caf5ff801bcd3ece4f4c26cedd010d57183a219a7207e1e0e80b2737cfaf597",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-shop-original-skin.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
