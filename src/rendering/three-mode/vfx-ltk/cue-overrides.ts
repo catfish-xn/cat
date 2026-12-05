@@ -160,16 +160,16 @@ export const CAITLYN_COMET = {
 /**
  * One Air Raid shot drawn from the moment it is fired (the rules pick its centre then) to the moment it lands (its damage):
  * the aim line turns to the shot's centre and stays lit, a bullet runs along it, a pillar flashes on the centre, the comet
- * slants down and bursts there (CUE_EXTRA_SKILLS caitlyn-shot-fired). Seconds before the landing, measured from the official
- * showcase footage (Fable 12-05; 暂定, not original data).
+ * slants down and bursts there (CUE_EXTRA_SKILLS caitlyn-shot-line, caitlyn-shot-land). The rules' fire event says when it
+ * lands (landTick); the leads below are seconds before that landing, measured from the official showcase footage
+ * (Fable 12-05; 暂定, not original data).
  */
 export const CAITLYN_SHOT = {
   /**
-   * Seconds from a shot being fired to its landing. 测试桩 (12-06): the rules do not yet announce a shot before it lands;
-   * until they do (L2), the renderer treats a shot's damage tick as its fire (CAITLYN_FIRE_STUB, batch1-events.ts) and draws
-   * it landing this much later. Once the rules hold their own fire-to-landing time, this reads it instead.
+   * 测试桩 only (12-06): seconds from fire to landing for a shot the rules did not announce (CAITLYN_FIRE_STUB,
+   * batch1-events.ts), which is drawn as if fired on its damage tick. An announced shot lands when its event says.
    */
-  lands: 1.0,
+  stubLands: 1.0,
   /** The bullet leaves her rifle this long before the landing, and reaches the centre when the pillar flashes. */
   bullet: 0.5,
   /** The pillar on the centre flashes this long before the landing. */
@@ -475,23 +475,25 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
       travelSeconds: CAITLYN_COMET.fall, stopAfter: CAITLYN_COMET.fall, fadeOut: true, fromAbove: CAITLYN_COMET.from },
     { system: '8d6e1c2e', action: 'passive', event: 'hit', delay: CAITLYN_COMET.fall, duration: 1.5 },
   ],
-  // One Air Raid shot from its fire to its landing (CAITLYN_SHOT; batch1-events.ts caitlynShots), every cue at the shot's centre
-  // as it stood when the shot was fired.
-  'caitlyn-shot-fired': [
-    // The aim line, from her rifle to the centre, lit from the fire until the shot lands, then eased out.
+  // One Air Raid shot from its fire to its landing (CAITLYN_SHOT; batch1-events.ts caitlynShots), at the shot's centre as it
+  // stood when the shot was fired. The aim line goes up with the fire, from her rifle to the centre, and is lit until the
+  // shot lands: its nominal span here is stretched to the shot's own flight when it plays (flightSeconds).
+  'caitlyn-shot-line': [
     { system: '07ddb05a', action: 'passive', event: 'projectile', stationary: true, bone: CAITLYN_BARREL, targetBone: chest, delay: 0,
-      duration: CAITLYN_SHOT.lands + 0.1, travelSeconds: CAITLYN_SHOT.lands, stopAfter: CAITLYN_SHOT.lands, fadeOut: true },
-    // The bullet along the line.
-    { system: '480f2392', action: 'passive', event: 'projectile', bone: CAITLYN_BARREL, targetBone: chest, delay: CAITLYN_SHOT.lands - CAITLYN_SHOT.bullet,
+      duration: CAITLYN_SHOT.stubLands, travelSeconds: CAITLYN_SHOT.stubLands },
+  ],
+  // Its last moments, from the bullet leaving her rifle to the landing: played that long before the shot lands (delay).
+  'caitlyn-shot-land': [
+    // The bullet along the line, reaching the centre as the pillar flashes there.
+    { system: '480f2392', action: 'passive', event: 'projectile', bone: CAITLYN_BARREL, targetBone: chest, delay: 0,
       duration: CAITLYN_SHOT.bullet - CAITLYN_SHOT.pillar + 0.1, travelSeconds: CAITLYN_SHOT.bullet - CAITLYN_SHOT.pillar,
       stopAfter: CAITLYN_SHOT.bullet - CAITLYN_SHOT.pillar, fadeOut: true },
-    // The pillar on the centre.
-    { system: '247720fe', action: 'passive', event: 'hit', delay: CAITLYN_SHOT.lands - CAITLYN_SHOT.pillar, duration: 1 },
+    { system: '247720fe', action: 'passive', event: 'hit', delay: CAITLYN_SHOT.bullet - CAITLYN_SHOT.pillar, duration: 1 },
     // The comet, slanting down from the upper left as before, and its burst when it lands.
-    { system: '92bbeaf7', action: 'passive', event: 'projectile', targetBone: ground, delay: CAITLYN_SHOT.lands - CAITLYN_SHOT.comet,
+    { system: '92bbeaf7', action: 'passive', event: 'projectile', targetBone: ground, delay: CAITLYN_SHOT.bullet - CAITLYN_SHOT.comet,
       duration: CAITLYN_SHOT.comet + CAITLYN_COMET.linger, travelSeconds: CAITLYN_SHOT.comet, stopAfter: CAITLYN_SHOT.comet, fadeOut: true,
       fromAbove: CAITLYN_COMET.from },
-    { system: '8d6e1c2e', action: 'passive', event: 'hit', delay: CAITLYN_SHOT.lands, duration: 1.5 },
+    { system: '8d6e1c2e', action: 'passive', event: 'hit', delay: CAITLYN_SHOT.bullet, duration: 1.5 },
   ],
   // 3 stars (twenty shots): every shot bursts, shorter; every other shot also shows its comet.
   'caitlyn-shot-3': [
