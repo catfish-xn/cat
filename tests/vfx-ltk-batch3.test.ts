@@ -125,7 +125,12 @@ describe('batch 3 display lifecycle', () => {
     const controller = createBatch3Vfx(runtime as unknown as ReturnType<typeof createLtkRuntime>, scene, id => id === 's' ? source : target,
       { load: async () => ({ scene: new Group(), animations: [], animationNames: {}, placeholder: false, release: vi.fn() }) });
     controller.event(event({ type: 'cast', tick: 1, sourceId: 's', targetIds: ['t'] }), true);
-    controller.update(SILCO_MINIONS_AFTER + .01);
+    // Ordinary frames: up to a frame short of the jar's hit (nothing yet), then the one frame they come out on. A single
+    // frame is far too short for them to walk over from Silco, so where they stand now is where they came out.
+    const frame = 0.016;
+    controller.update(SILCO_MINIONS_AFTER - frame / 2);
+    expect(scene.children.filter(child => child.userData.visualProxy)).toHaveLength(0);
+    controller.update(frame);
     const shown = scene.children.filter(child => child.userData.visualProxy);
     expect(shown).toHaveLength(4);
     for (const proxy of shown) {
@@ -134,9 +139,9 @@ describe('batch 3 display lifecycle', () => {
       expect(proxy.position.distanceTo(source.root.position)).toBeGreaterThan(500);
       expect(proxy.scale.x).toBeCloseTo(SPAWN_GROW_FROM);
     }
-    controller.update(SILCO_MINION_GROW / 2);
+    for (let t = 0; t < SILCO_MINION_GROW / 2; t += frame) controller.update(frame);
     for (const proxy of shown) { expect(proxy.scale.x).toBeGreaterThan(SPAWN_GROW_FROM); expect(proxy.scale.x).toBeLessThan(1); }
-    controller.update(SILCO_MINION_GROW);
+    for (let t = 0; t < SILCO_MINION_GROW; t += frame) controller.update(frame);
     for (const proxy of shown) expect(proxy.scale.x).toBe(1);
   });
   it('a summon placed without a target spot still starts beside its owner at full size', () => {
