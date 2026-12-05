@@ -40,6 +40,8 @@ export interface BoardPiece {
   readonly items?: readonly { readonly id: string; readonly icon: string | null; readonly stacks?: number; readonly maxStacks?: number | null }[];
   /** Crowd control on it in the shown combat (presentation/control-display.ts): 'airborne' is a knock-up; absent when none. */
   readonly control?: 'stun' | 'airborne';
+  /** A knock-up's seconds left by the rules this frame (display only), where the scene knows them (offline); else absent. */
+  readonly controlSeconds?: number;
 }
 export interface BoardMeters { readonly hp: number; readonly maxHp: number; readonly mana: number; readonly maxMana: number; readonly shield: number }
 export interface BoardFrame {
