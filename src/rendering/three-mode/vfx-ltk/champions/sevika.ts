@@ -81,6 +81,8 @@ export const sevikaSkills: Record<string, readonly TimelineCue[]> = {
   // High Roller slot machine (14.24 map22.bin Maps/Shipping/Map22/Particles/set13/TFT13_Lieutenant_Base_Slots*_Mirrored): the
   // frame high over her (its transform), the reels locking one after another and the result flash last, all gone soon
   // after. The result layers place their own emitters as high up (EmitterPosition), so they play on her as they are.
+  // Known difference (12-02): the machine fades about 0.1 s later than the original's (量自正式服画面，非原版数据); kept
+  // until its fade is measured on live footage.
   'sevika-slots': [{ system: SLOTS, event: 'cast-start', bone: SLOT_BONE, lift: SLOT_LIFT, delay: 0, duration: SLOT_SECONDS }],
   ...Object.fromEntries(Object.entries(SLOT_LAYERS).map(([result, system]) =>
     [`sevika-slots-${result}`, [{ system, event: 'cast-start', bone: SLOT_BONE, lift: SLOT_LIFT, delay: 0, duration: SLOT_SECONDS }] as const])),

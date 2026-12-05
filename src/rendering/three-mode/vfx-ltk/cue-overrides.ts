@@ -183,9 +183,9 @@ export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 
 /**
  * Heimerdinger's rockets, one a rule strike (combat-g2-2.ts strikes once per rocket, all on the cast tick today): the k-th of
  * n leaves HEIMER_ROCKETS.launchTicks plus its stagger after the mana bar empties and lands flightTicks later, so it lands at
- * cast tick + heimerRocketLandTick(k, n). The first rocket keeps the launch, flight and hit of the exported cue; the
- * stagger is 1 tick a rocket, the whole volley squeezed into 9 ticks (0.45 s) when it has
- * more than 10 rockets. A cast draws at most `shown` rockets (its later strikes play only their hits, on the same stagger),
+ * cast tick + heimerRocketLandTick(k, n). The stagger is 2.5 ticks a rocket (rounded), the whole volley squeezed into
+ * 10 ticks (0.5 s) when it has more than 5 rockets; launch, stagger and flight were fitted to one official-server sample on
+ * 12-01 (the rules' HEIMER_ROCKET_TIMING, not original data). A cast draws at most `shown` rockets (its later strikes play only their hits, on the same stagger),
  * and every Heimerdinger together queues at most `tickCap` rockets on one rule tick, so several casting at once do not crowd
  * other effects out (11-19 Windows hrB). So a 3-star cast, and the extra rocket each later cast adds, look like a 2-star first
  * cast's five: a known difference. The strikes past `shown` play neither rocket nor hit (their damage numbers still show).
@@ -199,7 +199,7 @@ export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 
  * (Fable 11-19 (b), L2), the rules side gets a copy in src/simulation/cast-windup.ts beside CAST_WINDUP_TICKS, and a test
  * checks the two stay equal (as vfx-ltk-windup-hits does for CAST_WINDUP_TICKS) so neither side changes alone.
  */
-export const HEIMER_ROCKETS = Object.freeze({ launchTicks: 4, flightTicks: 10, staggerTicks: 1, spreadTicks: 9, shown: 5, tickCap: 8, rocketScale: 1.5, rocketBrightness: 2,
+export const HEIMER_ROCKETS = Object.freeze({ launchTicks: 2, flightTicks: 17, staggerTicks: 2.5, spreadTicks: 10, shown: 5, tickCap: 8, rocketScale: 1.5, rocketBrightness: 2,
   hitTickCap: 8, hitMergeTicks: 3 } as const);
 /** The rule tick, counted from the cast, on which Heimerdinger's k-th of n rockets lands (HEIMER_ROCKETS). */
 export function heimerRocketLandTick(k: number, n: number): number {
@@ -207,6 +207,29 @@ export function heimerRocketLandTick(k: number, n: number): number {
 }
 /** The rules' DRMUNDO_BLAST_AFTER_PULSE_TICKS (src/simulation/cast-windup.ts), mirrored like CAST_WINDUP_TICKS (rendering3d-timed-form checks it). */
 export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
+/**
+ * Viktor's storm field: the original's whole-board burst and the purple field it leaves come about 1 s after his cast, while
+ * his storm holds the enemies up, and stay through the storm's end (12-01, gKiMLVZyNMs 1-star, 24 fps: burst at +1.06 s,
+ * field still there at +2.7 s, the storm's end striking about +2.5 s). Seconds after the cast; a fitted value measured from
+ * official-server footage, not original data. It played at the storm's end before.
+ */
+export const VIKTOR_FIELD_DELAY = 1.05;
+/**
+ * When his storm ends and strikes, in seconds after his cast, by star: the rules' forming lead (VIKTOR_STORM_FORM_TICKS, 12-01)
+ * plus how long it holds the enemies up (the rules' StunSeconds, unchanged); combat-six-cost.ts. Mirrored as CAST_WINDUP_TICKS is
+ * (tests/vfx-ltk-batch2.test.ts checks it against the rules): the field is ended at this time at the latest, even when no strike
+ * comes (every enemy fell first). Was { 1: 2, 2: 3, 3: 30 } before the forming lead.
+ */
+export const VIKTOR_STORM_SECONDS: Readonly<Record<1 | 2 | 3, number>> = { 1: 2.65, 2: 3.65, 3: 30.65 };
+/** The shorter field's own length (its cut, as approved 11-08): it is never taken off before this. */
+export const VIKTOR_FIELD_OWN_SECONDS = 2.1;
+/**
+ * When the field ends, in seconds after his cast: its own length, or the storm's end when that is later (it never leaves the
+ * board empty before the strike), and never later than the storm's scheduled end beyond its own length.
+ */
+export const viktorFieldEnd = (stormSeconds: number) => Math.max(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS, stormSeconds);
+/** The 3-star field runs at most to his 3-star storm's scheduled end (the strike ends it first: CUE_RULE_STOPS). */
+export const VIKTOR_FIELD_3STAR_SECONDS = VIKTOR_STORM_SECONDS[3] - VIKTOR_FIELD_DELAY;
 /** The rules' jab count of Violet's cast (src/simulation/cast-windup.ts VIOLET_JAB_TICKS.length), mirrored as CAST_WINDUP_TICKS
  * is (tests/vfx-ltk-violet-jab.test.ts checks it): her cast's first damage packets are its jabs, the next its uppercut. */
 export const VIOLET_JABS = 2;
@@ -266,6 +289,16 @@ export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const
 /** Zyra's vines on the targets they root (CUE_EXTRA_SKILLS zyra-vines): sizes fitted to a live-server 2-star cast, not original data. */
 export const ZYRA_VINE_SIZE = { vines: 0.2, roots: 0.6, spikes: 0.5 } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Swain's back-row crows (rules 'swain-crow' / 'swain-crow-onward'; batch2-bridge.ts): the whole crow system 3d2697ac (its
+  // smoke and red flash, with the trail 9ad716c2 it carries, Fable 11-21). On the rules' launch at his target, a flock: one
+  // crow on each curved flight the game's own data gives his crows (assetCurves; straight, once, where the loaded index has
+  // none), starting together. On each onward launch, one crow straight from the cell his target stood on to that enemy.
+  // Every crow flies the rules' flight; each hit plays as its crow lands ('swain-crow-hit').
+  // Known difference (12-01): how many crows the original's flock has could not be counted from the test-server footage
+  // (four or five seen at once at most); we fly one on each curve the game's data gives.
+  'swain-crow': [{ system: '3d2697ac', action: 'cast', event: 'projectile', delay: 0, duration: .6, travelSeconds: .4, assetCurves: true, together: 'crows' }],
+  'swain-crow-onward': [{ system: '3d2697ac', action: 'cast', event: 'projectile', delay: 0, duration: .6, travelSeconds: .4 }],
+  'swain-crow-hit': [{ system: '7d6cdec7', action: 'cast', event: 'hit', delay: 0, duration: swainBatch3['swain-back']!.find(cue => cue.system === '7d6cdec7')!.duration }],
   // Sevika's punch hits, on the rules' landing of her fist (champions/sevika.ts, batch2-bridge.ts).
   'sevika-punch-hit': sevikaSkills['sevika-punch-hit']!,
   // Rumble's missiles (RUMBLE_MISSILE; placeholder-renderer.ts): on each cell of his row the renderer picks (rumble-row.ts
@@ -363,6 +396,12 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
     { system: '9d35c42d', action: 'passive', event: 'link', delay: 0, duration: 0.28, bone: chest, targetBone: chest },
     { system: '065c16b8', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest },
   ],
+  // Viktor (batch2-bridge.ts): his storm field, VIKTOR_FIELD_DELAY after his cast, on the board (the 3-star one its own).
+  'viktor-field': viktorSkills['viktor-slam'].filter(cue => cue.system === 'c4ef93f3').map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY })),
+  // The 3-star field's own layers live as long as his 3-star storm holds the enemies up, so it plays at its own length and is
+  // taken off when the storm ends (CUE_RULE_STOPS viktorSlamLanded), not cut like the shorter field.
+  'viktor-field-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system === 'efdd9461')
+    .map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY, duration: VIKTOR_FIELD_3STAR_SECONDS, stopAfter: undefined })),
   // Violet: the pink hit on her target as each jab of her cast lands (batch2-bridge.ts, the rules' jab packets). Her cast's
   // export plays this hit only with the uppercut; the original's footage flashes it on each jab as well.
   'violet-jab': [{ system: '31193cf8', action: 'cast', event: 'hit', bone: chest, delay: 0, duration: 1.5 }],
@@ -490,10 +529,9 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // Elise's front-row cast as exported (batch3/elise.ts, baked into the asset index), with the Cocoon hit 6d6525e8 playing to its
   // system's own end instead of the default: no rule event ends it (11-15).
   'elise-front': eliseBatch3['elise-front']!.map(cue => cue.system === '6d6525e8' ? { ...cue, duration: 2.1 } : cue),
-  // Swain's back-row cast as exported (batch3/swain.ts, baked into the asset index), its crow flying as the whole crow
-  // system 3d2697ac (its smoke and red flash, with the crow 9ad716c2 that system carries) rather than the bare crow, and
-  // to the primary target only for now; the nearby targets get none until the look is judged (Fable 11-21).
-  'swain-back': swainBatch3['swain-back']!.map(cue => cue.system === '9ad716c2' ? { ...cue, system: '3d2697ac', primary: true } : cue),
+  // Swain's back-row cast as exported (batch3/swain.ts, baked into the asset index), its own effect only: his crows and
+  // their hits play from the rules' crows (CUE_EXTRA_SKILLS 'swain-crow', 'swain-crow-onward', 'swain-crow-hit').
+  'swain-back': swainBatch3['swain-back']!.filter(cue => cue.system !== '9ad716c2' && cue.system !== '7d6cdec7'),
   // Rell's list as exported (her defence-steal hit 5fe3dc8a plays once per hit, as the asset does: a resistance cut shows
   // nothing more in the original, 11-25), her basic-attack hit on the target's chest like every attack hit named here (#627).
   rell: rellBatch3.rell!.map(cue => cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest } : cue),
@@ -996,6 +1034,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // asset index's copy stands them on her feet.
   ...Object.fromEntries(Object.entries(sevikaSkills).filter(([key]) => key.startsWith('sevika-slots'))),
   viktor: viktorSkills.viktor,
+  // His storm's end keeps only its strike on each enemy; the board field moved to VIKTOR_FIELD_DELAY after his cast
+  // (CUE_EXTRA_SKILLS viktor-field), so the end no longer bursts the board a second time.
+  'viktor-slam': viktorSkills['viktor-slam'].filter(cue => cue.system !== 'c4ef93f3'),
+  'viktor-slam-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system !== 'efdd9461'),
   warwick: warwickSkills.warwick,
   // Exported to the asset index (0c59) and repeated as exported, but for the cast's W_Mis rocket and W_Tar hit: one each
   // per rule strike (perStrike), staggered by HEIMER_ROCKETS and each flying its own side-then-in curve to its own target,
@@ -1127,6 +1169,14 @@ export const UNPINNED_BEAM_SYSTEMS: Readonly<Record<string, string>> = {
  * Emitters of a system left undrawn, by emitter name: an emitter meant to flash once at the cast that glares for the
  * whole of a stretched cue, or one measured to draw wrong on the board and held back until it is checked.
  */
+/**
+ * Attached-mesh emitters that name a static mesh of their own (loader.ts attachedMeshOfItsOwn), drawn as that mesh instead
+ * of being left undrawn, by system. A whitelist (Fable 11-24, after a scan of every exported system): only Renata's crit
+ * missile body is drawn. Sevika's punch-hit bubble, the other such case, stays muted (MUTED_EMITTERS).
+ */
+export const ATTACHED_OWN_MESH_DRAWN: Readonly<Record<string, readonly string[]>> = {
+  d7729373: ['Alpha_Bullet', 'Add_Bullet'],
+};
 export const MUTED_EMITTERS: Readonly<Record<string, readonly string[]>> = {
   // Nunu R_Cas runs for the 3 s channel (authored far shorter). Its two white ground flashes kept a radial glare in the middle
   // of the pool the whole time; in 14.24 the channel is a dim green mist and only the blast (R_full_explo) flares
@@ -1178,13 +1228,17 @@ export interface PlayOut {
  * original's: `keepHit` champions keep the plain hit on a crit. Skill crits are not bound here yet.
  */
 export const CRIT_ATTACK_HIT: Readonly<{ hit: string; crit: string; keepHit: ReadonlySet<string>;
-  /** A champion's own crit variants: `swap` replaces its attack systems on a crit, `flash` is its crit flash cue when its hit is its own. */
-  own: Readonly<Record<string, { readonly swap?: Readonly<Record<string, string>>; readonly flash?: TimelineCue }>> }> = {
+  /** A champion's own crit variants: `swap` replaces its attack systems on a crit (a system, or a system and the bone it
+   * leaves from), `flash` is its crit flash cue when its hit is its own. */
+  own: Readonly<Record<string, { readonly swap?: Readonly<Record<string, string | { readonly system: string; readonly bone: string }>>; readonly flash?: TimelineCue }>> }> = {
   hit: '0f2af66b', crit: '2436e086', keepHit: new Set(['cassiopeia', 'renata', 'swain', 'zeri']),
   own: {
     // Warwick: his hit is his own slash, so the crit flash plays on the target beside it at the slash's moment. His own crit
     // swipe (BA_Swipe_crit 94adb056 in place of 6b46d17d) waits for the original's footage (Fable 11-17): not swapped here.
     warwick: { flash: { system: '2436e086', action: 'attack', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.2, duration: 1 } },
+    // Renata: a crit flies her crit missile in place of her plain one, from the bone her crit leaves from (her spell data),
+    // with the plain shot's timing; her hit stays (keepHit). Fable 11-21.
+    renata: { swap: { '06e90178': { system: 'd7729373', bone: 'Shield' } } },
   },
 };
 /**
@@ -1410,7 +1464,7 @@ export const CUE_RULE_STOPS = {
   // when her own layer ends (the runtime's stopSystemsOnSelf). Her bubbles on allies are not touched.
   abilityShieldEndedOnSelf: { systems: { 'lux-ability': ['44c9516a'] }, on: 'self' },
   // Viktor's board-wide warning goes when his slam lands (the ability's later direct magic hit, batch2-bridge.ts).
-  viktorSlamLanded: { systems: ['12ac9712'], on: 'source' },
+  viktorSlamLanded: { systems: ['12ac9712', 'efdd9461'], on: 'source' },
   // Malzahar's E mark goes when its target's shred ends (statusChanged kind shred, an end reason).
   shredEnded: { systems: ['88a717e0'], on: 'target' },
   // A champion's own status from its cast ends (statusChanged on that unit, an end reason): Leona's damage reduction.

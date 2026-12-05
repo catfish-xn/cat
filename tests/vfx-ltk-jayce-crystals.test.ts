@@ -79,10 +79,17 @@ describe('Jayce crystals follow the rules\' events', () => {
     runRealCombat(units, 400, (_state, events) => { shown.push(...events); }, 99);
     const crystals = shown.filter(e => e.type === 'jayceCrystal' && e.unitId === 'me');
     expect(crystals.length).toBeGreaterThan(0);
-    const open = new Map<string, any>();
+    const open = new Map<string, any>(), thrown = new Map<string, any>();
     for (const e of crystals) {
       const key = `${e.unitId}:${e.crystal}`;
-      if (e.phase === 'landed') { expect(open.has(key)).toBe(false); open.set(key, e); continue; }
+      // 12-01 (rules jayceCrystals v2): each crystal is first announced as thrown on the cast tick, with the cell it lands on.
+      if (e.phase === 'thrown') { thrown.set(key, e); continue; }
+      if (e.phase === 'landed') {
+        expect(open.has(key)).toBe(false);
+        expect(thrown.get(key), `crystal ${e.crystal} landed without being thrown`).toBeDefined();
+        expect(e.cell).toEqual(thrown.get(key).cell); expect(e.tick).toBeGreaterThan(thrown.get(key).tick);
+        thrown.delete(key); open.set(key, e); continue;
+      }
       const landed = open.get(key);
       expect(landed, `crystal ${e.crystal} exploded without landing`).toBeDefined();
       expect(e.cell).toEqual(landed.cell); expect(e.tick).toBeGreaterThan(landed.tick);
