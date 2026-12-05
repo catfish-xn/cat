@@ -47,6 +47,7 @@ describe("Sett's cast in the real mountRenderer3d: enemies he grabs that already
   let scene: Scene, camera: PerspectiveCamera, controls: BoardControls;
   let now: number, nextId: number, callbacks: Map<number, FrameRequestCallback>;
   let play: MockInstance | undefined;
+  let reducedMotionOn = false;
   const leases: ModelLease[] = [];
 
   beforeEach(async () => {
@@ -105,15 +106,17 @@ describe("Sett's cast in the real mountRenderer3d: enemies he grabs that already
   }
   async function mount(): Promise<void> {
     const renderer = await import('../src/rendering/three-mode/placeholder-renderer');
+    renderer.useReducedMotion(() => reducedMotionOn);
     renderer.useBoardFeed({ subscribe(next) { listener = next; return () => {}; }, controls: () => controls, legendControls: () => null });
     mounted = await renderer.mountRenderer3d({ clientWidth: 800, clientHeight: 600, append() {} } as unknown as HTMLElement, { assetBase: '/memory/' });
     advance(1);
   }
   // Board cells as the renderer lays them out (hex-layout.ts): odd rows half a cell to the right.
   const cellWidth = Math.sqrt(3) * 34, at = (col: number, row: number) => ({ x: 50 + cellWidth * (col + (row % 2) / 2), y: 50 + 34 * 1.5 * row });
-  async function setUp(foes: { id: string; model: string; col: number; row: number }[]) {
+  async function setUp(foes: { id: string; model: string; col: number; row: number }[], reduced = false) {
     const models = new Map([['sett', model('sett')], ...foes.map(f => [f.model, model(f.model)] as const)]);
     vi.spyOn(core.ModelCache.prototype, 'load').mockImplementation(async id => models.get(id)!);
+    reducedMotionOn = reduced;
     await mount();
     const pieces = [piece({ id: 'st', definitionId: 'sett', ...at(2, 5) }), ...foes.map(f => piece({ id: f.id, definitionId: f.model, team: 'enemy', ...at(f.col, f.row) }))];
     listener.frame(frame(pieces, true)); await Promise.resolve(); await Promise.resolve(); advance(1);
@@ -139,6 +142,8 @@ describe("Sett's cast in the real mountRenderer3d: enemies he grabs that already
     expect(slam.b.distanceTo(b0)).toBeGreaterThanOrEqual(cellWidth * SETT_YANK.least * 0.95);
     // They touch: about SETT_YANK.apart cells between their spots, far nearer than their cells (one cell apart).
     expect(slam.a.distanceTo(slam.b)).toBeLessThan(cellWidth * (SETT_YANK.apart + 0.1));
+    // ... but not run into one another: their spots stay about SETT_YANK.apart cells apart.
+    expect(slam.a.distanceTo(slam.b)).toBeGreaterThan(cellWidth * (SETT_YANK.apart - 0.1));
     // In front of him, nearer him than their cells.
     expect(slam.a.clone().add(slam.b).multiplyScalar(0.5).distanceTo(s)).toBeLessThan(a0.clone().add(b0).multiplyScalar(0.5).distanceTo(s));
     // Before the drag starts they stand on their cells; after it they are back.
@@ -158,5 +163,15 @@ describe("Sett's cast in the real mountRenderer3d: enemies he grabs that already
     expect(flat(worldOf('model-vi')).distanceTo(far0)).toBeLessThan(1);
     advance(1000);
     expect(flat(worldOf('model-zeri')).distanceTo(a0)).toBeLessThan(1);
+  }, 30000);
+  it('with reduced motion nobody is dragged', async () => {
+    await setUp([{ id: 'f1', model: 'zeri', col: 3, row: 4 }, { id: 'f2', model: 'vi', col: 2, row: 4 }], true);
+    const a0 = flat(worldOf('model-zeri')), b0 = flat(worldOf('model-vi'));
+    listener.events([cast(10, ['f1', 'f2'])] as unknown as DisplayCombatEvent[]); await Promise.resolve();
+    for (let t = 0; t <= 1400; t += 20) {
+      advance(20);
+      expect(flat(worldOf('model-zeri')).distanceTo(a0)).toBeLessThan(1);
+      expect(flat(worldOf('model-vi')).distanceTo(b0)).toBeLessThan(1);
+    }
   }, 30000);
 });
