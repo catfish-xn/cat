@@ -19,16 +19,6 @@ export const CAST_LUNGE: Readonly<Record<string, CastLungeSpec>> = {
 
 export const castLungeFor = (definitionId: string): CastLungeSpec | undefined => CAST_LUNGE[definitionId];
 
-/**
- * Sett's grab on an enemy already beside him (display only): the rules pull a farther enemy to his side (a movement the
- * board draws as a hop) but leave one already beside him where it stands, so nothing showed his "drag them together". That
- * enemy's body is drawn yanked this share of the way into him, held through his slam and let back to its cell, all within
- * `seconds` (its cell, root and bars' spot are unchanged). Our own choice (自定，非原版), sized so the bodies meet.
- */
-export const SETT_YANK: CastLungeSpec & { readonly beside: number } = { ratio: 0.35, seconds: 1.2,
-  /** Board cells within which an enemy counts as beside him (one cell apart, with room for its drawn spot). */
-  beside: 1.25 };
-
 /** Shares of the duration spent going out and coming back; the rest is the hold at the far point. */
 const OUT = 0.3, BACK = 0.4;
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
@@ -54,4 +44,66 @@ export class CastLunge {
     const reach = lungeReach(this.elapsed, this.seconds);
     return { x: this.dx * reach, z: this.dz * reach };
   }
+}
+
+/**
+ * Sett's grab on the enemies already beside him (display only): the rules pull a farther enemy to his side (a movement the
+ * board draws as a hop) but leave one already beside him where it stands, so nothing showed his "drag them together". Their
+ * bodies are drawn dragged off their cells to a spot just in front of him, meeting each other (or his slam, when he holds
+ * one) on his slam, held a moment and let back to their cells (cells, roots and bars' spots are unchanged). Sizes and
+ * timing in cells and seconds are our own choice (自定，非原版).
+ */
+export const SETT_YANK = {
+  /** Cells in front of him where they meet. */
+  front: 0.5,
+  /** Cells between the two bodies' spots where they meet (they touch). */
+  apart: 0.45,
+  /** Cells each body is dragged at the least. */
+  least: 0.5,
+  /** Seconds before his slam the drag starts; held after it; back to the cell. */
+  lead: 0.3, hold: 0.15, back: 0.35,
+  /** Board cells within which an enemy counts as beside him (one cell apart, with room for its drawn spot). */
+  beside: 1.25,
+} as const;
+
+/** Share of the way to the meeting spot `elapsed` seconds after the cast, the slam `slam` seconds in; 0 before and after. */
+export function yankReach(elapsed: number, slam: number): number {
+  const start = Math.max(0, slam - SETT_YANK.lead), held = slam + SETT_YANK.hold, end = held + SETT_YANK.back;
+  if (elapsed <= start || elapsed >= end) return 0;
+  // Dragged: slow off the cell, fastest into the meet (being pulled), then let back eased.
+  if (elapsed < slam) { const t = (elapsed - start) / (slam - start || 1); return t * t; }
+  if (elapsed < held) return 1;
+  const t = (elapsed - held) / SETT_YANK.back;
+  return 1 - (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+}
+
+/** One drag in flight: a board-plane offset (x, z) to the meeting spot, scaled by yankReach. */
+export class SettYank {
+  private elapsed = 0;
+  constructor(readonly dx: number, readonly dz: number, readonly slam: number) {}
+  update(seconds: number): { x: number; z: number } | null {
+    this.elapsed += seconds;
+    if (this.elapsed >= this.slam + SETT_YANK.hold + SETT_YANK.back) return null;
+    const reach = yankReach(this.elapsed, this.slam);
+    return { x: this.dx * reach, z: this.dz * reach };
+  }
+}
+
+/**
+ * Where each of `targets` (board-plane points beside him at `sett`) is dragged to, as offsets from its own spot: to the
+ * spot `front` cells in front of him (toward their middle), side by side `apart` cells, each at least `least` cells.
+ */
+export function yankOffsets(sett: { x: number; z: number }, targets: readonly { x: number; z: number }[], cell: number): { x: number; z: number }[] {
+  if (!targets.length) return [];
+  const mx = targets.reduce((a, t) => a + t.x, 0) / targets.length - sett.x, mz = targets.reduce((a, t) => a + t.z, 0) / targets.length - sett.z;
+  const len = Math.hypot(mx, mz) || 1, ux = mx / len, uz = mz / len, px = -uz, pz = ux;
+  const fx = sett.x + ux * SETT_YANK.front * cell, fz = sett.z + uz * SETT_YANK.front * cell;
+  const side = (t: { x: number; z: number }) => Math.sign((t.x - sett.x) * px + (t.z - sett.z) * pz) || 1;
+  return targets.map(t => {
+    const half = targets.length > 1 ? side(t) * SETT_YANK.apart * cell / 2 : 0;
+    let dx = fx + px * half - t.x, dz = fz + pz * half - t.z;
+    const d = Math.hypot(dx, dz), least = SETT_YANK.least * cell;
+    if (d > 0 && d < least) { dx *= least / d; dz *= least / d; }
+    return { x: dx, z: dz };
+  });
 }

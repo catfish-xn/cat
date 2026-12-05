@@ -67,14 +67,14 @@ import { ENVELOPE_ACTIONS, LOOPING_ACTIONS, HOVERING_MODELS, animationEnvelope, 
 import { FEET_IN_PLACE_CLIPS, feetInPlace, rescaleModelGrounding, updateModelGrounding } from './model-grounding';
 import { OverheadFollow, castMovesBars, missingCastTravelClips, overheadHeights } from './overhead-follow';
 import { CAST_AIMED_UNITS, HeadingTurn, desiredHeading, headingToward, restHeading } from './unit-facing';
-import { CastLunge, castLungeFor, SETT_YANK } from './cast-lunge';
+import { CastLunge, castLungeFor, SETT_YANK, SettYank, yankOffsets } from './cast-lunge';
 import { CARRY_HOLDS, CarryMotion, CONTROL_3D, hitFlashSpot, HolderPose, carryRise, heldBarLift, ControlMotion, DISPLACEMENT_HOP, GRAB_3D, DISPLACEMENT_REASONS, createHitFlash, createStunHalo, displacementHop, type CarryOffset, type HitFlash, type StunHalo } from './unit-control';
 import { WINDUP_SECONDS, tracerDelay, castEffectTuning, createSkillFeel, effectCorrection, impactDelay, impactFeel, simplifyCast, skillColor, skillFeelFor, skillFxOff, attachedOff } from './skill-feel';
 import { createEffectLibrary } from './effect-library';
 import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
 import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, windupLanding } from './vfx-ltk/attack-landing';
-import { CAST_FINISH, CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
+import { CAST_FINISH, CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, SETT_SLAM_SECONDS, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
 import { createAnvilIdleLoop } from './anvil-idle-vfx';
 import { createBatch2VfxBridge } from './vfx-ltk/batch2-bridge';
@@ -383,7 +383,7 @@ interface PieceView {
   /** 家人团聚 easter egg in planning: its model's dance clip ('clip') or, without one, a hop in place ('hop'). */
   dance: 'clip' | 'hop' | null;
   /** A cast drawn as a dash toward its target (cast-lunge.ts): only the body is offset, never the root. */
-  lunge: CastLunge | null;
+  lunge: CastLunge | SettYank | null;
   /** The body-local (x, z) offset the lunge has put on `body`, taken off again before the body changes. */
   lungeOffset: { x: number; z: number };
   /** Jayce's back-row leap (jayce-leap.ts): the body goes to the enemy and back; his bars and ring stay on his hex. */
@@ -1061,19 +1061,17 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (dx * dx + dz * dz < 1) return;
     source.lunge = new CastLunge(dx, dz, spec.seconds);
   };
-  // Sett's grab (cast-lunge.ts SETT_YANK): each enemy it takes that already stands beside him is drawn yanked into him and
-  // let back; the rules move only the farther ones (their movement hop). Display only, his cast's own targets.
+  // Sett's grab (cast-lunge.ts SETT_YANK): the enemies it takes that already stand beside him are drawn dragged to a spot in
+  // front of him, meeting on his slam (SETT_SLAM_SECONDS), and let back; the rules move only the farther ones (their
+  // movement hop). Display only, his cast's own targets.
   const startYank = (sourceId: string, targetIds: readonly string[]) => {
     const source = pieces.get(sourceId);
     if (source?.definitionId !== 'sett' || !source.alive) return;
     const cell = Math.sqrt(3) * (grid?.radius ?? 34);
-    for (const id of targetIds) {
-      const target = id !== sourceId ? pieces.get(id) : undefined;
-      if (!target?.alive || !target.root.visible || target.lunge) continue;
-      const dx = source.target.x - target.target.x, dz = source.target.z - target.target.z;
-      if (dx * dx + dz * dz > (SETT_YANK.beside * cell) ** 2) continue;
-      target.lunge = new CastLunge(dx * SETT_YANK.ratio, dz * SETT_YANK.ratio, SETT_YANK.seconds);
-    }
+    const beside = targetIds.map(id => id !== sourceId ? pieces.get(id) : undefined).filter((t): t is PieceView => !!t?.alive && t.root.visible && !t.lunge
+      && (source.target.x - t.target.x) ** 2 + (source.target.z - t.target.z) ** 2 <= (SETT_YANK.beside * cell) ** 2);
+    const offsets = yankOffsets(source.target, beside.map(t => t.target), cell);
+    beside.forEach((target, k) => { target.lunge = new SettYank(offsets[k]!.x, offsets[k]!.z, SETT_SLAM_SECONDS); });
   };
   const attaching = new WeakMap<PieceView, symbol>();
   const attachBody = (view: PieceView) => {

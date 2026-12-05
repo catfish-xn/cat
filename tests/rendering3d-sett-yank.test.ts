@@ -8,6 +8,7 @@ import type { ModelLease } from '../src/rendering3d';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import type { MockInstance } from 'vitest';
 import { SETT_YANK } from '../src/rendering/three-mode/cast-lunge';
+import { SETT_SLAM_SECONDS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 
 /** Only the GPU/DOM and asset I/O are substituted. Mounting, actions, mixers and ray picking are production code. */
 class Canvas {
@@ -40,7 +41,7 @@ const frame = (pieces: readonly BoardPiece[], fighting = true): BoardFrame => ({
   rows: 8, columns: 7, hexRadius: 34, origin: { x: 50, y: 50 }, bench: [], pieces, fighting, dragging: null,
 });
 
-describe("Sett's cast in the real mountRenderer3d: an enemy he grabs that already stands beside him is drawn yanked in and let back", () => {
+describe("Sett's cast in the real mountRenderer3d: enemies he grabs that already stand beside him are drawn dragged together on his slam and let back", () => {
   let three: typeof import('three'), core: typeof import('../src/rendering3d');
   let mounted: Renderer3d | undefined, listener: BoardFeedListener, canvas: Canvas;
   let scene: Scene, camera: PerspectiveCamera, controls: BoardControls;
@@ -110,34 +111,52 @@ describe("Sett's cast in the real mountRenderer3d: an enemy he grabs that alread
   }
   // Board cells as the renderer lays them out (hex-layout.ts): odd rows half a cell to the right.
   const cellWidth = Math.sqrt(3) * 34, at = (col: number, row: number) => ({ x: 50 + cellWidth * (col + (row % 2) / 2), y: 50 + 34 * 1.5 * row });
-  async function setUp() {
-    const models = new Map([['sett', model('sett')], ['zeri', model('zeri')], ['vi', model('vi')]]);
+  async function setUp(foes: { id: string; model: string; col: number; row: number }[]) {
+    const models = new Map([['sett', model('sett')], ...foes.map(f => [f.model, model(f.model)] as const)]);
     vi.spyOn(core.ModelCache.prototype, 'load').mockImplementation(async id => models.get(id)!);
     await mount();
-    // f1 beside him (same row, next column); f2 three rows away (the rules move it: its hop, not a yank).
-    const pieces = [piece({ id: 'st', definitionId: 'sett', ...at(3, 4) }), piece({ id: 'f1', definitionId: 'zeri', team: 'enemy', ...at(4, 4) }),
-      piece({ id: 'f2', definitionId: 'vi', team: 'enemy', ...at(3, 1) })];
+    const pieces = [piece({ id: 'st', definitionId: 'sett', ...at(2, 5) }), ...foes.map(f => piece({ id: f.id, definitionId: f.model, team: 'enemy', ...at(f.col, f.row) }))];
     listener.frame(frame(pieces, true)); await Promise.resolve(); await Promise.resolve(); advance(1);
-    await vi.waitFor(() => { advance(1); expect(scene.getObjectByName('model-sett')).toBeDefined(); expect(scene.getObjectByName('model-zeri')).toBeDefined(); expect(scene.getObjectByName('model-vi')).toBeDefined(); });
+    await vi.waitFor(() => { advance(1); for (const name of ['sett', ...foes.map(f => f.model)]) expect(scene.getObjectByName(`model-${name}`)).toBeDefined(); });
     for (let k = 0; k < 30; k++) advance(16);
   }
   const cast = (tick: number, targetIds: string[]) => ({ type: 'cast', sourceId: 'st', eventSeq: tick, tick, actionSeq: tick, completed: true, actualManaSpent: 60,
-    refundedMana: 0, targetIds, completionCell: { col: 3, row: 4 } });
+    refundedMana: 0, targetIds, completionCell: { col: 2, row: 5 } });
   const worldOf = (name: string) => { const body = scene.getObjectByName(name)!; body.updateWorldMatrix(true, false); return new three.Vector3().setFromMatrixPosition(body.matrixWorld); };
+  const flat = (v: { x: number; z: number }) => new three.Vector2(v.x, v.z);
 
-  it('yanks only the enemy beside him toward him, holds through his slam, and lets it back to its spot', async () => {
-    await setUp();
-    const sett = worldOf('model-sett'), near0 = worldOf('model-zeri'), far0 = worldOf('model-vi');
+  it('two beside him: each dragged at least half a cell, meeting in front of him on his slam, then back on its spot', async () => {
+    // The 12-05 Windows scene: both on the row in front of him, beside him (row 4 cols 2 and 3, he on row 5 col 2).
+    await setUp([{ id: 'f1', model: 'zeri', col: 3, row: 4 }, { id: 'f2', model: 'vi', col: 2, row: 4 }]);
+    const a0 = flat(worldOf('model-zeri')), b0 = flat(worldOf('model-vi')), s = flat(worldOf('model-sett'));
+    expect(play).toBeDefined();
     listener.events([cast(10, ['f1', 'f2'])] as unknown as DisplayCombatEvent[]); await Promise.resolve();
-    const gap0 = near0.distanceTo(sett);
-    let closest = gap0;
-    for (let t = 0; t < 800; t += 20) { advance(20); closest = Math.min(closest, worldOf('model-zeri').distanceTo(sett)); }
-    // Drawn about SETT_YANK.ratio of the way into him at the slam (0.6 s), not onto his spot.
-    expect(closest).toBeLessThan(gap0 * (1 - SETT_YANK.ratio / 2));
-    expect(closest).toBeGreaterThan(gap0 * (1 - SETT_YANK.ratio) - 1);
-    // The far one is not yanked (the rules' movement draws its pull).
-    expect(worldOf('model-vi').distanceTo(far0)).toBeLessThan(1);
-    advance(SETT_YANK.seconds * 1000);
-    expect(worldOf('model-zeri').distanceTo(near0)).toBeLessThan(1);
+    const track: { t: number; a: any; b: any }[] = [];
+    for (let t = 0; t <= 1400; t += 20) { advance(20); track.push({ t, a: flat(worldOf('model-zeri')), b: flat(worldOf('model-vi')) }); }
+    const at = (ms: number) => track.reduce((best, x) => Math.abs(x.t - ms) < Math.abs(best.t - ms) ? x : best);
+    const slam = at(SETT_SLAM_SECONDS * 1000 + 40);
+    expect(slam.a.distanceTo(a0)).toBeGreaterThanOrEqual(cellWidth * SETT_YANK.least * 0.95);
+    expect(slam.b.distanceTo(b0)).toBeGreaterThanOrEqual(cellWidth * SETT_YANK.least * 0.95);
+    // They touch: about SETT_YANK.apart cells between their spots, far nearer than their cells (one cell apart).
+    expect(slam.a.distanceTo(slam.b)).toBeLessThan(cellWidth * (SETT_YANK.apart + 0.1));
+    // In front of him, nearer him than their cells.
+    expect(slam.a.clone().add(slam.b).multiplyScalar(0.5).distanceTo(s)).toBeLessThan(a0.clone().add(b0).multiplyScalar(0.5).distanceTo(s));
+    // Before the drag starts they stand on their cells; after it they are back.
+    expect(at(100).a.distanceTo(a0)).toBeLessThan(1);
+    expect(track[track.length - 1]!.a.distanceTo(a0)).toBeLessThan(1);
+    expect(track[track.length - 1]!.b.distanceTo(b0)).toBeLessThan(1);
+  }, 30000);
+
+  it('one beside him: dragged at least half a cell into his slam; one far off is left to the rules\' hop', async () => {
+    await setUp([{ id: 'f1', model: 'zeri', col: 3, row: 4 }, { id: 'f2', model: 'vi', col: 2, row: 1 }]);
+    const a0 = flat(worldOf('model-zeri')), far0 = flat(worldOf('model-vi')), s = flat(worldOf('model-sett'));
+    listener.events([cast(10, ['f1', 'f2'])] as unknown as DisplayCombatEvent[]); await Promise.resolve();
+    advance(SETT_SLAM_SECONDS * 1000 + 40);
+    const a = flat(worldOf('model-zeri'));
+    expect(a.distanceTo(a0)).toBeGreaterThanOrEqual(cellWidth * SETT_YANK.least * 0.95);
+    expect(a.distanceTo(s)).toBeLessThan(a0.distanceTo(s));
+    expect(flat(worldOf('model-vi')).distanceTo(far0)).toBeLessThan(1);
+    advance(1000);
+    expect(flat(worldOf('model-zeri')).distanceTo(a0)).toBeLessThan(1);
   }, 30000);
 });

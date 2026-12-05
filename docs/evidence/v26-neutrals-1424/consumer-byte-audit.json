@@ -3350,9 +3350,9 @@
     "tests/rendering3d-sett-yank.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 8783,
+      "currentBytes": 10495,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "cbd8ed623aa170e62db77da4dddf2bc723db7a798e29ed3080f479eb45c96450",
+      "currentSha256": "044dfb4f778b186105d577c5104f194e4c283a83d2d18b9ab4177382ee60c1d5",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-shop-original-skin.test.ts": {
