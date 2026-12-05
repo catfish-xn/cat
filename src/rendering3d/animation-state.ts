@@ -22,7 +22,11 @@ export const isForcefulPacket = (event: Extract<AnimationEvent, { type: 'packetD
 export interface ActionPlayback { clips: readonly string[]; durationSeconds: number; holdSeconds?: number;
   /** A swing: an ability's hit does not cut this opening part (up to its impact, when its hit or shot shows); after it, it does. */
   protectSeconds?: number;
-  release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } } }
+  release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } };
+  /** Each clip's own speed and the seconds its last pose is held after it (a cast timeline, CastTimeline); parallel to `clips`. */
+  stages?: readonly { speed: number; pad: number }[]
+  /** Seconds the unit stands idle before the clips start (CastStrike `later`); `durationSeconds` includes them. */
+  leadSeconds?: number }
 /** `spawn`: the model's rise clip (shown in the cast state), null when it has none. */
 /** The cast's own number comes from the rule's cast event (the resolver reads it); this state machine counts nothing. */
 /** `finish`: the clips the unit's cast ends with when the rules end its effect (CastFinish), null when its model has none. */

@@ -1,5 +1,5 @@
 import { scheduleShot } from './ability-projectile';
-import { melBoltOffset, MEL_BOLTS_PER_TARGET, MEL_DASH_LAND_TICKS, MEL_RELEASE_TICKS, MEL_TARGET_STAGGER_TICKS } from './cast-windup';
+import { melBoltOffset, MEL_BOLTS_PER_TARGET, VIKTOR_STORM_FORM_TICKS, MEL_DASH_LAND_TICKS, MEL_RELEASE_TICKS, MEL_TARGET_STAGGER_TICKS } from './cast-windup';
 import { splitTotal } from './m8/periodic';
 import { recordAerialMovement } from './augment-pool-batch5-g3-combat';
 import type { AbilityContext, S13Packet } from './combat-s13-abilities';
@@ -16,7 +16,8 @@ import { SIX_COST_POLICY as P } from './content/v19-six-cost';
 export interface SixCostState {
   energy:number; convertedMana:number; frenzyUntil:number; permanentFrenzy:boolean; nextFrenzyPulse:number;
   kills:number; devoured:string[]; pendingDevour:string|null; storedEnergy:number; absorbedRemainder:number;
-  storm:{due:number;targetIds:string[];actionSeq:number}|null;
+  /** Viktor's storm: it forms on formAt (the knock-up starts then, `due - formAt` ticks long) and settles on due. */
+  storm:{formAt?:number;due:number;targetIds:string[];actionSeq:number}|null;
 }
 export type SixCostEvent = {readonly tick:number;readonly unitId:string} & (
   | {readonly type:'chaosEnergyChanged'|'melEnergyChanged';readonly before:number;readonly after:number}
@@ -52,9 +53,11 @@ export function sixCostCast(ctx:AbilityContext,u:S13Unit,_target:S13Unit,seq:num
   const s=sixState(u);
   if(u.definitionId==='warwick'){frenzy(ctx,u);return [u.id];}
   if(u.definitionId==='viktor'){
-    const targets=enemies(u,ctx.units),ticks=Math.round(variable(u,'StunSeconds')*20);
-    for(const t of targets)applyStatus(t,origin(u),'stun',0,ticks,ctx.tick,ctx.events,false,'',undefined,true); // knocks up every enemy
-    s.storm={due:ctx.tick+ticks,targetIds:targets.map(t=>t.id),actionSeq:seq};
+    // 12-01 (authorization ②, timing only): the storm forms VIKTOR_STORM_FORM_TICKS after the cast; every enemy taken now is knocked
+    // up from then for StunSeconds, and the storm settles when the knock-up ends (advanceSixCost). Fitted to one official-server
+    // sample, not original data.
+    const targets=enemies(u,ctx.units),ticks=Math.round(variable(u,'StunSeconds')*20),formAt=ctx.tick+VIKTOR_STORM_FORM_TICKS;
+    s.storm={formAt,due:formAt+ticks,targetIds:targets.map(t=>t.id),actionSeq:seq};
     ctx.events.push({type:'chaosEnergyChanged',tick:ctx.tick,unitId:u.id,before:s.energy,after:0});s.energy=0;
     return targets.map(t=>t.id);
   }
@@ -146,7 +149,12 @@ export function recordMelAbsorption(ctx:AbilityContext,layer:ShieldLayer,taken:n
 export function advanceSixCost(ctx:AbilityContext,nextSeq:()=>number):void {
   for(const u of ctx.units.filter(isSixCost)){
     const s=sixState(u);
-    if(u.definitionId==='viktor'&&s.storm&&s.storm.due<=ctx.tick){
+    if(u.definitionId==='viktor'&&s.storm&&s.storm.formAt!==undefined&&s.storm.formAt<=ctx.tick){
+      // The storm forms: the enemies taken on the cast that still stand are knocked up until it settles.
+      for(const id of s.storm.targetIds){const t=ctx.units.find(t=>t.id===id&&t.alive&&t.hp>0);if(t)applyStatus(t,origin(u),'stun',0,s.storm.due-ctx.tick,ctx.tick,ctx.events,false,'',undefined,true);}
+      s.storm={due:s.storm.due,targetIds:s.storm.targetIds,actionSeq:s.storm.actionSeq};
+    }
+    if(u.definitionId==='viktor'&&s.storm&&s.storm.formAt===undefined&&s.storm.due<=ctx.tick){
       for(const id of s.storm.targetIds){const t=ctx.units.find(t=>t.id===id&&t.alive&&t.hp>0);if(t)packet(ctx,u,t,Math.floor(variable(u,'StormDamage')*ap(u,ctx.tick,ctx.units)/100+t.maxHp*variable(u,'StormHp')),'magic',s.storm.actionSeq,2);}
       s.storm=null;
     }
