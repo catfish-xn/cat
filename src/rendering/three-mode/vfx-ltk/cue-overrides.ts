@@ -236,6 +236,8 @@ export const VIKTOR_FIELD_3STAR_SECONDS = VIKTOR_STORM_SECONDS[3] - VIKTOR_FIELD
 /** The rules' jab count of Violet's cast (src/simulation/cast-windup.ts VIOLET_JAB_TICKS.length), mirrored as CAST_WINDUP_TICKS
  * is (tests/vfx-ltk-violet-jab.test.ts checks it): her cast's first damage packets are its jabs, the next its uppercut. */
 export const VIOLET_JABS = 2;
+/** The target bone Violet's uppercut hits hang from: the body centre locator (CUE_EXTRA_SKILLS violet-uppercut). */
+export const VIOLET_UPPERCUT_HIT_BONE = 'C_Buffbone_Glb_Center_Loc';
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
 export const CAMILLE_KICK_TICKS = 3;
 /**
@@ -410,9 +412,11 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   'violet-jab': [{ system: '31193cf8', action: 'cast', event: 'hit', bone: chest, delay: 0, duration: 1.5 }],
   // Her uppercut's two hits, on her target as the rules' uppercut lands (batch2-bridge.ts, her cast's packet after its jabs),
   // no longer at the export's fixed time after the cast (Fable 12-01: the rules' time was approved, this one had not followed).
+  // Both hang from the middle of the target's body (12-05): on the target's feet part of the uppercut's burst drew under
+  // the board.
   'violet-uppercut': [
-    { system: '31193cf8', action: 'cast', event: 'hit', delay: 0, duration: 1.5 },
-    { system: '1bcbe1b7', action: 'cast', event: 'hit', delay: 0, duration: 1.5 },
+    { system: '31193cf8', action: 'cast', event: 'hit', bone: VIOLET_UPPERCUT_HIT_BONE, delay: 0, duration: 1.5 },
+    { system: '1bcbe1b7', action: 'cast', event: 'hit', bone: VIOLET_UPPERCUT_HIT_BONE, delay: 0, duration: 1.5 },
   ],
   // Vi: her landing group (her landing's light column, burst, hit and row shockwave) when the rules' slam lands
   // (batch2-bridge.ts), each at its own offset from the export's landing frame (none lands before it).
