@@ -95,10 +95,12 @@ export const MADDIE_SHOT_TICKS_PER_HEX = 2, MADDIE_SHOT_MIN_TICKS = 4;
 export function maddieShotFlightTicks(hexes: number): number { return Math.max(MADDIE_SHOT_MIN_TICKS, hexes * MADDIE_SHOT_TICKS_PER_HEX); }
 /**
  * Heimerdinger's rockets (the rules' copy of the render's HEIMER_ROCKETS timing in cue-overrides.ts; a test keeps the two
- * equal): the k-th of n leaves launchTicks plus its stagger after the cast and lands flightTicks later. Designed display
- * values (Fable 11-19), not original data.
+ * equal): the k-th of n leaves launchTicks plus its stagger after the cast and lands flightTicks later. Fitted (12-01, Fable)
+ * to one official-server sample read at 30 fps in a crowded fight (first rocket out about 0.1 s after the mana bar empties,
+ * the last gone about 1.45 s after it; single rockets not trackable), not original data; see docs/S13_RULES_GAP.md
+ * (黑默丁格火箭时刻). The volley leaves over at most spreadTicks.
  */
-export const HEIMER_ROCKET_TIMING = Object.freeze({ launchTicks: 4, flightTicks: 10, staggerTicks: 1, spreadTicks: 9 } as const);
+export const HEIMER_ROCKET_TIMING = Object.freeze({ launchTicks: 2, flightTicks: 17, staggerTicks: 2.5, spreadTicks: 10 } as const);
 export function heimerRocketLaunchTick(k: number, n: number): number {
   const t = HEIMER_ROCKET_TIMING;
   return t.launchTicks + (n <= 1 || k <= 0 ? 0 : Math.round(k * Math.min(t.staggerTicks, t.spreadTicks / (n - 1))));
@@ -192,13 +194,37 @@ export function rangedAttackWindupTicks(championId: string, intervalTicks: numbe
  * (G23_POLICY.highRoller.slotTicks after the cast); the punch's damage, knock-back, leap, area damage and stun settle on that
  * tick. Aligned to original footage frame by frame (one sample; see docs/S13_RULES_GAP.md 塞薇卡重拳). */
 export const SEVIKA_PUNCH_HIT_TICKS = 20;
+/** Sevika's flamethrower (12-01, Fable, authorization ②, timing only): its first burst of damage lands SEVIKA_FLAME_FIRST_TICKS
+ * after her slot machine stops; the later bursts keep their spacing from it. Read on one official-server sample (2★, 60 fps: the
+ * first flame damage number shows with the first fire about 1.87 s after the mana bar empties), not original data. */
+export const SEVIKA_FLAME_FIRST_TICKS = 12;
 
 /** Cassiopeia's main bolt (11-24, authorization ②, timing only): it leaves CASSIOPEIA_BOLT_LAUNCH_TICKS after her cast (measured
  * on official footage, not original data) and settles where it lands, flying CASSIOPEIA_BOLT_TICKS_PER_HEX a hex to the target
  * (its speed from the skill data, rounded to ticks; see docs/S13_RULES_GAP.md 卡西奥佩娅主弹). */
 export const CASSIOPEIA_BOLT_LAUNCH_TICKS = 10, CASSIOPEIA_BOLT_TICKS_PER_HEX = 2;
+/**
+ * Swain's back-row crows (12-01, Fable; executing the 11-19 approved reading that skill projectiles settle where they land):
+ * the crows on his target leave SWAIN_CROW_TICKS.launch after the cast and land SWAIN_CROW_TICKS.flight later, where the
+ * target's damage settles. From there one crow flies on to each nearby enemy taken on the cast, swainCrowOnwardTicks(hexes
+ * from the target to it) later, where that enemy's damage settles. The renderer draws the crows from these launch and landing
+ * events and keeps no timing of its own. Provisional display timing, not original data: there is no qualified official
+ * back-row footage yet.
+ */
+export const SWAIN_CROW_TICKS = Object.freeze({ launch: 4, flight: 8 } as const);
+export const SWAIN_CROW_BOUNCE = Object.freeze({ perCell: 3, minTicks: 2, maxTicks: 8 } as const);
+export function swainCrowOnwardTicks(hexes: number): number {
+  return Math.min(SWAIN_CROW_BOUNCE.maxTicks, Math.max(SWAIN_CROW_BOUNCE.minTicks, Math.ceil(hexes * SWAIN_CROW_BOUNCE.perCell)));
+}
 export const cassiopeiaBoltFlightTicks = (hexes: number): number => Math.max(1, Math.ceil(hexes * CASSIOPEIA_BOLT_TICKS_PER_HEX));
 
 /** Steb's heal (11-24, authorization ②, timing only): it lands STEB_HEAL_TICKS after his cast; his strike stays on the cast
  * (measured on official footage, not original data; see docs/S13_RULES_GAP.md 斯特卜治疗). */
 export const STEB_HEAL_TICKS = 5;
+/**
+ * Viktor's storm (12-01, Fable, authorization ②, timing only): it forms this many ticks after his cast, and only then knocks every
+ * enemy up for StunSeconds and settles when that ends. Fitted to one official-server sample (1★, 24 fps: the pillars and damage
+ * numbers come about 2.6 s after the mana bar empties, later than ours did), not original data; the same lead is used at every
+ * star level (inferred).
+ */
+export const VIKTOR_STORM_FORM_TICKS = 13;

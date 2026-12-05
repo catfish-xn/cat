@@ -219,7 +219,7 @@ async function createRealReplay(unit: string, star: number, form: string | null,
     import('../../src/presentation/combat-display'), import('../../src/presentation/control-display')]);
   // A bad ?anchor throws: the recording must not fall back to the first cast.
   const anchor = rc.parseAnchor(start.anchor);
-  if (!anchor) throw new Error(`?anchor must be cast, attack-hit or event:<type>, got ${start.anchor}`);
+  if (!anchor) throw new Error(`?anchor must be cast, attack-hit, crit-hit or event:<type>, got ${start.anchor}`);
   const nfoes = Number(params.get('nfoes') ?? 4), foeOffset = params.get('foeoffset') !== null ? Number(params.get('foeoffset')) : 0;
   // ?foeoffset=K (v-capture --foe-offset K): the foes K columns to the side, the target ahead and to the side of the caster.
   if (foeOffset !== 0) { const why = rc.foeOffsetProblem(foeOffset, nfoes); if (why) throw new Error(why); }
@@ -270,6 +270,7 @@ async function createRealReplay(unit: string, star: number, form: string | null,
       alive: u.alive, visible: u.alive, meters: { hp: u.hp, maxHp: u.maxHp, mana: u.mana, maxMana: u.maxMana, shield: u.shield ?? 0 },
       ...(u.id === 'me' && form ? { form } : {}),
       ...(control.unitControl(state, u) ? { control: control.unitControl(state, u) } : {}),
+      ...(control.knockupSecondsLeft(state, u) !== null ? { controlSeconds: control.knockupSecondsLeft(state, u) } : {}),
     })));
     events.push(shown); alive.push(Object.fromEntries(state.units.map((u: any) => [u.id, !!u.alive])));
   }, start.castNumber ?? 1, anchor, rc.realItems(setup), asScale, rc.realFoeItems(setup));
@@ -291,6 +292,7 @@ async function createBoardReplay(mine: string[], theirs: string[], star: number)
     id: u.id, definitionId: u.definitionId, team: u.team, starLevel: u.starLevel, ...hexOf(u.cell.row, u.cell.col),
     alive: u.alive, visible: u.alive, meters: { hp: u.hp, maxHp: u.maxHp, mana: u.mana, maxMana: u.maxMana, shield: u.shield ?? 0 },
     ...(control.unitControl(state, u) ? { control: control.unitControl(state, u) } : {}),
+    ...(control.knockupSecondsLeft(state, u) !== null ? { controlSeconds: control.knockupSecondsLeft(state, u) } : {}),
   }));
   const frames: Piece[][] = [snapshot()], events: any[][] = [display.toDisplayEvents(started.events as any)]; let casts = 0;
   while (state.status !== 'finished' && frames.length < 1200) {
