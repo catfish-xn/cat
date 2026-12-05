@@ -5,7 +5,7 @@ import { AXIS_SIGN } from './space';
 import { BOARD_CELL } from './fx-size';
 import { FIRST_FLIGHT, type Anchor, type Joints, type RigModel } from './engine/model/rig';
 import type { MissileFlight } from './engine/model/missile';
-import { OVERHEAD_TOP, type StrikeCurve } from './timeline';
+import { OVERHEAD_TOP, type StrikeCurve, type TimelineLane } from './timeline';
 import { createDriver } from './engine/simulation/driver';
 import type { Source } from './engine/simulation/particleRead';
 import { createQuads } from './rendering/components/Quads';
@@ -258,7 +258,10 @@ export function unitJoints(root: Object3D, body: Object3D | null): Joints {
  * a gravity arc (TimelineCue.arc), with `curve` a perStrike spline, still landing after `seconds`.
  */
 export function projectileFlight(seconds: number, arc?: { readonly gravity: number; readonly targetOffset: number }, curve?: StrikeCurve,
-  arriveShare?: number): MissileFlight {
+  arriveShare?: number, lane?: TimelineLane): MissileFlight {
+  // A lane beside the straight line (TimelineCue.lane), its offset given in board cells.
+  if (lane && !curve && !arc) return { ...FIRST_FLIGHT, movement: { kind: 'fixedTimeLane', travelTime: seconds,
+    lane: { offset: (lane.cells * BOARD_CELL) / FX_SCALE, out: lane.out, back: lane.back } } };
   // Flown in and waiting (TimelineCue.arriveShare): straight at a steady pace, there before its flight runs out.
   if (arriveShare !== undefined && !curve && !arc) return { ...FIRST_FLIGHT, movement: { kind: 'fixedTimeThenHold', travelTime: seconds, arriveShare } };
   // A perStrike curve (TimelineCue.perStrike.fan): the engine's fixed-time Hermite spline from the launch point, so it
@@ -279,6 +282,8 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
   curve?: StrikeCurve;
   /** A projectile that reaches its target this share of the way through its flight and waits (TimelineCue.arriveShare); it implies fixedTime. */
   arriveShare?: number;
+  /** A projectile that keeps to a lane beside its straight line (TimelineCue.lane); it implies fixedTime. */
+  lane?: TimelineLane;
   /** Each particle's red, green and blue times this when drawn (TimelineCue.brightness). Omitted means 1. */
   brightness?: number;
   /** The same, on top of `brightness`, for the system's trails only: emitters whose emission follows its travel (TimelineCue.trailBrightness). */
@@ -313,7 +318,7 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
       // Caitlyn's comet, mostly a drop, arrived at a third of its travelSeconds). A falling projectile (fixedTime) flies a
       // fixed time instead; every other cue projectile keeps its speed until that change is reviewed on its own.
       motion: spec.projectileSeconds && distance > 0 ? { kind: 'missile', from, to,
-        flight: spec.fixedTime || spec.arc || spec.curve || spec.arriveShare !== undefined ? projectileFlight(spec.projectileSeconds, spec.arc, spec.curve, spec.arriveShare) : { ...FIRST_FLIGHT, movement: { kind: 'fixedSpeed', speed: distance / spec.projectileSeconds } } }
+        flight: spec.fixedTime || spec.arc || spec.curve || spec.arriveShare !== undefined || spec.lane ? projectileFlight(spec.projectileSeconds, spec.arc, spec.curve, spec.arriveShare, spec.lane) : { ...FIRST_FLIGHT, movement: { kind: 'fixedSpeed', speed: distance / spec.projectileSeconds } } }
         : { kind: 'bone', anchor: spec.anchor, target: spec.target } };
   };
   // Cue scale stays off this group: scaling it would pull the anchor toward the world origin.
@@ -397,7 +402,7 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
     reuse(next: typeof options) {
       if (closed) return;
       spec.anchor = next.anchor; spec.target = next.target; spec.joints = next.joints; spec.attachment = next.attachment;
-      spec.projectileSeconds = next.projectileSeconds; spec.fixedTime = next.fixedTime; spec.arc = next.arc; spec.curve = next.curve; spec.arriveShare = next.arriveShare; spec.brightness = next.brightness; spec.trailBrightness = next.trailBrightness; spec.duration = next.duration; spec.stopAfter = next.stopAfter; spec.seed = next.seed; spec.fadeOut = next.fadeOut; spec.fadeFrom = resolveFadeFrom(next); spec.tailFade = next.tailFade;
+      spec.projectileSeconds = next.projectileSeconds; spec.fixedTime = next.fixedTime; spec.arc = next.arc; spec.curve = next.curve; spec.arriveShare = next.arriveShare; spec.lane = next.lane; spec.brightness = next.brightness; spec.trailBrightness = next.trailBrightness; spec.duration = next.duration; spec.stopAfter = next.stopAfter; spec.seed = next.seed; spec.fadeOut = next.fadeOut; spec.fadeFrom = resolveFadeFrom(next); spec.tailFade = next.tailFade;
       spec.scale = next.scale ?? 1; driver.setScale(spec.scale);
       elapsed = 0; peak = 0; childPeak = 0; ending = null; driver.reseed(next.seed); rig = rigFor(); driver.steer(rig);
     },

@@ -10,7 +10,7 @@
  * measured against footage at the older 0.44 base, drawn as it was: a range in cells (ground rings, blasts, swipes).
  * `hugged(x)` is such a size that wraps or hugs a body (shields, binds, per-target splashes): it shrinks with the body.
  */
-import { strikeOffsetTicks, type StrikeCurve, type TimelineCue } from './timeline';
+import { strikeOffsetTicks, type TimelineCue, type TimelineLane } from './timeline';
 import { MALZAHAR_WAVE } from './malzahar-waves';
 import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
 import { BLEND_MODE, type BlendMode } from './engine/model/enums';
@@ -1120,11 +1120,17 @@ function noteOverride(key: string, missing: readonly string[]): void {
   console.warn(`[vfx-ltk] cue override '${key}' skipped: system(s) ${missing.join(', ')} not in the loaded index`);
 }
 
-/** Twisted Fate's side cards: each bows out a quarter of the distance to its side and comes back onto the target (our fit). */
-export const TF_CARD_BOW: readonly [StrikeCurve, StrikeCurve] = [
-  { control1: [-0.25, 0, 0.35], control2: [0, 0, 1] },
-  { control1: [0.25, 0, 0.35], control2: [0, 0, 1] },
+/**
+ * Twisted Fate's side cards (TimelineCue.lane): each spreads out to a lane half a board cell beside the red card's line,
+ * flies level with it and closes back onto the target near the end. Half a cell apart, side by side, as the original
+ * footage shows them (measured off the picture, not original data); the shares of the flight are our fit.
+ */
+export const TF_CARD_LANES: readonly [TimelineLane, TimelineLane] = [
+  { cells: -0.5, out: 0.25, back: 0.3 },
+  { cells: 0.5, out: 0.25, back: 0.3 },
 ];
+/** The blue card leaves this much sooner (and lands with the others), so it flies a little ahead, as in the original footage (our fit). */
+export const TF_BLUE_LEAD_SECONDS = 0.05;
 /**
  * Cues added to a champion's list (exported or replaced above), each only when its system is in the loaded index.
  * For a layer the export never cued, where copying the champion's whole list into CUE_OVERRIDES would freeze the rest.
@@ -1151,10 +1157,11 @@ export const CUE_ADDITIONS: Readonly<Record<string, readonly TimelineCue[]>> = {
   ],
   // Twisted Fate: his cast throws three cards (the rules settle a blue, a red and a yellow card on it), and the original shows
   // three cards with long trails flying side by side into the enemies; the export cues only the red one. The yellow and blue
-  // flights leave and land with it, one bowed out to each side so the three read apart (the bow is our fit, not original data).
+  // flights land with it, each in its own lane beside it (TF_CARD_LANES); the blue one leaves a little sooner and leads.
   twistedfate: [
-    { system: 'c1ee471b', action: 'cast', event: 'projectile', delay: 0.2, duration: 0.4, travelSeconds: 0.4, bone: 'R_Hand', targetBone: chest, curve: TF_CARD_BOW[0] },
-    { system: 'e49f834b', action: 'cast', event: 'projectile', delay: 0.2, duration: 0.4, travelSeconds: 0.4, bone: 'R_Hand', targetBone: chest, curve: TF_CARD_BOW[1] },
+    { system: 'c1ee471b', action: 'cast', event: 'projectile', delay: 0.2, duration: 0.4, travelSeconds: 0.4, bone: 'R_Hand', targetBone: chest, lane: TF_CARD_LANES[0] },
+    { system: 'e49f834b', action: 'cast', event: 'projectile', delay: 0.2 - TF_BLUE_LEAD_SECONDS, duration: 0.4 + TF_BLUE_LEAD_SECONDS,
+      travelSeconds: 0.4 + TF_BLUE_LEAD_SECONDS, bone: 'R_Hand', targetBone: chest, lane: TF_CARD_LANES[1] },
   ],
 };
 export function cueAdditions(champion: string, systems: Readonly<Record<string, string>>): readonly TimelineCue[] {
