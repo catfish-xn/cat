@@ -17,7 +17,9 @@ import {
   drawnPlace,
   drawnPlaceInto,
   erosionDrive,
+  frameInto,
   frameOf,
+  type FrameSlot,
   particleBasisInto,
   type Source,
 } from "../../engine/simulation/particleRead";
@@ -36,17 +38,19 @@ import {
   commitRibbon,
   type Cursor,
   packUv,
-  ribbonBuffers,
   strand,
   UV_STRIDE,
   writeBeam,
   writeSegmentBeam,
 } from "../utils/ribbon";
+import { borrowRibbonBuffers, releaseRibbonBuffers } from "../utils/drawBufferPool";
 import { type LayerDraws, layersOf } from "../utils/uniforms";
 import { uvDraw, uvTransformInto } from "../utils/uvTransform";
+import { clipUnderPlay, clipsUnderPlay } from '../utils/playSurface';
 
 /** How many beams one emitter draws across every source, which caps its share of the pools. */
 const BEAMS_PER_EMITTER = 256;
+const BEAM_VERTICES = BEAMS_PER_EMITTER * 4;
 
 /** Maximum ribs in one source's segment beam, two vertices each, which fills the same buffers. */
 const RIBS_PER_SOURCE = BEAMS_PER_EMITTER * 2;
@@ -109,30 +113,29 @@ export interface BeamsProps {
 export function createBeams({ emitter, sources, samplers, rank, hidden }: BeamsProps) {
   const { memo, cleanup, eachFrame, finish } = drawLifetime();
   const beam = emitter.beam;
-  const buffers = memo(() => ribbonBuffers(BEAMS_PER_EMITTER * 4), []);
+  const buffers = memo(() => borrowRibbonBuffers(BEAM_VERTICES), []);
   const material = memo(
-    () =>
-      ribbonMaterial(
+    () => {
+      const material = ribbonMaterial(
         emitter.blendMode,
         samplers.base,
         emitter.depthBias,
         layersOf(emitter, samplers, DRAWS),
         fragmentTests(emitter),
-      ),
+      );
+      // 11-15: a ribbon is clipped below the board, as the floor's depth clipped it, unless its depth test is off
+      // (playSurface.ts).
+      return clipsUnderPlay(emitter) ? clipUnderPlay(material) : material;
+    },
     [emitter, samplers],
   );
 
-  cleanup(
-    () => () => {
-      buffers.geometry.dispose();
-      buffers.edgeGeometry.dispose();
-    },
-    [buffers],
-  );
+  cleanup(() => () => releaseRibbonBuffers(buffers, BEAM_VERTICES), [buffers]);
 
   const pair = makePair(material);
 
   const drawn = !hidden && !emitter.disabled && beam !== null && emitter.mesh === null;
+  let frameSlot: FrameSlot | undefined;
 
   eachFrame((state) => {
     if (!drawn || beam === null) {
@@ -158,7 +161,8 @@ export function createBeams({ emitter, sources, samplers, rank, hidden }: BeamsP
     for (const source of sources) {
       const pool = source.pool;
       const origin = source.origin;
-      const frame = frameOf(source, emitter);
+      frameSlot ??= frameOf(source, emitter) as FrameSlot;
+      const frame = frameInto(source, emitter, frameSlot);
       beamEndsInto(source, beam, SOURCE, TARGET);
       const bound = beamTint(source, beam);
 
@@ -214,7 +218,7 @@ export function createBeams({ emitter, sources, samplers, rank, hidden }: BeamsP
           uvTransformInto(pool, at, emitter.multUv, 1, age, through, time, UV_DRAWN);
           packUv(UV_DRAWN, PARTICLE.multUv, 0);
         }
-        colorLookupInto(emitter, pool, at, through, PARTICLE.lookup, 0);
+        colorLookupInto(emitter, pool, at, through, PARTICLE.lookup, 0, frame.scale);
         PARTICLE.erode = erosionDrive(pool, at, emitter, time);
 
         writeBeam(ends, PARTICLE, layers, buffers.arrays, CURSOR);
@@ -273,6 +277,6 @@ function ribsInto(
     const through = age01(pool, at, time);
     uvTransformInto(pool, at, emitter.uv, 0, age, through, time, UV_DRAWN);
     packUv(UV_DRAWN, STRAND.uv, slot * UV_STRIDE);
-    colorLookupInto(emitter, pool, at, through, STRAND.lookup, slot * 2);
+    colorLookupInto(emitter, pool, at, through, STRAND.lookup, slot * 2, frame.scale);
   }
 }
