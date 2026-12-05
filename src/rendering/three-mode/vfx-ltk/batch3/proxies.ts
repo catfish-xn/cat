@@ -1,7 +1,16 @@
 import { AnimationMixer, Group, LoopOnce, Vector3, type Object3D } from 'three';
 import type { ModelLease } from '../../../../rendering3d';
 import type { VfxUnit } from '../runtime';
-interface Proxy extends VfxUnit { root: Group; until: number; owner: string; target?: string; slot: number; lease?: ModelLease; mixer?: AnimationMixer }
+interface Proxy extends VfxUnit { root: Group; until: number; owner: string; target?: string; slot: number; born?: number; grow: number; lease?: ModelLease; mixer?: AnimationMixer }
+/** Where a summon first shows: beside its owner (then it walks to its target), or already in its place beside the target. */
+export interface SpawnPlacement { atTarget?: boolean; /** Seconds it takes to grow from SPAWN_GROW_FROM to full size; 0 shows it full size at once. */ grow?: number }
+/** A summon that grows in starts at this fraction of its size (a display value of our own, not original data). */
+export const SPAWN_GROW_FROM = 0.3;
+/** Each summon's place beside the unit it follows: a quarter turn per slot, this far out. */
+const SLOT_RADIUS = 24;
+const slotPoint = (out: Vector3, at: Vector3, slot: number) => {
+  const a = slot * Math.PI / 2; out.copy(at); out.x += Math.cos(a) * SLOT_RADIUS; out.z += Math.sin(a) * SLOT_RADIUS; return out;
+};
 /** Display objects have no board membership, bars, picking, commands, or damage callbacks. */
 export function createSummonProxies(scene: Object3D, find: (id: string) => VfxUnit | undefined, load?: (id: string) => Promise<ModelLease>) {
   const proxies = new Map<string, Proxy>(); let clock = 0, serial = 0;
@@ -9,13 +18,16 @@ export function createSummonProxies(scene: Object3D, find: (id: string) => VfxUn
   const point = new Vector3();
   return {
     find: (id: string) => proxies.get(id),
-    spawn(owner: string, model: string, count: number, duration: number, target?: string): string[] {
+    spawn(owner: string, model: string, count: number, duration: number, target?: string, placement: SpawnPlacement = {}): string[] {
       const source = find(owner); if (!source?.alive || !load) return [];
+      const beside = placement.atTarget && target ? find(target) : undefined;
+      const grow = Math.max(0, placement.grow ?? 0);
       const ids: string[] = [];
       for (let slot = 0; slot < Math.min(count, 8) && proxies.size < 32; slot++) {
         const id = `vfx-batch3:${owner}:${serial++}`, root = new Group(); root.name = model;
-        const proxy: Proxy = { root, body: null, alive: true, until: clock + duration, owner, target, slot };
-        root.position.copy(source.root.position); root.userData.visualProxy = true; scene.add(root); proxies.set(id, proxy); ids.push(id);
+        const proxy: Proxy = { root, body: null, alive: true, until: clock + duration, owner, target, slot, grow };
+        if (beside?.alive) slotPoint(root.position, beside.root.position, slot); else root.position.copy(source.root.position);
+        if (grow > 0) root.scale.setScalar(SPAWN_GROW_FROM); root.userData.visualProxy = true; scene.add(root); proxies.set(id, proxy); ids.push(id);
         void load(model).then(lease => {
           if (proxy.disposed || lease.placeholder) { lease.release(); if (!proxy.disposed) remove(id, proxy); return; }
           proxy.lease = lease; proxy.body = lease.scene; root.add(lease.scene);
@@ -39,8 +51,10 @@ export function createSummonProxies(scene: Object3D, find: (id: string) => VfxUn
       for (const [id, p] of proxies) {
         const source = find(p.owner), target = p.target ? find(p.target) : undefined;
         if (clock >= p.until || !source?.alive || source.disposed || (p.target && (!target?.alive || target.disposed))) { remove(id, p); continue; }
-        point.copy((target ?? source).root.position); const a = p.slot * Math.PI / 2;
-        point.x += Math.cos(a) * 24; point.z += Math.sin(a) * 24;
+        slotPoint(point, (target ?? source).root.position, p.slot);
+        // Growing counts from the first frame it is drawn, so that frame shows it at its starting size.
+        p.born ??= clock;
+        if (p.grow > 0) p.root.scale.setScalar(SPAWN_GROW_FROM + (1 - SPAWN_GROW_FROM) * Math.min(1, (clock - p.born) / p.grow));
         p.root.position.lerp(point, Math.min(1, seconds * 8)); p.root.lookAt(point.x, p.root.position.y, point.z); p.mixer?.update(seconds);
       }
     },
