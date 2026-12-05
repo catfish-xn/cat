@@ -4972,9 +4972,9 @@
     "tests/vfx-ltk-caitlyn-shots.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 9582,
+      "currentBytes": 13621,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "16782e9c998f0b0a30fc1c669efc169041f878657396485132b4010aebd56d18",
+      "currentSha256": "9b04d910e4d05c2cabfc2ae3460011a10e9fc8856022e4d321ecc583d2d78a01",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-camille-hit.test.ts": {
