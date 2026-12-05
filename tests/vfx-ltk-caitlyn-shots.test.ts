@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
-import { CAITLYN_FIRE_EVENT, CAITLYN_FIRE_STUB, caitlynShotCentre, createBatch1VfxEvents } from '../src/rendering/three-mode/vfx-ltk/batch1-events';
+import { CAITLYN_FIRE_EVENT, CAITLYN_FIRE_STUB, caitlynShotCentre, caitlynShotPlays, createBatch1VfxEvents, playBatch1Visual } from '../src/rendering/three-mode/vfx-ltk/batch1-events';
 import { CAITLYN_COMET, CAITLYN_SHOT, CUE_EXTRA_SKILLS as ALL_EXTRA_SKILLS, CUE_OVERRIDES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { parseIndex, withCueOverrides } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { effectImportance } from '../src/rendering/three-mode/effect-budget';
@@ -10,10 +10,12 @@ import { createMatch, startMatchCombat } from '../src/simulation/match';
 import type { CombatState } from '../src/simulation/combat-types';
 // Caitlyn's shot branches only (the table also holds other champions' display branches).
 const CUE_EXTRA_SKILLS = Object.fromEntries(Object.entries(ALL_EXTRA_SKILLS).filter(([key]) => key.startsWith('caitlyn-')));
-// The branches a shot's damage draws (the comet falls after it); 'caitlyn-shot-fired' is drawn from the shot's fire instead.
-const ON_DAMAGE = Object.fromEntries(Object.entries(CUE_EXTRA_SKILLS).filter(([key]) => key !== 'caitlyn-shot-fired'));
-/** The skill a shot below 3 stars draws from its damage when the rules did not announce it. */
-const UNANNOUNCED = CAITLYN_FIRE_STUB ? 'caitlyn-shot-fired' : 'caitlyn-shot';
+// The branches a shot's damage draws (the comet falls after it); line and land are drawn from the shot's fire instead.
+const FROM_FIRE = ['caitlyn-shot-line', 'caitlyn-shot-land'];
+const ON_DAMAGE = Object.fromEntries(Object.entries(CUE_EXTRA_SKILLS).filter(([key]) => !FROM_FIRE.includes(key)));
+/** What a shot below 3 stars draws from its damage when the rules did not announce it. */
+const unannounced = (centre: string) => CAITLYN_FIRE_STUB ? caitlynShotPlays('cait', centre, CAITLYN_SHOT.stubLands)
+  : [{ champion: 'caitlyn', sourceId: 'cait', targets: [centre], action: 'passive', skill: 'caitlyn-shot', snapshotTargets: true }];
 
 // Event shapes as the combat view sends them (combat-replay-view.ts packetDamage: sourceKind and delivery tags).
 const cast = (sourceId: string, eventSeq: number, tick = eventSeq): DisplayCombatEvent => ({ type: 'cast', sourceId, eventSeq, tick,
@@ -26,7 +28,8 @@ const shot = (seq: number, tick: number, centre: string, around: string[] = []) 
   [...[centre, ...around].map((id, i) => packet('cait', id, seq + i, tick)), packet('cait', centre, seq + around.length + 1, tick)];
 const definitions: Record<string, string> = { cait: 'caitlyn', jinx: 'jinx' };
 /** A shot announced when it is fired, as the planner reads it (CAITLYN_FIRE_EVENT). */
-const fire = (tick: number, centreId: string, sourceId = 'cait') => ({ type: CAITLYN_FIRE_EVENT, tick, sourceId, centreId }) as unknown as DisplayCombatEvent;
+const fire = (tick: number, centreId: string, landTick = tick + 20, sourceId = 'cait', shot = 0) =>
+  ({ type: CAITLYN_FIRE_EVENT, tick, sourceId, centreId, centreCell: { col: 1, row: 2 }, landTick, shot }) as unknown as DisplayCombatEvent;
 
 describe('Caitlyn Air Raid: one comet and burst per shot, where its damage lands', () => {
   it('a shot\'s centre is the enemy its headshot struck again, else the last one struck', () => {
@@ -40,10 +43,7 @@ describe('Caitlyn Air Raid: one comet and burst per shot, where its damage lands
     const batch = [cast('cait', 1, 5), ...shot(2, 5, 'b', ['a']), ...shot(10, 30, 'c'),
       packet('cait', 'a', 20, 31, 'basic-attack', 'attack'), packet('cait', 'a', 21, 32, 'equipment-proc', 'item'), packet('jinx', 'a', 22, 33)];
     const extras = events.batch(batch).flatMap(plan => plan.extra);
-    expect(extras).toEqual([
-      { champion: 'caitlyn', sourceId: 'cait', targets: ['b'], action: 'passive', skill: UNANNOUNCED, snapshotTargets: true },
-      { champion: 'caitlyn', sourceId: 'cait', targets: ['c'], action: 'passive', skill: UNANNOUNCED, snapshotTargets: true },
-    ]);
+    expect(extras).toEqual([...unannounced('b'), ...unannounced('c')]);
   });
 
   it('3 stars: every shot bursts, shorter, and every other shot (from her cast) also shows its comet', () => {
@@ -86,46 +86,66 @@ describe('Caitlyn Air Raid: one comet and burst per shot, where its damage lands
     }
   });
 
-  it('a shot the rules announce is drawn from its fire on the centre it names, and its damage draws nothing more', () => {
+  it('a shot the rules announce is drawn from its fire on the centre it names, timed by its own landing, and its damage draws nothing more', () => {
     const events = createBatch1VfxEvents(id => definitions[id], () => 2);
-    const plans = events.batch([cast('cait', 1, 5), fire(5, 'b'), ...shot(2, 25, 'b', ['a']), fire(30, 'c'), ...shot(10, 50, 'c')]);
-    expect(plans.flatMap(plan => plan.extra)).toEqual([
-      { champion: 'caitlyn', sourceId: 'cait', targets: ['b'], action: 'passive', skill: 'caitlyn-shot-fired', snapshotTargets: true },
-      { champion: 'caitlyn', sourceId: 'cait', targets: ['c'], action: 'passive', skill: 'caitlyn-shot-fired', snapshotTargets: true },
-    ]);
-    // Another unit's event of that type, or one without a centre, draws nothing.
-    expect(events.batch([fire(60, 'b', 'jinx'), { type: CAITLYN_FIRE_EVENT, tick: 61, sourceId: 'cait' } as unknown as DisplayCombatEvent])
-      .flatMap(plan => plan.extra)).toEqual([]);
+    const plans = events.batch([cast('cait', 1, 5), fire(5, 'b', 25), ...shot(2, 25, 'b', ['a']), fire(30, 'c', 46), ...shot(10, 46, 'c')]);
+    const line = (centre: string, flight: number) => ({ champion: 'caitlyn', sourceId: 'cait', targets: [centre], action: 'passive', snapshotTargets: true, skill: 'caitlyn-shot-line', flightSeconds: flight });
+    const extras = plans.flatMap(plan => plan.extra);
+    // Twenty ticks from fire to landing: the line is lit a second, the landing's last half second plays half a second in.
+    expect(extras).toHaveLength(4);
+    expect(extras[0]).toEqual(line('b', 1)); expect(extras[1]).toMatchObject({ skill: 'caitlyn-shot-land', targets: ['b'] });
+    expect(extras[1]!.delay).toBeCloseTo(1 - CAITLYN_SHOT.bullet, 9);
+    // Sixteen ticks: everything comes in with it, the landing still at its end.
+    expect(extras[2]).toMatchObject(line('c', 0.8)); expect(extras[2]!.flightSeconds).toBeCloseTo(0.8, 9);
+    expect(extras[3]).toMatchObject({ skill: 'caitlyn-shot-land', targets: ['c'] }); expect(extras[3]!.delay).toBeCloseTo(0.8 - CAITLYN_SHOT.bullet, 9);
+    // Another unit's event of that type, or one without a centre or landing, draws nothing.
+    expect(events.batch([fire(60, 'b', 80, 'jinx'), { type: CAITLYN_FIRE_EVENT, tick: 61, sourceId: 'cait', landTick: 81 } as unknown as DisplayCombatEvent,
+      { type: CAITLYN_FIRE_EVENT, tick: 62, sourceId: 'cait', centreId: 'b' } as unknown as DisplayCombatEvent]).flatMap(plan => plan.extra)).toEqual([]);
+  });
+
+  it('a flight shorter than the landing\'s lead starts the landing at the fire; one past two seconds waits at most two', () => {
+    expect(caitlynShotPlays('cait', 'b', 0.2)[1]!.delay).toBe(0);
+    expect(caitlynShotPlays('cait', 'b', 3)[1]!.delay).toBe(2);
+  });
+
+  it('playing a planned visual passes its wait on to the effects runtime', () => {
+    const calls: unknown[] = [];
+    const ltk = { play: (...args: unknown[]) => { calls.push(args); return true; }, playing: () => false };
+    for (const fx of caitlynShotPlays('cait', 'b', 1)) playBatch1Visual(ltk, fx);
+    expect(calls[0]).toEqual(['caitlyn', 'cait', ['b'], 'passive', { variant: undefined, skill: 'caitlyn-shot-line', snapshotTargets: true, flightSeconds: 1 }]);
+    expect(calls[1]).toEqual(['caitlyn', 'cait', ['b'], 'passive', { variant: undefined, skill: 'caitlyn-shot-land', snapshotTargets: true, delay: 1 - CAITLYN_SHOT.bullet }]);
   });
 
   it('3 stars keep drawing every shot from its damage, announced or not', () => {
     const events = createBatch1VfxEvents(id => definitions[id], () => 3);
-    const skills = events.batch([cast('cait', 1, 1), fire(1, 'a'), ...shot(2, 2, 'a'), fire(2, 'b'), ...shot(5, 3, 'b')])
+    const skills = events.batch([cast('cait', 1, 1), fire(1, 'a', 2), ...shot(2, 2, 'a'), fire(2, 'b', 3), ...shot(5, 3, 'b')])
       .flatMap(plan => plan.extra.map(fx => fx.skill));
     expect(skills).toEqual(['caitlyn-shot-3-comet', 'caitlyn-shot-3']);
   });
 
   it('one fired shot plays out in order up to its landing: line, bullet along it, pillar, comet, burst (暂定 showcase leads)', () => {
-    const cues = CUE_EXTRA_SKILLS['caitlyn-shot-fired']!, by = (system: string) => cues.find(cue => cue.system === system)!;
-    const line = by('07ddb05a'), bullet = by('480f2392'), pillar = by('247720fe'), comet = by('92bbeaf7'), burst = by('8d6e1c2e');
-    const lands = CAITLYN_SHOT.lands;
-    expect(CAITLYN_SHOT).toEqual({ lands: 1.0, bullet: 0.5, pillar: 0.3, comet: 0.23 });
-    // The line goes up with the fire, from her rifle to the centre, and stays lit to the landing.
-    expect(line).toMatchObject({ event: 'projectile', stationary: true, delay: 0, stopAfter: lands, fadeOut: true });
-    expect(line.bone).toBe(bullet.bone);
-    // The bullet leaves her rifle along the same line and reaches the centre as the pillar flashes there.
-    expect(bullet).toMatchObject({ event: 'projectile', targetBone: line.targetBone });
+    const line = CUE_EXTRA_SKILLS['caitlyn-shot-line']!, land = CUE_EXTRA_SKILLS['caitlyn-shot-land']!;
+    const by = (system: string) => land.find(cue => cue.system === system)!;
+    const bullet = by('480f2392'), pillar = by('247720fe'), comet = by('92bbeaf7'), burst = by('8d6e1c2e');
+    expect(CAITLYN_SHOT).toEqual({ stubLands: 1.0, bullet: 0.5, pillar: 0.3, comet: 0.23 });
+    // The line goes up with the fire, from her rifle to the centre; it spans the flight it is played with.
+    expect(line).toHaveLength(1);
+    expect(line[0]).toMatchObject({ system: '07ddb05a', event: 'projectile', stationary: true, delay: 0 });
+    expect(line[0]!.duration).toBe(line[0]!.travelSeconds);
+    expect(line[0]!.bone).toBe(bullet.bone);
+    // The landing part, played CAITLYN_SHOT.bullet before the landing: the bullet leaves her rifle along the same line and
+    // reaches the centre as the pillar flashes there; the comet lands with the burst, on the landing.
+    expect(bullet).toMatchObject({ event: 'projectile', targetBone: line[0]!.targetBone, delay: 0 });
     expect(bullet.stationary).toBeUndefined();
-    expect(bullet.delay).toBeCloseTo(lands - CAITLYN_SHOT.bullet, 9);
     expect(bullet.delay + bullet.travelSeconds!).toBeCloseTo(pillar.delay, 9);
-    expect(pillar).toMatchObject({ event: 'hit' }); expect(pillar.delay).toBeCloseTo(lands - CAITLYN_SHOT.pillar, 9);
-    // The comet slants down as before and lands with the burst, on the landing.
+    expect(pillar).toMatchObject({ event: 'hit' }); expect(pillar.delay).toBeCloseTo(CAITLYN_SHOT.bullet - CAITLYN_SHOT.pillar, 9);
     expect(comet).toMatchObject({ event: 'projectile', fromAbove: CAITLYN_COMET.from, fadeOut: true });
-    expect(comet.delay).toBeCloseTo(lands - CAITLYN_SHOT.comet, 9);
-    expect(comet.delay + comet.travelSeconds!).toBeCloseTo(lands, 9);
-    expect(burst).toMatchObject({ event: 'hit', delay: lands });
-    expect([line, bullet, pillar, comet, burst].map(cue => cue.delay)).toEqual([...[line, bullet, pillar, comet, burst].map(cue => cue.delay)].sort((a, b) => a - b));
-    for (const cue of cues) expect(effectImportance(cue), cue.system).toBe(effectImportance({ event: cue.event, action: 'cast' }));
+    expect(comet.delay).toBeCloseTo(CAITLYN_SHOT.bullet - CAITLYN_SHOT.comet, 9);
+    expect(comet.delay + comet.travelSeconds!).toBeCloseTo(CAITLYN_SHOT.bullet, 9);
+    expect(burst).toMatchObject({ event: 'hit', delay: CAITLYN_SHOT.bullet });
+    const order = [bullet, pillar, comet, burst].map(cue => cue.delay);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    for (const cue of [...line, ...land]) expect(effectImportance(cue), cue.system).toBe(effectImportance({ event: cue.event, action: 'cast' }));
   });
 
   it('the shot branches join a loaded index that has Caitlyn and their systems, and only then', () => {
@@ -166,7 +186,9 @@ describe('a shot\'s packets reach the planner in one batch (the premise of caitl
     expect(shotTicks.size).toBeGreaterThanOrEqual(2);
     // Batched one record at a time, as the online session plays them back (remote-session.ts advanceDisplay): one shot per tick.
     const events = createBatch1VfxEvents(id => id === 'cait' ? 'caitlyn' : 'enemy', () => 1);
-    const shots = records.flatMap(record => events.batch(record.events as DisplayCombatEvent[]).flatMap(plan => plan.extra));
+    // (A shot drawn from its fire plays its line and its landing: count each shot once, by its first play.)
+    const shots = records.flatMap(record => events.batch(record.events as DisplayCombatEvent[]).flatMap(plan => plan.extra))
+      .filter(fx => fx.skill !== 'caitlyn-shot-land');
     expect(shots).toHaveLength(shotTicks.size);
   });
 });
