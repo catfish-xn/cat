@@ -1,5 +1,5 @@
 /** Browser resource boundary. System documents are the upstream resolved VfxSystem JSON, unchanged. */
-import { DataTexture, LinearFilter, NoColorSpace, type BufferGeometry, type Texture } from 'three';
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, type BufferGeometry, type Texture } from 'three';
 import type { NamedAsset, VfxSystem, VfxValue } from './bindings';
 import { readVfxSystem } from './engine/parsing/readVfxSystem';
 import { drawnEmitters, type DrawnEmitter } from './rendering/utils/definitions';
@@ -391,7 +391,7 @@ export function createVfxLibrary(root: string, reader: VfxReader, options: VfxLi
   const ensureOpen = () => { if (closed) throw new VfxLoadError('closed', 'library'); };
   const texture = (url: string) => {
     let held = textures.get(url);
-    if (!held) { held = reader.readTexture(url).then(t => { if (closed) { t.dispose(); ensureOpen(); } ownedTextures.add(t); t.colorSpace = NoColorSpace; t.flipY = false; t.minFilter = LinearFilter; t.needsUpdate = true; return t; }); textures.set(url, held); }
+    if (!held) { held = reader.readTexture(url).then(t => { if (closed) { t.dispose(); ensureOpen(); } ownedTextures.add(t); t.colorSpace = NoColorSpace; t.flipY = false; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }); textures.set(url, held); }
     return held;
   };
   const cube = (url: string) => {
