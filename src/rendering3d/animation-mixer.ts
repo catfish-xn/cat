@@ -127,6 +127,8 @@ export class UnitAnimationMixer {
   private stageIndex = 0;
   private readonly stages = new WeakMap<CastSequence, Map<string, ParallelStage>>();
   private lastResolved?: { clips: readonly string[]; sequence: CastSequence };
+  /** The clips of the last finish resolved (finishPlayback), told apart by identity in apply. */
+  private finishClips?: readonly string[];
   /** The status pose: wanted on/off, its current fraction, and its actions (built on first use). */
   private pose?: { on: boolean; fraction: number; parts: { action: AnimationAction; weight: number }[] };
   private baseState: ActionState = 'idle';
@@ -134,6 +136,8 @@ export class UnitAnimationMixer {
   private submeshes?: SubmeshSwitch;
   /** Seconds the active play-once clip has held its last frame: its events keep their frame times past the clip's end. */
   private heldSeconds = 0;
+  /** A late strike's idle lead still to run, and the cast it then starts (CastStrike `later`). */
+  private lead?: { left: number; output: ActionOutput };
   /**
    * The timed form's entry or exit clip playing over the base clip, on the bones that move the form's submeshes only:
    * its weight share (1 while it plays, easing to 0 over FORM_CLIP_FADE once it ends) and whether the form hides when
@@ -355,7 +359,8 @@ export class UnitAnimationMixer {
     for (const action of this.fadingLayers) action.stop();
     this.fadingLayers = [];
   }
-  resolvePlayback(state: 'cast' | 'attack' | 'spawn', castIndex = 0, context: CastSelection = {}): ActionPlayback | null {
+  resolvePlayback(state: 'cast' | 'attack' | 'spawn' | 'finish', castIndex = 0, context: CastSelection = {}): ActionPlayback | null {
+    if (state === 'finish') return this.finishPlayback();
     if (state === 'spawn') {
       const clip = this.names.spawn ? this.clips.get(this.names.spawn) : undefined;
       return clip && Number.isFinite(clip.duration) && clip.duration > 0 ? { clips: [this.names.spawn!], durationSeconds: clip.duration } : null;
@@ -369,6 +374,8 @@ export class UnitAnimationMixer {
       return entering ? { clips: [enter], durationSeconds: this.clips.get(enter)!.duration } : null;
     }
     const form = context.form ?? this.form;
+    const timeline = state === 'cast' ? this.timeline(form, context.starLevel) : undefined;
+    if (timeline) return timeline;
     const timedAttack = state === 'attack' ? this.timedFormName('attack') : undefined;
     if (timedAttack) this.formAttacks++;
     const formAttack = state === 'attack' ? timedAttack ?? (form ? this.metadata.formAnimations?.[form]?.attack : undefined) : undefined;
@@ -390,7 +397,10 @@ export class UnitAnimationMixer {
     // Fit the whole swing between observed attacks, leaving recovery time for the idle blend.
     // Two intervals still let a long clip restart before its ending on every attack (Mordekaiser).
     // A held cast (manifest holdSeconds) keeps its pose for its rule effect instead of the 2.5 s cap; its out is compressed.
-    const hold = state === 'cast' ? sequence?.holdSeconds : undefined;
+    // A cast that a finish ends (CastFinish) holds its clip's last pose until the finish comes, at most waitSeconds.
+    const finish = this.metadata.castFinish;
+    const waits = state === 'cast' && !!finish && names.length === 1 && names[0] === finish.after && Number.isFinite(finish.waitSeconds);
+    const hold = state === 'cast' ? sequence?.holdSeconds ?? (waits ? Math.max(finish!.waitSeconds, duration) : undefined) : undefined;
     const outSeconds = hold !== undefined && sequence?.out && clips.length > 1 ? clips[clips.length - 1]!.duration / HELD_CAST_OUT_SPEED : 0;
     const durationSeconds = hold !== undefined ? hold + outSeconds : state === 'cast' ? Math.min(2.5, Math.max(0.3, duration))
       : interval !== undefined && Number.isFinite(interval) && interval > 0 ? Math.min(duration, interval * 0.9) : duration;
@@ -422,7 +432,9 @@ export class UnitAnimationMixer {
    * before its time plays at 1x after the strike.
    */
   private strike(clips: readonly AnimationClip[], names: readonly string[]): ActionPlayback | undefined {
-    const data = this.metadata.castStrike, first = clips[0];
+    const data = this.metadata.castStrike;
+    if (data?.clip !== undefined || data?.later) return data && data.ticks > 0 ? this.laterStrike(clips, names, data) : undefined;
+    const first = clips[0];
     if (!data || !first || !(data.ticks > 0)) return undefined;
     const found = this.farthestSeconds(first.name, data.bone), tick = data.ticks / 20;
     if (found === undefined || !(found < first.duration)) return undefined;
@@ -434,6 +446,57 @@ export class UnitAnimationMixer {
     if (!settle && !(hit > tick)) return undefined;
     const release = { atSeconds: at, headSpeed: at > 0 ? hit / at : 1, tailSpeed: 1, ...(settle ? { settle } : {}) };
     return { clips: names, durationSeconds: settle ? data.land!.seconds + (total - landing!) : at + (total - hit), release };
+  }
+  /**
+   * The cast's timeline for this form and star (CastTimeline), as a playback: each clip at the speed that fits it between
+   * its `at` and `until`, its last pose held up to the next `at`. Undefined when none applies or a clip is missing.
+   */
+  private timeline(form: 'front' | 'back' | undefined, starLevel: number | undefined): ActionPlayback | undefined {
+    const data = this.metadata.castTimeline;
+    if (!data?.stages.length || (data.form !== undefined && data.form !== form)) return undefined;
+    if (data.belowStar !== undefined && (starLevel ?? 1) >= data.belowStar) return undefined;
+    const clips = data.stages.map(stage => this.clips.get(stage.clip));
+    if (clips.some(clip => !clip || !(clip.duration > 0))) return undefined;
+    // Where each stage starts and how fast it plays: a strike stage starts so its farthest frame comes on its time.
+    const placed: { at: number; until: number; speed: number }[] = [];
+    for (const [i, stage] of data.stages.entries()) {
+      const raw = clips[i]!.duration, speed = stage.speed ?? (stage.until > stage.at ? raw / (stage.until - stage.at) : NaN);
+      const found = stage.strike ? this.farthestSeconds(stage.clip, stage.strike.bone) : undefined;
+      if (stage.strike && found === undefined) return undefined;
+      const at = stage.strike ? stage.strike.at - found! / speed : stage.at;
+      placed.push({ at, until: stage.until, speed });
+    }
+    if (placed[0]!.at !== 0 || placed.some((stage, i) => !(stage.speed > 0) || !(stage.until > stage.at) || (i > 0 && stage.at < placed[i - 1]!.at))) return undefined;
+    // Each stage runs from its start to the next one's (cut, or holding its last pose); the last to its `until`.
+    return { clips: data.stages.map(stage => stage.clip), durationSeconds: placed[placed.length - 1]!.until,
+      stages: placed.map((stage, i) => ({ speed: stage.speed, pad: (i + 1 < placed.length ? placed[i + 1]!.at : stage.until) - stage.at - clips[i]!.duration / stage.speed })) };
+  }
+  /**
+   * CastStrike with `clip` or `later`: the strike frame in its own clip of the sequence (none in a sequence without that clip).
+   * Played at 1x it would land at `hit`; before the rules' tick, with `later`, the unit stands idle for the difference and the
+   * clips then play at 1x, so the frame lands on the tick. Otherwise the cast plays as without a strike.
+   */
+  private laterStrike(clips: readonly AnimationClip[], names: readonly string[], data: NonNullable<CastMetadata['castStrike']>): ActionPlayback | undefined {
+    const index = data.clip === undefined ? 0 : names.indexOf(data.clip), clip = clips[index];
+    if (index < 0 || !clip) return undefined;
+    const found = this.farthestSeconds(clip.name, data.bone);
+    if (found === undefined || !(found < clip.duration)) return undefined;
+    const hit = clips.slice(0, index).reduce((n, c) => n + c.duration, 0) + found, tick = data.ticks / 20;
+    const total = clips.reduce((n, c) => n + c.duration, 0);
+    if (!data.later || !(hit < tick)) return undefined;
+    return { clips: names, durationSeconds: tick - hit + total, leadSeconds: tick - hit };
+  }
+  /** The clips of the cast's finish (CastFinish): the strike owns its window, the settle gives way (held-cast timing at 1x). */
+  private finishPlayback(): ActionPlayback | null {
+    const finish = this.metadata.castFinish;
+    if (!finish) return null;
+    const usable = (name?: string) => { const clip = name ? this.clips.get(name) : undefined; return clip && Number.isFinite(clip.duration) && clip.duration > 0 ? clip : undefined; };
+    const strike = usable(finish.strike), settle = usable(finish.settle);
+    if (!strike || (finish.settle && !settle)) return null;
+    const clips = settle ? [finish.strike, finish.settle!] : [finish.strike];
+    this.lastResolved = { clips, sequence: { main: finish.strike, ...(settle ? { out: finish.settle } : {}), holdSeconds: strike.duration } };
+    this.finishClips = clips;
+    return { clips, durationSeconds: strike.duration + (settle?.duration ?? 0), holdSeconds: strike.duration };
   }
   private play(clip: AnimationClip, loop: boolean, blend: number): void {
     const next = this.mixer.clipAction(clip), previous = this.active;
@@ -544,9 +607,28 @@ export class UnitAnimationMixer {
     if (this.revision === output.revision) return !!this.active;
     this.revision = output.revision;
     this.baseState = output.state;
+    this.lead = undefined;
     const playback = output.playback ?? ((output.state === 'cast' || output.state === 'attack') ? this.resolvePlayback(output.state) : undefined);
     // Absent casts leave both the active action and its playback time unchanged.
     if (playback === null) return !!this.active;
+    // A late strike (CastStrike `later`): the unit stands idle first, then the cast starts as it would have.
+    if (playback?.leadSeconds !== undefined && playback.leadSeconds > 0) {
+      const idle = this.clips.get(this.nameFor('idle'));
+      if (playback.clips.some(name => !this.clips.has(name))) return !!this.active;
+      this.queue = []; this.stageLeft = 0; this.speed = 1; this.timing = undefined; this.releaseLeft = 0; this.tailSpeed = 1;
+      this.settleLeft = 0; this.settleSpeed = 1; this.stage = undefined; this.stageIndex = 0;
+      this.dropFadedLayers(); this.stopLayers(output.blendSeconds);
+      if (idle) this.play(idle, true, output.blendSeconds);
+      const { leadSeconds, ...rest } = playback;
+      // The clips then take their own time at 1x (summed again, not the duration less the lead, so the speed is exactly 1).
+      const own = rest.clips.reduce((n, name) => n + this.clips.get(name)!.duration, 0);
+      this.lead = { left: leadSeconds, output: { ...output, playback: { ...rest, durationSeconds: own } } };
+      return !!this.active;
+    }
+    return this.start(output, playback);
+  }
+  /** Starts `playback` (or the state's own clip) now: the body of apply once a new output is taken. */
+  private start(output: ActionOutput, playback: ActionPlayback | undefined): boolean {
     const sequence = playback?.clips.map(name => this.clips.get(name));
     if (sequence?.some(c => !c)) return !!this.active;
     const clip = sequence?.[0] ?? this.clips.get(this.nameFor(output.state));
@@ -569,7 +651,9 @@ export class UnitAnimationMixer {
     if (sequence && playback) {
       const raw = sequence.map((c, idx) => idx === this.stage?.index ? this.stage.duration : c!.duration);
       this.speed = raw.reduce((a, b) => a + b, 0) / playback.durationSeconds;
-      this.timing = heldTiming(raw, playback, !!seqDef?.out);
+      this.timing = playback.stages?.length === raw.length
+        ? { speeds: playback.stages.map(stage => stage.speed), pads: playback.stages.map(stage => stage.pad) }
+        : heldTiming(raw, playback, !!seqDef?.out);
       if (this.timing) this.speed = this.timing.speeds[0];
       this.queue = sequence.slice(1) as AnimationClip[];
       this.stageLeft = this.stageSeconds(0, atMain ? this.stage!.duration : clip.duration);
@@ -584,7 +668,10 @@ export class UnitAnimationMixer {
       this.stageLeft = sequence.length === 1 ? 0 : this.afterRelease(Math.max(0, clip.duration - release.atSeconds * release.headSpeed));
     }
     // A sped-up head is short (0.1–0.2 s): the crossfade from the previous pose may take at most half of it.
-    const blend = this.releaseLeft > 0 ? Math.min(output.blendSeconds, this.releaseLeft / 2) : output.blendSeconds;
+    // A finish's strike cuts in at once: Irelia's cast clip carries her blades under the board, and a crossfade from it drew
+    // them rising up through the board.
+    const blend = playback && playback.clips === this.finishClips ? 0
+      : this.releaseLeft > 0 ? Math.min(output.blendSeconds, this.releaseLeft / 2) : output.blendSeconds;
     this.play(atMain ? this.stage!.primary : clip, output.loop, blend);
     if (atMain) this.startLayers(this.stage!.extras);
     return true;
@@ -607,6 +694,13 @@ export class UnitAnimationMixer {
     this.formEntering = false;
     this.updatePose(seconds);
     this.updateFormClip(seconds);
+    // A late strike's idle lead (CastStrike `later`): the cast starts when it runs out.
+    if (this.lead) {
+      if (seconds < this.lead.left) { this.mixer.update(seconds); this.lead.left -= seconds; this.switchSubmeshes(); return; }
+      this.mixer.update(this.lead.left); seconds -= this.lead.left;
+      const { output } = this.lead; this.lead = undefined;
+      this.start({ ...output, blendSeconds: Math.min(output.blendSeconds, 0.1) }, output.playback);
+    }
     if (this.releaseLeft > 0) {
       if (seconds < this.releaseLeft) { this.mixer.update(seconds); this.releaseLeft -= seconds; this.switchSubmeshes(); return; }
       this.mixer.update(this.releaseLeft); seconds -= this.releaseLeft; this.releaseLeft = 0;
@@ -645,5 +739,5 @@ export class UnitAnimationMixer {
       this.heldSeconds += Math.max(0, from + seconds * last.timeScale - last.getClip().duration);
     this.switchSubmeshes();
   }
-  dispose(): void { this.stopFormClip(); for (const part of this.pose?.parts ?? []) part.action.stop(); this.pose = undefined; this.stopLayers(); this.dropFadedLayers(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root); this.active = undefined; this.queue = []; this.stageLeft = 0; this.releaseLeft = 0; this.settleLeft = 0; }
+  dispose(): void { this.lead = undefined; this.stopFormClip(); for (const part of this.pose?.parts ?? []) part.action.stop(); this.pose = undefined; this.stopLayers(); this.dropFadedLayers(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root); this.active = undefined; this.queue = []; this.stageLeft = 0; this.releaseLeft = 0; this.settleLeft = 0; }
 }

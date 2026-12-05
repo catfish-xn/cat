@@ -247,7 +247,7 @@ describe('reviewed vfx-ltk cue overrides', () => {
     expect(cueSize({ event: 'hit' })).toBe(SKILL_FX_SIZE);
     expect(cueSize({ bone: 'Cstm_Buffbone_Pistol', event: 'cast-start', location: 'board' })).toBe(SKILL_FX_SIZE);
     const drawn = (cue: TimelineCue) => (cue.scale ?? 1) * cueSize(cue);
-    expect(drawn(CUE_EXTRA_SKILLS['irelia-swipe']!.find(cue => cue.system === '08b7a939')!)).toBeCloseTo(1, 12); // swipe reaches the front row
+    expect(drawn(CUE_EXTRA_SKILLS['irelia-swipe']!.find(cue => cue.system === '08b7a939')!)).toBe(SKILL_FX_SIZE); // swipe at the ground-effect size (12-01 footage: the older size reached about twice as far)
     for (const cue of CUE_OVERRIDES.lux.filter(c => c.system === '44c9516a')) expect(drawn(cue)).toBeCloseTo(BODY_TO_FX, 12); // shield wraps her, so it shrinks with her body
     expect(CUE_OVERRIDES.lux.filter(c => c.system === '44c9516a')).toHaveLength(2);
     // Jinx's pistol missile carries its muzzle flash and travels, so it takes the arena scale (muzzle583-report).
@@ -283,7 +283,7 @@ describe('reviewed vfx-ltk cue overrides', () => {
     expect(elise.elise.find(cue => cue.system === 'a0484f04')?.bone).toBe('R_Buffbone_CSTM_Hand_Loc');
     expect(elise['elise-front'].find(cue => cue.system === '92ff3d2c')?.bone).toBe('Buffbone_Glb_Channel_Loc');
     expect(CUE_OVERRIDES.cassiopeia.find(cue => cue.system === '714bd6e8')?.bone).toBe('L_Hand');
-    expect(CUE_OVERRIDES.cassiopeia.find(cue => cue.system === '9f19f946')?.bone).toBe('C_buffbone_Glb_Chest_Loc');
+    expect(CUE_EXTRA_SKILLS['cassiopeia-bolt']!.find(cue => cue.system === '9f19f946')?.bone).toBe('C_buffbone_Glb_Chest_Loc');
     expect(CUE_OVERRIDES.corki.find(cue => cue.system === 'ee7fccd1')?.bone).toBe('R_missile_b');
     expect(CUE_OVERRIDES.corki.find(cue => cue.system === '022fe9ec')?.bone).toBe('L_missile');
     expect(CUE_OVERRIDES.gangplank.find(cue => cue.system === '80ab2d1b')?.bone).toBe('r_hand');

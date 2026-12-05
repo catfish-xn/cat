@@ -177,6 +177,37 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(play).toHaveBeenCalledWith('twitch', 'a', ['a'], 'attack', undefined);
   });
 
+  it('a cast fed tick by tick starts at once, as before; one from long before in a catch-up batch starts nothing now', async () => {
+    const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'mordekaiser' }] };
+    listener.frame(board); await flush();
+    const piece = debug().pieces.get('a')!;
+    // Fed on its own tick: the cast starts now.
+    listener.events([cast(5)]);
+    expect(piece.state.output.state).toBe('cast');
+    for (let i = 0; i < 40; i++) await advance(100);
+    expect(piece.state.output.state).toBe('idle');
+    // A batch catching up from long before (a view joining mid-combat, a slow frame): its old cast starts no cast now,
+    // while an attack on its last tick does.
+    listener.events([cast(20), { type: 'attack', tick: 60, eventSeq: 60, attackerId: 'a', targetId: 'b' } as unknown as DisplayCombatEvent]);
+    expect(piece.state.output.state).toBe('attack');
+    for (let i = 0; i < 40; i++) await advance(100);
+    expect(piece.state.output.state).toBe('idle');
+    listener.events([cast(100), { type: 'effectTriggered', tick: 140, eventSeq: 140, ownerId: '', sourceKind: 'item', sourceDefinitionId: '', targetId: '' } as unknown as DisplayCombatEvent]);
+    expect(piece.state.output.state).toBe('idle');
+    // An old wind-up likewise.
+    listener.events([{ type: 'attackWindup', tick: 150, eventSeq: 150, attackerId: 'a', targetId: 'b', launchTick: 155 } as unknown as DisplayCombatEvent,
+      { type: 'effectTriggered', tick: 190, eventSeq: 190, ownerId: '', sourceKind: 'item', sourceDefinitionId: '', targetId: '' } as unknown as DisplayCombatEvent]);
+    expect(piece.state.output.state).toBe('idle');
+  });
+
+  it('a few ticks released at once (a slow frame, a watched board\'s buffer) still start the cast on their first tick', async () => {
+    const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'mordekaiser' }] };
+    listener.frame(board); await flush();
+    const piece = debug().pieces.get('a')!;
+    listener.events([cast(10), { type: 'effectTriggered', tick: 13, eventSeq: 13, ownerId: '', sourceKind: 'item', sourceDefinitionId: '', targetId: '' } as unknown as DisplayCombatEvent]);
+    expect(piece.state.output.state).toBe('cast');
+  });
+
   it('cast index and branch come from the cast event: joining mid-combat and a cast landing on a held stun stay in step', async () => {
     const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'vander' }] };
     listener.frame({ ...board, fighting: false }); await debug().ltk.warm('vander'); await flush(); listener.frame(board);
@@ -497,6 +528,21 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(over('a').overhead.object.position.distanceTo(spot)).toBeLessThan(1);
   });
 
+  it('a knock-up fed with its length lands on its last tick: the scene\'s seconds left reach the 3D lift', async () => {
+    listener.frame(frame); await advance();
+    const spot = over('a').overhead.object.position.clone();
+    // The rules keep it airborne 0.8 s; the scene hands over the seconds left each 50 ms tick, as BoardScene does.
+    let rise = 0;
+    for (let tick = 0; tick < 16; tick++) {
+      listener.frame({ ...frame, pieces: [{ ...frame.pieces[0], control: 'airborne', controlSeconds: 0.8 - tick * 0.05 }] });
+      await advance(50); rise = Math.max(rise, over('a').overhead.object.position.y - spot.y);
+    }
+    expect(rise).toBeGreaterThan(5);
+    // The rules end it: by the next tick the body is down (without the length it would only start falling now).
+    listener.frame(frame); await advance(50);
+    expect(over('a').overhead.object.position.distanceTo(spot)).toBeLessThan(1);
+  });
+
   it('a cast begun after 1.2 seconds hidden starts at its own time on the first visible frame', async () => {
     const piece = debug().pieces.get('a')!, mixer = piece.mixer;
     const updates = vi.spyOn(mixer, 'update');
@@ -637,15 +683,17 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(sets.mock.calls.some(([key]) => key === piece)).toBe(false);
   });
 
-  it('keeps only the last two ticks of visual starts while every action fact is consumed', async () => {
+  it('keeps only the last two ticks of visual starts while every action fact of a short catch-up is consumed', async () => {
     const events = [attack(1), cast(2), { type: 'death', unitId: 'a', tick: 3, eventSeq: 3 },
       { type: 'unitRevived', unitId: 'a', sourceId: 'a', hp: 10, tick: 4, eventSeq: 4 }, attack(9), cast(10)] as DisplayCombatEvent[];
     const before = structuredClone(events); consumes.mockClear();
     listener.events!(events); await advance();
-    expect(consumes.mock.calls.map(call => call[0])).toEqual(events);
+    // Under a second of catch-up: every cast and swing still starts its action (only effects keep to the last ticks).
+    const consumed = events;
+    expect(consumes.mock.calls.map(call => call[0])).toEqual(consumed);
     expect(loads).toHaveBeenCalledTimes(2); // tick 9/10 only; old attack/cast are discarded
     const state = consumes.mock.contexts[0] as InstanceType<typeof core.UnitActionState>;
-    const reference = new core.UnitActionState('a'); events.forEach(event => reference.consume(event as Parameters<typeof reference.consume>[0]));
+    const reference = new core.UnitActionState('a'); consumed.forEach(event => reference.consume(event as Parameters<typeof reference.consume>[0]));
     expect(state.output.state).toBe(reference.output.state); expect(state.output.revision).toBe(reference.output.revision);
     expect(events).toEqual(before);
   });

@@ -54,8 +54,31 @@ export interface StatusPose { clip: string; atSeconds: number; mask: Readonly<Re
  * Without `land`, everything after the strike plays at 1x. Display only: the rules never read it. Without it the cast plays
  * as before.
  */
-export interface CastStrike { bone: string; ticks: number; land?: { bone: string; seconds: number } }
-export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; statusPose?: StatusPose;
+/**
+ * A cast whose strike the rules settle `ticks` after the cast: the frame where `bone` reaches farthest forward plays on that
+ * tick. `clip`: the clip of the cast's sequence holding that frame (default its first); a cast whose sequence lacks it has no
+ * strike. `later`: a strike that would come before its tick is not slowed down but starts later: the unit stands idle for the
+ * difference, then the clips play at 1x (off by default).
+ */
+export interface CastStrike { bone: string; ticks: number; land?: { bone: string; seconds: number }; clip?: string; later?: boolean }
+/**
+ * How a cast ends when the rules, not a fixed time, end it (Irelia: her shield's end, where her strike lands). The cast
+ * clip `after` plays at its own speed and then holds its last pose for at most `waitSeconds`; when the rules end the
+ * effect, `strike` cuts in at once (no crossfade) and `settle`, when given, follows it back to rest. The strike owns its
+ * window; the settle gives way to the unit's next swing or run. Display only: the rules never read it. Without it the
+ * cast plays as before.
+ */
+export interface CastFinish { after: string; strike: string; settle?: string; waitSeconds: number }
+/**
+ * A cast drawn as clips placed at set times (code-side, not the manifest): for the given form and below the given star, the
+ * cast plays `stages` in order. A stage without `speed` plays its whole clip from `at` to `until` seconds after the cast
+ * (its speed follows); one with `speed` plays at it from `at` and is cut at `until` (or holds its last pose up to it). With
+ * `strike`, the stage starts where the frame its bone reaches farthest forward comes at `strike.at` (its `at` is ignored).
+ * Each stage holds its last pose until the next one starts. The first starts at 0; the cast ends with the last `until`.
+ */
+export interface CastTimelineStage { clip: string; at: number; until: number; speed?: number; strike?: { bone: string; at: number } }
+export interface CastTimeline { form?: 'front' | 'back'; belowStar?: number; stages: readonly CastTimelineStage[] }
+export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; castFinish?: CastFinish; statusPose?: StatusPose; castTimeline?: CastTimeline;
   /** Display code only, never manifest data: a plain cast owns its window only this many seconds, then the next swing or run may
    * cut its ending (ActionPlayback.yieldAfterSeconds); the clip plays at its own pace. */
   castYieldSeconds?: number }

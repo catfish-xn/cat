@@ -122,7 +122,7 @@ describe('vfx-ltk row projectile (TimelineCue.rowSide)', () => {
     expect(withDensity(prepared, 0.5)).toBe(half);
     // A one-shot of one particle keeps it.
     const shot = await createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json') ? index([row(1)])
-      : syntheticSystem({ isSingleParticle: num(1), rate: constant(num(1)) }), readTexture: async () => new Texture() }).load('sample');
+      : syntheticSystem({ isSingleParticle: { type: 'bool', value: true }, rate: constant(num(1)) }), readTexture: async () => new Texture() }).load('sample');
     expect(measurePeak(withDensity(shot, 0.1), 0.6)).toBe(measurePeak(shot, 0.6));
     library.dispose();
   });

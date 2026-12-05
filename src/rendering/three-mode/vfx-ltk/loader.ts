@@ -5,12 +5,12 @@ import { readVfxSystem } from './engine/parsing/readVfxSystem';
 import { drawnEmitters, type DrawnEmitter } from './rendering/utils/definitions';
 import { drawsAsBeam, drawsAsMesh, drawsAsProjection, drawsAsQuad, drawsAsTrail, drawsTheAttachment } from './rendering/utils/drawKind';
 import type { EmitterSamplers } from './rendering/hooks/useVfxTextures';
-import { withAttackFlight, type TimelineCue } from './timeline';
+import { withAttackFlight, type StrikeCurve, type TimelineCue } from './timeline';
 import { readConvertedMesh, type ConvertedMesh } from './assets/mesh';
 import type { Pose } from './assets/pose';
 import { reflectionCube } from './assets/reflectionCube';
 import { ATTACK_HIT_SECONDS, ATTACK_HIT_SYSTEM, CAST_START_RANKS } from './cue-ranks';
-import { ATTACHED_HELD_BACK, ATTACHED_WHOLE_BODY, CRIT_SKILL_HIT, CUE_EXTRA_SKILLS, SUSTAIN_CAPS, SUSTAIN_RANKS, SUSTAIN_REFRESH, SUSTAIN_SKILL_CAPS, cueAdditions, cueOverride, DISABLED_EMITTERS, EMITTER_ALPHA, EMITTERS_HELD_ON, EMITTER_BLEND, WORLD_ACCELERATION_OFF, MUTED_EMITTERS, PLAY_OUT_SYSTEMS, TRAIL_END_FADE, withCueBranches, type PlayOut, LINGER_PLAY_OUT } from './cue-overrides';
+import { ATTACHED_HELD_BACK, ATTACHED_OWN_MESH_DRAWN, ATTACHED_WHOLE_BODY, CRIT_SKILL_HIT, CUE_EXTRA_SKILLS, SUSTAIN_CAPS, SUSTAIN_RANKS, SUSTAIN_REFRESH, SUSTAIN_SKILL_CAPS, cueAdditions, cueOverride, DISABLED_EMITTERS, EMITTER_ALPHA, EMITTER_WIDTH, EMITTERS_HELD_ON, EMITTER_BLEND, WORLD_ACCELERATION_OFF, MUTED_EMITTERS, PLAY_OUT_SYSTEMS, TRAIL_END_FADE, withCueBranches, type PlayOut, LINGER_PLAY_OUT } from './cue-overrides';
 import { convertedTimelines } from './s13-timelines';
 import { QUAD_TYPE, RENDER_PHASE, type BlendMode } from './engine/model/enums';
 import { readEmissionMesh } from './assets/emissionMesh';
@@ -40,10 +40,19 @@ export class VfxLoadError extends Error {
  * (#588, 11-10 a96aac47 recording), and Renata's empowered attack missile (d7729373 Alpha_Bullet/Add_Bullet, her
  * canister, scaled up too) would stretch her body the same way. These three are the only such emitters in Set 13;
  * every other attached-mesh emitter names no mesh or the host's own `.skn` and stays about its host's size (11-10 audit).
- * They are left undrawn like a muted emitter.
+ * They are left undrawn like a muted emitter, except where ATTACHED_OWN_MESH_DRAWN names one (withOwnMeshesDrawn).
  */
 export function attachedMeshOfItsOwn(emitter: { readonly quadType: number | null; readonly mesh: { readonly skinned: boolean } | null }): boolean {
   return emitter.quadType === QUAD_TYPE.attachedMesh && emitter.mesh !== null && !emitter.mesh.skinned;
+}
+/**
+ * The system with each emitter ATTACHED_OWN_MESH_DRAWN names for it (an attached mesh naming a static mesh of its own) drawn
+ * as that mesh: a mesh particle, so the mesh is loaded and drawn at the particle like any other mesh emitter.
+ */
+export function withOwnMeshesDrawn<T extends { readonly emitters: readonly { readonly name: string | null; readonly quadType: number | null; readonly mesh: { readonly skinned: boolean } | null }[] }>(id: string, model: T): T {
+  const names = Object.hasOwn(ATTACHED_OWN_MESH_DRAWN, id) ? ATTACHED_OWN_MESH_DRAWN[id]! : [];
+  if (!names.length) return model;
+  return { ...model, emitters: model.emitters.map(e => attachedMeshOfItsOwn(e) && names.includes(e.name ?? '') ? { ...e, quadType: QUAD_TYPE.mesh } : e) };
 }
 /**
  * An attached-mesh emitter whose look needs a frozen pose (afterimages: GhostImages, AvatarDash) or a dissolve, which
@@ -70,6 +79,8 @@ export interface VfxIndex {
   skills: Record<string, readonly TimelineCue[] | undefined>;
   /** Small root catalogue; each champion retains the existing per-index limits. */
   champions?: Record<string, string>;
+  /** The curved flights the game's spells give a system's missiles, by system id (TimelineCue.assetCurves). */
+  missileCurves?: Record<string, readonly StrikeCurve[]>;
 }
 export interface VfxReader {
   readJson(url: string): Promise<unknown>;
@@ -217,6 +228,7 @@ export function parseIndex(raw: unknown): VfxIndex {
         || (cue.rank !== undefined && cue.rank !== 'body' && cue.rank !== 'critical' && cue.rank !== 'decorative')
         || (cue.brightness !== undefined && (!finite(cue.brightness) || Number(cue.brightness) <= 0 || Number(cue.brightness) > 4))
         || (cue.swingSpeed !== undefined && (typeof cue.swingSpeed !== 'boolean' || cue.action !== 'attack'))
+        || (cue.trailBrightness !== undefined && (!finite(cue.trailBrightness) || Number(cue.trailBrightness) <= 0 || Number(cue.trailBrightness) > 4))
         || (cue.perStrike !== undefined && (typeof cue.perStrike !== 'object' || cue.perStrike === null || cue.event === 'cast-start'
           || !finite((cue.perStrike as { staggerTicks?: unknown }).staggerTicks) || !finite((cue.perStrike as { spreadTicks?: unknown }).spreadTicks)))
         || (cue.mergeTicks !== undefined && (!finite(cue.mergeTicks) || Number(cue.mergeTicks) < 1 || (cue.perStrike === undefined && cue.everyReceipt !== true)))
@@ -235,6 +247,7 @@ export function parseIndex(raw: unknown): VfxIndex {
         || (cue.hide !== undefined && (!Array.isArray(cue.hide) || cue.hide.length === 0 || cue.hide.length > 8 || !cue.hide.every(name => typeof name === 'string' && name.length > 0 && name.length <= 64)))
         || (cue.scale !== undefined && !(finite(cue.scale) && Number(cue.scale) >= 0.05 && Number(cue.scale) <= 5))
         || (cue.density !== undefined && !(finite(cue.density) && Number(cue.density) >= 0.05 && Number(cue.density) <= 1))
+        || (cue.lifeTo !== undefined && !(finite(cue.lifeTo) && Number(cue.lifeTo) > 0 && Number(cue.lifeTo) <= 10))
         || (cue.boardShift !== undefined && (cue.location !== 'board' || !finite(cue.boardShift) || Math.abs(Number(cue.boardShift)) > 8))
         // An attack's flying projectile may leave its flight out: the landing event or the default times it (withAttackFlight).
         || (cue.event === 'projectile' && (cue.travelSeconds !== undefined || cue.action !== 'attack' || cue.stationary === true)
@@ -256,11 +269,41 @@ export function parseIndex(raw: unknown): VfxIndex {
     if (Object.hasOwn(assets, name.toLowerCase())) throw new VfxLoadError('invalid', 'duplicate-asset');
     assets[name.toLowerCase()] = path as string;
   }
+  const missileCurves = raw.missileCurves === undefined ? undefined : readMissileCurves(raw.missileCurves, raw.systems as Record<string, string>);
   return { version: 1, systems: raw.systems as Record<string, string>, assets,
     skills: { ...convertedTimelines(raw.systems as Record<string, string>), ...raw.skills as VfxIndex['skills'] },
-    ...(raw.champions ? { champions: raw.champions as Record<string, string> } : {}) };
+    ...(raw.champions ? { champions: raw.champions as Record<string, string> } : {}), ...(missileCurves ? { missileCurves } : {}) };
 }
 
+/** An index's missile curves: per system it holds, up to 16 curves of two finite tangents each. */
+function readMissileCurves(raw: unknown, systems: Record<string, string>): Record<string, readonly StrikeCurve[]> {
+  const tangent = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 16);
+  if (!record(raw)) throw new VfxLoadError('invalid', 'missile-curves');
+  const out: Record<string, readonly StrikeCurve[]> = Object.create(null);
+  for (const [system, list] of Object.entries(raw)) {
+    if (!Object.hasOwn(systems, system) || !Array.isArray(list) || list.length < 1 || list.length > 16
+      || !list.every(c => record(c) && tangent(c.control1) && tangent(c.control2))) throw new VfxLoadError('invalid', 'missile-curves');
+    out[system] = list.map(c => ({ control1: [...c.control1] as [number, number, number], control2: [...c.control2] as [number, number, number] }));
+  }
+  return out;
+}
+/** A projectile once per curve the index holds for its system (TimelineCue.assetCurves), else once, straight, said once. */
+const straightWarned = new Set<string>();
+function withAssetCurves(index: VfxIndex, key: string, cues: readonly TimelineCue[]): readonly TimelineCue[] {
+  if (!cues.some(cue => cue.assetCurves)) return cues;
+  return cues.flatMap(cue => {
+    if (!cue.assetCurves) return [cue];
+    const { assetCurves: _asset, ...rest } = cue, curves = index.missileCurves?.[cue.system] ?? [];
+    if (!curves.length) {
+      if (!straightWarned.has(`${key}:${cue.system}`)) {
+        straightWarned.add(`${key}:${cue.system}`);
+        console.warn(`[vfx-ltk] '${key}': no missile curves for ${cue.system} in the loaded index; it flies once, straight`);
+      }
+      return [rest];
+    }
+    return curves.map(curve => ({ ...rest, curve, together: rest.together ?? `curves-${cue.system}` }));
+  });
+}
 /**
  * The index a library plays: reviewed in-repo replacements (cue-overrides.ts) win over the exported timelines, and
  * reviewed additions (CUE_ADDITIONS) are appended to whichever list stands, and display branches the export never had
@@ -319,6 +362,10 @@ export function withCueOverrides(index: VfxIndex): VfxIndex {
         ...(Object.hasOwn(SUSTAIN_RANKS, cue.system) ? { rank: SUSTAIN_RANKS[cue.system] } : {}) };
     });
   }
+  for (const [key, cues] of Object.entries(skills ?? index.skills)) {
+    const curved = cues && withAssetCurves(index, key, cues);
+    if (curved && curved !== cues) (skills ??= { ...index.skills })[key] = curved;
+  }
   return skills ? { ...index, skills } : index;
 }
 
@@ -358,7 +405,7 @@ export function createVfxLibrary(root: string, reader: VfxReader, options: VfxLi
     if (held) return held;
     held = (async () => {
       const raw = await reader.readJson(urlOf(index.systems[id])); ensureOpen(); validateSystem(raw);
-      const parsed = readVfxSystem(raw), disabled = DISABLED_EMITTERS[id], whole = ATTACHED_WHOLE_BODY[id], heldOn = EMITTERS_HELD_ON[id];
+      const parsed = withOwnMeshesDrawn(id, readVfxSystem(raw)), disabled = DISABLED_EMITTERS[id], whole = ATTACHED_WHOLE_BODY[id], heldOn = EMITTERS_HELD_ON[id];
       const faint = EMITTER_ALPHA[id], unpushed = WORLD_ACCELERATION_OFF[id], blended = EMITTER_BLEND[id];
       const model = disabled || whole || heldOn || faint || unpushed || blended ? { ...parsed, emitters: parsed.emitters.map(e => disabled?.includes(e.name ?? '') ? { ...e, disabled: true }
         : whole?.includes(e.name ?? '') ? { ...e, attachedSubmeshes: null }
@@ -366,6 +413,10 @@ export function createVfxLibrary(root: string, reader: VfxReader, options: VfxLi
         : unpushed?.includes(e.name ?? '') ? reblended({ ...e, worldAcceleration: { ...e.worldAcceleration, constant: [0, 0, 0], keys: [], tables: [] } }, blended)
         : faint?.[e.name ?? ''] !== undefined ? reblended({ ...e, modulation: fainter(e.modulation, faint[e.name ?? '']!) }, blended)
         : reblended(e, blended)) } : parsed;
+      // Trail emitters drawn wider (cue-overrides.ts EMITTER_WIDTH, fitted): their width, birthScale0.x, times the factor.
+      const wider = EMITTER_WIDTH[id];
+      if (wider) (model as { emitters: unknown }).emitters = model.emitters.map(e => wider[e.name ?? ''] === undefined ? e
+        : { ...e, birthScale0: { ...e.birthScale0, constant: e.birthScale0.constant.map((v, i) => i === 0 ? v * wider[e.name ?? '']! : v) } });
       const listed = drawnEmitters(model, true);
       // A mesh primitive that names no mesh draws nothing in the game either (Darius's Q_Heal FunnelTop1, 11-06).
       // After the phase checks below, it is left undrawn instead of failing the whole system back to the legacy ring.

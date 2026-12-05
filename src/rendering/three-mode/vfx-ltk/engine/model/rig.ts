@@ -59,6 +59,11 @@ export interface Anchor {
   originAt(time: number): Point;
   /** How the anchor is turned at `time`, a row-major basis, into `out`. */
   basisInto(time: number, out: Float32Array): Float32Array;
+  /**
+   * Port: a joint of a mesh particle's own skeleton, read in the mesh's space: its origin is scaled by the particle's drawn
+   * size (its scale and its basis's) before it is turned, as the mesh's own vertices are (childBearing anchoredInto).
+   */
+  readonly inParticle?: boolean;
 }
 
 /** A lookup from a bone name to its anchor, null for a name the skeleton has no joint for. */
