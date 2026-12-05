@@ -10,6 +10,7 @@ import { multiplyInto, turnInto, unscaleInto } from "../utils/basis";
 import { sampleCurve } from "../utils/sampleCurve";
 import type { Child } from "./children";
 import {
+  appearance,
   type DrawFrame,
   drawnPlace,
   drawnPlaceInto,
@@ -24,6 +25,8 @@ import { cueScale, scaleAxes } from "./systemScale";
 export interface Bearing {
   readonly place: Float32Array;
   readonly yaw: Float32Array;
+  /** Port: the particle's drawn size on each axis (its scale and its basis's), which a mesh joint's origin is scaled by. */
+  readonly size: Float32Array;
 }
 
 /** A particle of a death-spawning emitter as the last step left it, which its death spawns at. */
@@ -37,10 +40,12 @@ const PLACED = drawnPlace();
 const TURNED = new Float32Array(FRAME_SLOTS);
 const SCALE = new Float32Array(3);
 const OFFSET = new Float32Array(3);
-export const BEARING: Bearing = { place: new Float32Array(3), yaw: new Float32Array(FRAME_SLOTS) };
+export const BEARING: Bearing = { place: new Float32Array(3), yaw: new Float32Array(FRAME_SLOTS), size: new Float32Array([1, 1, 1]) };
+/** Scratch the particle's drawn size is read through. */
+const LOOKED = { scale: new Float32Array(3), color: new Float32Array(4) };
 
 /** Scratch a bone child's bearing is re-rooted onto its joint in. */
-const ANCHORED: Bearing = { place: new Float32Array(3), yaw: new Float32Array(FRAME_SLOTS) };
+const ANCHORED: Bearing = { place: new Float32Array(3), yaw: new Float32Array(FRAME_SLOTS), size: new Float32Array([1, 1, 1]) };
 const JOINT_ORIGIN = new Float32Array(3);
 const JOINT_BASIS = new Float32Array(FRAME_SLOTS);
 
@@ -48,6 +53,7 @@ export function seenAt(emitter: number): Seen {
   return {
     place: new Float32Array(3),
     yaw: new Float32Array(FRAME_SLOTS),
+    size: new Float32Array([1, 1, 1]),
     emitter,
     lifetime: 0,
   };
@@ -58,6 +64,7 @@ export function copySeen(last: Seen): Seen {
   return {
     place: last.place.slice(),
     yaw: last.yaw.slice(),
+    size: last.size.slice(),
     emitter: last.emitter,
     lifetime: last.lifetime,
   };
@@ -84,6 +91,9 @@ export function bearingInto(
   particleBasisInto(parent.pool, at, emitter, frame, TURNED);
   unscaleInto(TURNED, 0, out.yaw, 0, SCALE);
   out.place.set(PLACED.place);
+  // The drawn size a mesh draws its vertices at (Meshes: its scale, times its basis's): its own joints scale with it.
+  appearance(parent.pool, at, emitter, frame.now, LOOKED);
+  for (let axis = 0; axis < 3; axis += 1) out.size[axis] = LOOKED.scale[axis]! * SCALE[axis]!;
   if (inheritance === null) return;
 
   const offset = sampleCurve(inheritance.offset, 0);
@@ -105,6 +115,7 @@ export function bearingInto(
  */
 function anchoredInto(bearing: Bearing, anchor: Anchor, now: number, out: Bearing): Bearing {
   JOINT_ORIGIN.set(anchor.originAt(now));
+  if (anchor.inParticle) for (let axis = 0; axis < 3; axis += 1) JOINT_ORIGIN[axis] *= bearing.size[axis]!;
   turnInto(bearing.yaw, JOINT_ORIGIN, 0);
   for (let axis = 0; axis < 3; axis += 1)
     out.place[axis] = bearing.place[axis] + JOINT_ORIGIN[axis];

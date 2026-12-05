@@ -673,7 +673,8 @@ export function validateM5Runtime(unit: import('./combat-types').CombatUnit, tic
     // Landing batch skill projectile: owned by its caster's ability; before launch on its launch tick, in flight on arrival.
     if (task.kind === 'skillShot') {
       const shot = task.shot; record(shot);
-      requireValue(Object.keys(shot!).every(k => k === 'skill' || k === 'arrivalTick') && ABILITY_PROJECTILE_SKILLS.includes(shot!.skill)
+      requireValue(Object.keys(shot!).every(k => k === 'skill' || k === 'arrivalTick' || k === 'fromId') && ABILITY_PROJECTILE_SKILLS.includes(shot!.skill)
+        && (shot!.fromId === undefined ? shot!.skill !== 'swain-crow-onward' : shot!.skill === 'swain-crow-onward' && typeof shot!.fromId === 'string' && combatUnits.some(u => u.id === shot!.fromId))
         && champion(owner) === ABILITY_PROJECTILE_OWNER[shot!.skill] && task.source.ownerId === unit.id && task.source.sourceKind === 'ability'
         && task.source.definitionId === champion(owner) + '-ability' && Number.isSafeInteger(task.amount) && task.amount >= 0
         && (shot!.arrivalTick === undefined ? (task.cancellable === (shot!.skill === 'maddie-shot') && shot!.skill !== 'lux-shield' && (shot!.skill === 'maddie-shot' || task.targetId !== null))

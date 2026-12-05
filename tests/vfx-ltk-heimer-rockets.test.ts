@@ -3,33 +3,40 @@ import { CUE_OVERRIDES, HEIMER_ROCKET_FAN, HEIMER_ROCKETS, heimerRocketLandTick 
 import { mapSkillTimeline, strikeCurve, strikeOffsetTicks, STRIKE_TICK_SECONDS } from '../src/rendering/three-mode/vfx-ltk/timeline';
 
 // Heimerdinger's cast: one rocket and one hit a rule strike (the cast's targets keep one entry a strike, repeats included),
-// staggered and curving out before they turn in. All timings and curve sizes are designed, not original data.
+// staggered and curving out before they turn in. Curve sizes are designed; launch, stagger and flight were fitted to one
+// official-server sample on 12-01 (HEIMER_ROCKET_TIMING), not original data.
 const cast = CUE_OVERRIDES.heimerdinger!.filter(cue => (cue.action ?? 'cast') === 'cast');
 const close = (a: number, b: number) => expect(a).toBeCloseTo(b, 9);
 
 describe('Heimerdinger rockets (perStrike)', () => {
-  it('lands the k-th of n rockets 14 ticks after the cast plus one tick a rocket, squeezed into 9 ticks', () => {
-    expect([0, 1, 2, 3, 4].map(k => heimerRocketLandTick(k, 5))).toEqual([14, 15, 16, 17, 18]);
-    expect(heimerRocketLandTick(9, 10)).toBe(23);
+  // 12-01 re-pin (timing re-fit, launch 4->2, flight 10->17, stagger 1->2.5, spread 9->10): 5 rockets [14,15,16,17,18] ->
+  // [19,22,24,27,29]; 10th of 10 23 -> 29; first of 12 and of 1 14 -> 19.
+  it('lands the k-th of n rockets after launch and flight plus its rounded stagger, the volley squeezed into spreadTicks', () => {
+    expect([0, 1, 2, 3, 4].map(k => heimerRocketLandTick(k, 5))).toEqual([19, 22, 24, 27, 29]);
+    expect(heimerRocketLandTick(9, 10)).toBe(29);
     const twelve = Array.from({ length: 12 }, (_, k) => heimerRocketLandTick(k, 12));
-    expect(twelve[0]).toBe(14); expect(twelve[11]).toBe(14 + HEIMER_ROCKETS.spreadTicks);
+    expect(twelve[0]).toBe(19); expect(twelve[11]).toBe(19 + HEIMER_ROCKETS.spreadTicks);
     for (let k = 1; k < 12; k++) expect(twelve[k]!).toBeGreaterThanOrEqual(twelve[k - 1]!);
-    expect(heimerRocketLandTick(0, 1)).toBe(14);
+    expect(heimerRocketLandTick(0, 1)).toBe(19);
   });
 
   it('plays one rocket a strike on its own target, and a hit when it lands, merged when the same target was hit just before', () => {
-    const targets = ['a', 'a', 'b', 'c', 'a'];
+    // 12-01 scene change: the rockets now land 3, 2, 3, 2 ticks apart, so the merged pair moved from strikes 0-1 on 'a' (3
+    // apart now, no longer under hitMergeTicks) to strikes 1-2 on 'b' (2 apart). Searched: every 5-target list over a, b, c
+    // whose only repeat pair is consecutive; kept the old list's shape (one merged pair, 'a' first and last).
+    const targets = ['a', 'b', 'b', 'c', 'a'];
     const { spawns, unsupported } = mapSkillTimeline(cast, 'heimer', targets);
     expect(unsupported).toEqual([]);
     const rockets = spawns.filter(s => s.system === 'c8d6ee2e'), hits = spawns.filter(s => s.system === '07c9833a');
     expect(rockets.map(s => s.targetId)).toEqual(targets);
     rockets.forEach((rocket, k) => {
       expect(rocket.strike).toBe(k);
-      close(rocket.delay, (HEIMER_ROCKETS.launchTicks + strikeOffsetTicks(k, 5, 1, 9)) * STRIKE_TICK_SECONDS);
+      close(rocket.delay, (HEIMER_ROCKETS.launchTicks + strikeOffsetTicks(k, 5, 2.5, 10)) * STRIKE_TICK_SECONDS);
       close(rocket.delay + rocket.travelSeconds!, heimerRocketLandTick(k, 5) * STRIKE_TICK_SECONDS);
     });
-    // Strike 1 lands on 'a' one tick after strike 0 did (under hitMergeTicks): merged. Strike 4 is four ticks after: its own hit.
-    expect(hits.map(s => [s.targetId, s.strike])).toEqual([['a', 0], ['b', 2], ['c', 3], ['a', 4]]);
+    // Strike 2 lands on 'b' two ticks after strike 1 did (under hitMergeTicks): merged. Strike 4 lands on 'a' ten ticks after
+    // strike 0: its own hit.
+    expect(hits.map(s => [s.targetId, s.strike])).toEqual([['a', 0], ['b', 1], ['c', 3], ['a', 4]]);
     hits.forEach(hit => { close(hit.delay, heimerRocketLandTick(hit.strike!, 5) * STRIKE_TICK_SECONDS); expect(hit.curve).toBeUndefined(); expect(hit.rank).toBe('decorative'); });
     expect(rockets[0]!.rank).toBe('body');
     expect(spawns.filter(s => s.system === 'c44d51d0')).toHaveLength(1);

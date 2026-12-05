@@ -4,12 +4,12 @@ import { resolveAbility } from '../src/simulation/combat-abilities';
 import { EMPTY_RUNTIME, variable } from '../src/simulation/combat-s13-state';
 import { battle,unit,freeze } from './combat-helpers';
 import { packets,heals } from './helpers/replay2-views';
-import { CASSIOPEIA_BOLT_LAUNCH_TICKS, cassiopeiaBoltFlightTicks, JAYCE_MAIN_HIT_TICKS, jayceCrystalBlastTick } from '../src/simulation/cast-windup';
+import { CASSIOPEIA_BOLT_LAUNCH_TICKS, cassiopeiaBoltFlightTicks, JAYCE_MAIN_HIT_TICKS, jayceCrystalBlastTick, SWAIN_CROW_TICKS } from '../src/simulation/cast-windup';
 function hero(name:string,patch:Partial<CombatUnit>={}):CombatUnit{return unit('p','player',1,3,{definitionId:name,ability:resolveAbility(name+'-ability',1),hp:4000,maxHp:5000,armor:0,magicResist:0,mana:100,maxMana:100,attackDamage:100,attackRange:6,abilityPower:100,baseAttackSpeedBps:1,runtime:{...EMPTY_RUNTIME},statuses:[],shieldLayers:[],tasks:[],mechanics:[],...patch});}
 function dummy(id='e',patch:Partial<CombatUnit>={}):CombatUnit{return unit(id,'enemy',2,3,{definitionId:'neutral-stage-2',ability:resolveAbility('neutral-attack',1),hp:10000,maxHp:10000,mana:0,maxMana:1,attackDamage:0,cooldownTicks:1000,moveCooldownTicks:1000,runtime:{...EMPTY_RUNTIME},statuses:[],shieldLayers:[],tasks:[],...patch});}
 const raw=(events:readonly CombatEvent[])=>packets(events).filter(x=>x.source.ownerId==='p').map(x=>x.raw);
 it.each([
- ['elise',[120]],['elise-ranged',[200]],['swain-ranged',[310]],
+ ['elise',[120]],['elise-ranged',[200]],
  ['gangplank',[680]],['gangplank-ranged',[305]],['smeech',[190]],['jayce',[500]],
 ] as const)('%s source-backed first-cast coefficients',(name,expected)=>{
  const initial=freeze(battle([hero(name),dummy()],{rngState:42})),saved=JSON.stringify(initial);
@@ -21,6 +21,13 @@ it('cassiopeia source-backed first-cast coefficients: the main bolt lands after 
  let state=freeze(battle([hero('cassiopeia'),dummy()],{rngState:42}));const at:[number,number][]=[],land=CASSIOPEIA_BOLT_LAUNCH_TICKS+cassiopeiaBoltFlightTicks(1);
  for(let i=0;i<=land+1;i++){const step=stepCombat(freeze(state));state=step.state;for(const p of packets(step.events).filter(p=>p.source.ownerId==='p'))at.push([i,p.raw]);}
  expect(at).toEqual([[land,230]]);
+});
+// Swain's back-row crows (12-01): against a lone enemy his target's damage lands SWAIN_CROW_TICKS.launch + .flight after the cast,
+// where the crows land; no nearby enemy, so no onward crow (was [310] on the cast, in the table above).
+it('swain-ranged source-backed first-cast coefficients: the target damage lands with the crows',()=>{
+ let state=freeze(battle([hero('swain-ranged'),dummy()],{rngState:42}));const at:[number,number][]=[],land=SWAIN_CROW_TICKS.launch+SWAIN_CROW_TICKS.flight;
+ for(let i=0;i<=land+1;i++){const step=stepCombat(freeze(state));state=step.state;for(const p of packets(step.events).filter(p=>p.source.ownerId==='p'&&p.source.sourceKind==='ability'))at.push([i,p.raw]);}
+ expect(at).toEqual([[land,310]]);
 });
 // Jayce's ranged cast (11-21): the main hit lands JAYCE_MAIN_HIT_TICKS after the cast and the crystals explode later, one after
 // another (cast-windup.ts). Against one enemy every crystal is thrown at it, and the nearest enemy takes no explosion of its own

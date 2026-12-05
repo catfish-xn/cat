@@ -6,7 +6,7 @@ export interface JayceCrystalHost {
   stopSystems(source: string, systems: readonly string[]): void;
   play(champion: string, source: string, targets: readonly string[], action: 'passive', context: { skill: string; board: WorldPoint }): boolean;
 }
-type CrystalEvent = { readonly type: 'jayceCrystal'; readonly unitId: string; readonly phase: 'landed' | 'exploded'; readonly crystal: number };
+type CrystalEvent = { readonly type: 'jayceCrystal'; readonly unitId: string; readonly phase: string; readonly crystal: number };
 
 /**
  * Jayce's crystals (rules 11-21, jayceCrystal): each lands on its cell and stays there until the rules set it off, then
@@ -14,7 +14,8 @@ type CrystalEvent = { readonly type: 'jayceCrystal'; readonly unitId: string; re
  * explosion, or as the next cast's crystal of the same place lands: the stay is always stopped before anything of that
  * crystal plays. Should Jayce die first, the rules drop his pending explosions (combat-s13.ts: a dead unit keeps only its
  * non-cancellable landings, damage over time and bounces), so his crystals still standing end with his death.
- * In catch-up (`current` false) stays are still ended, nothing is started.
+ * In catch-up (`current` false) stays are still ended, nothing is started. Only a landing or an explosion is drawn here: any
+ * other phase of the event (such as a throw announced at the cast) leaves the crystals as they are.
  */
 export function createJayceCrystals(host: JayceCrystalHost) {
   const standing = new Map<string, Set<string>>();
@@ -22,6 +23,7 @@ export function createJayceCrystals(host: JayceCrystalHost) {
   return {
     /** One crystal event, its cell's world point `at`. */
     crystal(event: CrystalEvent, at: WorldPoint, current: boolean) {
+      if (event.phase !== 'landed' && event.phase !== 'exploded') return;
       const source = sourceOf(event.unitId, event.crystal), mine = standing.get(event.unitId) ?? new Set<string>();
       host.stopSystems(source, [JAYCE_CRYSTAL_STAY]);
       mine.delete(source);
