@@ -277,12 +277,12 @@ describe('reviewed vfx-ltk cue overrides', () => {
     }
   });
 
-  it('hangs Silco\'s jar hit from the target\'s body centre, and otherwise keeps his exported cues', () => {
+  it('hangs Silco\'s jar hit from the target\'s body centre and flies the jar there, and otherwise keeps his exported cues', () => {
     // On the target's feet the jar hit's pink flash and mist drew under the board (12-05).
     const row = CUE_OVERRIDES.silco, exported = silco.silco;
     expect(SILCO_JAR_HIT_BONE).toBe('C_Buffbone_Glb_Center_Loc');
     expect(row.find(cue => cue.system === '2276fa35')).toEqual({ ...exported.find(cue => cue.system === '2276fa35'), bone: SILCO_JAR_HIT_BONE });
-    expect(row.find(cue => cue.system === '2b0232bc')).toEqual(exported.find(cue => cue.system === '2b0232bc'));
+    expect(row.find(cue => cue.system === '2b0232bc')).toEqual({ ...exported.find(cue => cue.system === '2b0232bc'), targetBone: SILCO_JAR_HIT_BONE });
     expect(row.map(cue => cue.system)).toEqual(exported.map(cue => cue.system));
     expect(row.find(cue => cue.action === 'attack' && cue.event === 'hit')?.bone).toBe('C_BUFFBONE_GLB_CHEST_LOC');
     expect(row.find(cue => cue.action === 'attack' && cue.event === 'projectile')?.targetBone).toBe('C_BUFFBONE_GLB_CHEST_LOC');

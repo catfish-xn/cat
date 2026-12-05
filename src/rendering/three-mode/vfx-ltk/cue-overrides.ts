@@ -539,9 +539,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // nothing more in the original, 11-25), her basic-attack hit on the target's chest like every attack hit named here (#627).
   rell: rellBatch3.rell!.map(cue => cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest } : cue),
   // Silco's jar hit: on the target's feet its pink flash and mist drew under the board and only its ground layers showed
-  // (12-05). It hangs from each target's body centre, as that model carries it. A row here replaces
+  // (12-05). It hangs from each target's body centre, as that model carries it, and the jar flies there. A row here replaces
   // his whole list, so his attack's hit and missile name the target's chest as every other attack cue must (Rell's row too).
   silco: silcoBatch3.silco!.map(cue => cue.system === '2276fa35' ? { ...cue, bone: SILCO_JAR_HIT_BONE }
+    : cue.system === '2b0232bc' ? { ...cue, targetBone: SILCO_JAR_HIT_BONE }
     : cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest }
     : cue.action === 'attack' && cue.event === 'projectile' ? { ...cue, targetBone: chest } : cue),
   // Steb's cast keeps its strike on the enemy only; his heal missile and heal ring play from his heal events

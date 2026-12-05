@@ -5035,9 +5035,9 @@
     "tests/vfx-ltk-cue-overrides.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 24686,
+      "currentBytes": 24749,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "60c66caf9710840e95290eb22253ff01263ab47fdb28c2686c1ce93d52096a94",
+      "currentSha256": "1a8689918ab1074cc6029f5a36cd4f248960f7a25c751398840825f127c0fa85",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-cue-ranks-coverage.test.ts": {
