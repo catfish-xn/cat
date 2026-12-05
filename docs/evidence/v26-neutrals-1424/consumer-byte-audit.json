@@ -3347,6 +3347,14 @@
       "currentSha256": "81cdace56e137920466275fc494432e4b9495ac713a811ad35e37418c6e1e640",
       "firstDifferentByte": 60
     },
+    "tests/rendering3d-sett-yank.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 8783,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "cbd8ed623aa170e62db77da4dddf2bc723db7a798e29ed3080f479eb45c96450",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-shop-original-skin.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
@@ -5840,6 +5848,14 @@
       "currentBytes": 6255,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "543f36287d5e530bd87418f059285de77025e05eeab6edc6acfdb8d1d2bddfa5",
+      "firstDifferentByte": 0
+    },
+    "tests/zz-sett-layers.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 1259,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "79eb39828c09ca71a99f217bf220f549b81814e7ac98330392c0b4f497a4b2a5",
       "firstDifferentByte": 0
     }
   }

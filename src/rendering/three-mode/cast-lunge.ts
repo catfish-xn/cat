@@ -19,6 +19,16 @@ export const CAST_LUNGE: Readonly<Record<string, CastLungeSpec>> = {
 
 export const castLungeFor = (definitionId: string): CastLungeSpec | undefined => CAST_LUNGE[definitionId];
 
+/**
+ * Sett's grab on an enemy already beside him (display only): the rules pull a farther enemy to his side (a movement the
+ * board draws as a hop) but leave one already beside him where it stands, so nothing showed his "drag them together". That
+ * enemy's body is drawn yanked this share of the way into him, held through his slam and let back to its cell, all within
+ * `seconds` (its cell, root and bars' spot are unchanged). Our own choice (自定，非原版), sized so the bodies meet.
+ */
+export const SETT_YANK: CastLungeSpec & { readonly beside: number } = { ratio: 0.35, seconds: 1.2,
+  /** Board cells within which an enemy counts as beside him (one cell apart, with room for its drawn spot). */
+  beside: 1.25 };
+
 /** Shares of the duration spent going out and coming back; the rest is the hold at the far point. */
 const OUT = 0.3, BACK = 0.4;
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
