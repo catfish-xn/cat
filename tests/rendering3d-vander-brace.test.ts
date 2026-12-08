@@ -223,4 +223,17 @@ describe('Vander braces through his cast and strikes on his next attack, in the 
     await send([attack('vd', 70)]);
     expect(resolved.some(r => r.id === 'model-vander' && r.state === 'cast')).toBe(false);
   }, 30000);
+
+  it('a new combat clears an owed strike: his first attack in it is a swing', async () => {
+    await setUp();
+    await send([cast('vd', 10)]);
+    await send([braceEnded('vd', 60)]); advance(600);
+    // The combat ends with his strike still owed; the next combat starts.
+    listener.frame(frame([vander, other, foe], false)); await Promise.resolve(); advance(50);
+    listener.frame(frame([vander, other, foe], true)); await Promise.resolve(); advance(500);
+    resolved.length = 0;
+    await send([attack('vd', 20)]);
+    expect(last('vander')).toMatchObject({ state: 'attack', playback: { clips: ['swing'] } });
+    expect(resolved.some(r => r.id === 'model-vander' && r.state === 'cast')).toBe(false);
+  }, 30000);
 });

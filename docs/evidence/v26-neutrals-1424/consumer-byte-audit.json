@@ -3544,9 +3544,9 @@
     "tests/rendering3d-vander-brace.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 13199,
+      "currentBytes": 13922,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "c08dff9ace95b8667a0e02c204312181732fec8d91053a5aa5df60a4e29ef1bb",
+      "currentSha256": "c6f6069f1ec5d06d923942ac71cdbb541316a6f4f6dd5f892d27eb61c218c485",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-vi-grab.test.ts": {
