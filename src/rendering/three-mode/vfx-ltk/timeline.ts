@@ -174,10 +174,16 @@ export interface TimelineCue {
    */
   readonly optional?: boolean;
   /**
-   * Emitters of the system this cue leaves undrawn, by name (at most 8): the same system shown without a part another
+   * Emitters of the system this cue leaves undrawn, by name (at most 12): the same system shown without a part another
    * cue covers (a Sevika spell's right reel under the rolled mod, which the mod's own layer draws there).
    */
   readonly hide?: readonly string[];
+  /**
+   * The emitters `hide` names are also turned off: they neither emit nor hold particle room, and the cue is measured and
+   * reserved apart without them (runtime needKey). For layers no one would see in a run drawn many times at once (Jayce's
+   * 3-star crystals, Fable 12-01). Without it a hidden emitter still emits, undrawn, as before.
+   */
+  readonly hideSilent?: true;
   /**
    * A cast-start buff that a recast refreshes rather than stacks: when this cue starts while the same system from the
    * same source still runs, that run is retired at once and this one takes its place (Mordekaiser's empower aura).
