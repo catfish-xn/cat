@@ -3314,10 +3314,10 @@
     },
     "tests/rendering3d-playtest-effects.test.ts": {
       "previousBytes": 15254,
-      "currentBytes": 18836,
+      "currentBytes": 22983,
       "previousSha256": "83d018a198df3d974680251318d9c8aec5cc92af508866f94ead1cf2d19dbf5e",
-      "currentSha256": "ecc5582ec302376f9ffbdd0b203f0b987bba324a25236e74dafb68edd65daa35",
-      "firstDifferentByte": 8460
+      "currentSha256": "4d00fb48bfa4c76e2fff4f597a74486c0f5592edee5b9853964952c6c92e3681",
+      "firstDifferentByte": 451
     },
     "tests/rendering3d-portal-lighting-mount.test.ts": {
       "previousExists": false,
@@ -5893,9 +5893,9 @@
     "tests/vfx-ltk-windup-hits.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4243,
+      "currentBytes": 4415,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "57cfea41690c2f5580578069e7c47ef5c12038c620992d5f80cc0aef3f0286ab",
+      "currentSha256": "3946185c908ddb7617c70743b9a0bcf07537a5067e0a17db5b9ab978d5018a0c",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-zeri-bounce-from-bone.test.ts": {

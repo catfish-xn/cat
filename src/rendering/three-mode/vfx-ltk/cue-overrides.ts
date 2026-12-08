@@ -13,6 +13,7 @@
 import { strikeOffsetTicks, type TimelineCue, type TimelineLane } from './timeline';
 import { MALZAHAR_WAVE } from './malzahar-waves';
 import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
+import { CAST_RETREAT } from '../cast-lunge';
 import { BLEND_MODE, type BlendMode } from './engine/model/enums';
 import { BATCH1_TIMELINES } from './batch1-timelines';
 import { JINX_EVENT_SKILLS, jinxSkills } from './champions/jinx';
@@ -878,7 +879,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '714bd6e8', action: 'attack', event: 'projectile', bone: 'L_Hand', delay: 0.31666666666666665, duration: 1.5, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.6166666666666667, duration: 1.5 },
   ],
-  // E: run/dash dust on self, fast shuriken, gold hit ~0.3s, mark on primary, blue dash hit ~1.1s (no back-dash motion in harness).
+  // E: run dust on self as she dashes away, fast shuriken, gold hit ~0.3s, mark on primary; her dash dust as she starts back and
+  // her second strike's hit as she lands it beside her target, on the rules' second hit (cast-lunge.ts CAST_RETREAT akali).
   akali: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BuffBone_Glb_Center_Loc', delay: 0.32000001271565753, duration: 1.5 },
     { system: 'd900f5b3', action: 'cast', event: 'cast-start', delay: 0, duration: 0.5, bone: 'Buffbone_Glb_Ground_Loc' },
@@ -886,8 +888,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '838f31e4', action: 'cast', event: 'hit', delay: 0.28, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     // Her mark on the primary target, held until the rules' exposure on it ends (SUSTAIN_CAPS: AKALI_MARK_SECONDS).
     { system: 'bc4a9e0d', action: 'cast', event: 'hit', delay: AKALI_MARK_DELAY, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC', primary: true },
-    { system: '1edf4c0e', action: 'cast', event: 'cast-start', delay: 0.85, duration: 0.6, bone: 'Buffbone_Glb_Ground_Loc' },
-    { system: 'd7cede72', action: 'cast', event: 'hit', delay: 1.1, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC', primary: true },
+    { system: '1edf4c0e', action: 'cast', event: 'cast-start', delay: CAST_RETREAT.akali!.back, duration: 0.6, bone: 'Buffbone_Glb_Ground_Loc' },
+    { system: 'd7cede72', action: 'cast', event: 'hit', delay: CAST_RETREAT.akali!.arrive, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC', primary: true },
   ],
   // The gate (11-21): its portal (10e4e326) opens at the two ends of the line of cells the rules' cast names
   // (CastReceipt.area), facing each other, from the renderer (placeholder-renderer.ts, CUE_EXTRA_SKILLS malzahar-gate);
