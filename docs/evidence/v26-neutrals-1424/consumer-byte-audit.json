@@ -5901,9 +5901,9 @@
     "tests/vfx-ltk-zoe-star.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3301,
+      "currentBytes": 4661,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "1b2f2bbb62e018ca108fa7177ea42a0aca906fdda1c8ee90de13fe2fe24c61fb",
+      "currentSha256": "f40675a5a2ca11cca0f4945207cffb84b057b2e52003a9462a583c9cb0b9c7c8",
       "firstDifferentByte": 0
     },
     "tests/vi-grab-slam.test.ts": {
