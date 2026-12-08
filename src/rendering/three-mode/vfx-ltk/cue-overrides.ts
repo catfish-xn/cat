@@ -316,6 +316,8 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
     delay: 0, duration: NAMI_WAVE.bounceTicks / 20, travelSeconds: NAMI_WAVE.bounceTicks / 20, playOut: PLAY_OUT_AT_DEADLINE },
   { system: '95bbab3d', action: 'passive', event: 'hit', everyReceipt: true, delay: NAMI_WAVE.bounceTicks / 20, duration: 1.5 },
   { system: '03b4d6ac', action: 'passive', event: 'hit', everyReceipt: true, delay: NAMI_WAVE.bounceTicks / 20, duration: 1.5 }],
+  // Vander's strike hit, on the rules' hit of the attack they make his strike (its launch; placeholder-renderer.ts, vander-brace.ts).
+  'vander-strike': [{ system: '3ecf22e8', action: 'cast', event: 'hit', delay: 0, duration: 1 }],
   // Swain's back-row crows (rules 'swain-crow' / 'swain-crow-onward'; batch2-bridge.ts): the whole crow system 3d2697ac (its
   // smoke and red flash, with the trail 9ad716c2 it carries, Fable 11-21). On the rules' launch at his target, a flock: one
   // crow on each curved flight the game's own data gives his crows (assetCurves; straight, once, where the loaded index has
@@ -1109,10 +1111,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '4caada37', action: 'cast', event: 'cast-start', delay: 0.3, duration: 10, bone: 'C_Buffbone_Glb_Center_Loc' },
   ],
   // Exported to the asset index; repeated here so the Q brace plays its own life and ends with the brace (CUE_END_STOPS).
+  // The strike's hit is not part of the cast: it plays on the attack that is the strike (CUE_EXTRA_SKILLS vander-strike).
   vander: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: chest, delay: 0.3, duration: 1.5 },
     { system: '68e8ca37', action: 'cast', event: 'cast-start', delay: 0, duration: 4.12, bone: 'C_Buffbone_Glb_Center_Loc' },
-    { system: '3ecf22e8', action: 'cast', event: 'hit', delay: 0.4, duration: 1 },
   ],
 };
 

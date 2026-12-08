@@ -49,4 +49,15 @@ describe("Nami's bouncing wave", () => {
     expect(out.map(fx => fx.targets)).toEqual([['a', 'b'], ['c', 'a']]);
     expect(plans([{ ...leg(1, 'b', 116), sourceId: 'm', skill: 'maddie-shot' }]).every(fx => fx.skill !== 'nami-bounce')).toBe(true);
   });
+  it('after a clear (a new combat) a later bounce never picks up a wave from before it', () => {
+    const vfx = createBatch1VfxEvents(id => defs[id]);
+    const extras = (events: unknown[]) => vfx.batch(events as DisplayCombatEvent[]).flatMap(plan => plan.extra);
+    expect(extras([leg(0, 'a', 108)])).toEqual([]);
+    vfx.clear();
+    expect(extras([leg(1, 'b', 116)])).toEqual([]);
+    // Without the clear, the same bounce does play from where the first leg went.
+    const fresh = createBatch1VfxEvents(id => defs[id]);
+    fresh.batch([leg(0, 'a', 108)] as unknown as DisplayCombatEvent[]);
+    expect(fresh.batch([leg(1, 'b', 116)] as unknown as DisplayCombatEvent[]).flatMap(plan => plan.extra).map(fx => fx.targets)).toEqual([['a', 'b']]);
+  });
 });
