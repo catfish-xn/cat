@@ -78,7 +78,10 @@ export interface CastFinish { after: string; strike: string; settle?: string; wa
  */
 export interface CastTimelineStage { clip: string; at: number; until: number; speed?: number; strike?: { bone: string; at: number } }
 export interface CastTimeline { form?: 'front' | 'back'; belowStar?: number; stages: readonly CastTimelineStage[] }
-export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; castFinish?: CastFinish; statusPose?: StatusPose; castTimeline?: CastTimeline }
+export interface CastMetadata { castSequence?: CastSequence; castVariants?: CastVariants; formAnimations?: FormAnimations; attackSequence?: CastSequence; attackRelease?: AttackRelease; castStrike?: CastStrike; castFinish?: CastFinish; statusPose?: StatusPose; castTimeline?: CastTimeline;
+  /** Display code only, never manifest data: a plain cast owns its window only this many seconds, then the next swing or run may
+   * cut its ending (ActionPlayback.yieldAfterSeconds); the clip plays at its own pace. */
+  castYieldSeconds?: number }
 /** Seconds after the attack starts at which it releases, for the observed interval (else the base one). */
 export function attackReleaseSeconds(release: AttackRelease | undefined, intervalSeconds?: number): number | undefined {
   if (!release) return undefined;

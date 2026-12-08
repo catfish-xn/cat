@@ -162,6 +162,12 @@ export interface TimelineCue {
    */
   readonly brightness?: number;
   /**
+   * The cue keeps pace with its swing: when the play gives a swing speed (LtkPlayOptions.speed, the attack clip squeezed into the
+   * attack interval), its delay, its life and its particles run that much faster. A display choice per cue (Warwick's frenzied
+   * claw slashes, 12-01), never a value from the original; off by default.
+   */
+  readonly swingSpeed?: boolean;
+  /**
    * Like `brightness`, only for its system's trails: the emitters whose emission follows the distance the system travels.
    * Multiplies with `brightness`. A thinned run (`density`) draws its trail with fewer overlapping additive particles, so it
    * reads shorter and darker; this gives that light back without adding particles. Omitted means 1.

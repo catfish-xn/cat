@@ -309,10 +309,18 @@ export interface LtkPlayOptions {
   hold?: { readonly until: number; readonly fade: number };
   /** Its cast-start cues on the caster face this board point instead of the cast's primary target (TimelineSpawn.aimPoint). */
   aimPoint?: WorldPoint;
+  /**
+   * How many times faster than authored this play's swing runs (its attack clip squeezed into the attack interval). Only cues
+   * marked TimelineCue.swingSpeed take it: their delay, their life and their particles all run this much faster, so a multi-slash
+   * hit lands within the swing it belongs to. 1 or omitted changes nothing. Held to SWING_SPEED_RANGE.
+   */
+  speed?: number;
   /** Where and when each strike of a perStrike cue with a plan plays (TimelineCue.perStrike.plan): Jayce's 3-star gate ring. */
   strikePlan?: readonly StrikePlan[];
 }
 interface Waiting { at: number; spawn: TimelineSpawn; library: VfxLibrary; snapshot?: WorldPoint; persistent?: boolean; group?: string; withSource?: boolean;
+  /** Its cue runs this many times faster than authored (LtkPlayOptions.speed on a TimelineCue.swingSpeed cue); omitted at 1. */
+  speed?: number;
   /** Its projectile flies on without its caster (LtkPlayOptions.outlivesSource). */
   outlives?: boolean;
   /** Its random seed, fixed when it was queued (seedOf). */
@@ -335,6 +343,8 @@ interface Waiting { at: number; spawn: TimelineSpawn; library: VfxLibrary; snaps
   /** A held layer that waits for free room instead of being dropped (cue-overrides.ts SUSTAIN_READMIT). */
   readmit?: boolean }
 interface Running { reserved: number; system: string; stopped?: boolean;
+  /** Its particles advance this many seconds for each second shown (Waiting.speed); omitted at 1. */
+  speed?: number;
   /** What its play is reserved by (needKey): its system, or its system at a density. */
   need?: string;
   /** Its cue's event (a plain attack's missile may end a plain attack's hit: see the admission loop). */
@@ -478,6 +488,12 @@ export interface AttackLanding { seconds: number; beam?: boolean; phase?: 'windu
 export const MIN_FLIGHT_SECONDS = 0.1;
 /** A beam's missile (the rules land it on the attack tick): drawn for one tick, its hit on the attack event with it. */
 export const BEAM_FLIGHT_SECONDS = 0.05;
+/** The range a play's swing speed (LtkPlayOptions.speed) is held to; anything not a positive finite number plays at 1. */
+export const SWING_SPEED_RANGE = { min: 0.25, max: 8 } as const;
+/** A play's swing speed held to SWING_SPEED_RANGE, 1 when it gives none. */
+export function swingSpeed(speed: number | undefined): number {
+  return speed !== undefined && Number.isFinite(speed) && speed > 0 ? Math.min(SWING_SPEED_RANGE.max, Math.max(SWING_SPEED_RANGE.min, speed)) : 1;
+}
 /** Where an attack's projectile leaves: at its release frame (the default) or on the attack event itself, the rules'
  * launch tick, which flies exactly the rules' ticks but leaves before the hand does. Kept to compare the two (Fable 11-18). */
 export const LANDING_DEPART: 'release' | 'event' = 'release';
@@ -1169,7 +1185,8 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         // Flown in and waiting (TimelineCue.arriveShare), whatever timed the flight.
         if (context.arriveShare !== undefined && spawn.event === 'projectile') spawn = { ...spawn, arriveShare: context.arriveShare };
         if (context.aimPoint && spawn.event === 'cast-start') spawn = { ...spawn, aimPoint: context.aimPoint };
-        waiting.push({ at: clock + spawn.delay, spawn, seed: seedOf(spawn), library: catalog, snapshot, persistent: independent && context.persistAcrossPhase, ...(context.cancelWithSource ? { withSource: true } : {}), ...(context.outlivesSource && spawn.event === 'projectile' ? { outlives: true } : {}), ...(from ? { from } : {}),
+        const pace = spawn.swingSpeed ? swingSpeed(context.speed) : 1;
+        waiting.push({ at: clock + spawn.delay / pace, ...(pace !== 1 ? { speed: pace } : {}), spawn, seed: seedOf(spawn), library: catalog, snapshot, persistent: independent && context.persistAcrossPhase, ...(context.cancelWithSource ? { withSource: true } : {}), ...(context.outlivesSource && spawn.event === 'projectile' ? { outlives: true } : {}), ...(from ? { from } : {}),
           ...(spawn.together ? { together: `${play}:${spawn.together}` } : together ? { together: `${play}:${together}` } : {}), ...(part ? { part } : {}),
           ...(place ? { place } : {}), ...(atPlace ? { atPlace } : {}), ...(fan ? { fan } : {}) });
       }
@@ -1274,7 +1291,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       viewCamera = camera;
       // Finish last frame's systems before reserving capacity for new ones.
       for (const run of running) {
-        run.fx.update(seconds, camera);
+        run.fx.update(seconds * (run.speed ?? 1), camera);
         // A run that plays out is stopped at its end, not removed: its particles finish their own curves (Fable 11-12:
         // Vi's row shockwave was cut whole at its end while its smoke and rock children still showed).
         if (run.playOut && !run.ending && !run.stopped && (run.fx.finished || clock + 1e-9 >= run.until)) {
@@ -1542,9 +1559,10 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           // timeline end, so a late flight start cannot displace its landing cue.
           fx.object.userData.ltkSystem = spawn.system;
           fx.object.userData.poolUnit = attachment ? (spawn.event === 'hit' ? spawn.targetId : spawn.sourceId) : undefined;
-          scene.add(fx.object); fx.update(clock - when, camera);
+          const pace = row.speed ?? 1;
+          scene.add(fx.object); fx.update((clock - when) * pace, camera);
           if (options.budget) options.budget.live += own;
-          running.add({ reserved: own, system: spawn.system, ...(needKey(spawn) !== spawn.system ? { need: needKey(spawn) } : {}), event: spawn.event, ...(spawn.giveWay ? { giveWay: true } : {}), ranked: spawn.rank === 'decorative', source: spawn.sourceId, target: snapshot ? undefined : spawn.targetId, action: spawn.action ?? 'cast', until: when + runFor, started: clock, span: runFor, fx, persistent, boundToSource: needsLivingSource(spawn) && !row.outlives && !(spawn.event === 'projectile' && spawn.flightOutlivesSource), group, importance, playOut: !!rowStart || (spawn.event === 'projectile' && (!!loaded.playOut || !!loaded.lingerPlayOut)) || !!spawn.playOut || undefined, lingerTail: (spawn.event === 'projectile' && !rowStart && !loaded.playOut && !spawn.playOut && !!loaded.lingerPlayOut) || undefined,
+          running.add({ reserved: own, system: spawn.system, ...(needKey(spawn) !== spawn.system ? { need: needKey(spawn) } : {}), event: spawn.event, ...(spawn.giveWay ? { giveWay: true } : {}), ranked: spawn.rank === 'decorative', source: spawn.sourceId, target: snapshot ? undefined : spawn.targetId, action: spawn.action ?? 'cast', until: when + runFor / pace, started: clock, span: runFor / pace, ...(pace !== 1 ? { speed: pace } : {}), fx, persistent, boundToSource: needsLivingSource(spawn) && !row.outlives && !(spawn.event === 'projectile' && spawn.flightOutlivesSource), group, importance, playOut: !!rowStart || (spawn.event === 'projectile' && (!!loaded.playOut || !!loaded.lingerPlayOut)) || !!spawn.playOut || undefined, lingerTail: (spawn.event === 'projectile' && !rowStart && !loaded.playOut && !spawn.playOut && !!loaded.lingerPlayOut) || undefined,
             playOutEnd: spawn.playOut ? { seconds: spawn.playOut, fade: spawn.playOut } : spawn.event === 'projectile' && !rowStart ? loaded.playOut : undefined, together: row.together, fan: row.fan, ...(row.fan && spawn.perStrike ? { strike: true as const } : {}), ...(held ? { holdTarget: held.hold } : {}), ...(atPlace ? { atPlace } : {}),
             ...(readmit ? { again: row } : {}) }); starts++;
           if (atPlace) LTK_RUN_STATS.placeStarted[spawn.system] = (LTK_RUN_STATS.placeStarted[spawn.system] ?? 0) + 1;

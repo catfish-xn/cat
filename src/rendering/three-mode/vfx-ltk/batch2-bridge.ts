@@ -111,11 +111,13 @@ export function createBatch2VfxBridge(host: Host) {
   let landing: LtkPlayOptions['landing'];
   // The attack being played crits (LtkPlayOptions.crit); only attack plays carry it.
   let crit = false;
+  /** The attack's swing speed (LtkPlayOptions.speed), only while action() runs. */
+  let speed: number | undefined;
   // The rule branch of the cast being played (cast.branch.branch); a branched cue plays only with its own branch.
   let branch: string | undefined;
   const play = (champion: string, source: string, targets: readonly string[], skill: string, action: 'cast' | 'attack' = 'cast', snapshotTargets = false, channelSeconds?: number, boardOnly = false, delay?: number) =>
     host.play(champion, source, targets, action, { skill, board: batch2BoardPoint(host.board()), snapshotTargets, channelSeconds, boardOnly, persistAcrossPhase: skill === 'mel-save', ...(delay ? { delay, cancelWithSource: true } : {}),
-      ...(action === 'attack' && release ? { release } : {}), ...(action === 'attack' && landing ? { landing } : {}), ...(action === 'attack' && crit ? { crit } : {}), ...(action === 'attack' && variant ? { variant } : {}), ...(action === 'cast' && branch ? { branch } : {}) });
+      ...(action === 'attack' && release ? { release } : {}), ...(action === 'attack' && landing ? { landing } : {}), ...(action === 'attack' && crit ? { crit } : {}), ...(action === 'attack' && speed !== undefined && speed !== 1 ? { speed } : {}), ...(action === 'attack' && variant ? { variant } : {}), ...(action === 'cast' && branch ? { branch } : {}) });
   const bridge = {
     branch(cast: Cast): string | undefined {
       // The rule's own branch output (cast event `branch`) wins; Sevika's roll still comes from her castOutcome.
@@ -138,13 +140,15 @@ export function createBatch2VfxBridge(host: Host) {
       });
     },
     /** `timing`: the attack's release mapping (LtkPlayOptions.release) when the mixer retimed this swing; `lands`: the rules'
-     * landing of a ranged attack (LtkPlayOptions.landing); `critical`: the attack crits (LtkPlayOptions.crit). Casts ignore them. */
-    action(action: 'cast' | 'attack', source: string, targets: readonly string[], cast?: Cast, timing?: LtkPlayOptions['release'], lands?: LtkPlayOptions['landing'], critical = false): boolean | undefined {
+     * landing of a ranged attack (LtkPlayOptions.landing); `critical`: the attack crits (LtkPlayOptions.crit);
+     * `swing`: how many times faster than authored the attack's swing plays (LtkPlayOptions.speed). Casts ignore them. */
+    action(action: 'cast' | 'attack', source: string, targets: readonly string[], cast?: Cast, timing?: LtkPlayOptions['release'], lands?: LtkPlayOptions['landing'], critical = false, swing?: number): boolean | undefined {
       release = action === 'attack' ? timing : undefined;
+      speed = action === 'attack' ? swing : undefined;
       landing = action === 'attack' ? lands : undefined;
       crit = action === 'attack' && critical;
       branch = action === 'cast' ? cast?.branch?.branch : undefined;
-      try { return bridge.dispatch(action, source, targets, cast); } finally { release = undefined; landing = undefined; branch = undefined; crit = false; }
+      try { return bridge.dispatch(action, source, targets, cast); } finally { release = undefined; landing = undefined; branch = undefined; crit = false; speed = undefined; }
     },
     dispatch(action: 'cast' | 'attack', source: string, targets: readonly string[], cast?: Cast): boolean | undefined {
       const unit = host.unit(source); if (!unit) return;

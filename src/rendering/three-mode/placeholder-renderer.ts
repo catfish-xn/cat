@@ -148,12 +148,19 @@ const ACTION_STALE_TICKS = 20;
 /** A combat step lands every MOVE_INTERVAL_TICKS (250 ms): a run must outlast it, or the piece drops to idle between cells. */
 const ACTION_CONFIG = { durations: { move: 0.3 } };
 /**
- * A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE) and the finish
- * the rules' event ends its cast with (CAST_FINISH).
+ * Casts that own their window only for their opening (CastMetadata.castYieldSeconds), then let the next swing or run cut their
+ * ending. Warwick: his howl outlasted the first attack of his frenzy, which came inside it and showed its claw slashes with no
+ * swing (12-01). 0.6 s: self-chosen (自定，非原版); live footage was too crowded to time his first swing.
+ */
+export const CAST_YIELD_SECONDS: Readonly<Record<string, number>> = Object.freeze({ warwick: 0.6 });
+/**
+ * A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE), the finish
+ * the rules' event ends its cast with (CAST_FINISH) and how long a cast owns its window (CAST_YIELD_SECONDS).
  */
 const castMetadata = (definitionId: string, lease: ModelLease) => ({ ...lease,
   ...(Object.hasOwn(CAST_STRIKE, definitionId) ? { castStrike: CAST_STRIKE[definitionId] } : {}),
   ...(Object.hasOwn(CAST_FINISH, definitionId) ? { castFinish: CAST_FINISH[definitionId] } : {}),
+  ...(Object.hasOwn(CAST_YIELD_SECONDS, definitionId) ? { castYieldSeconds: CAST_YIELD_SECONDS[definitionId] } : {}),
   // Jayce's back-row cast below 3 stars is a leap out, a knock and a leap back (jayce-leap.ts).
   ...(definitionId === 'jayce' ? { castTimeline: JAYCE_LEAP_TIMELINE } : {}) });
 /**
@@ -896,6 +903,17 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const batch2Vfx = createBatch2VfxBridge({ unit: id => pieces.get(id), board: () => lastFrame,
     facePoint: (id, point, seconds, after = 0, turnSeconds) => { const view = pieces.get(id); if (view) view.facePoint = point ? { x: point[0], z: point[2], from: clock + after, until: clock + seconds, ...(turnSeconds !== undefined ? { turnSeconds } : {}) } : null; },
     play: (...args) => !reducedMotion() && (ltk?.play(...args) ?? false), stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
+  // A frenzy strike swings only from rest: on several enemies at once, the first one's swing is already playing for the rest.
+  const clawSwing = (unitId: string, targetId: string, always: boolean) => {
+    const view = pieces.get(unitId);
+    if (!view?.alive || view.definitionId !== 'warwick') return;
+    if (!always) {
+      const state = view.state.output.state;
+      if (state !== 'idle' && state !== 'hit') return;
+    }
+    face(unitId, targetId);
+    view.state.consume({ type: 'attack', attackerId: unitId } as unknown as AnimationEvent);
+  };
   const jayceCrystals = createJayceCrystals({ play: (...args) => ltk?.play(...args) ?? false, stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
   if (ltk) batch3 = createBatch3Vfx(ltk, scene, id => pieces.get(id), { load: loadModel ?? undefined, reduced: reducedMotion });
   // Powder's monkey on the board between her letting it go and its explosion (powder-monkey.ts); when each piece last cast.
@@ -1504,6 +1522,17 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const played = output.state === 'attack' ? output.playback?.release : undefined;
     return release && played ? { atSeconds: played.atSeconds, clipSeconds: release.clipSeconds, tailSpeed: played.tailSpeed } : undefined;
   };
+  /**
+   * How many times faster than authored this attack's swing plays (LtkPlayOptions.speed): its clips squeezed into the attack
+   * interval (UnitAnimationMixer.resolvePlayback). 1 for a swing at its own length or one retimed to its release.
+   */
+  const swingSpeedOf = (source: PieceView): number => {
+    const output = source.state.output, played = output.state === 'attack' ? output.playback : undefined;
+    if (!played || played.release || !(played.durationSeconds > 0) || !source.lease) return 1;
+    const clips = source.lease.animations;
+    const natural = played.clips.reduce((sum, name) => sum + (clips.find(clip => clip.name === name)?.duration ?? 0), 0);
+    return natural > played.durationSeconds ? natural / played.durationSeconds : 1;
+  };
   const attackTiming = (source: PieceView, variant: TimelineVariant | undefined, landing: AttackLanding | undefined, crit: boolean) => {
     return attackPlayOptions(variant, releaseOf(source), landing, crit);
   };
@@ -1518,6 +1547,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const landing = action === 'attack' && extra && typeof extra === 'object' && 'landing' in extra ? extra.landing : undefined;
     if (!reducedMotion() && playActionEffects({ batch3, batch2: batch2Vfx, ltk }, { action, champion: source.definitionId, source: sourceId, targets: targetIds, cast,
       release: action === 'attack' ? releaseOf(source) : undefined, landing, critical: action === 'attack' && crit,
+      swing: action === 'attack' ? swingSpeedOf(source) : undefined,
       ltkExtra: action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch } : variant })) return;
     const owner = generation;
     const sample = skillFeelFor(source.definitionId);
@@ -1872,6 +1902,12 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         jayceCrystals.crystal(event, [at.x, at.y, at.z], currentEffect && !reducedMotion());
       }
       if (event.type === 'death') jayceCrystals.death(event.unitId);
+      // Warwick's claws swing (display only) where the rules strike with no attack of their own: his devour (beside a low
+      // enemy, which he finishes; its claw marks played on the enemy alone before) and, while frenzied, his once-a-second
+      // strike on the enemies next to him, when he is not already mid-swing or running (one swing a tick).
+      if (event.type === 'devoured' && currentEffect) clawSwing(event.unitId, event.targetId, true);
+      if (event.type === 'packetDamage' && currentEffect && (event as { delivery?: string }).delivery === 'ability-periodic'
+        && (event as { sourceKind?: string }).sourceKind === 'ability') clawSwing(event.sourceId, event.targetId, false);
       if (event.type === 'abilityMarker' && grid) {
         const cell = hexCenter(event.cell, grid), owner = pieces.get(event.unitId);
         if (RULE_LEAPS.has(event.marker) && currentEffect && owner?.alive)
