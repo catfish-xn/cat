@@ -95,7 +95,11 @@ it('a melee-only battle replays byte-for-byte as before ranged attack landing', 
   // (was 457d404d…). The replay view now carries a killing packet's overkill (display only) (was 934b2cb1…), and attacks carry
   // the display-only critical (11-21), which moves the bytes again (was d65ce6bf…, overkill only; 5090fcc9…, critical only).
   // 12-01: Akali's dash-back strike and Vander's strike landing after their wind-ups move it again (was 40fa6b50…, critical and overkill).
-  expect(sha(toCombatReplay(resolveTwoSidedBattle(source, 901)))).toBe('420a572d830a9274ec7e5c63c7b5514bbaf2f6f6c3f9bd895d522665dd6eded9');
+  // 12-02 (display only): knock-ups carry their end tick in the replay view, which moves the bytes (was 420a572d…); with that one
+  // field taken out the replay is byte-identical to before, so nothing else changed.
+  const replay = toCombatReplay(resolveTwoSidedBattle(source, 901));
+  expect(sha(replay)).toBe('29816c14c90a1a2f3e6520e306a7b987e999f9dfc9aa017e31f566f674c1fd57');
+  expect(sha(JSON.parse(JSON.stringify(replay, (key, value) => key === 'knockupEndsTick' ? undefined : value)))).toBe('420a572d830a9274ec7e5c63c7b5514bbaf2f6f6c3f9bd895d522665dd6eded9');
 });
 
 it('ranged synchronous / 1- and 7-tick slices / replay preserve complete bytes', () => {
