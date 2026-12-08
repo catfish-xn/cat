@@ -370,9 +370,9 @@
     },
     "tests/augment-pool-batch5-g4-swarm.test.ts": {
       "previousBytes": 11599,
-      "currentBytes": 17826,
+      "currentBytes": 17992,
       "previousSha256": "6de4ab0abe4dec13ff7a5c7067c40998128e721b01c266802e979da77a7be653",
-      "currentSha256": "2d676842771aa574799d5500b353face3d3ab2e70f9fa52d3e2b637f9475ab67",
+      "currentSha256": "83b49dd80b3e767724b623bd764a139ab2317ebfa408e982f8c1f3dafba813c0",
       "firstDifferentByte": 1726
     },
     "tests/augment-pool-batch5-g5-pipeline-claims.test.ts": {
@@ -1152,9 +1152,9 @@
     },
     "tests/fixtures/compat/README.md": {
       "previousBytes": 3112,
-      "currentBytes": 17182,
+      "currentBytes": 17602,
       "previousSha256": "de949903c9e6ce684a551c7df84b1feede2aed3c8bff84aa13196c5bee89ec4d",
-      "currentSha256": "e33a10250c08406da153ed4a43a6f6a809cb77d743924f6146cab778003aca01",
+      "currentSha256": "bb820e06e6b7712669b79edb86144c58ce01fc93b982bf23417ebbb8140c3cc9",
       "firstDifferentByte": 3112
     },
     "tests/fixtures/compat/pre-spoils-v26-seed42.json": {
@@ -1162,7 +1162,7 @@
       "previousBytes": 0,
       "currentBytes": 28449,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "920d994453946f642fd7533b8c79cb6fa41b70a0db767aa7f8518d3cd4a9ca20",
+      "currentSha256": "686a431c18c2922b124e839ee3d94efa02aa1c0849395e4abc00074792a126a8",
       "firstDifferentByte": 0
     },
     "tests/fixtures/cue-dropped-systems.ts": {
@@ -1318,17 +1318,17 @@
     "tests/fixtures/m8-b8-terminal-2146.json.gz": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 17790,
+      "currentBytes": 17789,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "ab4412cb57840a2b7dcd275845b9d87b0ad415f5d3fed45c13d48b1c5db5fff6",
+      "currentSha256": "a4e6cae5e3859d2df6d5cb2f1c03f8f57011677f428754d5cb0d9484b17b7b66",
       "firstDifferentByte": 0
     },
     "tests/fixtures/m8-b8-terminal-2253.json.gz": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 23884,
+      "currentBytes": 23883,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "5d0c1f3e84e00b3e3ed7c14976811d3eccf44748c8e274264047a72538df30b4",
+      "currentSha256": "e5b7b78ea4ac87b22692d919ee4979d2c281dd4900bc04ef493f3e847a0c6010",
       "firstDifferentByte": 0
     },
     "tests/fixtures/m8-golden-states.cjs": {
@@ -1580,9 +1580,9 @@
     },
     "tests/g2-2-skills.test.ts": {
       "previousBytes": 3718,
-      "currentBytes": 6292,
+      "currentBytes": 6439,
       "previousSha256": "7b64a4592789651488c8c2571fc853c890c5fbb37877d67eb5d765deb7add0b8",
-      "currentSha256": "cbb37c1fac73964493824ac082d6134eebaa3bcf17adc375624ae05d4103765f",
+      "currentSha256": "f815fede67108fba9fc29ee925e371e89b8d3edcdaaef6368d49cd75bd91e158",
       "firstDifferentByte": 9
     },
     "tests/g2-2-traits.test.ts": {
@@ -2074,9 +2074,9 @@
     },
     "tests/m6-playback-checkpoints.test.ts": {
       "previousBytes": 7455,
-      "currentBytes": 25423,
+      "currentBytes": 25538,
       "previousSha256": "081c1baa395fb4be4a879018c09a577893092f6a508254c8b2a1da01c6af0ab7",
-      "currentSha256": "21dd4549c1c97fd6ebd18aa76b620e3545ed6ee9da88b03734c16c747d6a74cd",
+      "currentSha256": "9675bddbb6f9399333ab222e33fbd43a0db0661d04f92c6ae28c699b60474ad3",
       "firstDifferentByte": 732
     },
     "tests/m6-save-format-v9.test.ts": {
@@ -4372,6 +4372,14 @@
       "currentSha256": "2663153f2c1ba3fd1399353f6c35aff675d3902b2074cee5a70c46981a06c035",
       "firstDifferentByte": 0
     },
+    "tests/sett-either-side.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 8598,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "a676628baf92c02ef069e329a6351da097df6d50eb49e4c4195013a26872ebbe",
+      "firstDifferentByte": 0
+    },
     "tests/sevika-high-roller-triple.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
@@ -4737,9 +4745,9 @@
     },
     "tests/v23-review-controls.test.ts": {
       "previousBytes": 7217,
-      "currentBytes": 7849,
+      "currentBytes": 8124,
       "previousSha256": "baef564b2ef5ac9851a5111a2b6013102f92ab686dbd051af047b11ad245b77e",
-      "currentSha256": "9f12c8b66d8aa2fe1749f211c9e7679a16ca05ea3332152ac816f347ad44a1b8",
+      "currentSha256": "43248b7fef1d7ee073949d143f63b5d1fc9d0785824f2bf3205298e3f077c603",
       "firstDifferentByte": 9
     },
     "tests/v23-review-restore.test.ts": {

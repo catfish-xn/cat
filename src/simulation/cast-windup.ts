@@ -3,9 +3,10 @@
  * these skills land a few ticks after the cast, as the original's first damage or heal number does. The values are fitted
  * (not original data). What is chosen on the cast (targets, amounts) stays on the cast; what lands, lands then.
  * See docs/S13_RULES_GAP.md (技能生效前摇对齐). Ekko (12-01): 自定，非原版 (matched to his afterimages' whole animation on our side;
- * no reliable official reading); to be re-checked.
+ * no reliable official reading); to be re-checked. Sett (12-08, timing only): his slam's damage lands when the two he grabbed
+ * meet, on our render's slam moment; 自定，非原版, provisional, to be re-checked (暂定待复核).
  */
-export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 6, tristana: 12, renata: 17, ekko: 16 } as const);
+export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 6, tristana: 12, renata: 17, ekko: 16, sett: 12 } as const);
 
 /**
  * Wind-up batch 2 (user-approved 2026-11-15 authorization, timing only; fitted, not original data): Smeech's stabs land one

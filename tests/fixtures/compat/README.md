@@ -192,3 +192,7 @@ skipped as above; the export equals the old file with that one substitution. SHA
 2026-12-01 Card rules 1201: identity-only refresh, `contentDigest` (×2) `0d91e0c5` → `cfffc77d` (`S13_COMBAT_RULES.meleeStrikeWindup`);
 `m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
 skipped as above; the export equals the old file with that one substitution. SHA-256: `920d994453946f642fd7533b8c79cb6fa41b70a0db767aa7f8518d3cd4a9ca20`.
+
+2026-12-08 Sett either side: identity-only refresh, `contentDigest` (×2) `cfffc77d` → `ac7d0781` (`S13_COMBAT_RULES.settEitherSide`);
+`m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
+skipped as above; the export equals the old file with that one substitution. SHA-256: `686a431c18c2922b124e839ee3d94efa02aa1c0849395e4abc00074792a126a8`.
