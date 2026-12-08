@@ -194,9 +194,10 @@ export const IRELIA_STANCE_FALLBACK_SECONDS = 4;
 export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 6, tristana: 12, renata: 17, ekko: 16, sett: 12 } as const);
 /**
  * Seconds from Sett's cast to his slam, where his collision hits play and the enemies he drags meet (placeholder-renderer.ts
- * startYank). The index's timing today; it follows the rules' wind-up once they settle his damage there.
+ * startYank). The rules settle his damage there (12-08, CAST_WINDUP_TICKS.sett, mirrored above); the test sett-either-side
+ * checks the two agree.
  */
-export const SETT_SLAM_SECONDS = 0.6;
+export const SETT_SLAM_SECONDS = CAST_WINDUP_TICKS.sett / 20;
 /**
  * Heimerdinger's rockets, one a rule strike (combat-g2-2.ts strikes once per rocket, all on the cast tick today): the k-th of
  * n leaves HEIMER_ROCKETS.launchTicks plus its stagger after the mana bar empties and lands flightTicks later, so it lands at

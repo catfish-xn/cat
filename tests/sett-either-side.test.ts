@@ -5,6 +5,7 @@ import { stepCombat, type CombatEvent, type CombatState, type CombatUnit } from 
 import { EMPTY_RUNTIME } from '../src/simulation/combat-s13-state';
 import { CAST_WINDUP_TICKS } from '../src/simulation/cast-windup';
 import { settLeftRight } from '../src/simulation/combat-g2-2';
+import { SETT_SLAM_SECONDS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { S13_COMBAT_RULES } from '../src/simulation/s13-rules';
 import { CONTENT_DIGEST } from '../src/simulation/content';
 import { readCompatibility, routeSaveFile } from '../src/persistence/compatibility';
@@ -77,6 +78,9 @@ describe("Sett's slam lands when the two meet", () => {
     expect(out.find(s => s.tick === cast)!.events.filter(e => e.type === 'movement' && (e as any).reason === 'sett-grab').map(e => (e as any).unitId)).toEqual(['a', 'r']);
     expect(stuns(out).map(s => [s.tick, s.id])).toEqual([[cast, 'a'], [cast, 'r']]);
     expect(hits(out).map(h => [h.tick - cast, h.id])).toEqual([[CAST_WINDUP_TICKS.sett, 'a'], [CAST_WINDUP_TICKS.sett, 'r']]);
+  });
+  it('the render\'s slam plays on the rules\' slam tick', () => {
+    expect(SETT_SLAM_SECONDS * 20).toBe(CAST_WINDUP_TICKS.sett);
   });
   it('one dead before the slam takes nothing; the solo bonus stays as counted on the cast', () => {
     const first = run(start([dummy('a', c(2, 4)), dummy('r', c(5, 4))]), OPEN);
