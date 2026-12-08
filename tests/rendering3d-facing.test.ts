@@ -253,17 +253,33 @@ describe('mounted 3D pieces turn toward their combat target', () => {
     advance(300);
     expect(400 - root().position.z).toBeGreaterThan(0.5); // still gliding in
     near(root().rotation.y, towardFoe());
-    // Knocked back a cell (a forced move, no step): it keeps looking at its target, not where it slides.
-    listener.events([{ type: 'movement', tick: 4, eventSeq: 3, unitId: 'me', from: { col: 1, row: 4 }, to: { col: 0, row: 4 }, reason: 'vander-knockback' } as unknown as DisplayCombatEvent]);
-    await publish([{ ...me, x: 50, y: 400 }, foe]);
-    advance(120);
-    expect(Math.hypot(50 - root().position.x, 400 - root().position.z)).toBeGreaterThan(0.5); // still sliding
-    near(root().rotation.y, towardFoe());
     // Its next step: it looks where it walks again.
-    listener.events([{ type: 'movement', tick: 5, eventSeq: 4, unitId: 'me', from: { col: 0, row: 4 }, to: { col: 0, row: 2 } } as unknown as DisplayCombatEvent]);
-    await publish([{ ...me, x: 50, y: 200 }, foe]);
-    advance(300); near(root().rotation.y, Math.atan2(50 - root().position.x, 200 - root().position.z)); // toward -z, where it walks
+    listener.events([{ type: 'movement', tick: 4, eventSeq: 3, unitId: 'me', from: { col: 1, row: 4 }, to: { col: 1, row: 2 } } as unknown as DisplayCombatEvent]);
+    await publish([{ ...me, y: 200 }, foe]);
+    advance(300); near(root().rotation.y, Math.atan2(150 - root().position.x, 200 - root().position.z)); // toward -z, where it walks
     expect(Math.abs(Math.atan2(Math.sin(root().rotation.y - Math.PI), Math.cos(root().rotation.y - Math.PI)))).toBeLessThan(0.3);
+  });
+
+  it('a unit knocked back or pulled after its swing keeps looking at its target while it slides, not where it slides', async () => {
+    const me = piece({ id: 'me', x: 150, y: 200 }), foe = piece({ id: 'foe', team: 'enemy', x: 250, y: 200 });
+    await publish([me, foe]);
+    const [mine] = await Promise.all(vi.mocked(core.ModelCache.prototype.load).mock.results.map(result => result.value as Promise<ModelLease>));
+    const root = () => mine.scene.parent as Group;
+    const towardFoe = () => Math.atan2(250 - root().position.x, 200 - root().position.z);
+    listener.events([{ type: 'attack', tick: 1, eventSeq: 0, attackerId: 'me', targetId: 'foe' } as unknown as DisplayCombatEvent]);
+    advance(400); near(root().rotation.y, Math.PI / 2);
+    let seq = 1;
+    // Knocked two cells toward the camera (+z), then pulled two cells to the left (-x): each slide at right angles to its target.
+    const gap = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    for (const [reason, to, at, slide] of [['vander-knockback', { col: 1, row: 4 }, { x: 150, y: 400 }, 0], ['mordekaiser-pull', { col: 0, row: 4 }, { x: -50, y: 400 }, -Math.PI / 2]] as const) {
+      listener.events([{ type: 'movement', tick: 1 + seq, eventSeq: seq++, unitId: 'me', from: { col: 1, row: 2 }, to, reason } as unknown as DisplayCombatEvent]);
+      await publish([{ ...me, ...at }, foe]);
+      // Frame after frame through the slide: it follows its target (a little behind while the angle to it sweeps) and never
+      // swings round toward where it slides.
+      for (let i = 0; i < 8; i++) { advance(50); expect(gap(root().rotation.y, towardFoe())).toBeLessThan(0.6); expect(gap(root().rotation.y, slide)).toBeGreaterThan(1.2); }
+      expect(Math.hypot(at.x - root().position.x, at.y - root().position.z)).toBeGreaterThan(0.5); // still sliding
+      advance(1000); near(root().rotation.y, towardFoe());
+    }
   });
 
   it('stops following its old target once an attack or cast has no other unit to look at', async () => {
