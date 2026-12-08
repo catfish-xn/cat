@@ -69,11 +69,18 @@ describe('Heimerdinger\'s rocket hits and another unit\'s attack missile on a fu
       for (let i = 0; i < 100 && LTK_WARMING.pending > 0; i++) await new Promise(r => setTimeout(r, 20));
       runtime.play('heimer', 'h', ['t']);
       for (let t = 0; t < 0.4; t += 1 / 60) runtime.update(1 / 60, new Camera());
-      const live = budget.live; runtime.dispose(); return live;
+      const first = budget.live;
+      // Played to its end, the run's own peak updates the reserve: at the same margin.
+      for (let t = 0; t < 3; t += 1 / 60) runtime.update(1 / 60, new Camera());
+      runtime.play('heimer', 'h', ['t']);
+      for (let t = 0; t < 0.4; t += 1 / 60) runtime.update(1 / 60, new Camera());
+      const again = budget.live; runtime.dispose(); return { first, again };
     };
     const rocket = await reserve(ROCKET), plain = await reserve('other');
-    expect(plain).toBeGreaterThan(0);
-    expect(rocket).toBeLessThan(plain);
-    expect(rocket / plain).toBeCloseTo(RESERVE_MARGIN[ROCKET]! / 1.25, 1);
+    expect(plain.first).toBeGreaterThan(0);
+    for (const when of ['first', 'again'] as const) {
+      expect(rocket[when], when).toBeLessThan(plain[when]);
+      expect(rocket[when] / plain[when], when).toBeCloseTo(RESERVE_MARGIN[ROCKET]! / 1.25, 1);
+    }
   });
 });

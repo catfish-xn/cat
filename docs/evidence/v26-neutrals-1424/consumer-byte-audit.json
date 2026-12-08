@@ -5257,9 +5257,9 @@
     "tests/vfx-ltk-heimer-hit-room.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5871,
+      "currentBytes": 6315,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "7bccaead504be97e67d7b8b5ac95954977594372e82d52c12ec2b7ab10fec466",
+      "currentSha256": "42f4e78532fcf96ccacabb055c16cf504aeb245544179c352e29db3c37591cee",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-heimer-rockets.test.ts": {

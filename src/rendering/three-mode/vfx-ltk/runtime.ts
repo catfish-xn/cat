@@ -865,7 +865,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       const key = run.need ?? run.system;
       const kids = run.fx.children ? Math.max(childLive.get(key) ?? 0, run.fx.childPeak) : 0;
       if (run.fx.children) childLive.set(key, kids);
-      needs.set(key, Math.max(needs.get(key) ?? 0, reserveOf(run.fx.peak, run.fx.children && !rooms.has(key) ? true : kids)));
+      needs.set(key, Math.max(needs.get(key) ?? 0, reserveOf(run.fx.peak, run.fx.children && !rooms.has(key) ? true : kids, RESERVE_MARGIN[run.system])));
     }
     if (retire) { run.fx.dispose(); return; }
     // Least recently parked goes first: a full pool keeps the newest finished systems.
