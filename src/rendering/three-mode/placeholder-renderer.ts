@@ -34,7 +34,7 @@ import {
 import { JAYCE_LEAP_BELOW_STAR, JAYCE_LEAP_TIMELINE, JayceLeap, LEAP_GHOST_OPACITY, LEAP_GHOST_WHITE, leapOffset } from './jayce-leap';
 import {
   ModelCache, UnitActionState, UnitAnimationMixer, readParticleMesh, assetUrl, createActionEffectResolver, hexCenter,
-  type ActionOutput, type AnimationEvent, type HexGrid, type ModelLease, type ParticleEffect, type StarMark,
+  type ActionOutput, type ActionPlayback, type AnimationEvent, type HexGrid, type ModelLease, type ParticleEffect, type StarMark,
 } from '../../rendering3d';
 import type { BoardDropHint, BoardFeed, BoardFrame, BoardLegendWalk, BoardPiece, BoardScreenBox } from '../board-feed';
 import type { DisplayCombatEvent } from '../../presentation/combat-display';
@@ -155,6 +155,16 @@ const castMetadata = (definitionId: string, lease: ModelLease) => ({ ...lease,
   ...(Object.hasOwn(CAST_FINISH, definitionId) ? { castFinish: CAST_FINISH[definitionId] } : {}),
   // Jayce's back-row cast below 3 stars is a leap out, a knock and a leap back (jayce-leap.ts).
   ...(definitionId === 'jayce' ? { castTimeline: JAYCE_LEAP_TIMELINE } : {}) });
+/**
+ * A swing's playback with the part before its impact held against a decorative flinch (ActionPlayback.protectSeconds): up to
+ * its release frame where the model has one, else its impact as the renderer saw it start (PieceView.attackImpact), else half
+ * the swing (self-chosen, not original). A playback that already says how long it holds keeps that.
+ */
+const attackProtected = (view: { attackImpact?: number }, action: string, playback: ActionPlayback | null): ActionPlayback | null => {
+  if (action !== 'attack' || !playback || playback.protectSeconds !== undefined) return playback;
+  const impact = playback.release?.atSeconds ?? view.attackImpact ?? playback.durationSeconds / 2;
+  return { ...playback, protectSeconds: Math.max(0, Math.min(playback.durationSeconds, impact)) };
+};
 /** League game units -> board units for particle effects, the same for every champion so a shared effect keeps its
  * authored size. The median of the drawn height over the models' own heights, taken from the assets as they are, not
  * hand-tuned (2026-10-20).
@@ -360,6 +370,8 @@ interface PieceView {
   /** The rule's cast number for this unit's last cast (cast event `castIndex`, 1 on its first cast); 0 = not reported. */
   castIndex: number;
   readonly attackCadence: AttackCadence;
+  /** Seconds from its current swing's start to its impact, as the renderer saw the swing start (attackProtected). */
+  attackImpact?: number;
   /** Seconds the death action still has to play while dead (0 = hidden); 'loading' until its model can play it. */
   dyingFor: number | 'loading' | null;
   /**
@@ -1181,8 +1193,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       view.follow = OverheadFollow.of(lease.scene, lease.animations, lease.animationNames.idle);
       view.bodyModelId = definitionId;
       if (import.meta.env?.DEV) { const missing = missingCastTravelClips(definitionId, lease.animations); if (missing.length) console.warn(`[overhead] ${definitionId}: listed cast travel clips not in the model: ${missing.join(', ')}`); }
-      view.state.setPlaybackResolver(action => view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
-        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds }));
+      view.state.setPlaybackResolver(action => attackProtected(view, action, view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
+        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds })));
       view.mixer.apply(view.state.output);
       flushRise(view);
       if (view.dyingFor === 'loading') view.dyingFor = deathSeconds(view); // the death clip starts now
@@ -1245,8 +1257,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (view.lease && !view.lease.placeholder) {
       view.mixer = new UnitAnimationMixer(view.lease.scene, view.lease.animations, view.lease.animationNames, castMetadata(view.definitionId, view.lease));
       view.mixer.setForm(view.form);
-      view.state.setPlaybackResolver(action => view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
-        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds }));
+      view.state.setPlaybackResolver(action => attackProtected(view, action, view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
+        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds })));
       view.mixer.apply(view.state.output);
     }
   };
@@ -1854,7 +1866,15 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       // Observe even attacks covered by a cast's protected ending; the next visible swing needs their spacing.
       // The rules' wind-up (11-19): the swing starts on attackWindup; its attack event (the launch) only adds the shot.
       if (event.type === 'attackWindup') { windups.set(event.attackerId, event.launchTick); pieces.get(event.attackerId)?.attackCadence.observe(event.tick); }
-      else if (event.type === 'attackWindupCancelled') { windups.delete(event.attackerId); if ((tickOf(event) ?? latest) > latest - EFFECT_TICKS) ltk?.stopAction(event.attackerId, 'attack'); }
+      else if (event.type === 'attackWindupCancelled') {
+        windups.delete(event.attackerId);
+        if ((tickOf(event) ?? latest) > latest - EFFECT_TICKS) {
+          ltk?.stopAction(event.attackerId, 'attack');
+          // The rules called the swing off: the body stops it too (a swing held against flinches is no exception).
+          const view = pieces.get(event.attackerId);
+          if (view?.state.output.state === 'attack') view.state.interrupt();
+        }
+      }
       const launchOf = event.type === 'attack' ? attackLaunchOf(windups.get(event.attackerId), landings.has(attackKey(event.attackerId, event.tick)), event.tick) : undefined;
       const launch = !!launchOf?.launch;
       if (launch) windups.delete((event as { attackerId: string }).attackerId);
@@ -1871,6 +1891,13 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       // Display events carry the replay field names UnitActionState reads; each state ignores other units' events.
       if (event.type === 'cast') {
         const source = pieces.get(event.sourceId); if (source) { source.castBranch = batch2Vfx.branch(event); source.castIndex = event.castIndex ?? 0; }
+      }
+      // Where the swing starting now shows its impact (attackProtected): a wind-up's launch tick; a swing on its attack event,
+      // its shot's departure or hit in its effects (none left to protect when the shot leaves now).
+      if (event.type === 'attackWindup' || event.type === 'attack' && (!launch || launchOf?.swing)) {
+        const view = pieces.get(event.attackerId);
+        if (view) view.attackImpact = event.type === 'attackWindup' ? Math.max(0, event.launchTick - event.tick) / 20
+          : launch ? 0 : ltk?.attackImpactSeconds(view.definitionId, planned.variant);
       }
       const tick = tickOf(event), current = tick === null || tick > latest - EFFECT_TICKS;
       // A cast or a swing ACTION_STALE_TICKS or more before this batch's last tick (a view joining a combat already under way)
