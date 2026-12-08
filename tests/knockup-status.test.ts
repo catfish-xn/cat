@@ -71,8 +71,11 @@ describe('knock-up stuns carry the rules mark', () => {
     const view = (id: string) => state.units.find(u => u.id === id)!;
     expect([unitControl(state, view('e')), unitControl(state, view('f')), unitControl(state, view('p'))]).toEqual(['stun', 'airborne', null]);
     const online = toCombatViewState(state).units;
-    expect(online.find(u => u.id === 'f')!.statuses).toContainEqual({ kind: 'stun', harmful: true, knockup: true });
+    // 12-02 (display only): a knock-up also carries the tick it ends on, the latest expiry among the knock-ups in effect.
+    const fKnockup = readUnitStatusRows(state, 'f').filter(row => row.kind === 'stun' && row.knockup).map(row => row.expiresAtTick as number);
+    expect(online.find(u => u.id === 'f')!.statuses).toContainEqual({ kind: 'stun', harmful: true, knockup: true, knockupEndsTick: Math.max(...fKnockup) });
     expect(online.find(u => u.id === 'e')!.statuses).toContainEqual({ kind: 'stun', harmful: true });
+    expect(online.find(u => u.id === 'e')!.statuses!.some(x => 'knockupEndsTick' in x)).toBe(false);
     expect(Object.fromEntries(online.map(u => [u.id, unitControl(null, u)]))).toEqual({ e: 'stun', f: 'airborne', p: null });
   });
 
