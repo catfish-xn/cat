@@ -133,6 +133,17 @@ describe('a swing plays on to its impact through a decorative flinch (real mount
     listener.events(abilityHit(26)); advance(400);
     expect(shown(lease)).toBeLessThan(1);
   });
+  it('after the board leaves combat and a new one starts (each piece rebuilt), an ability hit still does not cut the swing', async () => {
+    const lease = model(); await mount(lease);
+    listener.frame(frame([piece({ id: 'unit', definitionId: 'model' })], false)); advance(100);
+    listener.frame(frame([piece({ id: 'unit', definitionId: 'model' })], true)); advance(100);
+    listener.events(attack(10)); advance(300);
+    listener.events(abilityHit(16)); advance(400);
+    expect(shown(lease)).toBeCloseTo(5, 5); // still swinging
+    advance(500);
+    listener.events(abilityHit(34)); advance(400);
+    expect(shown(lease)).toBeLessThan(1);
+  });
   it('the rules cancelling a wind-up stops the swing at once', async () => {
     const lease = model(); await mount(lease);
     listener.events(windup(10, 17)); advance(150);
@@ -157,5 +168,34 @@ describe('the action state: a protected swing', () => {
     const plain = new core.UnitActionState('u', { resolvePlayback: () => ({ clips: ['attack'], durationSeconds: 1.6 }) });
     plain.consume({ type: 'attack', attackerId: 'u' } as never); plain.update(0.1);
     expect(plain.consume(hit).state).toBe('hit');
+  });
+});
+
+describe('where an attack shows its impact in its effects (attackImpactSeconds)', () => {
+  it('is its first flying shot\'s departure, else its first hit, by variant; nothing without either', async () => {
+    const { Scene, Texture } = await import('three');
+    const { createVfxLibrary } = await import('../src/rendering/three-mode/vfx-ltk/loader');
+    const { createLtkRuntime } = await import('../src/rendering/three-mode/vfx-ltk/runtime');
+    const { syntheticSystem } = await import('./vfx-ltk-synthetic');
+    const skills = {
+      shooter: [{ system: 'shot', action: 'attack' as const, event: 'hit' as const, delay: 0.6, duration: 1 },
+        { system: 'shot', action: 'attack' as const, event: 'projectile' as const, delay: 0.3, duration: 1 },
+        { system: 'shot', action: 'attack' as const, variant: 'empowered' as const, event: 'projectile' as const, delay: 0.2, duration: 1 }],
+      fighter: [{ system: 'shot', action: 'cast' as const, event: 'hit' as const, delay: 0.1, duration: 1 },
+        { system: 'shot', action: 'attack' as const, event: 'hit' as const, delay: 0.45, duration: 1 }],
+      caster: [{ system: 'shot', action: 'cast' as const, event: 'cast-start' as const, delay: 0, duration: 1 }],
+    };
+    const library = createVfxLibrary('/root/', {
+      readJson: async url => url.endsWith('index.json')
+        ? { version: 1, systems: { shot: 'systems/shot.json' }, assets: { 'synthetic.tex': 'texture.png' }, skills } : syntheticSystem(),
+      readTexture: async () => new Texture(),
+    });
+    await library.load('shot');
+    const runtime = createLtkRuntime(library, new Scene(), () => undefined as never, { budget: { live: 0, max: 100000 } });
+    expect(runtime.attackImpactSeconds('shooter')).toBeCloseTo(0.3, 5);
+    expect(runtime.attackImpactSeconds('shooter', 'empowered')).toBeCloseTo(0.2, 5);
+    expect(runtime.attackImpactSeconds('fighter')).toBeCloseTo(0.45, 5);
+    expect(runtime.attackImpactSeconds('caster')).toBeUndefined();
+    expect(runtime.attackImpactSeconds('nobody')).toBeUndefined();
   });
 });
