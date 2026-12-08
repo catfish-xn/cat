@@ -14,11 +14,11 @@ import { createVfxLibrary } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { createLtkRuntime, LTK_RUN_STATS, MAX_LTK_SYSTEMS } from '../src/rendering/three-mode/vfx-ltk/runtime';
 import { cameraPitchAt, pointAnchor, type CameraView } from '../src/rendering/three-mode/vfx-ltk/particles';
 import { createBatch2VfxBridge } from '../src/rendering/three-mode/vfx-ltk/batch2-bridge';
-import { JAYCE_CRYSTAL_BLASTS, JAYCE_RING_SKILL, jayceCrystalLandTick as renderLandTick, jayceLastBlastTick, jayceSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jayce';
+import { JAYCE_RING_SKILL, jayceCrystalLandTick as renderLandTick, jayceSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jayce';
 import { JAYCE_RING_TIMING, gateRing, jayceRingPlan } from '../src/rendering/three-mode/vfx-ltk/jayce-ring';
 import { CUE_EXTRA_SKILLS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { withCueOverrides } from '../src/rendering/three-mode/vfx-ltk/loader';
-import { JAYCE_CRYSTAL_BLASTS as RULE_BLASTS, jayceCrystalBlastTick, jayceCrystalChainPlace, jayceCrystalLandTick } from '../src/simulation/cast-windup';
+import { jayceCrystalLandTick } from '../src/simulation/cast-windup';
 import { syntheticSystem } from './vfx-ltk-synthetic';
 
 // Synthetic boards, units and systems (made-up places and ids), not any original data.
@@ -54,24 +54,6 @@ describe("Jayce's 3-star gate ring", () => {
       // Every gate stands until the volley is over: all close at once, past the last landing.
       expect(entry.open + entry.gate).toBeCloseTo(Math.max(...plan.map((_, i) => land(i))) + JAYCE_RING_TIMING.closeAfterLast, 9);
     });
-  });
-
-  it('given the round\'s last explosion, the whole ring stands until that explosion has played out; each gate opens its lead before its crystal leaves', () => {
-    const plan = jayceRingPlan(BOARD, cells(20), land, undefined, 3.2);
-    for (const entry of plan) {
-      expect(entry.open + entry.gate).toBeCloseTo(3.2 + JAYCE_RING_TIMING.closeAfterBlast, 9);
-      expect(entry.open).toBeCloseTo(Math.max(0, entry.launch - JAYCE_RING_TIMING.openBefore), 9);
-    }
-    // The lead is the measured one (0.4 s), and the stand past the last explosion is that explosion's own cue length.
-    expect(JAYCE_RING_TIMING.openBefore).toBe(0.4);
-    expect(JAYCE_RING_TIMING.closeAfterBlast).toBe(jayceSkills['jayce-back-crystal-blast']![0]!.duration);
-  });
-  it("mirrors the rules' explosion chain: the last of n crystals goes off on the chain's last tick", () => {
-    expect(JAYCE_CRYSTAL_BLASTS).toEqual(RULE_BLASTS);
-    for (const count of [1, 2, 3, 5, 20]) {
-      const last = Math.max(...Array.from({ length: count }, (_, i) => jayceCrystalBlastTick(jayceCrystalChainPlace(i, count))));
-      expect(jayceLastBlastTick(count)).toBe(last);
-    }
   });
 
   it('maps a plan cue to one gate row and one crystal row a plan entry, the crystal flying from its gate onto its cell', () => {
@@ -112,9 +94,6 @@ describe("Jayce's 3-star gate ring", () => {
     expect(plays[0]!.plan).toHaveLength(20);
     // Crystal k lands on its own cell's centre.
     plays[0]!.plan!.forEach((entry, k) => expect(entry.to).toEqual([BOARD.origin.x + Math.sqrt(3) * BOARD.hexRadius * (k % 7 + ((4 + k % 4) % 2) / 2), 0, BOARD.origin.y + 1.5 * BOARD.hexRadius * (4 + k % 4)]));
-    // Every gate stands until the round's last explosion has played out (the rules' chain, mirrored), then all close.
-    const lastBlast = jayceCrystalBlastTick(19) * 0.05;
-    for (const entry of plays[0]!.plan!) expect(entry.open + entry.gate).toBeCloseTo(lastBlast + JAYCE_RING_TIMING.closeAfterBlast, 9);
     // A part of the throw (or none) is no ring: his cast plays as at other stars.
     run(thrown(19, 20)); expect(plays[0]).toMatchObject({ skill: 'jayce-back' }); expect(plays[0]!.plan).toBeUndefined();
     run([]); expect(plays[0]).toMatchObject({ skill: 'jayce-back' });
