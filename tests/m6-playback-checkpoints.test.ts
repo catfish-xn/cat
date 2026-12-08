@@ -199,7 +199,9 @@ describe('validated playback checkpoints preserve the unoptimized trajectory', (
     // terminal below are unchanged.
     // Swain/Viktor/Sevika rules: the record's contentDigest moves (1a9f76b3 -> 0d91e0c5), so the record hash moves again (was 147353fc…); events and
     // terminal below are unchanged.
-    expect(bytesHash(record)).toBe('96b9d2e5d9ffdd149708ab310f923a9933ec2c0311d1325833a4b11efa954a82');
+    // Silco jar and Caitlyn bombs landing: the record's contentDigest moves (0d91e0c5 -> 4a9208d8), so the record hash moves again
+    // (was 96b9d2e5…); events and terminal below are unchanged.
+    expect(bytesHash(record)).toBe('95ee6b67b41d943ce91e3303036b35285a866a771b472e34f6b6b6eb1d591756');
     expect(bytesHash(record.events)).toBe('b715375998a1f0c40802bdd0f0ac546bf5a4b9ff58d09a03824b903d09d84c3a');
     expect(bytesHash(expected.terminal)).toBe('2354ee5cc34b974c22f93879af691c7c0023cf36ae6a3c9d94cc520caa734294');
     // An external JSON record is cold on each constructor, like browser fixtures.
