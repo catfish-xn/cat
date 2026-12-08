@@ -803,9 +803,9 @@
     "tests/cast-branch-rotations.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 8538,
+      "currentBytes": 8703,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "8bcb8efde75dc77bf7361824b97af9b7dc9e7d524007d3d8956bf05d19f25315",
+      "currentSha256": "bd87a9d9edf264c1a656e4c75606a508843c87ffc1e1531f6ac58996cec8176e",
       "firstDifferentByte": 0
     },
     "tests/cast-windup-batch1.test.ts": {
@@ -2868,9 +2868,9 @@
     "tests/ranged-attack-landing.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 28010,
+      "currentBytes": 28200,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "77f4e2b7367ef8667470e8b51cee5041084d34883a96f5b38e02cf43964df943",
+      "currentSha256": "6d45ea74d37961ea40c13cd9f2b9ade8cd523618325554db7d57a3ac57975214",
       "firstDifferentByte": 0
     },
     "tests/ranged-attack-windup.test.ts": {

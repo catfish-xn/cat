@@ -37,7 +37,9 @@ function run(unit: string, star: number, foes: number, foeStar: number, casts: n
 // Cassiopeia's main bolt settles where it lands (11-24), which moves this combat again (was 2685a486…, the ranged attack wind-up).
 // Display only (11-21, #828): attacks carry critical, which moves these bytes again (was 46f145c0…, Cassiopeia's bolt; 7ce0f7da… on #828 before it).
 // 12-01: Ekko's afterimages strike after a wind-up, which moves this combat again (was 7225f116…, the critical display field).
-const MIXED_DIGEST = 'c62855c1cfd268feafbaff69b44b48360ef6f217edc34f9f1274298d7cc057ae';
+// 12-09: Sett grabs one enemy on either side and his slam's damage lands when the two meet, which moves this combat again
+// (was c62855c1…, Ekko's afterimages).
+const MIXED_DIGEST = '71a06533c3e8ece65dd8e10681bff822ddc7e2c429ab602f2c814398d70aa1bb';
 const hitTargets = (events: readonly CombatEvent[]) => new Set(events.flatMap(e => e.type === 'packetDamage'
   && e.outcome.context.source.ownerId === 'me' && e.outcome.context.delivery !== 'basic-attack' ? [e.outcome.context.targetId] : []));
 
