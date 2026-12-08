@@ -1498,7 +1498,7 @@
       "previousBytes": 0,
       "currentBytes": 70028,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a683e3bf8b56cfdd9fd8848f7c97247fef3ce175ad24d88134ab1b18f90a3394",
+      "currentSha256": "92663b6d35afe6709a150d563d89de1545b63e83fef5db1dbd074fde1ab78cf2",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/quicksilver.json": {
@@ -3068,9 +3068,9 @@
     },
     "tests/rendering3d-catchup.test.ts": {
       "previousBytes": 25182,
-      "currentBytes": 59221,
+      "currentBytes": 60889,
       "previousSha256": "2255836a1fafe4766ebc69c57cd2c6ed11d6eb77defa8f83dc2486cd747c412c",
-      "currentSha256": "2aabb156acac8ce5433c7a8bf3463e12c6c92d1dd6d67733b32a8cc0a31a70fd",
+      "currentSha256": "615d7b8dd091322847121098023c4b2fc7d229404238f1716059086f64c8fb99",
       "firstDifferentByte": 1280
     },
     "tests/rendering3d-champion-arena-scale.test.ts": {
@@ -3540,6 +3540,14 @@
       "previousSha256": "292cef5d2b6c513eab2c8fecd4e48ccc29ac1998f7c4d7b2dc2c00162c2462d0",
       "currentSha256": "fa1153463ab80ec95d78545602064d3ef1b9928058eab3bc20cb9489d0121631",
       "firstDifferentByte": 83
+    },
+    "tests/rendering3d-vander-brace.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 13922,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "c6f6069f1ec5d06d923942ac71cdbb541316a6f4f6dd5f892d27eb61c218c485",
+      "firstDifferentByte": 0
     },
     "tests/rendering3d-vi-grab.test.ts": {
       "previousExists": false,
@@ -5329,9 +5337,9 @@
     "tests/vfx-ltk-jayce-ring.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 18729,
+      "currentBytes": 18974,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "4a2ecc34df97f8e74bc128753690f091fb97045d28e10d24261e4f8b446ff79c",
+      "currentSha256": "b6e54d5e16a00eb58583f399cd3e5b2d5b9ce6da30dd96b48d8323e81d732be1",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-jinx-events.test.ts": {
