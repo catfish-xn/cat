@@ -47,8 +47,7 @@ const launch = launchOptions(opt);
 const browser = await chromium.launch(launch.options);
 const log = [`head ${head} gl ${launch.gl} assets ${assetRoot} ${process.env.REC_ASSET_SNAPSHOT ?? ''}`];
 try {
-  const context = await browser.newContext({ viewport: { width: 1600, height: 900 },
-    ...(process.env.VIDEO ? { recordVideo: { dir: out, size: { width: 1600, height: 900 } } } : {}) });
+  const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
   const page = await context.newPage();
   page.on('pageerror', e => log.push('pageerror ' + e.message));
   const ws = `ws://127.0.0.1:${game.port}`;
@@ -88,17 +87,36 @@ try {
   }, process.env.TARGET ? process.env.TARGET.split(',').map(Number) : null);
   log.push('drag ' + JSON.stringify(screen));
   if (!screen) throw new Error('no piece of mine to drag');
-  const video = !!process.env.VIDEO;
-  if (video) await page.waitForTimeout(1500); else await shot('0-idle');
+  const video = !!process.env.VIDEO, frames = [];
+  let cdp = null;
+  if (video) {
+    // Every frame the page paints, with its time (CDP screencast; no Playwright ffmpeg needed).
+    await mkdir(join(out, 'frames'), { recursive: true });
+    cdp = await context.newCDPSession(page);
+    cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
+      const file = `frames/${String(frames.length).padStart(5, '0')}.jpg`; frames.push({ file, t: metadata.timestamp });
+      await writeFile(join(out, file), Buffer.from(data, 'base64')); await cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+    });
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, everyNthFrame: 1 });
+    await page.waitForTimeout(1500);
+  } else await shot('0-idle');
   await page.mouse.move(screen.from.x, screen.from.y); await page.mouse.down();
   const steps = 20;
   for (let i = 1; i <= steps; i++) { await page.mouse.move(screen.from.x + (screen.to.x - screen.from.x) * i / steps, screen.from.y + (screen.to.y - screen.from.y) * i / steps); await page.waitForTimeout(40); }
   await page.waitForTimeout(video ? 1200 : 400);
   if (!video) await shot('1-dragging');
-  await page.mouse.up(); log.push(`drop ${new Date().toISOString()}`);
+  await page.mouse.up(); const dropAt = Date.now() / 1000; log.push(`drop ${new Date().toISOString()}`);
   if (video) await page.waitForTimeout(2000);
   else { const t0 = Date.now(); for (const ms of [50, 150, 300, 600]) { const wait = ms - (Date.now() - t0); if (wait > 0) await page.waitForTimeout(wait); await shot(`2-after-${String(ms).padStart(3, '0')}ms`); } }
-  await context.close(); if (video) log.push('video ' + await page.video()?.path());
+  if (cdp) {
+    await cdp.send('Page.stopScreencast');
+    // ffmpeg concat list: each frame held until the next one; drop time relative to the first frame.
+    const lines = frames.map((f, i) => `file '${f.file}'\nduration ${((frames[i + 1]?.t ?? f.t + 0.033) - f.t).toFixed(4)}`);
+    await writeFile(join(out, 'frames.txt'), lines.join('\n') + '\n');
+    await writeFile(join(out, 'frames.json'), JSON.stringify({ frames, dropAt, firstAt: frames[0]?.t }, null, 1));
+    log.push(`frames ${frames.length}, drop at +${(dropAt - (frames[0]?.t ?? dropAt)).toFixed(3)} s; mp4: ffmpeg -f concat -i frames.txt -vf fps=60 -pix_fmt yuv420p drag.mp4 (in ${out})`);
+  }
+  await context.close();
 } catch (e) { log.push('ERROR ' + (e.stack ?? e)); }
 finally {
   await writeFile(join(out, 'log.txt'), log.join('\n') + '\n');
