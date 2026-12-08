@@ -173,21 +173,21 @@ export const CAITLYN_COMET = {
  * One Air Raid shot drawn from the moment it is fired (the rules pick its centre then) to the moment it lands (its damage):
  * the aim line turns to the shot's centre and stays lit, a bullet runs along it, a pillar flashes on the centre, the comet
  * slants down and bursts there (CUE_EXTRA_SKILLS caitlyn-shot-line, caitlyn-shot-land). The rules' fire event says when it
- * lands (landTick); the leads below are seconds before that landing, measured from the official showcase footage
- * (Fable 12-05; 暂定, not original data).
+ * lands (landTick). The leads below are seconds before that landing (暂定, not original data): the showcase's leads
+ * (bullet 0.5, pillar 0.3, comet 0.23; Fable 12-05) scaled into the rules' flight, so the bullet leaves with the line.
  */
 export const CAITLYN_SHOT = {
   /**
-   * 测试桩 only (12-06): seconds from fire to landing for a shot the rules did not announce (CAITLYN_FIRE_STUB,
-   * batch1-events.ts), which is drawn as if fired on its damage tick. An announced shot lands when its event says.
+   * Seconds from fire to landing: the rules' CAITLYN_SHOT_FLIGHT_TICKS (cast-windup.ts), mirrored here as
+   * CAST_WINDUP_TICKS is; tests/vfx-ltk-caitlyn-shots.test.ts checks the two stay equal. The line is lit only this long.
    */
-  stubLands: 1.0,
-  /** The bullet leaves her rifle this long before the landing, and reaches the centre when the pillar flashes. */
-  bullet: 0.5,
+  flight: 0.35,
+  /** The bullet leaves her rifle this long before the landing (with the line), and reaches the centre when the pillar flashes. */
+  bullet: 0.35,
   /** The pillar on the centre flashes this long before the landing. */
-  pillar: 0.3,
+  pillar: 0.21,
   /** The comet starts its fall this long before the landing, and lands with the shot. */
-  comet: 0.23,
+  comet: 0.16,
 } as const;
 /** Where her aim line and bullet leave from: her rifle's barrel, as her cast's muzzle flash. */
 const CAITLYN_BARREL = 'Buffbone_Cstm_Rifle_Barrel_Loc';
@@ -504,7 +504,7 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // shot lands: its nominal span here is stretched to the shot's own flight when it plays (flightSeconds).
   'caitlyn-shot-line': [
     { system: '07ddb05a', action: 'passive', event: 'projectile', stationary: true, bone: CAITLYN_BARREL, targetBone: chest, delay: 0,
-      duration: CAITLYN_SHOT.stubLands, travelSeconds: CAITLYN_SHOT.stubLands },
+      duration: CAITLYN_SHOT.flight, travelSeconds: CAITLYN_SHOT.flight },
   ],
   // Its last moments, from the bullet leaving her rifle to the landing: played that long before the shot lands (delay).
   'caitlyn-shot-land': [

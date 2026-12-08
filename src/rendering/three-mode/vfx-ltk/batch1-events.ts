@@ -1,6 +1,6 @@
 import type { DisplayCombatEvent } from '../../../presentation/combat-display';
 import type { TimelineAction, TimelineVariant } from './timeline';
-import { CAITLYN_SHOT } from './cue-overrides';
+import { CAITLYN_COMET, CAITLYN_SHOT } from './cue-overrides';
 
 /** A looping buff ended by game state eases out over this long rather than clearing in one frame. */
 export const SOFT_STOP_SECONDS = 0.6;
@@ -66,9 +66,10 @@ export function isZeriBounce(event: Extract<DisplayCombatEvent, { type: 'packetD
   return event.delivery === 'attack-extra' && event.sourceKind === 'ability';
 }
 /**
- * A shot of Caitlyn's announced when it is fired (its centre picked), before it lands (L2, 12-05): `shot` counts this cast's
- * shots from 0; `centreCell` is the cell the centre stood on at the fire, where the shot lands even if the centre dies or
- * moves; it lands, and its damage is settled, on `landTick`. The renderer draws the shot from it (caitlynShotPlays).
+ * A shot of Caitlyn's announced when it is fired (its centre picked), CAITLYN_SHOT.flight before it lands (12-08 rules):
+ * `shot` counts this cast's shots from 0; `centreCell` is the cell the centre stood on at the fire, where the shot lands
+ * even if the centre moves; it lands, and its damage is settled, on `landTick`. The renderer draws every shot from it,
+ * at every star (caitlynShotPlays); at 3 stars a shot is fired before the last one lands, so two are in the air at once.
  */
 export const CAITLYN_FIRE_EVENT = 'caitlynShotFired';
 export interface CaitlynShotFired {
@@ -83,21 +84,18 @@ function caitlynFire(event: DisplayCombatEvent): CaitlynShotFired | undefined {
 /** One rule tick, in seconds. */
 const RULE_TICK_SECONDS = 0.05;
 /**
- * 测试桩 (12-06), until the rules announce her shots: below 3 stars, a shot whose damage arrives unannounced is drawn as if it
- * had been fired on that tick and landed CAITLYN_SHOT.stubLands later (its damage numbers show at the start meanwhile).
- * It has no effect once the rules send CAITLYN_FIRE_EVENT.
+ * One shot's plays from its fire, `flight` seconds before its landing. Below 3 stars: the aim line from now to the
+ * landing, and the bullet, pillar, comet and burst over the landing's last CAITLYN_SHOT.bullet seconds (from the fire,
+ * should the flight be shorter; held to two seconds of wait). At 3 stars (`form`): its short form, the comet (every other
+ * shot) and burst, waiting so it lands on the landing.
  */
-export const CAITLYN_FIRE_STUB = true;
-/**
- * One shot's two plays from its fire, `flight` seconds before its landing: the aim line from now to the landing, and the
- * bullet, pillar, comet and burst over the landing's last CAITLYN_SHOT.bullet seconds (from the fire, should the flight be
- * shorter; held to two seconds of wait).
- */
-export function caitlynShotPlays(sourceId: string, centre: string, flight: number): Batch1Visual[] {
+export function caitlynShotPlays(sourceId: string, centre: string, flight: number, form?: 'caitlyn-shot-3' | 'caitlyn-shot-3-comet'): Batch1Visual[] {
   const base = { champion: 'caitlyn', sourceId, targets: [centre], action: 'passive' as const, snapshotTargets: true };
+  const wait = (lead: number) => Math.min(2, Math.max(0, flight - lead));
+  if (form) return [{ ...base, skill: form, delay: wait(CAITLYN_COMET.fall) }];
   return [
     { ...base, skill: 'caitlyn-shot-line', flightSeconds: flight },
-    { ...base, skill: 'caitlyn-shot-land', delay: Math.min(2, Math.max(0, flight - CAITLYN_SHOT.bullet)) },
+    { ...base, skill: 'caitlyn-shot-land', delay: wait(CAITLYN_SHOT.bullet) },
   ];
 }
 /** Caitlyn's shots planned, and how many found no enemy struck twice and fell back to the last one struck (dev load harness). */
@@ -136,7 +134,8 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
   const units = new Map<string, SeenUnit>();
   /**
    * Caitlyn: shots drawn since her last cast (3 stars alternate comet and burst only), the last shot's tick, and whether the
-   * rules announced a shot since that cast (then her shots are drawn from their fire, not from their damage).
+   * rules have announced her shots (then they are drawn from their fire, never from their damage; kept across her casts, as
+   * a shot fired late in one cast may land after the next).
    */
   const shots = new Map<string, { count: number; tick: number; announced?: boolean }>();
   /** Nunu since his last cast: the tick his damage reduction ended (-1 before), and the enemies his blast splash has played on. */
@@ -195,27 +194,30 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
           else if (event.type === 'statusChanged' && event.kind === 'damage-reduction' && event.reason !== 'applied' && event.reason !== 'refreshed') plan.fadeCast = event.targetId;
           else if (event.type === 'death') plan.fadeCast = event.unitId;
         }
-        if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'caitlyn') shots.set(event.sourceId, { count: 0, tick: -1 });
-        // A shot the rules announce when fired (below 3 stars): drawn from then to its landing on the centre it names.
+        if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'caitlyn') shots.set(event.sourceId, { count: 0, tick: -1, announced: shots.get(event.sourceId)?.announced });
+        // A shot the rules announce when fired: drawn from then to its landing on the centre it names (3 stars alternate
+        // comet and burst only, from her cast).
         const fired = caitlynFire(event);
-        if (fired && definition(fired.sourceId) === 'caitlyn' && star(fired.sourceId) !== 3) {
+        if (fired && definition(fired.sourceId) === 'caitlyn') {
           const seen = shots.get(fired.sourceId) ?? { count: 0, tick: -1 };
-          shots.set(fired.sourceId, { ...seen, announced: true });
-          plan.extra.push(...caitlynShotPlays(fired.sourceId, fired.centreId, Math.max(0, fired.landTick - fired.tick) * RULE_TICK_SECONDS));
+          const form = star(fired.sourceId) === 3 ? (seen.count % 2 === 0 ? 'caitlyn-shot-3-comet' as const : 'caitlyn-shot-3' as const) : undefined;
+          shots.set(fired.sourceId, { ...seen, count: seen.count + 1, announced: true });
+          CAITLYN_SHOT_STATS.shots++;
+          plan.extra.push(...caitlynShotPlays(fired.sourceId, fired.centreId, Math.max(0, fired.landTick - fired.tick) * RULE_TICK_SECONDS, form));
         }
         if (event.type === 'packetDamage' && isAbilityDirect(event) && definition(event.sourceId) === 'caitlyn') {
           const seen = shots.get(event.sourceId) ?? { count: 0, tick: -1 };
           if (seen.tick !== event.tick) {
             const three = star(event.sourceId) === 3;
-            // An announced shot was drawn from its fire; its damage draws nothing more.
-            const centre = !three && seen.announced ? undefined : caitlynShotCentre(events, event.tick, event.sourceId);
+            // An announced shot was drawn from its fire; its damage draws nothing more. One the rules did not announce
+            // (a record from before its fire event) is drawn where its damage landed.
+            const centre = seen.announced ? undefined : caitlynShotCentre(events, event.tick, event.sourceId);
             if (centre !== undefined) {
               CAITLYN_SHOT_STATS.shots++;
-              if (!three && CAITLYN_FIRE_STUB) plan.extra.push(...caitlynShotPlays(event.sourceId, centre, CAITLYN_SHOT.stubLands));
-              else plan.extra.push({ champion: 'caitlyn', sourceId: event.sourceId, targets: [centre], action: 'passive',
+              plan.extra.push({ champion: 'caitlyn', sourceId: event.sourceId, targets: [centre], action: 'passive',
                 skill: three ? (seen.count % 2 === 0 ? 'caitlyn-shot-3-comet' : 'caitlyn-shot-3') : 'caitlyn-shot', snapshotTargets: true });
             }
-            shots.set(event.sourceId, { ...seen, count: seen.count + 1, tick: event.tick });
+            shots.set(event.sourceId, { ...seen, count: seen.announced ? seen.count : seen.count + 1, tick: event.tick });
           }
         }
         // Renni (combat-g2-3.ts 'renni'): RENNI_LIFT_TICKS after her cast she lifts one enemy (carryChanged true) and holds it
