@@ -308,6 +308,12 @@ export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const
 /** Zyra's vines on the targets they root (CUE_EXTRA_SKILLS zyra-vines): sizes fitted to a live-server 2-star cast, not original data. */
 export const ZYRA_VINE_SIZE = { vines: 0.2, roots: 0.6, spikes: 0.5 } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Zoe's star (batch1-events.ts, the rules' 'zoe-star' launches, user 12-01: it bounces back and forth): each hop flies the
+  // rules' flight, the first from her hand, each later one from the enemy the last hop struck to the next; its hit plays on
+  // the enemy it lands on, on the rules' arrival tick. It flies on if she dies (the rules resolve it).
+  'zoe-star-first': [{ system: '9ea5538e', action: 'passive', event: 'projectile', delay: 0, duration: 1, travelSeconds: 1, bone: 'R_Buffbone_Glb_Hand_Loc', flightOutlivesSource: true }],
+  'zoe-star-hop': [{ system: '9ea5538e', action: 'passive', event: 'projectile', delay: 0, duration: 1, travelSeconds: 1, others: true, fromPrimary: true, flightOutlivesSource: true }],
+  'zoe-star-hit': [{ system: '0d265d98', action: 'passive', event: 'hit', delay: 0, duration: 1 }],
   // Vander's strike hit, on the rules' hit of the attack they make his strike (its launch; placeholder-renderer.ts, vander-brace.ts).
   'vander-strike': [{ system: '3ecf22e8', action: 'cast', event: 'hit', delay: 0, duration: 1 }],
   // Swain's back-row crows (rules 'swain-crow' / 'swain-crow-onward'; batch2-bridge.ts): the whole crow system 3d2697ac (its
@@ -552,6 +558,13 @@ export const AKALI_EXPOSURE = Object.freeze({ fromTick: 1, ticks: 80, ticksPerSe
  */
 export const AKALI_MARK_SECONDS = (AKALI_EXPOSURE.fromTick + AKALI_EXPOSURE.ticks) / AKALI_EXPOSURE.ticksPerSecond - AKALI_MARK_DELAY;
 export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Zoe: her cast keeps its hand flash; her star and its hits play hop by hop from the rules' launches (CUE_EXTRA_SKILLS
+  // zoe-star-*), not as one flight from her cast.
+  zoe: [
+    { system: '52da669c', action: 'attack', event: 'projectile', delay: 0.3, duration: 1.5, travelSeconds: 0.3, targetBone: 'C_buffbone_Glb_Center_Loc' },
+    { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_buffbone_Glb_Center_Loc', delay: 0.6, duration: 1.5 },
+    { system: '8de271f2', action: 'cast', event: 'cast-start', delay: 0, duration: 0.7, bone: 'R_Buffbone_Glb_Hand_Loc' },
+  ],
   // Elise's front-row cast as exported (batch3/elise.ts, baked into the asset index), with the Cocoon hit 6d6525e8 playing to its
   // system's own end instead of the default: no rule event ends it (11-15).
   'elise-front': eliseBatch3['elise-front']!.map(cue => cue.system === '6d6525e8' ? { ...cue, duration: 2.1 } : cue),
