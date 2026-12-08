@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Object3D, PerspectiveCamera, Scene } from 'three';
 import type { BoardControls, BoardFeedListener, BoardFrame } from '../src/rendering/board-feed';
 import type { Renderer3d } from '../src/rendering/three-mode/contract';
+import { DRAG_GRID_LAYERS } from '../src/rendering/three-mode/drag-grid';
 import type { BoardAlignment, ModelLease } from '../src/rendering3d';
 
 // Synthetic source-space cells: a raised strip, deliberately far from the 2D bench.
@@ -36,7 +37,6 @@ class Canvas {
 
 describe('drag grid over the arena: drawn only while a piece is dragged', () => {
   let three: typeof import('three'), core: typeof import('../src/rendering3d');
-  let arenaModule: typeof import('../src/rendering/three-mode/board-arena');
   let mounted: Renderer3d | undefined, listener: BoardFeedListener, canvas: Canvas;
   let scene: Scene, camera: PerspectiveCamera, controls: BoardControls;
   let draw: FrameRequestCallback, now: number;
@@ -62,7 +62,6 @@ describe('drag grid over the arena: drawn only while a piece is dragged', () => 
       },
     }));
     three = await import('three'); core = await import('../src/rendering3d');
-    arenaModule = await import('../src/rendering/three-mode/board-arena');
     controls = { hover: vi.fn(), select: vi.fn(), dragStart: vi.fn(() => true),
       dragMove: vi.fn(() => ({ allowed: true })), dragEnd: vi.fn(), dragCancel: vi.fn() };
   });
@@ -99,10 +98,6 @@ describe('drag grid over the arena: drawn only while a piece is dragged', () => 
     expect(mounted.status).toBe('assets');
     return { load, resolve: () => resolve(board) };
   }
-  function expect2d() {
-    expect(units).toHaveLength(9);
-    units.forEach((unit, i) => expect(unit.parent!.position.toArray()).toEqual([bench[i].x, 0, bench[i].y]));
-  }
   function screen(x: number, y: number, z: number) {
     const point = new three.Vector3(x, y, z).project(camera);
     return { x: (point.x + 1) * 400, y: (1 - point.y) * 300 };
@@ -116,9 +111,10 @@ describe('drag grid over the arena: drawn only while a piece is dragged', () => 
   };
   const shown = (kind: 'board' | 'bench') => dragCells(kind).filter(cell => cell.visible).length;
   const lineOpacity = () => {
-    const mesh = dragCells('board')[0].children.at(-1) as import('three').Mesh;
+    const mesh = dragCells('board')[0].getObjectByName('render3d-drag-line') as import('three').Mesh;
     return (mesh.material as import('three').MeshBasicMaterial).opacity;
   };
+  const LINE = DRAG_GRID_LAYERS.find(layer => layer.name === 'line')!.opacity;
 
   it('builds my half and my bench as hidden cells, and no always-on tiles over the arena', async () => {
     await mount(); await publish(); await publish();
@@ -143,9 +139,9 @@ describe('drag grid over the arena: drawn only while a piece is dragged', () => 
     expect(shown('board')).toBe(0); // a press alone is not a drag
     canvas.pointer('pointermove', target); render();
     expect(shown('board')).toBe(28); expect(shown('bench')).toBe(9);
-    expect(lineOpacity()).toBeCloseTo(0.85);
+    expect(lineOpacity()).toBeCloseTo(LINE);
     canvas.pointer('pointerup', target); render(); // 0.1 s after the drop: half way
-    expect(shown('board')).toBe(28); expect(lineOpacity()).toBeCloseTo(0.425);
+    expect(shown('board')).toBe(28); expect(lineOpacity()).toBeCloseTo(LINE / 2);
     render(); // 0.2 s: gone
     expect(shown('board')).toBe(0); expect(shown('bench')).toBe(0); expect(lineOpacity()).toBe(0);
   });
@@ -157,6 +153,20 @@ describe('drag grid over the arena: drawn only while a piece is dragged', () => 
     await publish({ ...frame, dragging: 'unit-0', fighting: true });
     expect(shown('board')).toBe(0); expect(shown('bench')).toBe(9);
     await publish({ ...frame, fighting: true }); render();
+    expect(shown('bench')).toBe(0);
+  });
+
+  it('lights only the bench cells while I drag a bench piece in combat (3D input)', async () => {
+    const combat = { ...frame, fighting: true };
+    await mount(); await publish(combat); await publish(combat);
+    for (let i = 0; i < 30; i++) render();
+    expect(shown('board')).toBe(0); expect(shown('bench')).toBe(0);
+    const start = screen(cells[0][0], cells[0][1] + 30, cells[0][2]), target = screen(...cells[4]);
+    vi.mocked(controls.dragMove).mockReturnValue({ allowed: true, target: { kind: 'bench', ...bench[4] } });
+    canvas.pointer('pointerdown', start); canvas.pointer('pointermove', target); render();
+    expect(controls.dragStart).toHaveBeenCalledWith('unit-0');
+    expect(shown('bench')).toBe(9); expect(shown('board')).toBe(0);
+    canvas.pointer('pointerup', target); render(); render();
     expect(shown('bench')).toBe(0);
   });
 
