@@ -5,8 +5,9 @@ export type TimelineAction = 'cast' | 'attack' | 'passive' | 'end';
 /** `empowered-alt`: an empowered attack thrown from the other hand (Draven's every second empowered attack). */
 export type TimelineVariant = 'empowered' | 'empowered-alt' | 'self' | 'single';
 /**
- * A cue `bone` that is no bone: the top of the unit's overhead bar row, straight over the unit (VfxUnit.overheadTop), so a
- * cue on it follows the bar wherever the host draws it, at every star level. Without a bar, the unit's overhead locator.
+ * A cue `bone` that is no bone: the top of the unit's overhead bar row (VfxUnit.overheadAt), so a cue on it stands on the bar
+ * wherever the host draws it this frame, at every star level, row and side: it goes where the bar goes (a step, a lift, a
+ * cast that carries the bar with the body) and never with the body's own swing. Without a bar, the unit's overhead locator.
  */
 export const OVERHEAD_TOP = 'render3d-overhead-top';
 export interface TimelineCue {
@@ -78,6 +79,19 @@ export interface TimelineCue {
    */
   readonly curve?: StrikeCurve;
   /**
+   * A projectile that flies a lane beside its straight line (MissileMovement "fixedTimeLane"): `cells` board cells to the
+   * line's right (negative: left), easing onto it over the first `out` share of the flight and back over the last `back`, so
+   * it still lands on its target after travelSeconds. Several flights thrown together read apart, side by side. Not with
+   * `curve` or `arc`.
+   */
+  readonly lane?: TimelineLane;
+  /**
+   * A projectile flown once on each curve the loaded index holds for its system (VfxIndex.missileCurves, read from the
+   * game's own spell data by scripts/assets3d/vfx-missile-curves.mjs), each copy with that `curve`; the copies start
+   * together. With no curve there it flies once, straight, and the loader says so (withCueOverrides).
+   */
+  readonly assetCurves?: boolean;
+  /**
    * A projectile that flies in at a steady pace and waits there: it reaches its target `arriveShare` of the way through its
    * flight and stays until travelSeconds runs out (MissileMovement "fixedTimeThenHold"). Set by the play
    * (LtkPlayOptions.arriveShare), not by a cue list.
@@ -96,6 +110,12 @@ export interface TimelineCue {
     readonly shown?: number;
     /** At most this many of this system's rows queued on one rule tick across every caster (runtime); the rest are left out. */
     readonly tickCap?: number;
+    /**
+     * Rows placed by the play's strike plan (LtkPlayOptions.strikePlan) instead of the stagger: a board cue plays one row a
+     * plan entry at its point, facing its `facing`, from `open` for `gate` seconds; a projectile one row an entry, flying from
+     * the entry's point to its board point `to`, leaving at `launch` and flying `flight`. Without a plan the cue plays nothing.
+     */
+    readonly plan?: true;
   };
   /**
    * Hits of one play on one target merge: a row of this cue lands nothing when an earlier row of the same play at the same
@@ -120,6 +140,15 @@ export interface TimelineCue {
    */
   readonly giveWay?: boolean;
   /**
+   * A board cue that faces a point (perStrike.plan, boardFacing) is tilted, on top of that facing, by how much steeper or
+   * shallower the camera sees its place than the camera's own forward direction, about the horizontal axis across that
+   * line of sight: wherever it stands it is seen at the angle the camera's middle sees, as a camera with little
+   * perspective would show it (Fable 12-01: Jayce's 3-star gates at the near edge drew as a line under our close camera,
+   * the original's show them whole). Follows the camera every frame. Its place, time, number and size do not change.
+   * Default off; only Jayce's gate ring sets it, and any other cue needs Fable's agreement first (a test holds the list).
+   */
+  readonly cameraPitch?: true;
+  /**
    * Uniform size of this system about its anchor. Omitted means 1.
    *
    * Multiplies the system's own offsets, particle size and velocity. It does not move the
@@ -132,6 +161,12 @@ export interface TimelineCue {
    * means 1. A display choice per cue (Heimerdinger's rockets, Fable 11-19), never a value from the original.
    */
   readonly brightness?: number;
+  /**
+   * Like `brightness`, only for its system's trails: the emitters whose emission follows the distance the system travels.
+   * Multiplies with `brightness`. A thinned run (`density`) draws its trail with fewer overlapping additive particles, so it
+   * reads shorter and darker; this gives that light back without adding particles. Omitted means 1.
+   */
+  readonly trailBrightness?: number;
   /**
    * It plays as long as its system does on its own (runtime.ts ownSeconds, read from the asset) and is not cut short:
    * `duration` is only what it keeps where the asset gives no end. Never with `stopAfter`.
@@ -154,10 +189,16 @@ export interface TimelineCue {
    */
   readonly optional?: boolean;
   /**
-   * Emitters of the system this cue leaves undrawn, by name (at most 8): the same system shown without a part another
+   * Emitters of the system this cue leaves undrawn, by name (at most 12): the same system shown without a part another
    * cue covers (a Sevika spell's right reel under the rolled mod, which the mod's own layer draws there).
    */
   readonly hide?: readonly string[];
+  /**
+   * The emitters `hide` names are also turned off: they neither emit nor hold particle room, and the cue is measured and
+   * reserved apart without them (runtime needKey). For layers no one would see in a run drawn many times at once (Jayce's
+   * 3-star crystals, Fable 12-01). Without it a hidden emitter still emits, undrawn, as before.
+   */
+  readonly hideSilent?: true;
   /**
    * A cast-start buff that a recast refreshes rather than stacks: when this cue starts while the same system from the
    * same source still runs, that run is retired at once and this one takes its place (Mordekaiser's empower aura).
@@ -175,6 +216,17 @@ export interface TimelineCue {
    * particle budget (runtime needKey). Omitted means 1.
    */
   readonly density?: number;
+  /**
+   * Seconds its one-shot particles last to: each one's life is stretched (never shortened, at most four times) so that,
+   * born at its own time, it ends then (runtime withLifeTo). Set by a play's hold, not a cue list.
+   */
+  readonly lifeTo?: number;
+  /**
+   * Named emitters, at any depth (a child system's too), emit this many times as many particles, 0.05–1 each: only the
+   * layers named thin out (a one-shot keeps its one particle), the rest of the system is untouched. Measured and reserved
+   * apart (runtime needKey). For a run drawn many times at once (Jayce's 3-star gate ring, Fable 12-01). Omitted: none.
+   */
+  readonly thin?: Readonly<Record<string, number>>;
   /**
    * With `location: 'board'`: it plays this many board cells along the row (world X, + to the right, −8 to 8) from the play's
    * board point, so one play can place cues at both ends of a row (Malzahar's 3-star waves from both side edges, one
@@ -251,9 +303,21 @@ export interface TimelineSpawn extends TimelineCue {
   readonly aimPoint?: WorldPoint;
   /** TimelineCue.fromPrimary: the unit whose place the projectile starts from. */
   readonly fromId?: string;
+  /** A projectile that starts from this point instead of the caster's bone (a strike plan's gate, TimelineCue.perStrike.plan). */
+  readonly fromPoint?: WorldPoint;
+}
+/** One strike of a play's strike plan (TimelineCue.perStrike.plan, LtkPlayOptions.strikePlan): seconds are after the cue's delay. */
+export interface StrikePlan {
+  /** Where the entry's board row stands and its projectile leaves from, and what that row faces. */
+  readonly point: WorldPoint; readonly facing: WorldPoint;
+  /** The board point its projectile lands on (a place the rules named, not a unit: it does not follow anyone). */
+  readonly to: WorldPoint;
+  readonly open: number; readonly gate: number; readonly launch: number; readonly flight: number;
 }
 /** How far a perStrike projectile's curve swings: `side` at most to either side and `lift` up, as shares of its flight. */
 export interface StrikeFan { readonly side: number; readonly lift: number }
+/** TimelineCue.lane. */
+export interface TimelineLane { readonly cells: number; readonly out: number; readonly back: number }
 /** One strike's start and end tangents (engine fixedTimeSpline, target-facing frame: right, up, forward; shares of distance). */
 export interface StrikeCurve { readonly control1: readonly [number, number, number]; readonly control2: readonly [number, number, number] }
 /** Rule ticks are 50 ms. */
@@ -293,10 +357,21 @@ function hitMerge(mergeTicks: number | undefined): (targetId: string, at: number
 }
 /** Hits preserve authoritative self/ally targets. Projectiles need a distinct primary
  * endpoint; never skip self and silently retarget to a later member of the list. */
-export function mapSkillTimeline(cues: readonly TimelineCue[], sourceId: string, targets: readonly string[], board?: WorldPoint): TimelineMapping {
+export function mapSkillTimeline(cues: readonly TimelineCue[], sourceId: string, targets: readonly string[], board?: WorldPoint, plan?: readonly StrikePlan[]): TimelineMapping {
   const unique = [...new Set(targets)], spawns: TimelineSpawn[] = [];
   const unsupported: { cue: TimelineCue; reason: 'missing-target' | 'self-projectile' | 'missing-point' }[] = [];
   for (const cue of cues) {
+    if (cue.perStrike?.plan) {
+      if (!plan?.length) { if (!cue.optional) unsupported.push({ cue, reason: 'missing-point' }); continue; }
+      const { shown } = cue.perStrike;
+      plan.forEach((entry, k) => {
+        if (shown !== undefined && k >= shown) return;
+        if (cue.location === 'board') spawns.push({ ...cue, sourceId, point: entry.point, facing: entry.facing, strike: k, delay: cue.delay + entry.open, duration: entry.gate });
+        else if (cue.event === 'projectile')
+          spawns.push({ ...cue, sourceId, point: entry.to, strike: k, fromPoint: entry.point, delay: cue.delay + entry.launch, travelSeconds: entry.flight, duration: entry.flight });
+      });
+      continue;
+    }
     if (cue.perStrike && cue.event !== 'cast-start' && cue.location !== 'board') {
       const strikes = targets.filter(id => id !== sourceId), { staggerTicks, spreadTicks, fan } = cue.perStrike;
       if (!strikes.length) { if (!cue.optional) unsupported.push({ cue, reason: 'missing-target' }); continue; }

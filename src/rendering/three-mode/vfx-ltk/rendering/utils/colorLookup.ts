@@ -13,6 +13,7 @@
 
 import { COLOR_LOOKUP, type ColorLookup } from "../../engine/model/enums";
 import type { EmitterModel } from "../../engine/model/model";
+import { authoredSpeedOf } from "../../engine/simulation/particleRead";
 import type { Pool } from "../../engine/simulation/pool";
 
 /** The particle at `index`'s lookup, into `out` from `at`. */
@@ -23,6 +24,7 @@ export function colorLookupInto(
   age01: number,
   out: Float32Array,
   at: number,
+  scale: number | undefined,
 ): void {
   out[at] = axis(
     emitter.lookupX,
@@ -31,6 +33,7 @@ export function colorLookupInto(
     pool,
     index,
     age01,
+    scale,
   );
   out[at + 1] = axis(
     emitter.lookupY,
@@ -39,6 +42,7 @@ export function colorLookupInto(
     pool,
     index,
     age01,
+    scale,
   );
 }
 
@@ -46,8 +50,8 @@ export function colorLookupInto(
  * One axis of the lookup: what its kind reads off the particle, placed by the scale and
  * the offset.
  *
- * `VELOCITY` is how fast the particle actually travelled over the last step, in engine
- * units a second and divided by nothing, so the scale is the only normaliser. It reads
+ * `VELOCITY` is how fast the particle actually travelled over the last step, in the system's
+ * own units a second at its cue scale (authoredSpeedOf), so the lookup's scale is the only normaliser. It reads
  * the pool's own travel rather than the stored velocity plus the emitter's drift, because
  * the integrator turns that drift by the particle's birth frame and drags it, and neither
  * is undone at draw time. `BIRTH_RANDOM` is the draw the sprite's start frame is also
@@ -60,20 +64,13 @@ function axis(
   pool: Pool,
   index: number,
   age01: number,
+  cue: number | undefined,
 ): number {
   switch (kind) {
     case COLOR_LOOKUP.lifetime:
       return scale * age01 + offset;
     case COLOR_LOOKUP.velocity:
-      return (
-        scale *
-          Math.hypot(
-            pool.travel[index * 3],
-            pool.travel[index * 3 + 1],
-            pool.travel[index * 3 + 2],
-          ) +
-        offset
-      );
+      return scale * authoredSpeedOf(pool, index, cue) + offset;
     case COLOR_LOOKUP.birthRandom:
       return scale * pool.roll[index] + offset;
     default:
