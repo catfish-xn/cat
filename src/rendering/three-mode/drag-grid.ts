@@ -7,16 +7,17 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 
 /**
- * The cell's layers, drawn bottom to top: a faint darkening inside, a soft band along the inside of the edge, a glow
- * around the line (reaching `out` past the cell edge) and the line itself. Widths and `out` are shares of hexRadius
- * (bench squares use the same widths); `width: null` fills the cell. 量自正式服画面，非原版数据: colours, opacities and
- * widths are fitted by eye to live-game footage (the line about 2–3 times as wide, against the cell, as our first try).
+ * The cell's layers, drawn bottom to top: a faint darkening inside, a soft band along the inside of the edge, a faint
+ * glow around the line (reaching `out` past the cell edge) and the line itself, half see-through so the floor shows.
+ * Widths and `out` are shares of hexRadius (bench squares use the same widths); `width: null` fills the cell.
+ * 量自正式服画面，非原版数据: colours, opacities and widths are fitted by eye to live-game close-ups (a thin, half
+ * see-through teal line with a faint glow), not read from the original game's data.
  */
 export const DRAG_GRID_LAYERS = [
   { name: 'fill', color: '#000000', opacity: 0.08, width: null, out: 0 },
-  { name: 'band', color: '#1f8fb8', opacity: 0.18, width: 0.24, out: 0 },
-  { name: 'glow', color: '#2a9ec4', opacity: 0.32, width: 0.17, out: 0.025 },
-  { name: 'line', color: '#2a9ec4', opacity: 0.9, width: 0.1, out: 0 },
+  { name: 'band', color: '#3f9e9c', opacity: 0.12, width: 0.22, out: 0 },
+  { name: 'glow', color: '#4fb5ad', opacity: 0.16, width: 0.13, out: 0.025 },
+  { name: 'line', color: '#4fb5ad', opacity: 0.65, width: 0.07, out: 0 },
 ] as const;
 /** Seconds the grid takes to fade out after the drop (量自正式服画面: gone about 0.2 s after release). */
 export const DRAG_GRID_FADE = 0.2;
