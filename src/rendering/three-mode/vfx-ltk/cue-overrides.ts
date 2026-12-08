@@ -14,6 +14,7 @@ import { NAMI_WAVE } from './nami-bounce';
 import { strikeOffsetTicks, type TimelineCue, type TimelineLane } from './timeline';
 import { MALZAHAR_WAVE } from './malzahar-waves';
 import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
+import { CAST_RETREAT } from '../cast-lunge';
 import { BLEND_MODE, type BlendMode } from './engine/model/enums';
 import { BATCH1_TIMELINES } from './batch1-timelines';
 import { JINX_EVENT_SKILLS, jinxSkills } from './champions/jinx';
@@ -193,6 +194,8 @@ export const IRELIA_STANCE_FALLBACK_SECONDS = 4;
  * vfx-ltk-windup-hits checks the two stay equal.
  */
 export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 6, tristana: 12, renata: 17, ekko: 16 } as const);
+/** Seconds from Ekko's cast to its damage: the rules' wind-up. */
+export const EKKO_STRIKE_SECONDS = CAST_WINDUP_TICKS.ekko / 20;
 /**
  * Seconds from Sett's cast to his slam, where his collision hits play and the enemies he drags meet (placeholder-renderer.ts
  * startYank). The index's timing today; it follows the rules' wind-up once they settle his damage there.
@@ -316,8 +319,16 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
     delay: 0, duration: NAMI_WAVE.bounceTicks / 20, travelSeconds: NAMI_WAVE.bounceTicks / 20, playOut: PLAY_OUT_AT_DEADLINE },
   { system: '95bbab3d', action: 'passive', event: 'hit', everyReceipt: true, delay: NAMI_WAVE.bounceTicks / 20, duration: 1.5 },
   { system: '03b4d6ac', action: 'passive', event: 'hit', everyReceipt: true, delay: NAMI_WAVE.bounceTicks / 20, duration: 1.5 }],
+  // Zoe's star (batch1-events.ts, the rules' 'zoe-star' launches, user 12-01: it bounces back and forth): each hop flies the
+  // rules' flight, the first from her hand, each later one from the enemy the last hop struck to the next; its hit plays on
+  // the enemy it lands on, on the rules' arrival tick. It flies on if she dies (the rules resolve it).
+  'zoe-star-first': [{ system: '9ea5538e', action: 'passive', event: 'projectile', delay: 0, duration: 1, travelSeconds: 1, bone: 'R_Buffbone_Glb_Hand_Loc', flightOutlivesSource: true }],
+  'zoe-star-hop': [{ system: '9ea5538e', action: 'passive', event: 'projectile', delay: 0, duration: 1, travelSeconds: 1, others: true, fromPrimary: true, flightOutlivesSource: true }],
+  'zoe-star-hit': [{ system: '0d265d98', action: 'passive', event: 'hit', delay: 0, duration: 1 }],
   // Vander's strike hit, on the rules' hit of the attack they make his strike (its launch; placeholder-renderer.ts, vander-brace.ts).
   'vander-strike': [{ system: '3ecf22e8', action: 'cast', event: 'hit', delay: 0, duration: 1 }],
+  // Ekko (ekko-afterimages.ts): the hit flash where each afterimage lands, his attack's own hit spark (自定 use).
+  'ekko-afterimage-hit': [{ system: '0f2af66b', action: 'passive', event: 'hit', bone: chest, delay: 0, duration: 0.6 }],
   // Swain's back-row crows (rules 'swain-crow' / 'swain-crow-onward'; batch2-bridge.ts): the whole crow system 3d2697ac (its
   // smoke and red flash, with the trail 9ad716c2 it carries, Fable 11-21). On the rules' launch at his target, a flock: one
   // crow on each curved flight the game's own data gives his crows (assetCurves; straight, once, where the loaded index has
@@ -560,6 +571,13 @@ export const AKALI_EXPOSURE = Object.freeze({ fromTick: 1, ticks: 80, ticksPerSe
  */
 export const AKALI_MARK_SECONDS = (AKALI_EXPOSURE.fromTick + AKALI_EXPOSURE.ticks) / AKALI_EXPOSURE.ticksPerSecond - AKALI_MARK_DELAY;
 export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Zoe: her cast keeps its hand flash; her star and its hits play hop by hop from the rules' launches (CUE_EXTRA_SKILLS
+  // zoe-star-*), not as one flight from her cast.
+  zoe: [
+    { system: '52da669c', action: 'attack', event: 'projectile', delay: 0.3, duration: 1.5, travelSeconds: 0.3, targetBone: 'C_buffbone_Glb_Center_Loc' },
+    { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_buffbone_Glb_Center_Loc', delay: 0.6, duration: 1.5 },
+    { system: '8de271f2', action: 'cast', event: 'cast-start', delay: 0, duration: 0.7, bone: 'R_Buffbone_Glb_Hand_Loc' },
+  ],
   // Elise's front-row cast as exported (batch3/elise.ts, baked into the asset index), with the Cocoon hit 6d6525e8 playing to its
   // system's own end instead of the default: no rule event ends it (11-15).
   'elise-front': eliseBatch3['elise-front']!.map(cue => cue.system === '6d6525e8' ? { ...cue, duration: 2.1 } : cue),
@@ -669,8 +687,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'Spine', delay: 0.26666666666666666, duration: 1.5 },
     { system: '006b32b1', action: 'cast', event: 'cast-start', delay: 0, duration: 0.5, bone: 'C_Buffbone_Glb_Center_Loc' },
     { system: '5af49b76', action: 'cast', event: 'hit', delay: 0, duration: 0.5 },
-    { system: '970252f2', action: 'cast', event: 'hit', delay: 0.6, duration: 1.57 },
-    { system: 'dda9e01c', action: 'cast', event: 'hit', delay: 0.6, duration: 1 },
+    // His big green burst on the enemies hit lands with the rules' damage, his cast's wind-up (CAST_WINDUP_TICKS) after the
+    // cast, when his last afterimage strikes (ekko-afterimages.ts), so it does not cover them before.
+    { system: '970252f2', action: 'cast', event: 'hit', delay: EKKO_STRIKE_SECONDS, duration: 1.57 },
+    { system: 'dda9e01c', action: 'cast', event: 'hit', delay: EKKO_STRIKE_SECONDS, duration: 1 },
   ],
   // Q: the grenade keeps emitting after it arrives, so the lightning sits on each target. Crystal travel is smoke, not the yellow arc. Straight flight only.
   scar: [
@@ -873,7 +893,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '714bd6e8', action: 'attack', event: 'projectile', bone: 'L_Hand', delay: 0.31666666666666665, duration: 1.5, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.6166666666666667, duration: 1.5 },
   ],
-  // E: run/dash dust on self, fast shuriken, gold hit ~0.3s, mark on primary, blue dash hit ~1.1s (no back-dash motion in harness).
+  // E: run dust on self as she dashes away, fast shuriken, gold hit ~0.3s, mark on primary; her dash dust as she starts back and
+  // her second strike's hit as she lands it beside her target, on the rules' second hit (cast-lunge.ts CAST_RETREAT akali).
   akali: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BuffBone_Glb_Center_Loc', delay: 0.32000001271565753, duration: 1.5 },
     { system: 'd900f5b3', action: 'cast', event: 'cast-start', delay: 0, duration: 0.5, bone: 'Buffbone_Glb_Ground_Loc' },
@@ -881,8 +902,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '838f31e4', action: 'cast', event: 'hit', delay: 0.28, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     // Her mark on the primary target, held until the rules' exposure on it ends (SUSTAIN_CAPS: AKALI_MARK_SECONDS).
     { system: 'bc4a9e0d', action: 'cast', event: 'hit', delay: AKALI_MARK_DELAY, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC', primary: true },
-    { system: '1edf4c0e', action: 'cast', event: 'cast-start', delay: 0.85, duration: 0.6, bone: 'Buffbone_Glb_Ground_Loc' },
-    { system: 'd7cede72', action: 'cast', event: 'hit', delay: 1.1, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC', primary: true },
+    { system: '1edf4c0e', action: 'cast', event: 'cast-start', delay: CAST_RETREAT.akali!.back, duration: 0.6, bone: 'Buffbone_Glb_Ground_Loc' },
+    { system: 'd7cede72', action: 'cast', event: 'hit', delay: CAST_RETREAT.akali!.arrive, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC', primary: true },
   ],
   // The gate (11-21): its portal (10e4e326) opens at the two ends of the line of cells the rules' cast names
   // (CastReceipt.area), facing each other, from the renderer (placeholder-renderer.ts, CUE_EXTRA_SKILLS malzahar-gate);
