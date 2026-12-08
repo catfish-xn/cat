@@ -16,7 +16,7 @@ import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
 import { BLEND_MODE, type BlendMode } from './engine/model/enums';
 import { BATCH1_TIMELINES } from './batch1-timelines';
 import { JINX_EVENT_SKILLS, jinxSkills } from './champions/jinx';
-import { JAYCE_EVENT_SKILLS, jayceSkills } from './champions/jayce';
+import { JAYCE_EVENT_SKILLS, JAYCE_RING_SKILL, jayceSkills } from './champions/jayce';
 import { MEL_EVENT_SKILLS, melSkills } from './champions/mel';
 import { SEVIKA_PUNCH_LAND_TICKS, SEVIKA_SLOT_SECONDS, sevikaSkills } from './champions/sevika';
 import { viktorSkills } from './champions/viktor';
@@ -440,6 +440,9 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // plays once, on the cell her monkey arrives at ('powder-arrive', placeholder-renderer.ts powder-monkey-arrived).
   // Jayce (champions/jayce.ts, placeholder-renderer.ts): his crystals land and explode on the rules' events, on their cells.
   ...Object.fromEntries(JAYCE_EVENT_SKILLS.map(skill => [skill, jayceSkills[skill]!])),
+  // His 3-star back-row cast with the gate ring (jayce-ring.ts, batch2-bridge.ts): a repository list the asset index lacks,
+  // so it joins as a display branch (an override only replaces a list the index already has).
+  [JAYCE_RING_SKILL]: jayceSkills[JAYCE_RING_SKILL]!,
   // Jinx (champions/jinx.ts, batch2-bridge.ts): her rocket follows the rules' events, not fixed times.
   ...Object.fromEntries(JINX_EVENT_SKILLS.map(skill => [skill, jinxSkills[skill]!])),
   // Mel (champions/mel.ts, batch2-bridge.ts): her dash, bolts and hits follow the rules' events, not fixed times.

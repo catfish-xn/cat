@@ -235,11 +235,13 @@ export function parseIndex(raw: unknown): VfxIndex {
         || (cue.refresh !== undefined && (typeof cue.refresh !== 'boolean' || (cue.event !== 'cast-start' && cue.event !== 'hit')))
         || (cue.main !== undefined && typeof cue.main !== 'boolean')
         || (cue.hideSilent !== undefined && (cue.hideSilent !== true || cue.hide === undefined))
+        || (cue.cameraPitch !== undefined && (cue.cameraPitch !== true || cue.location !== 'board'))
         || (cue.rank !== undefined && cue.rank !== 'body' && cue.rank !== 'critical' && cue.rank !== 'decorative')
         || (cue.brightness !== undefined && (!finite(cue.brightness) || Number(cue.brightness) <= 0 || Number(cue.brightness) > 4))
         || (cue.trailBrightness !== undefined && (!finite(cue.trailBrightness) || Number(cue.trailBrightness) <= 0 || Number(cue.trailBrightness) > 4))
         || (cue.perStrike !== undefined && (typeof cue.perStrike !== 'object' || cue.perStrike === null || cue.event === 'cast-start'
-          || !finite((cue.perStrike as { staggerTicks?: unknown }).staggerTicks) || !finite((cue.perStrike as { spreadTicks?: unknown }).spreadTicks)))
+          || !finite((cue.perStrike as { staggerTicks?: unknown }).staggerTicks) || !finite((cue.perStrike as { spreadTicks?: unknown }).spreadTicks)
+          || ((cue.perStrike as { plan?: unknown }).plan !== undefined && (cue.perStrike as { plan?: unknown }).plan !== true)))
         || (cue.mergeTicks !== undefined && (!finite(cue.mergeTicks) || Number(cue.mergeTicks) < 1 || (cue.perStrike === undefined && cue.everyReceipt !== true)))
         || (cue.together !== undefined && !(typeof cue.together === 'string' && /^[a-z][a-z0-9-]{0,15}$/.test(cue.together)))
         || ((cue.rowToEnd !== undefined || cue.rowSpeed !== undefined || cue.rowBeyond !== undefined) && (cue.rowSide === undefined || (cue.rowToEnd !== undefined && typeof cue.rowToEnd !== 'boolean')
@@ -257,6 +259,8 @@ export function parseIndex(raw: unknown): VfxIndex {
         || (cue.scale !== undefined && !(finite(cue.scale) && Number(cue.scale) >= 0.05 && Number(cue.scale) <= 5))
         || (cue.density !== undefined && !(finite(cue.density) && Number(cue.density) >= 0.05 && Number(cue.density) <= 1))
         || (cue.lifeTo !== undefined && !(finite(cue.lifeTo) && Number(cue.lifeTo) > 0 && Number(cue.lifeTo) <= 10))
+        || (cue.thin !== undefined && (typeof cue.thin !== 'object' || cue.thin === null || Array.isArray(cue.thin) || Object.keys(cue.thin).length === 0
+          || Object.keys(cue.thin).length > 8 || !Object.entries(cue.thin).every(([name, k]) => name.length > 0 && name.length <= 64 && finite(k) && Number(k) >= 0.05 && Number(k) <= 1)))
         || (cue.boardShift !== undefined && (cue.location !== 'board' || !finite(cue.boardShift) || Math.abs(Number(cue.boardShift)) > 8))
         // An attack's flying projectile may leave its flight out: the landing event or the default times it (withAttackFlight).
         || (cue.event === 'projectile' && (cue.travelSeconds !== undefined || cue.action !== 'attack' || cue.stationary === true)

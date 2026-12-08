@@ -87,16 +87,40 @@ export function staticMeshGeometry(source: BufferGeometry): BufferGeometry {
   return geometry;
 }
 /** Capture current world bone pose as engine coordinates; missing bones bind to unit position. */
-export function pointAnchor(point: readonly [number, number, number], facing?: readonly [number, number, number]): Anchor {
+export function pointAnchor(point: readonly [number, number, number], facing?: readonly [number, number, number], view?: () => CameraView | null): Anchor {
   // Facing a point, the effect turns as a unit on `point` looking at it would (unitAnchor's aim); else it keeps the world axes.
   const dx = facing ? facing[0] - point[0] : 0, dz = facing ? facing[2] - point[2] : 0;
-  const turned = dx * dx + dz * dz > 1e-6 ? new Matrix4().makeRotationY(Math.atan2(dx, dz)).elements : null;
+  const turned = dx * dx + dz * dz > 1e-6 ? new Matrix4().makeRotationY(Math.atan2(dx, dz)) : null;
+  const tilted = new Matrix4();
   return { originAt: () => [point[0] * AXIS_SIGN[0] / FX_SCALE, point[1] / FX_SCALE, point[2] / FX_SCALE],
     basisInto(_time, out) {
       if (!turned) { out.set([1, 0, 0, 0, 1, 0, 0, 0, 1]); return out; }
-      for (let column = 0; column < 3; column++) for (let row = 0; row < 3; row++) out[row * 3 + column] = turned[column * 4 + row] * AXIS_SIGN[row] * AXIS_SIGN[column];
+      const pitch = view ? cameraPitchAt(point, view()) : null;
+      const elements = (pitch ? tilted.multiplyMatrices(pitch, turned) : turned).elements;
+      for (let column = 0; column < 3; column++) for (let row = 0; row < 3; row++) out[row * 3 + column] = elements[column * 4 + row] * AXIS_SIGN[row] * AXIS_SIGN[column];
       return out;
     } };
+}
+/** Where the camera stands and the way it looks (unit), in the world. */
+export interface CameraView { readonly position: readonly [number, number, number]; readonly forward: readonly [number, number, number] }
+const PITCH = new Matrix4(), PITCH_AXIS = new Vector3();
+/**
+ * The tilt TimelineCue.cameraPitch adds at `point`: the turn, about the horizontal axis across the camera's line of
+ * sight to it, that takes a sight line as steep as the camera's forward to that line of sight. Null without a camera, or
+ * where the two are as steep (or the point stands under the camera).
+ */
+export function cameraPitchAt(point: readonly [number, number, number], view: CameraView | null): Matrix4 | null {
+  if (!view) return null;
+  const sx = point[0] - view.position[0], sy = point[1] - view.position[1], sz = point[2] - view.position[2];
+  const across = Math.hypot(sx, sz), length = Math.hypot(sx, sy, sz);
+  if (!(across > 1e-6) || !(length > 1e-6)) return null;
+  const f = view.forward, steep = Math.asin(Math.max(-1, Math.min(1, -sy / length))), middle = Math.asin(Math.max(-1, Math.min(1, -f[1] / Math.hypot(f[0], f[1], f[2]))));
+  const turn = steep - middle;
+  if (Math.abs(turn) < 1e-6) return null;
+  // Tipping the sight line down about (z, 0, -x) (its horizontal direction turned a quarter): the same turn applied to the
+  // effect keeps how it lies across the sight line, as the middle sight line meets it.
+  PITCH_AXIS.set(sz / across, 0, -sx / across);
+  return PITCH.makeRotationAxis(PITCH_AXIS, turn);
 }
 /**
  * Share of the body's height a missing body locator stands in at (11-12: hits authored on the chest landed on the feet).
