@@ -1,3 +1,4 @@
+import { CAST_WINDUP_TICKS } from '../src/simulation/cast-windup';
 import { rangedAttackFlightTicks, rangedAttackWindupTicks } from '../src/simulation/cast-windup';
 import { describe, expect, it } from 'vitest';
 import { stepCombat, type CombatUnit, type CombatState, type CombatEvent } from '../src/simulation/combat';
@@ -67,7 +68,10 @@ describe('G2-1 independent fixed-seed skill oracles (seed 42)', () => {
     expect(r.state.units.find(u => u.id === 'e')!.mechanismState!.statuses.map(s => s.kind)).toContain('burn');
   });
   it('Ekko: primary 300, secondary 150 (14.24b), flat MR reduction 5', () => {
-    const r = stepCombat(battle([hero('ekko'), dummy(), dummy('e2', { cell: { col: 3, row: 3 } })], { rngState: 42 }));
+    // 12-01: his afterimages strike CAST_WINDUP_TICKS.ekko after the cast, damage and shred together (both were on the cast).
+    const scene = () => battle([hero('ekko'), dummy(), dummy('e2', { cell: { col: 3, row: 3 } })], { rngState: 42 });
+    expect(raw(advance(scene(), CAST_WINDUP_TICKS.ekko).events)).toEqual([]);
+    const r = advance(scene(), 1 + CAST_WINDUP_TICKS.ekko);
     expect(raw(r.events)).toEqual([300, 150]);
     expect(r.state.units.find(u => u.id === 'e')!.mechanismState!.statuses).toHaveLength(1);
   });

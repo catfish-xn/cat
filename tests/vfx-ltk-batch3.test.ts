@@ -1,7 +1,8 @@
 import { AnimationClip, AnimationMixer, Camera, Group, Scene, Texture } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { createBatch3Vfx, type Batch3Unit } from '../src/rendering/three-mode/vfx-ltk/batch3/controller';
-import { createSummonProxies } from '../src/rendering/three-mode/vfx-ltk/batch3/proxies';
+import { createBatch3Vfx, SILCO_MINION_GROW, SILCO_MINIONS_AFTER, type Batch3Unit } from '../src/rendering/three-mode/vfx-ltk/batch3/controller';
+import { silco } from '../src/rendering/three-mode/vfx-ltk/batch3/silco';
+import { createSummonProxies, SPAWN_GROW_FROM } from '../src/rendering/three-mode/vfx-ltk/batch3/proxies';
 import { batch3Timelines } from '../src/rendering/three-mode/vfx-ltk/batch3';
 import { SionAnimation } from '../src/rendering/three-mode/vfx-ltk/batch3/sion';
 import { UnitActionState } from '../src/rendering3d/animation-state';
@@ -117,6 +118,39 @@ describe('batch 3 display lifecycle', () => {
     expect(release).toHaveBeenCalledTimes(1); expect(scene.children).toHaveLength(0);
     manager.spawn('s', 'v20-silco-minion', 1, 12, 't'); target.alive = false; manager.update(.01); expect(manager.count).toBe(0);
   });
+  it("Silco's monstrosities come out beside the struck enemy, small at first, never over by Silco", async () => {
+    const source = unit('silco'), target = { ...unit('enemy'), team: 'enemy' }, scene = new Scene();
+    source.root.position.set(-300, 0, 0); target.root.position.set(300, 0, 200);
+    const runtime = { playVariant: vi.fn(() => true), stopGroup: vi.fn() };
+    const controller = createBatch3Vfx(runtime as unknown as ReturnType<typeof createLtkRuntime>, scene, id => id === 's' ? source : target,
+      { load: async () => ({ scene: new Group(), animations: [], animationNames: {}, placeholder: false, release: vi.fn() }) });
+    controller.event(event({ type: 'cast', tick: 1, sourceId: 's', targetIds: ['t'] }), true);
+    // Ordinary frames: up to a frame short of the jar's hit (nothing yet), then the one frame they come out on. A single
+    // frame is far too short for them to walk over from Silco, so where they stand now is where they came out.
+    const frame = 0.016;
+    controller.update(SILCO_MINIONS_AFTER - frame / 2);
+    expect(scene.children.filter(child => child.userData.visualProxy)).toHaveLength(0);
+    controller.update(frame);
+    const shown = scene.children.filter(child => child.userData.visualProxy);
+    expect(shown).toHaveLength(4);
+    for (const proxy of shown) {
+      // On its first frame each one already stands beside the target, a step away from it, far from Silco.
+      expect(proxy.position.distanceTo(target.root.position)).toBeLessThan(30);
+      expect(proxy.position.distanceTo(source.root.position)).toBeGreaterThan(500);
+      expect(proxy.scale.x).toBeCloseTo(SPAWN_GROW_FROM);
+    }
+    for (let t = 0; t < SILCO_MINION_GROW / 2; t += frame) controller.update(frame);
+    for (const proxy of shown) { expect(proxy.scale.x).toBeGreaterThan(SPAWN_GROW_FROM); expect(proxy.scale.x).toBeLessThan(1); }
+    for (let t = 0; t < SILCO_MINION_GROW; t += frame) controller.update(frame);
+    for (const proxy of shown) expect(proxy.scale.x).toBe(1);
+  });
+  it('a summon placed without a target spot still starts beside its owner at full size', () => {
+    const source = unit('elise'), target = unit('enemy'), scene = new Scene();
+    source.root.position.set(-300, 0, 0); target.root.position.set(300, 0, 0);
+    const manager = createSummonProxies(scene, id => id === 's' ? source : target, () => new Promise(() => {}));
+    manager.spawn('s', 'vfx-elise-spider', 1, 12, 't');
+    expect(scene.children[0]!.position.toArray()).toEqual([-300, 0, 0]); expect(scene.children[0]!.scale.x).toBe(1);
+  });
   it('uses an observed Silco cast for visible proxies and clears their leases when motion is disabled', async () => {
     const source = unit('silco'), target = { ...unit('enemy'), team: 'enemy' }, scene = new Scene(); source.starLevel = 3;
     let reduced = false;
@@ -126,7 +160,10 @@ describe('batch 3 display lifecycle', () => {
       { reduced: () => reduced, load: async () => { const release = vi.fn(); releases.push(release); return {scene:new Group(), animations:[], animationNames:{}, placeholder:false, release}; } });
     const cast = event({type:'cast',tick:1,sourceId:'s',targetIds:['t']});
     controller.event(cast, false); expect(controller.proxyCount).toBe(0);
-    controller.event(cast, true); expect(controller.proxyCount).toBe(8); await Promise.resolve(); controller.update(.01);
+    // They come out when the jar hits (SILCO_MINIONS_AFTER), not on the cast while it is still flying.
+    controller.event(cast, true); expect(controller.proxyCount).toBe(0);
+    controller.update(SILCO_MINIONS_AFTER - .05); expect(controller.proxyCount).toBe(0);
+    controller.update(.05); expect(controller.proxyCount).toBe(8); await Promise.resolve(); controller.update(.01);
     expect(scene.children.every(o => o.userData.visualProxy === true)).toBe(true);
     reduced = true; controller.update(.01); expect(controller.proxyCount).toBe(0); expect(scene.children).toHaveLength(0);
     expect(releases).toHaveLength(8); for (const release of releases) expect(release).toHaveBeenCalledTimes(1);
@@ -222,6 +259,10 @@ describe('batch 3 display lifecycle', () => {
     oldSpiders.event(event({ type: 'death', unitId: 'other', tick: 20 }), false);
     oldSpiders.update(.01); expect(oldSpiders.proxyCount).toBe(0);
   });
+  it('lets Silco\'s monstrosities out when his jar hits, from his own timeline', () => {
+    expect(SILCO_MINIONS_AFTER).toBe(silco.silco.find(cue => cue.system === '2276fa35')!.delay);
+    expect(SILCO_MINIONS_AFTER).toBeGreaterThan(0);
+  });
   it('does not spend a Silco proxy attack on equipment magic', async () => {
     const source = unit('silco'), scene = new Scene(), clip = new AnimationClip('hit', .2, []);
     const play = vi.spyOn(AnimationMixer.prototype, 'clipAction');
@@ -230,6 +271,7 @@ describe('batch 3 display lifecycle', () => {
       const controller = createBatch3Vfx({ playVariant: vi.fn(() => true), stopGroup: vi.fn() } as unknown as ReturnType<typeof createLtkRuntime>, scene,
         id => id === 's' ? source : enemy, { load: async () => ({ scene: new Group(), animations: [clip], animationNames: { attack: 'hit', move: 'hit' }, placeholder: false, release: vi.fn() }) });
       controller.event(event({ type: 'cast', tick: 1, sourceId: 's', targetIds: ['t'] }), true);
+      controller.update(SILCO_MINIONS_AFTER);
       await Promise.resolve(); await Promise.resolve(); controller.update(.01);
       const armed = play.mock.calls.length;
       expect(armed).toBeGreaterThan(0);
@@ -311,7 +353,9 @@ describe('batch 3 in a second combat', () => {
     const load = async () => ({ scene: new Group(), animations: [], animationNames: {}, placeholder: false, release: vi.fn() });
     const runtime = { playVariant: vi.fn(() => true), stopGroup: vi.fn() };
     const controller = createBatch3Vfx(runtime as unknown as ReturnType<typeof createLtkRuntime>, new Scene(), id => id === 's' ? source : id === 't' ? enemy : undefined, { load });
-    const cast = () => { controller.event(event({ type: 'cast', tick: 1, sourceId: 's', targetIds: ['t'] }), true); controller.update(.01); return controller.proxyCount; };
+    // Silco's monstrosities come out when his jar hits (SILCO_MINIONS_AFTER); Elise's spiderlings on the cast.
+    const cast = () => { controller.event(event({ type: 'cast', tick: 1, sourceId: 's', targetIds: ['t'] }), true);
+      controller.update(source.definitionId === 'silco' ? SILCO_MINIONS_AFTER : .01); return controller.proxyCount; };
     expect(cast()).toBe(4);
     controller.event(event({ type: 'death', unitId: 'other', tick: 600 }), true); controller.update(.01);
     controller.clear(); expect(controller.proxyCount).toBe(0);

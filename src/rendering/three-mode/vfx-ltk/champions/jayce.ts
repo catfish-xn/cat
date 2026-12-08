@@ -36,6 +36,25 @@ export const jayceSkills: Record<string, readonly TimelineCue[]> = {
     { system: 'fb47ce66', event: 'hit', targetLimit: 3, delay: .3, duration: 1, stopAfter: .4 },
   ],
 };
+/**
+ * The rules' crystal landings (src/simulation/cast-windup.ts JAYCE_CRYSTAL_LANDS / jayceCrystalLandTick), mirrored like
+ * CAST_WINDUP_TICKS in cue-overrides.ts (the 3D code does not import the rules); tests/vfx-ltk-jayce-ring.test.ts keeps them equal.
+ */
+export const JAYCE_CRYSTAL_LANDS: readonly number[] = Object.freeze([11, 14, 15]);
+/** Rule ticks after his cast that crystal i lands: the listed ones, then the last gap repeated. */
+export function jayceCrystalLandTick(i: number): number {
+  const list = JAYCE_CRYSTAL_LANDS;
+  return i < list.length ? list[i]! : list[list.length - 1]! + (i - list.length + 1) * (list[list.length - 1]! - list[list.length - 2]!);
+}
+/** His 3-star back-row cast: its own cues without the hammer's crystals, which the gate ring throws instead (jayce-ring.ts). */
+export const JAYCE_RING_SKILL = 'jayce-back-ring';
+const CRYSTAL = 'ee2e840c', GATE = 'f7fa1af5';
+jayceSkills[JAYCE_RING_SKILL] = [
+  ...jayceSkills['jayce-back']!.filter(cue => (cue.action ?? 'cast') === 'cast' && cue.system !== CRYSTAL),
+  // A gate a crystal at its ring point, facing the board (the portal stands its child up), and the crystal from it.
+  { system: GATE, event: 'hit', location: 'board', delay: 0, duration: 1, cameraPitch: true, thin: { Embers: 0.75 }, perStrike: { staggerTicks: 0, spreadTicks: 0, plan: true } },
+  { system: CRYSTAL, event: 'projectile', targetBone: CHEST, delay: 0, duration: .3, travelSeconds: .3, hide: ['Add_Motes', 'Trail_Alpha'], hideSilent: true, thin: { Trail_Add: 0.75 }, perStrike: { staggerTicks: 0, spreadTicks: 0, plan: true } },
+];
 export const jayceSkill = (form: 'front' | 'back') => `jayce-${form}`;
 /** His landed crystal, which stays until its explosion (placeholder-renderer.ts stops it then). */
 export const JAYCE_CRYSTAL_STAY = '28c9be01';

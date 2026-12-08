@@ -1,7 +1,7 @@
 import { effectImportance } from '../src/rendering/three-mode/effect-budget';
 import { Camera, Group, Scene, Texture } from 'three';
 import { describe, expect, it } from 'vitest';
-import { CUE_ADDITIONS, CUE_EXTRA_SKILLS, CUE_OVERRIDES, VI_HAND_TRAIL, VI_SLAM_SYSTEMS, cueOverride } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { CUE_ADDITIONS, CUE_EXTRA_SKILLS, CUE_OVERRIDES, SILCO_JAR_HIT_BONE, VI_HAND_TRAIL, VI_SLAM_SYSTEMS, cueOverride } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { elise } from '../src/rendering/three-mode/vfx-ltk/batch3/elise';
 import { silco } from '../src/rendering/three-mode/vfx-ltk/batch3/silco';
 import { sevikaSkills } from '../src/rendering/three-mode/vfx-ltk/champions/sevika';
@@ -247,7 +247,7 @@ describe('reviewed vfx-ltk cue overrides', () => {
     expect(cueSize({ event: 'hit' })).toBe(SKILL_FX_SIZE);
     expect(cueSize({ bone: 'Cstm_Buffbone_Pistol', event: 'cast-start', location: 'board' })).toBe(SKILL_FX_SIZE);
     const drawn = (cue: TimelineCue) => (cue.scale ?? 1) * cueSize(cue);
-    expect(drawn(CUE_EXTRA_SKILLS['irelia-swipe']!.find(cue => cue.system === '08b7a939')!)).toBeCloseTo(1, 12); // swipe reaches the front row
+    expect(drawn(CUE_EXTRA_SKILLS['irelia-swipe']!.find(cue => cue.system === '08b7a939')!)).toBe(SKILL_FX_SIZE); // swipe at the ground-effect size (12-01 footage: the older size reached about twice as far)
     for (const cue of CUE_OVERRIDES.lux.filter(c => c.system === '44c9516a')) expect(drawn(cue)).toBeCloseTo(BODY_TO_FX, 12); // shield wraps her, so it shrinks with her body
     expect(CUE_OVERRIDES.lux.filter(c => c.system === '44c9516a')).toHaveLength(2);
     // Jinx's pistol missile carries its muzzle flash and travels, so it takes the arena scale (muzzle583-report).
@@ -277,13 +277,24 @@ describe('reviewed vfx-ltk cue overrides', () => {
     }
   });
 
+  it('hangs Silco\'s jar hit from the target\'s body centre and flies the jar there, and otherwise keeps his exported cues', () => {
+    // On the target's feet the jar hit's pink flash and mist drew under the board (12-05).
+    const row = CUE_OVERRIDES.silco, exported = silco.silco;
+    expect(SILCO_JAR_HIT_BONE).toBe('C_Buffbone_Glb_Center_Loc');
+    expect(row.find(cue => cue.system === '2276fa35')).toEqual({ ...exported.find(cue => cue.system === '2276fa35'), bone: SILCO_JAR_HIT_BONE });
+    expect(row.find(cue => cue.system === '2b0232bc')).toEqual({ ...exported.find(cue => cue.system === '2b0232bc'), targetBone: SILCO_JAR_HIT_BONE });
+    expect(row.map(cue => cue.system)).toEqual(exported.map(cue => cue.system));
+    expect(row.find(cue => cue.action === 'attack' && cue.event === 'hit')?.bone).toBe('C_BUFFBONE_GLB_CHEST_LOC');
+    expect(row.find(cue => cue.action === 'attack' && cue.event === 'projectile')?.targetBone).toBe('C_BUFFBONE_GLB_CHEST_LOC');
+  });
+
   it('aligns projectile launch bones with mStartBoneName when present in the model', () => {
     expect(sevikaSkills['sevika-rocket'].find(cue => cue.system === 'dcebd22f')?.bone).toBe('Buffbone_Glb_Weapon_1');
     expect(silco.silco.find(cue => cue.system === '2b0232bc')?.bone).toBe('R_Buffbone_Glb_Ability_Loc');
     expect(elise.elise.find(cue => cue.system === 'a0484f04')?.bone).toBe('R_Buffbone_CSTM_Hand_Loc');
     expect(elise['elise-front'].find(cue => cue.system === '92ff3d2c')?.bone).toBe('Buffbone_Glb_Channel_Loc');
     expect(CUE_OVERRIDES.cassiopeia.find(cue => cue.system === '714bd6e8')?.bone).toBe('L_Hand');
-    expect(CUE_OVERRIDES.cassiopeia.find(cue => cue.system === '9f19f946')?.bone).toBe('C_buffbone_Glb_Chest_Loc');
+    expect(CUE_EXTRA_SKILLS['cassiopeia-bolt']!.find(cue => cue.system === '9f19f946')?.bone).toBe('C_buffbone_Glb_Chest_Loc');
     expect(CUE_OVERRIDES.corki.find(cue => cue.system === 'ee7fccd1')?.bone).toBe('R_missile_b');
     expect(CUE_OVERRIDES.corki.find(cue => cue.system === '022fe9ec')?.bone).toBe('L_missile');
     expect(CUE_OVERRIDES.gangplank.find(cue => cue.system === '80ab2d1b')?.bone).toBe('r_hand');

@@ -27,7 +27,13 @@ async function main() {
   // (2026-11-28 rule chain #877: battle results moved again, so seed 20261014 reaches round 23 with six seats alive and no
   // mirror. Re-searched in order from 20261012 with the same two premises (odd alive roster of at least five at round 23,
   // every survivor fielding at least seven units): 20261012 has six alive; 20261013 has seven, all with full boards.)
-  const seed = 20261013, clock = new ManualClock();
+  // (2026-12-01 card-acceptance rules: Ekko's afterimages now strike after a wind-up, which changes round 12's fight (bot-3 fields
+  // Ekko): bot-6 loses 2 more, falls behind, and is knocked out in round 20, so seed 20261013 reaches round 23 with six seats
+  // alive and no mirror. Re-searched in order from 20261012 on the final rules of this chain with the same two premises (odd alive
+  // roster of at least five at round 23, every survivor fielding at least seven units): 20261012, 20261013 and 20261014 have six
+  // alive; 20261015 stops before round 23 on the recording's own buy-XP step (the same on the chain's base, reported separately);
+  // 20261016 has seven, all with full boards. The assertions below are unchanged.)
+  const seed = 20261016, clock = new ManualClock();
   const seats = Array.from({ length: 8 }, (_, i) => ({ seatId: i ? `bot-${i}` : 'seat-1', name: `s${i}`, kind: i ? 'bot' : 'human' }));
   const options = clock => ({ ...ROOM_TIMING_DEFAULTS, roomId: 'room-1', seed, clock,
     resolver: new TwoSidedBattleResolver(), combatStreaming: true, sliceTicks: 100, sliceMs: 20,

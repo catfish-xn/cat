@@ -2,7 +2,7 @@ import { landMelDash } from './combat-six-cost';
 import { executeSkillShot, launchShot, scheduleShot } from './ability-projectile';
 import { DARIUS_SPIN_TICKS, LUX_SELF_SHIELD_TICKS, LUX_SHIELD_FLIGHT_TICKS } from './cast-windup';
 import { castMadChemist, isMadChemist } from './augment-pool-batch5-r4';
-import { CAST_WINDUP_TICKS } from './cast-windup';
+import { CAST_WINDUP_TICKS, NAMI_WAVE, zoeStarHitTicks } from './cast-windup';
 import { batch2Rocket } from './augment-pool-batch2-combat';
 import { executeV20Teamup } from './combat-v20-traits';
 import { sixCostCast, sixCostAttack } from './combat-six-cost';
@@ -189,12 +189,20 @@ export function planS13Cast(ctx: AbilityContext, unit: S13Unit, target: S13Unit,
       replaceEndTask(unit, 'lorisEnd', tick + ticks, mag('Damage'), seq); break;
     }
     case 'nami': {
-      let current = target; const seen = new Set<string>();
+      // 12-01 (the wave bounces one enemy after another): the chain is taken now, as before; each enemy's damage lands where the
+      // wave reaches it (g2Landing): her target NAMI_WAVE.firstHitTicks after the cast, each next one NAMI_WAVE.bounceTicks later.
+      let current = target; const seen = new Set<string>(), chain: S13Unit[] = [];
       for (let n = 0; n <= v('NumBounces', 3); n++) {
-        hit(current, mag('Damage')); seen.add(current.id);
+        chain.push(current); seen.add(current.id);
         const next = byDistance(current, enemies(unit, units).filter(u => !seen.has(u.id) && hexDistance(current.cell, u.cell) <= v('SearchRange', 3)))[0];
         if (!next) break; current = next;
-      } break;
+      }
+      chain.forEach((enemy, n) => { addTask(unit, 'g2Landing', tick + NAMI_WAVE.firstHitTicks + n * NAMI_WAVE.bounceTicks, enemy.id, mag('Damage'), seq, n, chain.length);
+        targets.push(enemy.id); });
+      // Display only: the first hop leaves her (the wave's later hops are announced as it leaves each enemy, combat-g2.ts).
+      events.push({ type: 'abilityProjectileLaunched', tick, sourceId: unit.id, targetId: chain[0]!.id, arrivalTick: tick + NAMI_WAVE.firstHitTicks,
+        skill: 'nami-wave', ordinal: 0, actionSeq: seq, count: chain.length });
+      break;
     }
     case 'corki': {
       const total = v('BaseMissiles', 21);
@@ -212,12 +220,19 @@ export function planS13Cast(ctx: AbilityContext, unit: S13Unit, target: S13Unit,
       break;
     }
     case 'zoe': {
-      hit(target, mag('Damage')); const seen = new Set([target.id]);
+      // 12-01 (the star bounces out and back): who is hit is taken now, as before; each hit lands where the star lands (g2Landing):
+      // zoeStarHitTicks(n) after the cast: her target, then per repeat its far enemy and her target again (ZOE_STAR).
+      const seen = new Set([target.id]), hits: S13Unit[] = [target];
       for (let n = 0; n < v('NumRepeats', 2); n++) {
         const next = byDistance(target, enemies(unit, units).filter(u => !seen.has(u.id) && hexDistance(target.cell, u.cell) <= v('HexLimiter', 4)), true)[0];
         if (!next) break;
-        hit(next, mag('Damage')); seen.add(next.id); hit(target, mag('Damage'));
-      } break;
+        seen.add(next.id); hits.push(next, target);
+      }
+      hits.forEach((enemy, n) => { addTask(unit, 'g2Landing', tick + zoeStarHitTicks(n), enemy.id, mag('Damage'), seq, n, hits.length); targets.push(enemy.id); });
+      // Display only: the first hop leaves her (later hops are announced as the star leaves each enemy, combat-g2.ts).
+      events.push({ type: 'abilityProjectileLaunched', tick, sourceId: unit.id, targetId: target.id, arrivalTick: tick + zoeStarHitTicks(0),
+        skill: 'zoe-star', ordinal: 0, actionSeq: seq, count: hits.length });
+      break;
     }
     default: return planG2Cast(ctx, unit, target, seq);
     case 'caitlyn': {
