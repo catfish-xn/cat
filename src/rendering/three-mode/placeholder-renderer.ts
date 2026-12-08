@@ -34,7 +34,7 @@ import {
 import { JAYCE_LEAP_BELOW_STAR, JAYCE_LEAP_TIMELINE, JayceLeap, LEAP_GHOST_OPACITY, LEAP_GHOST_WHITE, leapOffset } from './jayce-leap';
 import {
   ModelCache, UnitActionState, UnitAnimationMixer, readParticleMesh, assetUrl, createActionEffectResolver, hexCenter,
-  type ActionOutput, type AnimationEvent, type HexGrid, type ModelLease, type ParticleEffect, type StarMark,
+  type ActionOutput, type ActionPlayback, type AnimationEvent, type HexGrid, type ModelLease, type ParticleEffect, type StarMark,
 } from '../../rendering3d';
 import type { BoardDropHint, BoardFeed, BoardFrame, BoardLegendWalk, BoardPiece, BoardScreenBox } from '../board-feed';
 import type { DisplayCombatEvent } from '../../presentation/combat-display';
@@ -156,6 +156,16 @@ const castMetadata = (definitionId: string, lease: ModelLease) => ({ ...lease,
   ...(Object.hasOwn(CAST_FINISH, definitionId) ? { castFinish: CAST_FINISH[definitionId] } : {}),
   // Jayce's back-row cast below 3 stars is a leap out, a knock and a leap back (jayce-leap.ts).
   ...(definitionId === 'jayce' ? { castTimeline: JAYCE_LEAP_TIMELINE } : {}) });
+/**
+ * A swing's playback with the part before its impact held against a decorative flinch (ActionPlayback.protectSeconds): up to
+ * its release frame where the model has one, else its impact as the renderer saw it start (PieceView.attackImpact), else half
+ * the swing (self-chosen, not original). A playback that already says how long it holds keeps that.
+ */
+const attackProtected = (view: { attackImpact?: number }, action: string, playback: ActionPlayback | null): ActionPlayback | null => {
+  if (action !== 'attack' || !playback || playback.protectSeconds !== undefined) return playback;
+  const impact = playback.release?.atSeconds ?? view.attackImpact ?? playback.durationSeconds / 2;
+  return { ...playback, protectSeconds: Math.max(0, Math.min(playback.durationSeconds, impact)) };
+};
 /** League game units -> board units for particle effects, the same for every champion so a shared effect keeps its
  * authored size. The median of the drawn height over the models' own heights, taken from the assets as they are, not
  * hand-tuned (2026-10-20).
@@ -361,6 +371,8 @@ interface PieceView {
   /** The rule's cast number for this unit's last cast (cast event `castIndex`, 1 on its first cast); 0 = not reported. */
   castIndex: number;
   readonly attackCadence: AttackCadence;
+  /** Seconds from its current swing's start to its impact, as the renderer saw the swing start (attackProtected). */
+  attackImpact?: number;
   /** Seconds the death action still has to play while dead (0 = hidden); 'loading' until its model can play it. */
   dyingFor: number | 'loading' | null;
   /**
@@ -372,6 +384,9 @@ interface PieceView {
   starScale: number;
   /** The unit it last attacked or cast on in the shown combat (null: none, itself, or gone): it turns to look at it. */
   facing: string | null;
+  /** It has attacked or cast since its last step (or rule leap) in the shown combat: it looks at `facing` even while its body
+   * still glides the last bit to its cell (unit-facing.ts settled). */
+  settled: boolean;
   /**
    * A board point it turns to look at instead of `facing` from `from` until `until` (renderer clock seconds), smoothly like any
    * other turn: the battle-2 bridge points Jinx at where her rocket lands while she fires it (batch2-bridge.ts facePoint).
@@ -1181,8 +1196,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       view.follow = OverheadFollow.of(lease.scene, lease.animations, lease.animationNames.idle);
       view.bodyModelId = definitionId;
       if (import.meta.env?.DEV) { const missing = missingCastTravelClips(definitionId, lease.animations); if (missing.length) console.warn(`[overhead] ${definitionId}: listed cast travel clips not in the model: ${missing.join(', ')}`); }
-      view.state.setPlaybackResolver(action => view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
-        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds }));
+      view.state.setPlaybackResolver(action => attackProtected(view, action, view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
+        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds })));
       view.mixer.apply(view.state.output);
       flushRise(view);
       if (view.dyingFor === 'loading') view.dyingFor = deathSeconds(view); // the death clip starts now
@@ -1218,7 +1233,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const overhead = createUnitOverhead(overheadContext); scene.add(overhead.object);
     const view: PieceView = { root, stars: null, castIndex: 0, starHeight: PAWN_HEIGHT + STAR_GAP, overhead, state: new UnitActionState(piece.id, ACTION_CONFIG), body: null, lease: null, mixer: null, team: piece.team,
       definitionId: piece.definitionId, model, bodyRevision: 0, target: new Vector3(piece.x, 0, piece.y), placed: false, disposed: false, alive: true, dyingFor: null, modelScale: null,
-      starLevel: piece.starLevel, form: 'back', attackCadence: new AttackCadence(), facing: null, facePoint: null, turn: new HeadingTurn(restHeading(piece.team)), onBench: false, dance: null, rise: false,
+      starLevel: piece.starLevel, form: 'back', attackCadence: new AttackCadence(), facing: null, settled: false, facePoint: null, turn: new HeadingTurn(restHeading(piece.team)), onBench: false, dance: null, rise: false,
       lunge: null, lungeOffset: { x: 0, z: 0 }, control: new ControlMotion(), halo: null, held: false, liftOffset: 0, leanOffset: 0, hop: null, leap: null, jayceLeap: null, leapApplied: { x: 0, z: 0 }, leapGhost: null, starScale: 1,
       lungeWorld: { x: 0, z: 0 }, follow: new OverheadFollow(), bodyModelId: null, carry: new CarryMotion(), holdPose: new HolderPose(), carryHolder: null, carryApplied: { x: 0, z: 0 } };
     root.rotation.y = view.turn.heading;
@@ -1237,7 +1252,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     held.delete(view); cancelLunge(view); view.attackCadence.reset();
     view.control.clear(); view.held = false; setControl(view, null); releaseControl(view); setLiftOffset(view, 0); setLean(view, 0); view.hop = null;
     view.carry.release(true); view.carryHolder = null; setCarryOffset(view, 0, 0); view.holdPose.stop();
-    view.state = new UnitActionState(id, ACTION_CONFIG); view.facing = null; view.facePoint = null;
+    view.state = new UnitActionState(id, ACTION_CONFIG); view.facing = null; view.settled = false; view.facePoint = null;
     view.state.setAttackInterval(() => view.attackCadence.intervalSeconds);
     view.state.setHoldAttack(ATTACK_HOLD_UNITS.has(view.definitionId));
     view.state.setCastBlend(CAST_AIMED_UNITS.has(view.definitionId) ? 0 : undefined);
@@ -1245,8 +1260,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (view.lease && !view.lease.placeholder) {
       view.mixer = new UnitAnimationMixer(view.lease.scene, view.lease.animations, view.lease.animationNames, castMetadata(view.definitionId, view.lease));
       view.mixer.setForm(view.form);
-      view.state.setPlaybackResolver(action => view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
-        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds }));
+      view.state.setPlaybackResolver(action => attackProtected(view, action, view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
+        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds })));
       view.mixer.apply(view.state.output);
     }
   };
@@ -1668,7 +1683,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const face = (sourceId: string, targetId: string | undefined) => {
     const source = pieces.get(sourceId);
     // Every attack or cast replaces the target: one on itself, on nobody or on a unit not drawn leaves none to follow.
-    if (source) source.facing = targetId && targetId !== sourceId && pieces.has(targetId) ? targetId : null;
+    if (source) { source.facing = targetId && targetId !== sourceId && pieces.has(targetId) ? targetId : null; source.settled = true; }
   };
   const aimAtOnce = (sourceId: string, targetId: string | undefined) => {
     const source = pieces.get(sourceId), target = targetId ? pieces.get(targetId) : undefined;
@@ -1801,7 +1816,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'abilityMarker' && grid) {
         const cell = hexCenter(event.cell, grid), owner = pieces.get(event.unitId);
         if (RULE_LEAPS.has(event.marker) && currentEffect && owner?.alive)
-          owner.leap = { from: owner.root.position.clone().setY(owner.target.y), to: new Vector3(cell.x, owner.target.y, cell.z), seconds: Math.max(0.05, (event.arrivalTick - event.tick) / 20), elapsed: 0 };
+          { owner.leap = { from: owner.root.position.clone().setY(owner.target.y), to: new Vector3(cell.x, owner.target.y, cell.z), seconds: Math.max(0.05, (event.arrivalTick - event.tick) / 20), elapsed: 0 }; owner.settled = false; }
         if (event.marker === 'powder-monkey-sent' && currentEffect && !reducedMotion()) {
           const hides = owner?.mixer?.castHides('Monkey'), cast = castAt.get(event.unitId);
           const swapIn = hides !== undefined && cast !== undefined ? cast + hides - clock : 0;
@@ -1855,7 +1870,15 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       // Observe even attacks covered by a cast's protected ending; the next visible swing needs their spacing.
       // The rules' wind-up (11-19): the swing starts on attackWindup; its attack event (the launch) only adds the shot.
       if (event.type === 'attackWindup') { windups.set(event.attackerId, event.launchTick); pieces.get(event.attackerId)?.attackCadence.observe(event.tick); }
-      else if (event.type === 'attackWindupCancelled') { windups.delete(event.attackerId); if ((tickOf(event) ?? latest) > latest - EFFECT_TICKS) ltk?.stopAction(event.attackerId, 'attack'); }
+      else if (event.type === 'attackWindupCancelled') {
+        windups.delete(event.attackerId);
+        if ((tickOf(event) ?? latest) > latest - EFFECT_TICKS) {
+          ltk?.stopAction(event.attackerId, 'attack');
+          // The rules called the swing off: the body stops it too (a swing held against flinches is no exception).
+          const view = pieces.get(event.attackerId);
+          if (view?.state.output.state === 'attack') view.state.interrupt();
+        }
+      }
       const launchOf = event.type === 'attack' ? attackLaunchOf(windups.get(event.attackerId), landings.has(attackKey(event.attackerId, event.tick)), event.tick) : undefined;
       const launch = !!launchOf?.launch;
       if (launch) windups.delete((event as { attackerId: string }).attackerId);
@@ -1872,6 +1895,13 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       // Display events carry the replay field names UnitActionState reads; each state ignores other units' events.
       if (event.type === 'cast') {
         const source = pieces.get(event.sourceId); if (source) { source.castBranch = batch2Vfx.branch(event); source.castIndex = event.castIndex ?? 0; }
+      }
+      // Where the swing starting now shows its impact (attackProtected): a wind-up's launch tick; a swing on its attack event,
+      // its shot's departure or hit in its effects (none left to protect when the shot leaves now).
+      if (event.type === 'attackWindup' || event.type === 'attack' && (!launch || launchOf?.swing)) {
+        const view = pieces.get(event.attackerId);
+        if (view) view.attackImpact = event.type === 'attackWindup' ? Math.max(0, event.launchTick - event.tick) / 20
+          : launch ? 0 : ltk?.attackImpactSeconds(view.definitionId, planned.variant);
       }
       const tick = tickOf(event), current = tick === null || tick > latest - EFFECT_TICKS;
       // A cast or a swing ACTION_STALE_TICKS or more before this batch's last tick (a view joining a combat already under way)
@@ -1922,8 +1952,9 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         const forgeId = `${event.sourceId}:g23-forge`, forge = pieces.get(forgeId);
         if (forge?.definitionId === 'g23-forge') forge.state.consume({ type: 'cast', sourceId: forgeId });
       } else if (event.type === 'movement' || event.type === 'death') {
-        // A real step or death takes over from a lunge at once: the body is back on the root.
-        const view = pieces.get((event as { unitId: string }).unitId); if (view) cancelLunge(view);
+        // A real step or death takes over from a lunge at once: the body is back on the root. A step also ends looking at the
+        // target through the glide (settled): it looks where it walks again until its next swing or cast.
+        const view = pieces.get((event as { unitId: string }).unitId); if (view) { cancelLunge(view); if (event.type === 'movement') view.settled = false; }
       }
     }
     // Rumble's missiles (CUE_EXTRA_SKILLS rumble-drop / rumble-strike, RUMBLE_MISSILE; fitted display, not original data): an
@@ -2364,7 +2395,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
           : aim?.alive && aim.root.visible ? { x: aim.root.position.x, z: aim.root.position.z } : null;
         view.root.rotation.y = view.turn.update(desiredHeading({ team: view.team,
           alive: view.alive, fighting: !!fighting, onBench: view.onBench, position: { x: view.root.position.x, z: view.root.position.z },
-          destination: { x: view.target.x, z: view.target.z }, target }), seconds, looking?.turnSeconds);
+          destination: { x: view.target.x, z: view.target.z }, target, settled: view.settled }), seconds, looking?.turnSeconds);
         if (view.leap) {
           // A rule-timed leap: along the line to the landing cell on one arc, landing on the rules' landing tick; then held
           // there until the token (the 2D tween after the landing's movement) gets there, so it never glides back.
