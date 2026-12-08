@@ -5638,9 +5638,9 @@
     "tests/vfx-ltk-sevika-flame-lead.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5380,
+      "currentBytes": 9953,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "78e42a1f4c68f322bf47735e85785f62d859c3866eb73bfb6164dc969b8b064e",
+      "currentSha256": "ba814c797419ded4906785eb9e3e0c6260d11c83aadb9db0bc3cad1a1a7dc8fe",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-sevika-punch-landing.test.ts": {
