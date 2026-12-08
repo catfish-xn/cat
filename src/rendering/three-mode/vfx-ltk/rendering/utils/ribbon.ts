@@ -361,8 +361,18 @@ function placedInto(
   transform: Float32Array,
   at: number,
   layer: RibbonLayer,
+  offsetFirst = false,
 ): void {
   const { center } = layer;
+  if (offsetFirst) {
+    // EXPERIMENT (BEAM_MULT.order 'offset-first'): offset, then scale about the origin; no turn.
+    const u2 = (u + transform[at + 3]) * transform[at + 1], v2 = (v + transform[at + 4]) * transform[at + 2];
+    uv[vertex * 2] = layer.flipU ? 1 - u2 : u2;
+    uv[vertex * 2 + 1] = layer.flipV ? 1 - v2 : v2;
+    cell[vertex * 2] = transform[at + 5];
+    cell[vertex * 2 + 1] = transform[at + 6];
+    return;
+  }
   const c = Math.cos(transform[at]);
   const s = Math.sin(transform[at]);
   const placedU = (u - center[0]) * transform[at + 1];
@@ -471,6 +481,14 @@ export interface BeamParticle {
  */
 export type BeamTextureAxes = 'beam' | 'texture-scale';
 export const BEAM_UV: { axes: BeamTextureAxes } = { axes: 'texture-scale' };
+/**
+ * EXPERIMENT (12-09, LeBlanc chain colour; dev switch, not for merge as is): how a plain beam's clamped or bordered multiply
+ * layer is placed. `span`: 'once' spans the beam once (#915), 'tiled' repeats with the base texture (the porting source).
+ * `axes`: 'texture' puts its scale and birth offset on the texture's own axes as the base's (BEAM_UV), 'beam' on the beam's
+ * length and width. `order`: 'center' scales about the layer's centre and then offsets (as every other layer), 'offset-first'
+ * offsets and then scales about the origin. Wrap and mirror multiply layers are not affected.
+ */
+export const BEAM_MULT: { span: 'once' | 'tiled'; axes: 'texture' | 'beam'; order: 'center' | 'offset-first' } = { span: 'once', axes: 'texture', order: 'center' };
 
 /** Scratch the beam write reuses. */
 const DELTA = new Float32Array(3);
@@ -530,7 +548,7 @@ export function writeBeam(
   const tilingV = particle.tiling[particle.tilingAt + 1];
   const across = tilingU > 0 ? width / tilingU : 1;
   const along = tilingV > 0 ? length / tilingV : 1;
-  const multOnce = spansOnce(layers.mult);
+  const multOnce = spansOnce(layers.mult) && BEAM_MULT.span === 'once';
   const multAcross = multOnce ? 1 : across;
   const multAlong = multOnce ? 1 : along;
 
@@ -645,8 +663,10 @@ function cornerInto(
   transposeInto(out.uv, vertex);
   transposeInto(out.alphaUv, vertex);
   if (layers.mult !== null) {
-    const mult = swap ? swappedInto(SWAPPED_MULT, particle.multUv, 0, particle.birthOffsets, 2) : particle.multUv;
-    placedInto(out.multUv, out.multCell, vertex, multAlong, multAcross, mult, 0, layers.mult);
+    const clamped = spansOnce(layers.mult);
+    const swapMult = clamped ? swap && BEAM_MULT.axes === 'texture' : swap;
+    const mult = swapMult ? swappedInto(SWAPPED_MULT, particle.multUv, 0, particle.birthOffsets, 2) : particle.multUv;
+    placedInto(out.multUv, out.multCell, vertex, multAlong, multAcross, mult, 0, layers.mult, clamped && BEAM_MULT.order === 'offset-first');
     transposeInto(out.multUv, vertex);
   }
   for (let channel = 0; channel < 4; channel += 1) {

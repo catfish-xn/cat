@@ -26,6 +26,12 @@ function settle() { for (let i = 0; i < SETTLE_FRAMES; i++) frameAfter(SETTLE_FR
 import { unitCostOf } from '../../src/presentation/unit-cost';
 import { installProbes } from './probes';
 import { AnimationMixer } from 'three';
+import { BEAM_MULT } from '../../src/rendering/three-mode/vfx-ltk/rendering/utils/ribbon';
+// EXPERIMENT (12-09, LeBlanc chain colour): ?beammult=<once|tiled>,<texture|beam>,<center|offset-first> picks how a beam's
+// clamped multiply layer is placed (ribbon.ts BEAM_MULT).
+{ const pick = new URLSearchParams(location.search).get('beammult'); if (pick) { const [span, axes, order] = pick.split(',');
+  if (span === 'once' || span === 'tiled') BEAM_MULT.span = span; if (axes === 'texture' || axes === 'beam') BEAM_MULT.axes = axes;
+  if (order === 'center' || order === 'offset-first') BEAM_MULT.order = order; (window as any).__beamMult = { ...BEAM_MULT }; } }
 import { createCombatFeedbackRenderer } from '../../src/stats/combat-feedback-renderer';
 // Animation clocks (Fable 11-15): a unit that idles from its model's load (a dummy, a little legend, never recast) carried
 // a phase set by which loading step its model finished on, so separate recordings of one build drew those units in one of
