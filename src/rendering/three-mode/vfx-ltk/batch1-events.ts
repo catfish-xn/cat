@@ -6,11 +6,12 @@ import { CAITLYN_COMET, CAITLYN_SHOT } from './cue-overrides';
 export const SOFT_STOP_SECONDS = 0.6;
 
 /** Play one extra visual; a `once` visual is skipped while its source already runs that action at full strength. */
-export function playBatch1Visual(ltk: { play(champion: string, sourceId: string, targets: readonly string[], action: TimelineAction, options?: TimelineVariant | { variant?: TimelineVariant; skill?: string; snapshotTargets?: boolean; flightSeconds?: number; delay?: number }): boolean; playing(sourceId: string, action: TimelineAction): boolean }, fx: Batch1Visual): boolean {
+export function playBatch1Visual(ltk: { play(champion: string, sourceId: string, targets: readonly string[], action: TimelineAction, options?: TimelineVariant | { variant?: TimelineVariant; skill?: string; snapshotTargets?: boolean; flightSeconds?: number; delay?: number; afterCaster?: boolean }): boolean; playing(sourceId: string, action: TimelineAction): boolean }, fx: Batch1Visual): boolean {
   if (fx.once && ltk.playing(fx.sourceId, fx.action)) return false;
   return ltk.play(fx.champion, fx.sourceId, fx.targets, fx.action,
-    fx.skill || fx.snapshotTargets || fx.flightSeconds !== undefined || fx.delay !== undefined ? { variant: fx.variant, skill: fx.skill, snapshotTargets: fx.snapshotTargets,
-      ...(fx.flightSeconds !== undefined ? { flightSeconds: fx.flightSeconds } : {}), ...(fx.delay !== undefined ? { delay: fx.delay } : {}) } : fx.variant);
+    fx.skill || fx.snapshotTargets || fx.flightSeconds !== undefined || fx.delay !== undefined || fx.afterCaster ? { variant: fx.variant, skill: fx.skill, snapshotTargets: fx.snapshotTargets,
+      ...(fx.flightSeconds !== undefined ? { flightSeconds: fx.flightSeconds } : {}), ...(fx.delay !== undefined ? { delay: fx.delay } : {}),
+      ...(fx.afterCaster ? { afterCaster: true } : {}) } : fx.variant);
 }
 
 export interface Batch1Visual {
@@ -25,6 +26,8 @@ export interface Batch1Visual {
   flightSeconds?: number;
   /** Seconds (0..2) added to every cue's delay (LtkPlayOptions.delay): the visual starts that long after its event. */
   delay?: number;
+  /** It may come after its caster fell (LtkPlayOptions.afterCaster): only the rows that ride on her are left out then. */
+  afterCaster?: boolean;
 }
 export interface Batch1EventPlan {
   /** fresh gates batch 1 VFX selection only; animation and lifecycle consumers always receive event. */
@@ -90,7 +93,9 @@ const RULE_TICK_SECONDS = 0.05;
  * shot) and burst, waiting so it lands on the landing.
  */
 export function caitlynShotPlays(sourceId: string, centre: string, flight: number, form?: 'caitlyn-shot-3' | 'caitlyn-shot-3-comet'): Batch1Visual[] {
-  const base = { champion: 'caitlyn', sourceId, targets: [centre], action: 'passive' as const, snapshotTargets: true };
+  // A committed shot is fired and lands even once she is dead (rules, 12-09): then only its line and bullet, which ride on
+  // her, are left out; its pillar, comet and burst still play on the centre (指挥线 12-09).
+  const base = { champion: 'caitlyn', sourceId, targets: [centre], action: 'passive' as const, snapshotTargets: true, afterCaster: true };
   const wait = (lead: number) => Math.min(2, Math.max(0, flight - lead));
   if (form) return [{ ...base, skill: form, delay: wait(CAITLYN_COMET.fall) }];
   return [

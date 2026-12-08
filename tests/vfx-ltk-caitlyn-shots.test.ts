@@ -89,7 +89,7 @@ describe('Caitlyn Air Raid: one comet and burst per shot, where its damage lands
   it('a shot the rules announce is drawn from its fire on the centre it names, timed by its own landing, and its damage draws nothing more', () => {
     const events = createBatch1VfxEvents(id => definitions[id], () => 2);
     const plans = events.batch([cast('cait', 1, 5), fire(5, 'b', 25), ...shot(2, 25, 'b', ['a']), fire(30, 'c', 46), ...shot(10, 46, 'c')]);
-    const line = (centre: string, flight: number) => ({ champion: 'caitlyn', sourceId: 'cait', targets: [centre], action: 'passive', snapshotTargets: true, skill: 'caitlyn-shot-line', flightSeconds: flight });
+    const line = (centre: string, flight: number) => ({ champion: 'caitlyn', sourceId: 'cait', targets: [centre], action: 'passive', snapshotTargets: true, afterCaster: true, skill: 'caitlyn-shot-line', flightSeconds: flight });
     const extras = plans.flatMap(plan => plan.extra);
     // Twenty ticks from fire to landing: the line is lit a second, the landing's last half second plays half a second in.
     expect(extras).toHaveLength(4);
@@ -112,8 +112,8 @@ describe('Caitlyn Air Raid: one comet and burst per shot, where its damage lands
     const calls: unknown[] = [];
     const ltk = { play: (...args: unknown[]) => { calls.push(args); return true; }, playing: () => false };
     for (const fx of caitlynShotPlays('cait', 'b', 1)) playBatch1Visual(ltk, fx);
-    expect(calls[0]).toEqual(['caitlyn', 'cait', ['b'], 'passive', { variant: undefined, skill: 'caitlyn-shot-line', snapshotTargets: true, flightSeconds: 1 }]);
-    expect(calls[1]).toEqual(['caitlyn', 'cait', ['b'], 'passive', { variant: undefined, skill: 'caitlyn-shot-land', snapshotTargets: true, delay: 1 - CAITLYN_SHOT.bullet }]);
+    expect(calls[0]).toEqual(['caitlyn', 'cait', ['b'], 'passive', { variant: undefined, skill: 'caitlyn-shot-line', snapshotTargets: true, flightSeconds: 1, afterCaster: true }]);
+    expect(calls[1]).toEqual(['caitlyn', 'cait', ['b'], 'passive', { variant: undefined, skill: 'caitlyn-shot-land', snapshotTargets: true, delay: 1 - CAITLYN_SHOT.bullet, afterCaster: true }]);
   });
 
   it('3 stars draw every announced shot from its fire too: comet and burst alternate from her cast and land on its landing', () => {

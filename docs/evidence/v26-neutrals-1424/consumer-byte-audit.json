@@ -4969,12 +4969,20 @@
       "currentSha256": "fe44179a6a7a38141a71d7e06e6325ab3bf6ccc9fdf6fdf6ef35ef1982296b23",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-caitlyn-after-death.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 5669,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "14e6688dc1ec9e4abb39bb5071b612dad3e0ec18a1c783f21f18d237d06c39bf",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-caitlyn-shots.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 19689,
+      "currentBytes": 19746,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "9155d12f0c30ebda884239d96e93ea134bcbeef8157c8eb5fbaf3d1b678441ca",
+      "currentSha256": "19331ed65655bc5f8e46e9213ffa11ac04c1d5a88f04cb4607cabab1b1a3a603",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-camille-hit.test.ts": {

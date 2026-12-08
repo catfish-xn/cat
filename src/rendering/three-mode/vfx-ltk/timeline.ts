@@ -303,6 +303,8 @@ export interface TimelineSpawn extends TimelineCue {
   readonly aimPoint?: WorldPoint;
   /** TimelineCue.fromPrimary: the unit whose place the projectile starts from. */
   readonly fromId?: string;
+  /** Set by the runtime only (LtkPlayOptions.afterCaster): this falling projectile does not ride on its caster. */
+  readonly sourceFree?: boolean;
   /** A projectile that starts from this point instead of the caster's bone (a strike plan's gate, TimelineCue.perStrike.plan). */
   readonly fromPoint?: WorldPoint;
 }
