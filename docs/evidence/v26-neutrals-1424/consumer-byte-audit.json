@@ -3355,6 +3355,14 @@
       "currentSha256": "81cdace56e137920466275fc494432e4b9495ac713a811ad35e37418c6e1e640",
       "firstDifferentByte": 60
     },
+    "tests/rendering3d-sett-yank.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 11395,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "6caf5ff801bcd3ece4f4c26cedd010d57183a219a7207e1e0e80b2737cfaf597",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-shop-original-skin.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
@@ -4885,9 +4893,9 @@
     "tests/vfx-ltk-batch3.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 28998,
+      "currentBytes": 32416,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "1cdf1be0669d123b882c8fe1db6815773db102128026a9e766accef4e8bac5d9",
+      "currentSha256": "28711a287341c511bfa3a859be40e425662735754956ab7c77e107743f930a41",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-beam-trim.test.ts": {
@@ -5043,9 +5051,9 @@
     "tests/vfx-ltk-cue-overrides.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 23746,
+      "currentBytes": 24749,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "775b4d48e6262b9b06125cc82609a78ae3c6d36ed6470a8ddaa14360121810a9",
+      "currentSha256": "1a8689918ab1074cc6029f5a36cd4f248960f7a25c751398840825f127c0fa85",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-cue-ranks-coverage.test.ts": {
@@ -5789,9 +5797,9 @@
     "tests/vfx-ltk-violet-jab.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5911,
+      "currentBytes": 6324,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "3de15b02bc832c006b4ed97e08966914bc30e7baa34c11d375ea6a82894bbe37",
+      "currentSha256": "960df640cc9019eca18cd20627440b9fad1836025a04b2744bb5e14d58a44995",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-vladimir-heal.test.ts": {
