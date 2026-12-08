@@ -3082,10 +3082,10 @@
     },
     "tests/rendering3d-facing.test.ts": {
       "previousBytes": 9973,
-      "currentBytes": 16088,
+      "currentBytes": 20693,
       "previousSha256": "7ec7b45359a732688dea3449c29ea2b4d239878ed1f2646f66d03e5d279da9d8",
-      "currentSha256": "7937329a83628619e8ca1c97c41d77e7833b6981fe3d72fab5144427a1e657f3",
-      "firstDifferentByte": 1539
+      "currentSha256": "5212b222995d1c703130873b73e4475ca53a3f016155d12e2f64f0d98e630dd0",
+      "firstDifferentByte": 1464
     },
     "tests/rendering3d-feet-in-place-mount.test.ts": {
       "previousExists": false,

@@ -371,6 +371,9 @@ interface PieceView {
   starScale: number;
   /** The unit it last attacked or cast on in the shown combat (null: none, itself, or gone): it turns to look at it. */
   facing: string | null;
+  /** It has attacked or cast since its last step (or rule leap) in the shown combat: it looks at `facing` even while its body
+   * still glides the last bit to its cell (unit-facing.ts settled). */
+  settled: boolean;
   /**
    * A board point it turns to look at instead of `facing` from `from` until `until` (renderer clock seconds), smoothly like any
    * other turn: the battle-2 bridge points Jinx at where her rocket lands while she fires it (batch2-bridge.ts facePoint).
@@ -1215,7 +1218,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const overhead = createUnitOverhead(overheadContext); scene.add(overhead.object);
     const view: PieceView = { root, stars: null, castIndex: 0, starHeight: PAWN_HEIGHT + STAR_GAP, overhead, state: new UnitActionState(piece.id, ACTION_CONFIG), body: null, lease: null, mixer: null, team: piece.team,
       definitionId: piece.definitionId, model, bodyRevision: 0, target: new Vector3(piece.x, 0, piece.y), placed: false, disposed: false, alive: true, dyingFor: null, modelScale: null,
-      starLevel: piece.starLevel, form: 'back', attackCadence: new AttackCadence(), facing: null, facePoint: null, turn: new HeadingTurn(restHeading(piece.team)), onBench: false, dance: null, rise: false,
+      starLevel: piece.starLevel, form: 'back', attackCadence: new AttackCadence(), facing: null, settled: false, facePoint: null, turn: new HeadingTurn(restHeading(piece.team)), onBench: false, dance: null, rise: false,
       lunge: null, lungeOffset: { x: 0, z: 0 }, control: new ControlMotion(), halo: null, held: false, liftOffset: 0, leanOffset: 0, hop: null, leap: null, jayceLeap: null, leapApplied: { x: 0, z: 0 }, leapGhost: null, starScale: 1,
       lungeWorld: { x: 0, z: 0 }, follow: new OverheadFollow(), bodyModelId: null, carry: new CarryMotion(), holdPose: new HolderPose(), carryHolder: null, carryApplied: { x: 0, z: 0 } };
     root.rotation.y = view.turn.heading;
@@ -1234,7 +1237,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     held.delete(view); cancelLunge(view); view.attackCadence.reset();
     view.control.clear(); view.held = false; setControl(view, null); releaseControl(view); setLiftOffset(view, 0); setLean(view, 0); view.hop = null;
     view.carry.release(true); view.carryHolder = null; setCarryOffset(view, 0, 0); view.holdPose.stop();
-    view.state = new UnitActionState(id, ACTION_CONFIG); view.facing = null; view.facePoint = null;
+    view.state = new UnitActionState(id, ACTION_CONFIG); view.facing = null; view.settled = false; view.facePoint = null;
     view.state.setAttackInterval(() => view.attackCadence.intervalSeconds);
     view.state.setHoldAttack(ATTACK_HOLD_UNITS.has(view.definitionId));
     view.state.setCastBlend(CAST_AIMED_UNITS.has(view.definitionId) ? 0 : undefined);
@@ -1664,7 +1667,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const face = (sourceId: string, targetId: string | undefined) => {
     const source = pieces.get(sourceId);
     // Every attack or cast replaces the target: one on itself, on nobody or on a unit not drawn leaves none to follow.
-    if (source) source.facing = targetId && targetId !== sourceId && pieces.has(targetId) ? targetId : null;
+    if (source) { source.facing = targetId && targetId !== sourceId && pieces.has(targetId) ? targetId : null; source.settled = true; }
   };
   const aimAtOnce = (sourceId: string, targetId: string | undefined) => {
     const source = pieces.get(sourceId), target = targetId ? pieces.get(targetId) : undefined;
@@ -1797,7 +1800,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'abilityMarker' && grid) {
         const cell = hexCenter(event.cell, grid), owner = pieces.get(event.unitId);
         if (RULE_LEAPS.has(event.marker) && currentEffect && owner?.alive)
-          owner.leap = { from: owner.root.position.clone().setY(owner.target.y), to: new Vector3(cell.x, owner.target.y, cell.z), seconds: Math.max(0.05, (event.arrivalTick - event.tick) / 20), elapsed: 0 };
+          { owner.leap = { from: owner.root.position.clone().setY(owner.target.y), to: new Vector3(cell.x, owner.target.y, cell.z), seconds: Math.max(0.05, (event.arrivalTick - event.tick) / 20), elapsed: 0 }; owner.settled = false; }
         if (event.marker === 'powder-monkey-sent' && currentEffect && !reducedMotion()) {
           const hides = owner?.mixer?.castHides('Monkey'), cast = castAt.get(event.unitId);
           const swapIn = hides !== undefined && cast !== undefined ? cast + hides - clock : 0;
@@ -1906,8 +1909,9 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         const forgeId = `${event.sourceId}:g23-forge`, forge = pieces.get(forgeId);
         if (forge?.definitionId === 'g23-forge') forge.state.consume({ type: 'cast', sourceId: forgeId });
       } else if (event.type === 'movement' || event.type === 'death') {
-        // A real step or death takes over from a lunge at once: the body is back on the root.
-        const view = pieces.get((event as { unitId: string }).unitId); if (view) cancelLunge(view);
+        // A real step or death takes over from a lunge at once: the body is back on the root. A step also ends looking at the
+        // target through the glide (settled): it looks where it walks again until its next swing or cast.
+        const view = pieces.get((event as { unitId: string }).unitId); if (view) { cancelLunge(view); if (event.type === 'movement') view.settled = false; }
       }
     }
     // Rumble's missiles (CUE_EXTRA_SKILLS rumble-drop / rumble-strike, RUMBLE_MISSILE; fitted display, not original data): an
@@ -2348,7 +2352,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
           : aim?.alive && aim.root.visible ? { x: aim.root.position.x, z: aim.root.position.z } : null;
         view.root.rotation.y = view.turn.update(desiredHeading({ team: view.team,
           alive: view.alive, fighting: !!fighting, onBench: view.onBench, position: { x: view.root.position.x, z: view.root.position.z },
-          destination: { x: view.target.x, z: view.target.z }, target }), seconds, looking?.turnSeconds);
+          destination: { x: view.target.x, z: view.target.z }, target, settled: view.settled }), seconds, looking?.turnSeconds);
         if (view.leap) {
           // A rule-timed leap: along the line to the landing cell on one arc, landing on the rules' landing tick; then held
           // there until the token (the 2D tween after the landing's movement) gets there, so it never glides back.
