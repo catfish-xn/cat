@@ -125,8 +125,10 @@ function createGate(opt, ctx) {
       if (!enabled) return true;
       const audit = ctx.real ? await ctx.page.evaluate(ms => window.__h.audit ? { ...window.__h.audit(ms), combatStart: window.__h.real?.combatStart } : null, ctx.times[ctx.times.length - 1]) : null;
       const empty = await readEmpty(ctx.page).catch(() => []);
-      const v = verdict({ systems, absent, layerIds, column, real: ctx.real, ckout, audit, pre, frames, from, to, actionAtMs: ctx.actionAtMs, sampleLayers, probeOverhead, empty });
-      const out = { ...v, unit: ctx.unit, column, actionAtMs: ctx.actionAtMs, systems, absent, empty, layers: layerIds, window: { from: Number.isFinite(from) ? from : null, to: Number.isFinite(to) ? to : null },
+      // An attack clip the renderer was asked to play but the model lacks (it fell back to the plain swing): never silent.
+      const missingClips = await ctx.page.evaluate(() => window.__h.missingClips?.() ?? []).catch(() => []);
+      const v = verdict({ systems, absent, layerIds, column, real: ctx.real, ckout, audit, pre, frames, from, to, actionAtMs: ctx.actionAtMs, sampleLayers, probeOverhead, empty, missingClips });
+      const out = { ...v, unit: ctx.unit, column, actionAtMs: ctx.actionAtMs, systems, absent, empty, missingClips, layers: layerIds, window: { from: Number.isFinite(from) ? from : null, to: Number.isFinite(to) ? to : null },
         snapshot: opt('snapshot') ?? null, machine: `${os.hostname()} ${process.platform}`, at: new Date().toISOString(), checkout: ckout, audit, preAction: pre, ...record.meta, frames };
       fs.writeFileSync(path.join(record.out, 'gate.json'), JSON.stringify(out, null, 2));
       console.log('gate', v.ok ? 'PASS' : 'FAIL', v.fails.join(' | '), v.exempt.length ? '(exempt: ' + v.exempt.join('; ') + ')' : '');
@@ -135,8 +137,9 @@ function createGate(opt, ctx) {
   };
 }
 
-function verdict({ systems, absent, layerIds, column, real, ckout, audit, pre, frames, from, to, actionAtMs, sampleLayers, probeOverhead, sampledRunning = true, empty = [] }) {
+function verdict({ systems, absent, layerIds, column, real, ckout, audit, pre, frames, from, to, actionAtMs, sampleLayers, probeOverhead, sampledRunning = true, empty = [], missingClips = [] }) {
   const fails = [], exempt = [], notes = [], warnings = [];
+  for (const line of missingClips) fails.push(`clip: the model lacks the attack clip asked for, the plain swing played instead: ${line}`);
   notes.push('play() return: not read; a named system that started is the evidence that play() returned true');
   const judged = frames.filter(f => f.t >= from && f.t <= to);
   // Covering, at the action frame.
@@ -232,7 +235,7 @@ function regate(raw) {
   const v = verdict({ systems: g.systems ?? [], absent: g.absent ?? [], layerIds: g.layers ?? [], column: g.column, real: !!g.real, ckout: g.checkout,
     audit: g.audit, pre: g.preAction ?? { running: [], layers: [] }, frames: g.frames ?? [], from: g.window?.from ?? -Infinity, to: g.window?.to ?? Infinity,
     actionAtMs: g.actionAtMs ?? (g.real ? 500 : 0), sampleLayers: (g.frames ?? []).some(f => 'layers' in f), probeOverhead: g.overhead != null,
-    sampledRunning: !g.oldFormat, empty: g.empty ?? [] });
+    sampledRunning: !g.oldFormat, empty: g.empty ?? [], missingClips: g.missingClips ?? [] });
   return { ...g, ...v, regated: { at: new Date().toISOString(), was: { ok: raw.ok, fails: raw.fails } } };
 }
 

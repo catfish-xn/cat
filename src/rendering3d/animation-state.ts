@@ -20,8 +20,14 @@ export const isForcefulPacket = (event: Extract<AnimationEvent, { type: 'packetD
  * after `atSeconds` the clips play at its `speed`, then at `tailSpeed` (CastStrike's landing).
  */
 export interface ActionPlayback { clips: readonly string[]; durationSeconds: number; holdSeconds?: number;
-  /** A swing: an ability's hit does not cut this opening part (up to its impact, when its hit or shot shows); after it, it does. */
+  /**
+   * A cast: only this opening part owns the cast's window; after it the unit's next swing or run may cut the cast
+   * (its clip timing unchanged, unlike holdSeconds). Without it the whole cast is protected.
+   * A swing: an ability's hit does not cut this opening part (an attack's own clip up to its landing); after it, it does.
+   */
   protectSeconds?: number;
+  /** A one-clip swing only: the clip starts this many of its own seconds in (AttackSwing's shorter wind-up). */
+  startSeconds?: number;
   release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } };
   /** Each clip's own speed and the seconds its last pose is held after it (a cast timeline, CastTimeline); parallel to `clips`. */
   stages?: readonly { speed: number; pad: number }[]
@@ -118,7 +124,8 @@ export class UnitActionState {
       if (resolved === null) return;
       playback = resolved;
       if (playback && (!playback.clips.length || !Number.isFinite(playback.durationSeconds) || playback.durationSeconds <= 0
-        || playback.holdSeconds !== undefined && !(Number.isFinite(playback.holdSeconds) && playback.holdSeconds >= 0 && playback.holdSeconds <= playback.durationSeconds))) throw new Error('invalid-playback');
+        || playback.holdSeconds !== undefined && !(Number.isFinite(playback.holdSeconds) && playback.holdSeconds >= 0 && playback.holdSeconds <= playback.durationSeconds)
+        || playback.startSeconds !== undefined && !(Number.isFinite(playback.startSeconds) && playback.startSeconds >= 0))) throw new Error('invalid-playback');
     }
     this.playback = playback; this.holding = false;
     this.previous = this.state; this.state = state; this.revision++;
@@ -140,9 +147,10 @@ export class UnitActionState {
     if (this.held && event.type !== 'death') return this.output;
     // Resolved casts own their visual window, so incidental hits cannot cut off the ending.
     // A held cast (holdSeconds) protects only its pose; its ending gives way to the next swing or run.
+    const guard = this.playback?.holdSeconds ?? this.playback?.protectSeconds;
     if (this.state === 'cast' && this.playback && ['movement', 'attack', 'packetDamage'].includes(event.type)
-      && !(event.type !== 'packetDamage' && this.playback.holdSeconds !== undefined
-        && this.playback.durationSeconds - this.remaining >= this.playback.holdSeconds)) return this.output;
+      && !(event.type !== 'packetDamage' && guard !== undefined
+        && this.playback.durationSeconds - this.remaining >= guard)) return this.output;
     // A swing is not flinched before its impact (protectSeconds): the rules already settled that it lands. Its follow-through
     // can be; a stun, a death or the rules cancelling the swing stop it at once (stun, interrupt, death).
     if (event.type === 'packetDamage' && this.state === 'attack' && this.playback?.protectSeconds !== undefined

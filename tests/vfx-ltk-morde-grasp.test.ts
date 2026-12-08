@@ -16,6 +16,12 @@ describe('Mordekaiser\'s grasp and empowered mace (Fable 11-19)', () => {
     const variants = planner.batch([attack(1), cast(2), attack(5), attack(30), ended(200), attack(210)]).map(p => p.variant);
     expect(variants).toEqual([undefined, undefined, 'empowered', 'empowered', undefined, undefined]);
   });
+  it('with the rules\' wind-up, his empowered swing is empowered from its wind-up (its mace glow) to its launch (its hit)', () => {
+    const planner = createBatch1VfxEvents(id => ({ m: 'mordekaiser', a: 'amumu', b: 'amumu' } as Record<string, string>)[id]);
+    const windup = (tick: number, launchTick: number) => ev({ type: 'attackWindup', tick, attackerId: 'm', targetId: 'a', launchTick });
+    const variants = planner.batch([cast(2), windup(37, 53), attack(53), ended(200), attack(210)]).map(p => p.variant);
+    expect(variants).toEqual([undefined, 'empowered', 'empowered', undefined, undefined]);
+  });
 
   it('the grasp plays out whole as the skill\'s body, its pit and walls held off; its shockwave and flash hit each enemy struck', () => {
     const cues = CUE_OVERRIDES.mordekaiser!;
