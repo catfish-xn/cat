@@ -5881,6 +5881,22 @@
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "543f36287d5e530bd87418f059285de77025e05eeab6edc6acfdb8d1d2bddfa5",
       "firstDifferentByte": 0
+    },
+    "tests/zz-tf.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 6278,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "404558f48332db7866e87c5970286267692adcbca2c2b23067624b84e8b23598",
+      "firstDifferentByte": 0
+    },
+    "tests/zz-tfrt.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 3246,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "db02977150c70bc6aaad1c2c6e9c8812385716bd677d27e8741a406781f90092",
+      "firstDifferentByte": 0
     }
   }
 }
