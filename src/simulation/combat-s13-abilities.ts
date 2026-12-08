@@ -222,8 +222,9 @@ export function planS13Cast(ctx: AbilityContext, unit: S13Unit, target: S13Unit,
     default: return planG2Cast(ctx, unit, target, seq);
     case 'caitlyn': {
       const total = v('TotalShots', 4), ticks = duration('RaidDuration', 5);
-      // Each shot is fired CAITLYN_SHOT_FLIGHT_TICKS before it lands, CAITLYN_SHOT_LAND_TICKS after its moment in the raid (12-08).
-      for (let n = 0; n < total; n++) addTask(unit, 'caitlyn', tick + Math.floor(n * ticks / total) + CAITLYN_SHOT_LAND_TICKS - CAITLYN_SHOT_FLIGHT_TICKS, null,
+      // Each shot keeps its moment in the raid: until then a stun or her death cancels it, as before. At that moment it is
+      // committed; it is fired CAITLYN_SHOT_FLIGHT_TICKS before it lands, CAITLYN_SHOT_LAND_TICKS after that moment (12-08).
+      for (let n = 0; n < total; n++) addTask(unit, 'caitlyn', tick + Math.floor(n * ticks / total), null,
         physical('PercentAttackDamage', 'APDamage'), seq, n, total, true);
       applyStatus(unit, source, 'channel', 0, ticks, tick, events, true, '', seq); targets.push(target.id); break;
     }
@@ -280,6 +281,12 @@ export function executeTask(ctx: AbilityContext, unit: S13Unit, task: CombatTask
       applyStatus(hit, task.source, 'resistanceFlat', -shred, 1200, ctx.tick, ctx.events, false, `armor:${task.actionSeq}:${task.ordinal}`); break;
     }
     case 'caitlyn': {
+      if (task.cell === undefined && task.cancellable) {
+        // Its moment in the raid has come: from now on nothing cancels it, her death included (releasedLanding); it is fired later.
+        unit.tasks.push({ ...task, key: JSON.stringify([unit.id, task.actionSeq, 'caitlyn', task.ordinal, 'fire']),
+          executeAtTick: ctx.tick + CAITLYN_SHOT_LAND_TICKS - CAITLYN_SHOT_FLIGHT_TICKS, cancellable: false });
+        break;
+      }
       if (task.cell === undefined) {
         // The shot is fired (12-08): its centre is picked now, and it lands on the cell that centre stands on,
         // CAITLYN_SHOT_FLIGHT_TICKS later (even if Caitlyn dies meanwhile, releasedLanding).

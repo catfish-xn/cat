@@ -163,7 +163,7 @@
     "src/simulation/carousel-types.ts": "055372e4fa7e86b9321c354902ffb4e3a789999e3914b913abca960572e8ebae",
     "src/simulation/carousel-units.ts": "543124b87b5274a7b78431b014281b7f41db8b35fcc78940bde868ffcad7e845",
     "src/simulation/carousel.ts": "173001302eacd2630bed172a71734a66371112498dacd576e873120a2f2eec7e",
-    "src/simulation/cast-windup.ts": "f66464130715f26cc7aea26b45e6383e2d75996745f6e19a9cb50c7d3e8f8562",
+    "src/simulation/cast-windup.ts": "fe1b55655d48be2fe66fdb0f9d966f5d26de7ea523ff321923430f3cf63bdf7a",
     "src/simulation/choice-acquisition.ts": "0cadd1023ff0425aa00da94847237339fc21d10645aea64d5160f1901744c57b",
     "src/simulation/choices.ts": "f78264b8e97c450c8a7407c89d4cdc0758e36ea13e5dc422e38e26f660288961",
     "src/simulation/combat-abilities.ts": "2a485296e0ca8425f19afe9211f47630af196604efa30ae26dbf98ea8efd7dae",
@@ -189,7 +189,7 @@
     "src/simulation/combat-overtime.ts": "d0fc70ea91bb542106b2a0f15d107dfb2b1d65dc036594311d006133dc1e3660",
     "src/simulation/combat-replay-view.ts": "693a9241fc3a2cc418c262d77e234cb817a3d6e301c04d7f2c0673a6a98fff91",
     "src/simulation/combat-runtime-facts.ts": "85c302e788c1b4b311066c1dff5f37a11bd1f84eabf18b9454c9a45785f48b6d",
-    "src/simulation/combat-s13-abilities.ts": "53794ff33d01b5c290012a2bade1ac67898aac42078b85b234873d765558f03d",
+    "src/simulation/combat-s13-abilities.ts": "b714a44c167db68f58f2dc2473a9ed869236411e4c122194350161069dc72ec3",
     "src/simulation/combat-s13-state.ts": "74355dd524a62a597dcb057f7938e834b2185f778f8f0444a11c22e4b14c8123",
     "src/simulation/combat-s13.ts": "74e20d0f105b5165ec81affdea01e4428520a8caeef5b75d6eb0b5865b4ac78e",
     "src/simulation/combat-six-cost.ts": "ea48c83f2a0d20cb1781db3da673cd534935506f4b509ee0f9a673e88595fc3c",
@@ -718,7 +718,7 @@
       "previousBytes": 66919,
       "currentBytes": 70028,
       "previousSha256": "befb5f0ec11c561dd1231936cb2f640cb9a5250b06a59679e4a4ab70beccaacb",
-      "currentSha256": "7071d001741237ae7b1bdb414363565f19041cc01cddf906c05258817a1b12dd",
+      "currentSha256": "fc92d6f8919a5b0c05486e1f1576ff256f44260034cac5fff7cdcf88a7a7168e",
       "firstDifferentByte": 137
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/trajectory.json": {
