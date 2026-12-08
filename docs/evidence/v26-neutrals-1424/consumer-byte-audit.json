@@ -1069,6 +1069,14 @@
       "currentSha256": "6cffe0db0140cbfb2621b024bfc69768f7d3e9f7eb01a00abc45cb0d5bf7d8d7",
       "firstDifferentByte": 9
     },
+    "tests/drag-grid.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 1581,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "1ad1a950b9e96a0d00de43574c4413310e966d177df86318457d4e755c95562c",
+      "firstDifferentByte": 0
+    },
     "tests/economy-flow-1023.test.ts": {
       "previousBytes": 7177,
       "currentBytes": 7214,
@@ -2927,6 +2935,14 @@
       "currentSha256": "a81bf883e7b0898a46c172ac3dcf0d7961feacf68241ae66a0a134f9cfb13f82",
       "firstDifferentByte": 0
     },
+    "tests/rendering3d-attack-hit-protect.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 12281,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "21d9d96ca7658bcda4f54db91409aef11cd841efd352e090f0a3963efe8f365e",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-attack-hold.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
@@ -3096,6 +3112,14 @@
       "currentSha256": "6f1f731c0419b4ad1ff96eac9a6ffd0eaf3e7e289dcbb9bb300a60e279ed9be0",
       "firstDifferentByte": 8419
     },
+    "tests/rendering3d-drag-grid.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 10155,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "d67fbcc460691df3d90e0cb82fb46a22133386faabb24a251f164555d4b00541",
+      "firstDifferentByte": 0
+    },
     "tests/rendering3d-envelope-store.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
@@ -3106,10 +3130,10 @@
     },
     "tests/rendering3d-facing.test.ts": {
       "previousBytes": 9973,
-      "currentBytes": 16088,
+      "currentBytes": 20693,
       "previousSha256": "7ec7b45359a732688dea3449c29ea2b4d239878ed1f2646f66d03e5d279da9d8",
-      "currentSha256": "7937329a83628619e8ca1c97c41d77e7833b6981fe3d72fab5144427a1e657f3",
-      "firstDifferentByte": 1539
+      "currentSha256": "5212b222995d1c703130873b73e4475ca53a3f016155d12e2f64f0d98e630dd0",
+      "firstDifferentByte": 1464
     },
     "tests/rendering3d-feet-in-place-mount.test.ts": {
       "previousExists": false,
@@ -3186,6 +3210,14 @@
       "currentBytes": 8382,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "f0fc9d0f1ee60d4db7f8dbb75f3a79d01a19bde4b530803bd3e47e8222caff93",
+      "firstDifferentByte": 0
+    },
+    "tests/rendering3d-jayce-ring.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 8740,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "4f21c49f7a40f1dd160bfd5f93f946ecb9ee931d5c462235226edf4ed2cfd36f",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-jinx-rocket-facing.test.ts": {
@@ -3370,6 +3402,14 @@
       "previousSha256": "0b40231a96e8292087bce64fbcb52b8bd4edc5c75248106a40560cc4865cef90",
       "currentSha256": "81cdace56e137920466275fc494432e4b9495ac713a811ad35e37418c6e1e640",
       "firstDifferentByte": 60
+    },
+    "tests/rendering3d-sett-yank.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 11395,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "6caf5ff801bcd3ece4f4c26cedd010d57183a219a7207e1e0e80b2737cfaf597",
+      "firstDifferentByte": 0
     },
     "tests/rendering3d-shop-original-skin.test.ts": {
       "previousExists": false,
@@ -4901,9 +4941,9 @@
     "tests/vfx-ltk-batch3.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 28998,
+      "currentBytes": 32416,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "1cdf1be0669d123b882c8fe1db6815773db102128026a9e766accef4e8bac5d9",
+      "currentSha256": "28711a287341c511bfa3a859be40e425662735754956ab7c77e107743f930a41",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-beam-trim.test.ts": {
@@ -5059,9 +5099,9 @@
     "tests/vfx-ltk-cue-overrides.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 23746,
+      "currentBytes": 24749,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "775b4d48e6262b9b06125cc82609a78ae3c6d36ed6470a8ddaa14360121810a9",
+      "currentSha256": "1a8689918ab1074cc6029f5a36cd4f248960f7a25c751398840825f127c0fa85",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-cue-ranks-coverage.test.ts": {
@@ -5246,6 +5286,14 @@
       "currentSha256": "4dd6abd4d9f7ed6b521d693e6cb8a3766e75ca9cdc6d485f84f4b401398cd3c6",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-hide-silent.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 3438,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "8cb1a3bf7c44ab69bde7f93239b3514eeece5441a8454d6e6e6257dff3a85a57",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-hit-cue-own-fade.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
@@ -5276,6 +5324,14 @@
       "currentBytes": 7573,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "2f0bc412659b25a01eca598bf56d1bda7948e2b219d03f8dcbf803aafd78eafa",
+      "firstDifferentByte": 0
+    },
+    "tests/vfx-ltk-jayce-ring.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 18729,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "4a2ecc34df97f8e74bc128753690f091fb97045d28e10d24261e4f8b446ff79c",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-jinx-events.test.ts": {
@@ -5369,9 +5425,9 @@
     "tests/vfx-ltk-malzahar-waves.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4901,
+      "currentBytes": 7171,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "11ea0590b2d86e1fe581d325cbbcc225b2e91bfc3ab12604e49e2abc9cb9eaf2",
+      "currentSha256": "3b55c3163b0adb3fa952dfc719e62b5764b4873c37f7772a16bcdff9271c7d6b",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-mel-barrage.test.ts": {
@@ -5715,6 +5771,22 @@
       "currentSha256": "394388e635d0e1c2fa50bb1e82076693bbe3aac1443f9d7f1fca54e876e8e33a",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-tf-cards.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 8837,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "330b818f6724b3f2c0ee1def230ab64f633a00a56aca10f7e810295ec83a9553",
+      "firstDifferentByte": 0
+    },
+    "tests/vfx-ltk-thin.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 4472,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "fbce7822519c5d4df0723a80580e8d41b0b958fcaac4c4b7d35edf1e737ce2c7",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-timeline.test.ts": {
       "previousBytes": 9657,
       "currentBytes": 27630,
@@ -5781,9 +5853,9 @@
     "tests/vfx-ltk-violet-jab.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5911,
+      "currentBytes": 6324,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "3de15b02bc832c006b4ed97e08966914bc30e7baa34c11d375ea6a82894bbe37",
+      "currentSha256": "960df640cc9019eca18cd20627440b9fad1836025a04b2744bb5e14d58a44995",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-vladimir-heal.test.ts": {
