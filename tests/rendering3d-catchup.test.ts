@@ -56,12 +56,12 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     vi.spyOn(console, 'info').mockImplementation(() => {});
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { callbacks.set(++nextId, callback); return nextId; });
     vi.stubGlobal('cancelAnimationFrame', (id: number) => callbacks.delete(id));
-    const manifest = { schemaVersion: 1, models: { ...Object.fromEntries(['toy', 'vander', 'mordekaiser', 'renata', 'singed', 'ambessa', 'jumper', 'leblanc', ...RULE_END_CHAMPIONS, ...Object.keys(SUSTAIN_INDEX), ...SUSTAIN_OVERRIDDEN, ...Object.keys(BATCH1_TIMELINES)].map(id => [id, { path: `${id}.glb` }])),
+    const manifest = { schemaVersion: 1, models: { ...Object.fromEntries(['toy', 'vander', 'selfcast', 'mordekaiser', 'renata', 'singed', 'ambessa', 'jumper', 'leblanc', ...RULE_END_CHAMPIONS, ...Object.keys(SUSTAIN_INDEX), ...SUSTAIN_OVERRIDDEN, ...Object.keys(BATCH1_TIMELINES)].map(id => [id, { path: `${id}.glb` }])),
       // Listed cast clips (overhead-follow.ts CAST_TRAVEL_CLIPS): Ambessa's chain strike, Smeech's leap on the jumper's skeleton.
       ambessa: { path: 'ambessa.glb', animations: { idle: 'idle', attack: 'attack', cast: 'tft13_ambessa_spellchain_strike', death: 'death' } },
       smeech: { path: 'smeech.glb', animations: { idle: 'idle', attack: 'attack', cast: 'spell', death: 'death' } } },
       effects: { flash: { path: 'flash.json' }, [SINGED_BUFF]: { path: 'buff.json' } },
-      actionEffects: { ...Object.fromEntries(['toy', 'vander', 'kogmaw'].map(id => [id, { attack: ['flash'], cast: ['flash'] }])), singed: { attack: ['flash'], cast: [SINGED_BUFF] } } };
+      actionEffects: { ...Object.fromEntries(['toy', 'vander', 'selfcast', 'kogmaw'].map(id => [id, { attack: ['flash'], cast: ['flash'] }])), singed: { attack: ['flash'], cast: [SINGED_BUFF] } } };
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url.endsWith('manifest.json')) return Response.json(manifest);
       if (url.endsWith('precache.json')) return Response.json({ schemaVersion: 1, files: [] });
@@ -81,7 +81,7 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
       // The systems a rule's end stops, LeBlanc's and the status champions' (their cues come from cue-overrides.ts, which wins over this index).
       ...Object.fromEntries([...Object.values(CUE_END_STOPS).flat(), ...['leblanc', ...RULE_END_CHAMPIONS, ...SUSTAIN_OVERRIDDEN].flatMap(id => CUE_OVERRIDES[id]!.map(cue => cue.system)),
         ...Object.values(SUSTAIN_INDEX).flat().map(cue => cue.system)].map(system => [system, system + '.json'])), start: 'start.json', hit: 'hit.json', flight: 'flight.json' },
-      assets: { 'synthetic.tex': 'texture.png' }, skills: { ...BATCH1_TIMELINES, vander: [start, hit], kogmaw: [start, flight, hit], leblanc: [start], ...Object.fromEntries(RULE_END_CHAMPIONS.map(id => [id, [start]])), ...SUSTAIN_INDEX, ...Object.fromEntries(SUSTAIN_OVERRIDDEN.map(id => [id, [start]])) } };
+      assets: { 'synthetic.tex': 'texture.png' }, skills: { ...BATCH1_TIMELINES, selfcast: [start, hit], kogmaw: [start, flight, hit], leblanc: [start], ...Object.fromEntries(RULE_END_CHAMPIONS.map(id => [id, [start]])), ...SUSTAIN_INDEX, ...Object.fromEntries(SUSTAIN_OVERRIDDEN.map(id => [id, [start]])) } };
     vi.doMock('../src/rendering/three-mode/asset-reader', () => ({ createAssetReader: () => ({
       readJson: async (url: string) => url.includes('/vfx-ltk/') ? url.endsWith('/index.json') ? ltkIndex : syntheticSystem()
         : ({ schemaVersion: 2, limits: { maxParticles: 5, maxDuration: 1 }, emitters: [{ kind: 'quad', texture: 'shared.png', emission: { mode: 'burst', count: 1 }, lifetime: 1 }] }),
@@ -350,6 +350,27 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(stop).toHaveBeenCalledExactlyOnceWith('a', ['68e8ca37']);
   });
 
+  it('vander: his strike\'s hit plays on his first attack after his cast, not with the cast, and only once', async () => {
+    const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'vander' }, { ...frame.pieces[0], id: 'b', team: 'enemy', x: 250 }] };
+    listener.frame({ ...board, fighting: false }); await debug().ltk.warm('vander'); await flush(); listener.frame(board);
+    const play = vi.spyOn(debug().ltk, 'play');
+    const strikes = () => play.mock.calls.filter(call => (call[4] as { skill?: string } | undefined)?.skill === 'vander-strike');
+    const attack = (tick: number) => ({ type: 'attack', tick, eventSeq: tick, attackerId: 'a', targetId: 'b' }) as unknown as DisplayCombatEvent;
+    listener.events([{ ...cast(1), targetIds: ['a'] } as DisplayCombatEvent]);
+    expect(strikes()).toEqual([]);
+    listener.events([{ type: 'abilityEffectEnded', tick: 51, eventSeq: 2, unitId: 'a', effect: 'vander-brace', targetIds: [] } as unknown as DisplayCombatEvent]);
+    listener.events([attack(52)]);
+    expect(strikes()).toEqual([['vander', 'a', ['b'], 'cast', { skill: 'vander-strike' }]]);
+    listener.events([attack(80)]);
+    expect(strikes()).toHaveLength(1);
+    // A wound-up strike: nothing on its wind-up, its hit on the launch.
+    listener.events([{ ...cast(90), targetIds: ['a'] } as DisplayCombatEvent]);
+    listener.events([{ type: 'attackWindup', tick: 140, eventSeq: 140, attackerId: 'a', targetId: 'b', launchTick: 151 } as unknown as DisplayCombatEvent]);
+    expect(strikes()).toHaveLength(1);
+    listener.events([attack(151)]);
+    expect(strikes()).toHaveLength(2);
+  });
+
   it.each([false, true])('batch 1: Lux self/ally shield uses one form and no self projectile (self=%s)', async self => {
     const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'lux' },
       { ...frame.pieces[0], id: 'b', x: 250 }] };
@@ -401,8 +422,8 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
   // Fable 11-13: a cue the timeline cannot map is played without, not the whole cast (before, the last two fell back whole):
   // with no target only the start plays; a flight from the caster to itself is left out and its landing hit plays at launch.
   it.each([
-    { champion: 'vander', targets: ['a'], converted: true, shown: ['start', 'hit'] },
-    { champion: 'vander', targets: [], converted: true, shown: ['start'] },
+    { champion: 'selfcast', targets: ['a'], converted: true, shown: ['start', 'hit'] },
+    { champion: 'selfcast', targets: [], converted: true, shown: ['start'] },
     { champion: 'kogmaw', targets: ['a'], converted: true, shown: ['start', 'hit'] },
   ])('online replay keeps self targets and plays what it can map: $champion / $targets', async ({ champion, targets, converted, shown }) => {
     // Synthetic legacy IDs have no champion-specific skill-feel trimming entries.
