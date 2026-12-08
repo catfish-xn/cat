@@ -191,6 +191,8 @@ export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 
  * (11-19 Windows hrB).
  * Hits: decorative rank, so they never take a slot from a skill or basic-attack visual; at most hitTickCap queued on one rule
  * tick across casters; a strike's hit is merged away when the same cast hit the same target under hitMergeTicks before.
+ * They also only give way (giveWay, 12-08): a hit short of room is not started (a volley's later hits are the first to go),
+ * and a running one ends for any newcomer short of room, so a volley's hits never cost another unit's attack its missile.
  * A perStrike cast's rows past its first take no system slot (runtime slotsNow), so one cast holds two slots (rocket, hit);
  * every row still needs particle room. Each rocket draws at rocketScale and rocketBrightness, thicker and brighter than the
  * exported system (Fable 11-19 picked this over the as-exported look side by side). All designed display values (Fable
@@ -1062,8 +1064,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
       brightness: HEIMER_ROCKETS.rocketBrightness,
       perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks, fan: HEIMER_ROCKET_FAN,
         tickCap: HEIMER_ROCKETS.tickCap } },
+    // Its hits only give way (TimelineCue.giveWay, Fable 12-08): short of room a later hit of the volley does not start, and
+    // any newcomer short of room ends running ones, so drawing every rocket never takes another unit's attack missile.
     { system: '07c9833a', action: 'cast', event: 'hit', delay: (HEIMER_ROCKETS.launchTicks + HEIMER_ROCKETS.flightTicks) * 0.05, duration: 1,
-      rank: 'decorative', perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks,
+      rank: 'decorative', giveWay: true, perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks,
         tickCap: HEIMER_ROCKETS.hitTickCap }, mergeTicks: HEIMER_ROCKETS.hitMergeTicks },
   ],
   // Exported to the asset index; repeated here so the R heal plays its own life (up to the index cap) and ends

@@ -5194,9 +5194,9 @@
     "tests/vfx-ltk-give-way.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5012,
+      "currentBytes": 6620,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "b1af178a32d499b85d75f1c7c2b59753fad9bdeb8587bc87bd1630f265b828d7",
+      "currentSha256": "7dbff98d85bfe000f31d8b29aebb7e080db7883419bedc632fcd3356048cfb0b",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-ground-line.test.ts": {
@@ -5217,9 +5217,9 @@
     "tests/vfx-ltk-heimer-rockets.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 6976,
+      "currentBytes": 7128,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "8799af0ba85eecd543b438e2cb83b647785c01ce6b3cdb144455176fc517ed30",
+      "currentSha256": "392741ca68cd496bf3ac5ba96156ae7920f7d264a38efd5f65a1759b12e0fd66",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-hit-cue-own-fade.test.ts": {

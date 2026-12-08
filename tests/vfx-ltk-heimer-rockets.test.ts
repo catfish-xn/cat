@@ -37,7 +37,8 @@ describe('Heimerdinger rockets (perStrike)', () => {
     // Strike 2 lands on 'b' two ticks after strike 1 did (under hitMergeTicks): merged. Strike 4 lands on 'a' ten ticks after
     // strike 0: its own hit.
     expect(hits.map(s => [s.targetId, s.strike])).toEqual([['a', 0], ['b', 1], ['c', 3], ['a', 4]]);
-    hits.forEach(hit => { close(hit.delay, heimerRocketLandTick(hit.strike!, 5) * STRIKE_TICK_SECONDS); expect(hit.curve).toBeUndefined(); expect(hit.rank).toBe('decorative'); });
+    hits.forEach(hit => { close(hit.delay, heimerRocketLandTick(hit.strike!, 5) * STRIKE_TICK_SECONDS); expect(hit.curve).toBeUndefined(); expect(hit.rank).toBe('decorative'); expect(hit.giveWay).toBe(true); });
+    expect(rockets.every(rocket => !rocket.giveWay)).toBe(true); // the rockets keep their rank: only the hits give way
     expect(rockets[0]!.rank).toBe('body');
     expect(spawns.filter(s => s.system === 'c44d51d0')).toHaveLength(1);
   });
