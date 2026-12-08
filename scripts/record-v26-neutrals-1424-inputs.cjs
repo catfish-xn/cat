@@ -19,6 +19,8 @@ async function main(){
  // Ezreal's board cell is re-picked: the nearest cell (|dcol|+|drow|, then row, col) whose battle keeps
  // the SR-C19-01 obligations, one pulse per live 20-tick interval from 60 until death with Ezreal's 6
  // and Garen's 15 pulses. All other compiled bytes and the battle seed come from the archived input.
+ // Silco jar and Caitlyn bombs landing (2026-12-08): Caitlyn's bombs land later in this fight, so the same cell (4,5)
+ // now gives Ezreal 7 and Garen 14 pulses (was 6 and 15), still one per live interval.
  const compile=a=>battle.compileBattle({...a,contentDigest:CONTENT_DIGEST},{...prior.b,contentDigest:CONTENT_DIGEST},prior.battleSeed,{battleId:prior.battleId,mirrorOfSeatId:prior.mirrorOfSeatId??undefined});
  const truePulses=r=>r.events.filter(e=>e.type==='packetDamage'&&e.outcome.context.damageType==='true');
  const intervals=(r,unitId)=>{const id=JSON.stringify(['t2','s3','unit',unitId]),deathTick=r.events.find(e=>e.type==='death'&&e.unitId===id)?.tick,paid=truePulses(r).filter(e=>e.outcome.context.targetId===id).map(e=>e.tick);
@@ -29,7 +31,7 @@ async function main(){
  const placementSearch=[];let compiled,result;
  for(const cell of cells){
   const a={...prior.a,units:prior.a.units.map(u=>u.id==='unit-42'?{...u,location:{...u.location,cell}}:u)},c=compile(a),r=battle.resolveTwoSidedBattle(c,5000);
-  const counts={ezreal:intervals(r,'unit-42'),garen:intervals(r,'unit-48')},accepted=counts.ezreal===6&&counts.garen===15;
+  const counts={ezreal:intervals(r,'unit-42'),garen:intervals(r,'unit-48')},accepted=counts.ezreal===7&&counts.garen===14;
   placementSearch.push({cell,terminalTick:r.terminal.tick,...counts,accepted});
   if(accepted){compiled=c;result=r;break;}
  }

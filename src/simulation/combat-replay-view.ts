@@ -163,6 +163,7 @@ function animationEvent(event: LedgerCombatEvent) {
     case 'attackLanded': return { ...envelope, ...pick(event, ['type', 'attackerId', 'targetId', 'hit']) };
     case 'jayceCrystal': return { ...envelope, ...pick(event, ['type', 'unitId', 'phase', 'crystal', 'count', 'cell']) };
     case 'swainAscensionExtended': return { ...envelope, ...pick(event, ['type', 'unitId', 'victimId', 'beforeUntilTick', 'untilTick']) };
+    case 'caitlynShotFired': return { ...envelope, ...pick(event, ['type', 'sourceId', 'centreId', 'landTick', 'shot']), centreCell: cellView(event.centreCell) };
     case 'abilityProjectileLaunched': return { ...envelope, ...pick(event, ['type', 'sourceId', 'targetId', 'arrivalTick', 'skill', 'ordinal', 'actionSeq', 'count']), ...(event.fromCell ? { fromCell: cellView(event.fromCell) } : {}) };
     case 'abilityProjectileLanded': return { ...envelope, ...pick(event, ['type', 'sourceId', 'targetId', 'skill', 'ordinal', 'actionSeq', 'count', 'hit']) };
     case 'abilityEffectEnded': return { ...envelope, ...pick(event, ['type', 'unitId', 'effect']), targetIds: [...event.targetIds] };

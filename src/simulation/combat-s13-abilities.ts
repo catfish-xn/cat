@@ -1,6 +1,6 @@
 import { landMelDash } from './combat-six-cost';
 import { executeSkillShot, launchShot, scheduleShot } from './ability-projectile';
-import { DARIUS_SPIN_TICKS, LUX_SELF_SHIELD_TICKS, LUX_SHIELD_FLIGHT_TICKS } from './cast-windup';
+import { CAITLYN_SHOT_FLIGHT_TICKS, CAITLYN_SHOT_LAND_TICKS, DARIUS_SPIN_TICKS, LUX_SELF_SHIELD_TICKS, LUX_SHIELD_FLIGHT_TICKS } from './cast-windup';
 import { castMadChemist, isMadChemist } from './augment-pool-batch5-r4';
 import { CAST_WINDUP_TICKS } from './cast-windup';
 import { batch2Rocket } from './augment-pool-batch2-combat';
@@ -18,7 +18,7 @@ import { GLOVES_OFF } from './content/gloves-off';
 import { hexDistance, type Board, type HexCell } from './board';
 import type { CombatOrigin, CombatTask, CombatEvent } from './combat-types';
 import { ad, amount, ap, applyStatus, byDistance, champion, compareOrigins, enemies, areaEnemies, grantShield, lowestAlly, mechanic, neighborsOf,
-  origin, path, range, sourceKey, variable, heroLive, type S13Unit } from './combat-s13-state';
+  origin, path, range, sourceKey, variable, heroLive, compareText, type S13Unit } from './combat-s13-state';
 import type { CritEligibility, DamageDelivery, DamageInput, Amount, HealRequest } from './m8/contracts';
 export interface PeriodicReference { taskKey: string; effectIndex: number; holderId: string }
 export interface PacketStatusEffect { source: import('./m8/contracts').Source; effect: Extract<import('./m8/contracts').Effect, { kind: 'apply-status' }>; ordinal: number }
@@ -222,7 +222,8 @@ export function planS13Cast(ctx: AbilityContext, unit: S13Unit, target: S13Unit,
     default: return planG2Cast(ctx, unit, target, seq);
     case 'caitlyn': {
       const total = v('TotalShots', 4), ticks = duration('RaidDuration', 5);
-      for (let n = 0; n < total; n++) addTask(unit, 'caitlyn', tick + Math.floor(n * ticks / total), null,
+      // Each shot is fired CAITLYN_SHOT_FLIGHT_TICKS before it lands, CAITLYN_SHOT_LAND_TICKS after its moment in the raid (12-08).
+      for (let n = 0; n < total; n++) addTask(unit, 'caitlyn', tick + Math.floor(n * ticks / total) + CAITLYN_SHOT_LAND_TICKS - CAITLYN_SHOT_FLIGHT_TICKS, null,
         physical('PercentAttackDamage', 'APDamage'), seq, n, total, true);
       applyStatus(unit, source, 'channel', 0, ticks, tick, events, true, '', seq); targets.push(target.id); break;
     }
@@ -279,12 +280,25 @@ export function executeTask(ctx: AbilityContext, unit: S13Unit, task: CombatTask
       applyStatus(hit, task.source, 'resistanceFlat', -shred, 1200, ctx.tick, ctx.events, false, `armor:${task.actionSeq}:${task.ordinal}`); break;
     }
     case 'caitlyn': {
-      if (opponents.length === 0) break;
-      const env = targetingEnvironment(ctx.board, ctx.units, unit, ctx.tick);
-      const centerId = chooseRandomCenter(env, ctx.draw);
-      const selected = selectAbilityTargets({ kind: 'random-enemy-center', areaOrder: 'id', radius: 1, rng: 'combat', mapping: 'word-modulo-id-sorted-count', draws: 1 }, { ...env, randomCenterId: centerId });
-      const center = ctx.units.find(u => u.id === selected.centerId)!;
-      for (const id of selected.targetIds) emit(ctx.units.find(u => u.id === id)!, task.amount, 'physical', task.ordinal * 100);
+      if (task.cell === undefined) {
+        // The shot is fired (12-08): its centre is picked now, and it lands on the cell that centre stands on,
+        // CAITLYN_SHOT_FLIGHT_TICKS later (even if Caitlyn dies meanwhile, releasedLanding).
+        if (opponents.length === 0) break;
+        const env = targetingEnvironment(ctx.board, ctx.units, unit, ctx.tick);
+        const centerId = chooseRandomCenter(env, ctx.draw);
+        const selected = selectAbilityTargets({ kind: 'random-enemy-center', areaOrder: 'id', radius: 1, rng: 'combat', mapping: 'word-modulo-id-sorted-count', draws: 1 }, { ...env, randomCenterId: centerId });
+        const center = ctx.units.find(u => u.id === selected.centerId)!, landTick = ctx.tick + CAITLYN_SHOT_FLIGHT_TICKS;
+        ctx.events.push({ type: 'caitlynShotFired', tick: ctx.tick, sourceId: unit.id, centreId: center.id, centreCell: { ...center.cell }, landTick, shot: task.ordinal });
+        unit.tasks.push({ ...task, key: JSON.stringify([unit.id, task.actionSeq, 'caitlyn', task.ordinal, 'land']), executeAtTick: landTick, targetId: center.id,
+          cell: { col: center.cell.col, row: center.cell.row }, cancellable: false });
+        break;
+      }
+      // It lands: every enemy within a hex of its cell now takes the bomb; its centre, if alive and still within that hex, also takes
+      // the headshot and the resistance cut (self-chosen, 12-08).
+      const cell = task.cell, struck = areaEnemies(unit, ctx.units).filter(u => hexDistance(cell, u.cell) <= 1).sort((a, b) => compareText(a.id, b.id));
+      for (const enemy of struck) emit(enemy, task.amount, 'physical', task.ordinal * 100);
+      const center = struck.find(u => u.id === task.targetId);
+      if (!center) break;
       emit(center, amount(unit, ctx.tick, { ad: variable(unit, 'HeadshotPercentAD') }), 'physical', task.ordinal * 100 + 1);
       applyStatus(center, task.source, 'resistanceFlat', -variable(unit, 'ResistReduction', 20), 1200, ctx.tick, ctx.events, false, `${task.actionSeq}:${task.ordinal}`); break;
     }

@@ -91,6 +91,10 @@ describe('R2 all19 old-code targeting evidence; no new M8 selector implementatio
   it('Caitlyn modulo center reads ID order, area emits ID order before extra center', () => {
     const { caster, ctx, primary } = fixture('caitlyn'); planS13Cast(ctx, caster, primary, 1);
     executeTask(ctx, caster, caster.tasks[0]);
+    // Landing (12-08): the centre is chosen when the bomb is fired; the area settles when it lands.
+    expect(ctx.packets).toEqual([]);
+    const landing = caster.tasks.find(t => t.kind === 'caitlyn' && t.cell !== undefined)!;
+    ctx.tick = landing.executeAtTick; executeTask(ctx, caster, landing);
     expect(ctx.packets.map(p => p.targetId)).toEqual(['A', 'B', 'A']);
     expect(caster.tasks[0].targetId).toBeNull();
   });
