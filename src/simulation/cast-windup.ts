@@ -61,9 +61,10 @@ export const RENNI_SLAM_AFTER_STUN_TICKS = 2;
  * on that tick still lets it go, one before does not; once let go it walks on (g2PowderMonkey / v20Powder). Renata's missiles
  * leave RENATA_MISSILE_FLIGHT_TICKS before they land.
  */
-export function releasedLanding(task: { kind: string; executeAtTick: number; source: { definitionId: string }; shot?: { arrivalTick?: number }; cell?: unknown }, tick: number): boolean {
+export function releasedLanding(task: { kind: string; executeAtTick: number; source: { definitionId: string }; shot?: { arrivalTick?: number }; cell?: unknown; cancellable?: boolean }, tick: number): boolean {
   if (task.kind === 'g2PowderMonkey' || task.kind === 'attackLanding') return true;
-  if (task.kind === 'caitlyn') return task.cell !== undefined; // a fired Air Raid bomb (its landing) lands even if she died
+  // An Air Raid bomb past its moment in the raid (committed, then fired, then landing) comes even if she died.
+  if (task.kind === 'caitlyn') return task.cell !== undefined || task.cancellable === false;
   if (task.kind === 'skillShot') return task.shot?.arrivalTick !== undefined; // a skill projectile in flight lands even if its caster died
   if (task.kind === 'g2PowderRelease') return task.executeAtTick <= tick;
   return task.kind === 'g2Landing' && task.source.definitionId === 'renata-ability' && task.executeAtTick - RENATA_MISSILE_FLIGHT_TICKS <= tick;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stepCombat, type CombatEvent, type CombatState, type CombatUnit } from '../src/simulation/combat';
 import { resolveAbility } from '../src/simulation/combat-abilities';
-import { EMPTY_RUNTIME } from '../src/simulation/combat-s13-state';
+import { EMPTY_RUNTIME, applyStatus, origin, type S13Unit } from '../src/simulation/combat-s13-state';
 import { CAITLYN_SHOT_FLIGHT_TICKS, CAITLYN_SHOT_LAND_TICKS, SILCO_JAR_LAND_TICKS } from '../src/simulation/cast-windup';
 import { hexDistance } from '../src/simulation/board';
 import { S13_COMBAT_RULES } from '../src/simulation/s13-rules';
@@ -66,6 +66,19 @@ describe("Silco's jar settles where it breaks", () => {
     expect(strikes.length).toBe(20);
     expect(strikes.every(h => h.tick >= jar.tick)).toBe(true);
   });
+  it('a monstrosity that would strike sooner waits for the jar to break', () => {
+    // With the real values the first strike is long after the jar; a short monstrosity life shows the guard itself.
+    const real = resolveAbility('silco-ability', 1);
+    if (real.kind !== 's13') throw new Error('silco is an s13 ability');
+    const ability = { ...real, variables: { ...real.variables, MinionDuration: 4000 } };
+    const start = battle([hero('silco', { ability }), dummy('e', 3, 5)], { rngState: 42 }), cast = start.tick + 1;
+    const r = run(start, 60);
+    const hits = abilityHits(r.out), jar = hits.find(h => h.raw === 100)!;
+    expect(jar.tick).toBe(cast + SILCO_JAR_LAND_TICKS);
+    const strikes = hits.filter(h => h !== jar);
+    expect(strikes.length).toBe(20);
+    expect(Math.min(...strikes.map(h => h.tick))).toBe(jar.tick);
+  });
 });
 
 describe("Caitlyn's Air Raid bombs are fired late and settle where they land", () => {
@@ -106,15 +119,49 @@ describe("Caitlyn's Air Raid bombs are fired late and settle where they land", (
     const atLanding = abilityHits(r.out).filter(h => h.tick === shot.landTick && h.target === shot.centreId);
     expect(atLanding.length).toBe(2);
   });
-  it('a shot fired before Caitlyn dies still lands; one not yet fired never comes', () => {
+  // Only the timing moved (12-08 review): a stun or her death still cancels exactly the shots whose old moment in the raid has
+  // not come; a shot past its old moment is committed and is fired and lands as scheduled.
+  const kill = (state: CombatState) => { const next = structuredClone(state); Object.assign(next.units.find(u => u.id === 'p')!, { hp: 0, alive: false }); return next; };
+  const stun = (state: CombatState) => {
+    const next = structuredClone(state);
+    const p = next.units.find(u => u.id === 'p')! as S13Unit, e = next.units.find(u => u.id === 'e')! as S13Unit;
+    applyStatus(p, origin(e), 'stun', 0, 40, next.tick, [], true);
+    return next;
+  };
+  const landTick = (start: CombatState, shot: number) => start.tick + 1 + shot * 25 + CAITLYN_SHOT_LAND_TICKS;
+  it('stunned after the raid is over, every shot still comes', () => {
+    const start = raid(), cast = start.tick + 1;
+    const r1 = run(start, 101);
+    expect(r1.state.tick).toBe(cast + 100);
+    expect(fired(r1.out).map(e => e.shot)).toEqual([0, 1, 2]);
+    const r2 = run(stun(r1.state), 60);
+    expect(fired(r2.out).map(e => e.shot)).toEqual([3]);
+    expect(abilityHits(r2.out).some(h => h.tick === landTick(start, 3))).toBe(true);
+  });
+  it('stunned mid-raid, the shots past their old moment come and the later ones do not', () => {
+    const start = raid(), cast = start.tick + 1;
+    const r1 = run(start, 31);
+    expect(r1.state.tick).toBe(cast + 30);
+    expect(fired(r1.out)).toEqual([]);
+    const r2 = run(stun(r1.state), 100);
+    expect(fired(r2.out).map(e => e.shot)).toEqual([0, 1]);
+    expect(new Set(abilityHits(r2.out).map(h => h.tick))).toEqual(new Set([landTick(start, 0), landTick(start, 1)]));
+  });
+  it("dead after a shot's old moment but before it is fired, that shot is still fired and lands; the later ones never come", () => {
+    const start = raid(), cast = start.tick + 1;
+    const r1 = run(start, 6);
+    expect(r1.state.tick).toBe(cast + 5);
+    const r2 = run(kill(r1.state), 100);
+    expect(fired(r2.out).map(e => e.shot)).toEqual([0]);
+    expect(new Set(abilityHits(r2.out).map(h => h.tick))).toEqual(new Set([landTick(start, 0)]));
+  });
+  it('dead after the first shot is fired: it and the next shot (already past its old moment) land; the last two never come', () => {
     const start = raid();
     const r1 = run(start, CAITLYN_SHOT_LAND_TICKS - CAITLYN_SHOT_FLIGHT_TICKS + 1);
-    expect(fired(r1.out)).toHaveLength(1);
-    const dead = structuredClone(r1.state);
-    Object.assign(dead.units.find(u => u.id === 'p')!, { hp: 0, alive: false });
-    const r2 = run(dead, 100);
-    expect(fired(r2.out)).toEqual([]);
-    expect(new Set(abilityHits(r2.out).map(h => h.tick))).toEqual(new Set([fired(r1.out)[0]!.landTick]));
+    expect(fired(r1.out).map(e => e.shot)).toEqual([0]);
+    const r2 = run(kill(r1.state), 100);
+    expect(fired(r2.out).map(e => e.shot)).toEqual([1]);
+    expect(new Set(abilityHits(r2.out).map(h => h.tick))).toEqual(new Set([landTick(start, 0), landTick(start, 1)]));
   });
 });
 

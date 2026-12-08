@@ -2445,9 +2445,9 @@
     },
     "tests/m8-target-order-contracts.test.ts": {
       "previousBytes": 7133,
-      "currentBytes": 7750,
+      "currentBytes": 7977,
       "previousSha256": "eb2591e228e892089e260638f845093d433d274b901da247e13c29541f84d55a",
-      "currentSha256": "09c3192a000055b28c279a31a1aac24b518e634b9c72c86c6ff37bc988646ec9",
+      "currentSha256": "0614cc42b272926291d6fac9e279f12c209d3e27eeb09df7b601b1d0a9351680",
       "firstDifferentByte": 5264
     },
     "tests/m8-u5-preview.test.ts": {
@@ -4387,9 +4387,9 @@
     "tests/silco-caitlyn-landing.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 10206,
+      "currentBytes": 13233,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "75a07c4f6d1fb374389e9e4f5c594d8219755e69fbcb5aba552492471a2296d5",
+      "currentSha256": "82b87ed9e88e16338da5510272e00a62f582c55e11c5337823ad515d50f28560",
       "firstDifferentByte": 0
     },
     "tests/sion-preparation.test.ts": {
