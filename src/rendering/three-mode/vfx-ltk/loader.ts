@@ -90,6 +90,14 @@ export interface VfxReader {
   /** Original converted LTKG/LTKS/LTKA bytes, through the host's local asset cache. */
   readBinary?(url: string): Promise<ArrayBuffer>;
 }
+/** A TimelineCue.lane as written: a side within two cells, and ease shares that fit in one flight. */
+function laneOk(lane: unknown): boolean {
+  if (typeof lane !== 'object' || lane === null) return false;
+  const { cells, out, back } = lane as { cells?: unknown; out?: unknown; back?: unknown };
+  return [cells, out, back].every(v => typeof v === 'number' && Number.isFinite(v)) && Math.abs(cells as number) <= 2
+    && (out as number) >= 0 && (back as number) >= 0 && (out as number) + (back as number) <= 1;
+}
+
 export interface PreparedVfx {
   model: ReturnType<typeof readVfxSystem>;
   drawn: readonly DrawnEmitter[];
@@ -215,6 +223,7 @@ export function parseIndex(raw: unknown): VfxIndex {
         || (cue.selfFlight !== undefined && (typeof cue.selfFlight !== 'boolean' || cue.event !== 'projectile'))
         || (cue.playOut !== undefined && (typeof cue.playOut !== 'number' || !(cue.playOut > 0) || cue.playOut > 2))
         || (cue.giveWay !== undefined && typeof cue.giveWay !== 'boolean')
+        || (cue.lane !== undefined && (cue.event !== 'projectile' || cue.curve !== undefined || cue.arc !== undefined || !laneOk(cue.lane)))
         || (cue.curve !== undefined && (cue.event !== 'projectile' || typeof cue.curve !== 'object' || cue.curve === null
           || ![(cue.curve as { control1?: unknown }).control1, (cue.curve as { control2?: unknown }).control2].every(v => Array.isArray(v) && v.length === 3
             && v.every(x => finite(x) && Math.abs(Number(x)) <= 4))))
@@ -225,11 +234,14 @@ export function parseIndex(raw: unknown): VfxIndex {
         || (cue.fadeOut !== undefined && (typeof cue.fadeOut !== 'boolean' || cue.stopAfter === undefined))
         || (cue.refresh !== undefined && (typeof cue.refresh !== 'boolean' || (cue.event !== 'cast-start' && cue.event !== 'hit')))
         || (cue.main !== undefined && typeof cue.main !== 'boolean')
+        || (cue.hideSilent !== undefined && (cue.hideSilent !== true || cue.hide === undefined))
+        || (cue.cameraPitch !== undefined && (cue.cameraPitch !== true || cue.location !== 'board'))
         || (cue.rank !== undefined && cue.rank !== 'body' && cue.rank !== 'critical' && cue.rank !== 'decorative')
         || (cue.brightness !== undefined && (!finite(cue.brightness) || Number(cue.brightness) <= 0 || Number(cue.brightness) > 4))
         || (cue.trailBrightness !== undefined && (!finite(cue.trailBrightness) || Number(cue.trailBrightness) <= 0 || Number(cue.trailBrightness) > 4))
         || (cue.perStrike !== undefined && (typeof cue.perStrike !== 'object' || cue.perStrike === null || cue.event === 'cast-start'
-          || !finite((cue.perStrike as { staggerTicks?: unknown }).staggerTicks) || !finite((cue.perStrike as { spreadTicks?: unknown }).spreadTicks)))
+          || !finite((cue.perStrike as { staggerTicks?: unknown }).staggerTicks) || !finite((cue.perStrike as { spreadTicks?: unknown }).spreadTicks)
+          || ((cue.perStrike as { plan?: unknown }).plan !== undefined && (cue.perStrike as { plan?: unknown }).plan !== true)))
         || (cue.mergeTicks !== undefined && (!finite(cue.mergeTicks) || Number(cue.mergeTicks) < 1 || (cue.perStrike === undefined && cue.everyReceipt !== true)))
         || (cue.together !== undefined && !(typeof cue.together === 'string' && /^[a-z][a-z0-9-]{0,15}$/.test(cue.together)))
         || ((cue.rowToEnd !== undefined || cue.rowSpeed !== undefined || cue.rowBeyond !== undefined) && (cue.rowSide === undefined || (cue.rowToEnd !== undefined && typeof cue.rowToEnd !== 'boolean')
@@ -243,10 +255,12 @@ export function parseIndex(raw: unknown): VfxIndex {
         || (cue.lineCells !== undefined && (cue.event !== 'projectile' || cue.rowSide !== undefined || cue.fromAbove !== undefined
           || !finite(cue.lineCells) || Number(cue.lineCells) < 0.5 || Number(cue.lineCells) > 8))
         || (cue.lineBack !== undefined && (cue.lineCells === undefined || !finite(cue.lineBack) || Number(cue.lineBack) < 0 || Number(cue.lineBack) > 2))
-        || (cue.hide !== undefined && (!Array.isArray(cue.hide) || cue.hide.length === 0 || cue.hide.length > 8 || !cue.hide.every(name => typeof name === 'string' && name.length > 0 && name.length <= 64)))
+        || (cue.hide !== undefined && (!Array.isArray(cue.hide) || cue.hide.length === 0 || cue.hide.length > 12 || !cue.hide.every(name => typeof name === 'string' && name.length > 0 && name.length <= 64)))
         || (cue.scale !== undefined && !(finite(cue.scale) && Number(cue.scale) >= 0.05 && Number(cue.scale) <= 5))
         || (cue.density !== undefined && !(finite(cue.density) && Number(cue.density) >= 0.05 && Number(cue.density) <= 1))
         || (cue.lifeTo !== undefined && !(finite(cue.lifeTo) && Number(cue.lifeTo) > 0 && Number(cue.lifeTo) <= 10))
+        || (cue.thin !== undefined && (typeof cue.thin !== 'object' || cue.thin === null || Array.isArray(cue.thin) || Object.keys(cue.thin).length === 0
+          || Object.keys(cue.thin).length > 8 || !Object.entries(cue.thin).every(([name, k]) => name.length > 0 && name.length <= 64 && finite(k) && Number(k) >= 0.05 && Number(k) <= 1)))
         || (cue.boardShift !== undefined && (cue.location !== 'board' || !finite(cue.boardShift) || Math.abs(Number(cue.boardShift)) > 8))
         // An attack's flying projectile may leave its flight out: the landing event or the default times it (withAttackFlight).
         || (cue.event === 'projectile' && (cue.travelSeconds !== undefined || cue.action !== 'attack' || cue.stationary === true)

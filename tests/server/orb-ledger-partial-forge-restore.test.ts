@@ -36,9 +36,12 @@ import { getMultiplayerRoundById } from '../../src/simulation/multiplayer-round'
  * reaches 6-2. Searched seeds 0..71 in order (non-streamed rooms, every seat) with the same premises (the 4-7 orb [item, forge]
  * [granted, carried] with its carried row, still in at 6-1's preparation, the last seat out in 6-1, the room ends there with that
  * forge forfeited): seed 71 s1 is the first from the old seed on that holds (no seed below 13 holds either).
+ * Card rules (2026-12-01 card acceptance timing; scene change only, premises and assertions unchanged): seed 71's s1 is out
+ * before 6-1. Searched seeds from 0 in order (non-streamed rooms, every seat) with the same premises: none of 0..70 holds;
+ * seed 71 s3 is the first (seeds 75 s0, 82 s3, 141 s3 and 151 s1 also hold up to 161).
  */
 const { room, clock } = makeRoom(new TwoSidedBattleResolver(), { seed: 71, combatStreaming: true });
-const seatId = 's1', mine = () => room.state.seats.find(s => s.seatId === seatId)!.match;
+const seatId = 's3' /* was 's1' */, mine = () => room.state.seats.find(s => s.seatId === seatId)!.match;
 afterAll(() => room.dispose());
 const mixedOrbs = (state: MatchState) => state.m8.loot.frozen.rounds.flatMap(r => r.orbs).map(orb => ({ orb,
   statuses: orb.entries.map(e => state.m8.loot.direct.find(d => d.dropId === e.dropId)?.status) })).filter(o => new Set(o.statuses).size > 1);
