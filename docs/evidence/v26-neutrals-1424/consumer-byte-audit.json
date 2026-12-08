@@ -899,9 +899,9 @@
     "tests/castcmp-gate-empty.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 1627,
+      "currentBytes": 2486,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "d37ddf101e2588da7f38c9d27c2b536539d77ac647bada4331355f34330b5486",
+      "currentSha256": "2edb9ffbed071516b4353f6c34e30beaa95f5225147d12c73c1e6d5a17f66f89",
       "firstDifferentByte": 0
     },
     "tests/castcmp-items.test.ts": {
@@ -3068,9 +3068,9 @@
     },
     "tests/rendering3d-catchup.test.ts": {
       "previousBytes": 25182,
-      "currentBytes": 59221,
+      "currentBytes": 59347,
       "previousSha256": "2255836a1fafe4766ebc69c57cd2c6ed11d6eb77defa8f83dc2486cd747c412c",
-      "currentSha256": "2aabb156acac8ce5433c7a8bf3463e12c6c92d1dd6d67733b32a8cc0a31a70fd",
+      "currentSha256": "ab5d4513485bba05dd03b24e4e813275295715ccb0bdeaacc427a6df12d2a5b2",
       "firstDifferentByte": 1280
     },
     "tests/rendering3d-champion-arena-scale.test.ts": {
@@ -3280,6 +3280,14 @@
       "currentBytes": 9007,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "35374ff41205f4f99893d6d4bf8750dbbb77414ac2235747e0df410ddece39e7",
+      "firstDifferentByte": 0
+    },
+    "tests/rendering3d-mordekaiser-slam.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 14284,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "4675d7ab0c3bc1911625d10358e9b26d1ebb46f87b6ec732a426e21dfc18e2c6",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-overhead-follow.test.ts": {
@@ -5465,9 +5473,9 @@
     "tests/vfx-ltk-morde-grasp.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4061,
+      "currentBytes": 4674,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "69f1f653316bffb789d605d88fc6f260f6cb8dd8d182d4c5fe9dc479fe42ae9b",
+      "currentSha256": "82744b38876940d31a5779f6c6b5e3e2a98d20b35d5a969a5a2f7ac24d49bb47",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-mundo-blast.test.ts": {
@@ -5877,9 +5885,9 @@
     "tests/vfx-ltk-windup-hits.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4243,
+      "currentBytes": 4524,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "57cfea41690c2f5580578069e7c47ef5c12038c620992d5f80cc0aef3f0286ab",
+      "currentSha256": "849c7b9fe45523b37dfcc4434da260766b17fa51d878fda45b0fe535ef686eac",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-zeri-bounce-from-bone.test.ts": {

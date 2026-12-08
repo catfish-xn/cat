@@ -198,10 +198,10 @@ describe('Mordekaiser: his empowered attacks slam the mace down (real mountRende
     listener.events(abilityHit(80)); advance(400);
     expect(shown(lease)).toBeLessThan(100); // flinched, then back to idle
   });
-  it('a plain swing is still cut by an ability\'s hit', async () => {
+  it('his plain swing is cut by an ability\'s hit once past its impact, as any unit\'s is', async () => {
     const lease = mordeModel(true); await mount(lease);
-    listener.events(attack(10)); advance(150);
-    listener.events(abilityHit(13)); advance(400);
+    listener.events(attack(10)); advance(1600); // past half of his 2.9 s swing (no known impact: half, attackProtected)
+    listener.events(abilityHit(42)); advance(400);
     expect(shown(lease)).toBeLessThan(5);
   });
   it('a stun or death still stops the slam before it lands (the action state)', () => {

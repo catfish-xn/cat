@@ -291,7 +291,8 @@ export const CAST_FINISH: Readonly<Record<string, { readonly after: string; read
 /**
  * Mordekaiser's empowered attack (batch1-events.ts: while his cast's empowered time runs, user 12-01: after his pull his
  * attacks slam the mace down instead of swinging it sideways): the rules land its damage MORDEKAISER_SLAM_HIT_TICKS after
- * the attack (L2, 12-02: where his slam clip, played at 1x, brings the mace down), mirrored here until the rules export it.
+ * the attack (L2, 12-02: where his slam clip, played at 1x, brings the mace down). A copy of the rules' value (cast-windup.ts):
+ * importing it would pull the rules into the 3D chunk; vfx-ltk-windup-hits checks the two stay equal.
  * His slam's hit and ground burst cues and the moment his slam clip's mace comes down (EMPOWERED_ATTACK_SWING) all use it.
  */
 export const MORDEKAISER_SLAM_HIT_TICKS = 16;
