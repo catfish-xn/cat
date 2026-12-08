@@ -3,7 +3,7 @@ import { stepCombat, type CombatEvent, type CombatState, type CombatUnit } from 
 import { resolveAbility } from '../src/simulation/combat-abilities';
 import { EMPTY_RUNTIME } from '../src/simulation/combat-s13-state';
 import { hexDistance } from '../src/simulation/board';
-import { JAYCE_CRYSTAL_BLASTS, JAYCE_CRYSTAL_LANDS, JAYCE_MAIN_HIT_TICKS, jayceCrystalBlastTick, jayceCrystalChainPlace, jayceCrystalLandTick } from '../src/simulation/cast-windup';
+import { JAYCE_CRYSTAL_BLASTS, JAYCE_CRYSTAL_LANDS, JAYCE_MAIN_HIT_TICKS, jayceCrystalBlastTick, jayceCrystalChainPlace, jayceCrystalGoesOffTick, jayceCrystalLandTick } from '../src/simulation/cast-windup';
 import { S13_COMBAT_RULES } from '../src/simulation/s13-rules';
 import { CONTENT_DIGEST } from '../src/simulation/content';
 import { readCompatibility, routeSaveFile } from '../src/persistence/compatibility';
@@ -110,8 +110,23 @@ describe("Jayce's crystals at 3 stars", () => {
     const landed = crystals.filter(c => c.phase === 'landed');
     expect(landed.map(c => c.crystal)).toEqual([...Array(count).keys()]);
     expect(landed.map(c => `${c.cell.col},${c.cell.row}`)).toEqual([...Array(count).keys()].map(i => i % 2 === 0 ? '3,4' : '0,0'));
-    expect(crystals.filter(c => c.phase === 'exploded').map(c => [c.crystal, c.tick - cast]))
-      .toEqual([...Array(count).keys()].map(i => [i, jayceCrystalBlastTick(jayceCrystalChainPlace(i, count))]).sort((x, y) => x[1]! - y[1]!));
+    const exploded = crystals.filter(c => c.phase === 'exploded').map(c => [c.crystal, c.tick - cast]);
+    expect(exploded).toEqual([...Array(count).keys()].map(i => [i, jayceCrystalGoesOffTick(i, count)])
+      .sort((x, y) => x[1]! - y[1]! || jayceCrystalChainPlace(x[0]!, count) - jayceCrystalChainPlace(y[0]!, count)));
+    // Past the three listed explosions every crystal goes off with the third, in one moment, each after its own landing.
+    const third = JAYCE_CRYSTAL_BLASTS[2]!;
+    for (const [crystal, at] of exploded) {
+      if (jayceCrystalChainPlace(crystal!, count) >= 2) expect(at, `crystal ${crystal}`).toBe(Math.max(third, jayceCrystalLandTick(crystal!) + 1));
+      expect(at!, `crystal ${crystal}`).toBeGreaterThan(jayceCrystalLandTick(crystal!));
+    }
+    expect(Math.max(...exploded.map(([, at]) => at!))).toBe(third);
+  });
+  it('a crystal that would land after the shared moment goes off the tick after it lands', () => {
+    // Only a crystal count far past 3 stars reaches it; the guard keeps an explosion from coming before its landing.
+    const count = 40, late = [...Array(count).keys()].filter(i => jayceCrystalLandTick(i) >= JAYCE_CRYSTAL_BLASTS[2]!);
+    expect(late.length).toBeGreaterThan(0);
+    for (const i of late) expect(jayceCrystalGoesOffTick(i, count)).toBe(jayceCrystalLandTick(i) + 1);
+    expect(jayceCrystalBlastTick(25)).toBe(JAYCE_CRYSTAL_BLASTS[2]);
   });
 });
 
@@ -120,7 +135,8 @@ describe("Jayce's crystals: files written before them", () => {
   it('the constants, the rule identifier, and the digest moved', () => {
     expect([JAYCE_CRYSTAL_LANDS, JAYCE_MAIN_HIT_TICKS, JAYCE_CRYSTAL_BLASTS]).toEqual([[11, 14, 15], 33, [35, 37, 40]]);
     // 12-01 re-pin: v1 'jayce-crystals-land-then-chain-explode-v1' -> v2 (each crystal also announced as thrown on the cast tick).
-    expect(S13_COMBAT_RULES.jayceCrystals).toBe('jayce-crystals-thrown-land-then-chain-explode-v2');
+    // 12-08: v2 -> v3 (past the third, every crystal goes off with it).
+    expect(S13_COMBAT_RULES.jayceCrystals).toBe('jayce-crystals-thrown-land-then-explode-past-third-together-v3');
     expect(CONTENT_DIGEST).not.toBe(BEFORE_DIGEST);
   });
   it('a save carrying the earlier digest is rejected as another version, cannot resume or replay, and its archive is quarantined', () => {
