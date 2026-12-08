@@ -109,6 +109,15 @@ export const GAREN_BURST_PLAY_OUT = 1;
 export const ROOT_ROOM_MOST: Readonly<Record<string, number>> = {
   '5bbccb8c': 640,
 };
+/**
+ * Systems whose runs reserve particle room nearer what they hold at most than the usual margin (a run reserves its measured
+ * peak times 1.25 for the particle budget; this is bookkeeping only: what a run draws is unchanged). Heimerdinger's rocket in
+ * flight (12-08): many fly at once and each held about a fifth less than it reserved, so a volley kept other units' attacks out
+ * for room it never used. The margin left covers its longest flights. Our own value (自定，非原版), measured on the asset.
+ */
+export const RESERVE_MARGIN: Readonly<Record<string, number>> = {
+  c8d6ee2e: 1.05,
+};
 /** Vi's landing group (s13-timelines.ts): played when the rules' slam lands (CUE_EXTRA_SKILLS 'vi-slam', batch2-bridge.ts). */
 export const VI_SLAM_SYSTEMS: readonly string[] = ['18e22631', 'd27b3044', '66c600e8', '84b969e0'];
 /** Vi's right hand's trail: from her cast until the slam lands, where batch2-bridge.ts stops it. */
