@@ -27,10 +27,11 @@ import { startOriginalUi } from './ui-original-assets';
 import { startAugmentStripSkin } from './augment-strip-skin';
 import { createOriginalStarMark } from './original-stars';
 import {
-  AmbientLight, LoopRepeat, Box3, BoxGeometry, Color, CylinderGeometry, DirectionalLight, Frustum, Group, Matrix4, Mesh, MeshStandardMaterial,
+  AmbientLight, LoopRepeat, Box3, BoxGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Frustum, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   PerspectiveCamera, Plane, Sphere, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, Sprite, SpriteMaterial, TextureLoader, Vector2, Vector3, WebGLRenderer,
-  type Material, type Object3D, type Texture,
+  type BufferGeometry, type Material, type Object3D, type Texture,
 } from 'three';
+import { DRAG_CELL_FILL, DRAG_GRID_LAYERS, dragGridAlpha, polygonBand } from './drag-grid';
 import { JAYCE_LEAP_BELOW_STAR, JAYCE_LEAP_TIMELINE, JayceLeap, LEAP_GHOST_OPACITY, LEAP_GHOST_WHITE, leapOffset } from './jayce-leap';
 import {
   ModelCache, UnitActionState, UnitAnimationMixer, readParticleMesh, assetUrl, createActionEffectResolver, hexCenter,
@@ -735,10 +736,58 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const boardOwned: { dispose(): void }[] = [];
   const ownBoard = <T extends { dispose(): void }>(resource: T): T => { boardOwned.push(resource); return resource; };
   const clearBoard = () => {
-    boardGroup.clear();
+    boardGroup.clear(); dragCells = null;
     for (const resource of boardOwned) resource.dispose();
     boardOwned.length = 0;
   };
+  /**
+   * The drag grid (drag-grid.ts): my half's hex outlines and my bench squares, built with the board and shown by
+   * `showDragGrid` at the strength `dragAlpha` (full while a piece is dragged, fading out after the drop).
+   */
+  const tileBounds: Vector3[] = [], boundsPoint = new Vector3();
+  let dragCells: ReturnType<typeof createDragLook> | null = null, dragAlpha = 0;
+  function createDragLook(hexRadius: number) {
+    const materials = DRAG_GRID_LAYERS.map(look => ({ look, material: ownBoard(new MeshBasicMaterial({
+      color: look.color, transparent: true, opacity: look.opacity, depthWrite: false, side: DoubleSide, toneMapped: false })) }));
+    /** One geometry per layer for a cell shape: `sides` corners at corner radius `corner` (edge widths keep to hexRadius). */
+    const shape = (sides: number, corner: number, start = 0) => DRAG_GRID_LAYERS.map(layer => {
+      // A layer reaching `out` past the edge grows its corner radius by out / cos(π/sides), so its edges move out by `out`.
+      const outer = corner + hexRadius * layer.out / Math.cos(Math.PI / sides);
+      return ownBoard(polygonBand(sides, outer, layer.width === null ? outer : hexRadius * (layer.width + layer.out), start));
+    });
+    const hex = shape(6, hexRadius * DRAG_CELL_FILL), squares = new Map<number, BufferGeometry[]>();
+    const cells: { kind: 'board' | 'bench'; root: Group }[] = [];
+    return {
+      materials,
+      cells,
+      /** One cell on the floor at `at` (its own floor height): a board hex, or a bench square of side `side`. */
+      cell(at: Vector3, kind: 'board' | 'bench', side = 0) {
+        let geometries = hex;
+        if (kind === 'bench') {
+          geometries = squares.get(side) ?? shape(4, side / Math.SQRT2, Math.PI / 4);
+          squares.set(side, geometries);
+        }
+        const root = new Group();
+        root.name = `render3d-drag-${kind}-cell`;
+        // Layers bottom to top, each a hair above the last, all just above the floor (the old tiles sat at 1 unit).
+        geometries.forEach((geometry, order) => {
+          const mesh = new Mesh(geometry, materials[order]!.material);
+          mesh.name = `render3d-drag-${DRAG_GRID_LAYERS[order]!.name}`;
+          mesh.position.y = 0.9 + order * 0.07; mesh.renderOrder = order; root.add(mesh);
+        });
+        root.position.copy(at);
+        boardGroup.add(root);
+        cells.push({ kind, root });
+      },
+    };
+  }
+  /** Applies `dragAlpha` to the drag grid: board cells only outside combat (a drop there needs planning), bench cells always. */
+  function showDragGrid() {
+    if (!dragCells) return;
+    for (const { look, material } of dragCells.materials) material.opacity = look.opacity * dragAlpha;
+    const fightingNow = !!lastFrame?.fighting;
+    for (const { kind, root } of dragCells.cells) root.visible = dragAlpha > 0 && (kind === 'bench' || !fightingNow);
+  }
   const buildBoard = (frame: BoardFrame) => {
     lastFrame = frame;
     arena?.place(frame);
@@ -750,16 +799,25 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     benchSlots = overlay && boardEntry ? arenaBench(boardEntry.alignment, frame) : null;
     clearBoard();
     const tile = ownBoard(new CylinderGeometry(frame.hexRadius * 0.95, frame.hexRadius * 0.95, 6, 6)); // six segments start at +z: pointy-top
-    // Over the arena the tiles only mark the cells (thin, translucent, above its floor); without it they are the board.
+    // Over the arena the cells are not drawn until a piece is dragged (drag-grid.ts); only the sacrifice cell keeps its
+    // faint mark. Without the arena the tiles are the board.
     const tileLook = (color: string) => overlay
       ? { color, roughness: 0.85, transparent: true, opacity: 0.22, depthWrite: false } : { color, roughness: 0.85 };
     const own0 = ownBoard(new MeshStandardMaterial(tileLook('#2d5c7a')));
     const foe = ownBoard(new MeshStandardMaterial(tileLook('#5a3a48')));
     const mutation = ownBoard(new MeshStandardMaterial(tileLook(MUTATION_CELL_COLOR)));
     const grid = { rows: frame.rows, columns: frame.columns, radius: frame.hexRadius, origin: frame.origin };
+    const dragLook = overlay ? createDragLook(frame.hexRadius) : null;
     for (let row = 0; row < frame.rows; row++) for (let col = 0; col < frame.columns; col++) {
-      const mesh = new Mesh(tile, isMutationCell({ col, row }, marker, true) ? mutation : row < frame.rows / 2 ? foe : own0);
-      mesh.position.copy(hexCenter({ col, row }, grid)).setY(overlay ? 1 : -3);
+      const center = hexCenter({ col, row }, grid), sacrifice = isMutationCell({ col, row }, marker, true);
+      if (overlay) {
+        // The camera framing still counts every cell, as when the faint tiles were always drawn.
+        tileBounds.push(center.clone());
+        if (row >= frame.rows / 2) dragLook!.cell(center, 'board');
+        if (!sacrifice) continue;
+      }
+      const mesh = new Mesh(tile, sacrifice ? mutation : row < frame.rows / 2 ? foe : own0);
+      mesh.position.copy(center).setY(overlay ? 1 : -3);
       if (overlay) mesh.scale.y = 0.2;
       boardGroup.add(mesh);
     }
@@ -780,17 +838,22 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         cross.position.set(p.x,p.y+3,p.z);cross.rotation.y=turn;boardGroup.add(cross);
       }
     }
-    // Over the arena's own bench cells: a faint square per cell (as the hexes above are marked), sized to the cell spacing.
-    if (benchSlots && benchSlots.length > 1) {
-      const side = Math.hypot(benchSlots[1]!.x - benchSlots[0]!.x, benchSlots[1]!.z - benchSlots[0]!.z) * BENCH_CELL_FILL;
-      const square = ownBoard(new BoxGeometry(side, 1.2, side)), squareMaterial = ownBoard(new MeshStandardMaterial(tileLook('#2d5c7a')));
-      for (const point of benchSlots) {
-        const mesh = new Mesh(square, squareMaterial);
-        mesh.position.set(point.x, point.y + 1, point.z);
-        boardGroup.add(mesh);
-      }
+    // Over the arena's own bench cells: a square outline per cell while dragging (as the hexes above), sized to the cell spacing.
+    let benchSide = 0;
+    if (benchSlots && benchSlots.length > 1 && dragLook) {
+      benchSide = Math.hypot(benchSlots[1]!.x - benchSlots[0]!.x, benchSlots[1]!.z - benchSlots[0]!.z) * BENCH_CELL_FILL;
+      for (const point of benchSlots) dragLook.cell(new Vector3(point.x, point.y, point.z), 'bench', benchSide);
     }
+    dragCells = dragLook;
+    showDragGrid();
     boardBox.setFromObject(boardGroup);
+    // The bounds the always-drawn faint tiles and bench squares had (0.95 r hexes and side² squares, 0.4–1.6 up).
+    const tileHalf = { x: frame.hexRadius * 0.95 * Math.sqrt(3) / 2, z: frame.hexRadius * 0.95 };
+    for (const center of tileBounds) for (const y of [0.4, 1.6]) for (const sx of [-1, 1]) for (const sz of [-1, 1])
+      boardBox.expandByPoint(boundsPoint.set(center.x + sx * tileHalf.x, y, center.z + sz * tileHalf.z));
+    if (benchSide > 0) for (const point of benchSlots ?? []) for (const y of [0.4, 1.6]) for (const sx of [-1, 1]) for (const sz of [-1, 1])
+      boardBox.expandByPoint(boundsPoint.set(point.x + sx * benchSide / 2, point.y + y, point.z + sz * benchSide / 2));
+    tileBounds.length = 0;
     // Same camera framing with or without the arena: the bench still counts when its boxes are not drawn.
     for (const point of overlay ? frame.bench : []) boardBox.expandByPoint(new Vector3(point.x, 0, point.y));
     for (const point of benchSlots ?? []) boardBox.expandByPoint(point);
@@ -2377,6 +2440,9 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (!fighting && now - sweptAt >= SWEEP_MS) { sweptAt = now; retention?.sweep(); effects?.sweep(); models.reader?.trim?.(); }
     const seconds = Math.min(Math.max((now - last) / 1000, 0), 0.25);
     last = now;
+    // The drag grid: on while my piece is dragged (either input), fading out after the drop.
+    const nextDragAlpha = dragGridAlpha(dragAlpha, showingOwnBoard && !!(dragging || lastFrame?.dragging), seconds);
+    if (nextDragAlpha !== dragAlpha || dragAlpha > 0) { dragAlpha = nextDragAlpha; showDragGrid(); }
     portal.advance(seconds, arrivalsEnabled());
     if (!matchShown) starUps.clear();
     starUps.update(seconds);
