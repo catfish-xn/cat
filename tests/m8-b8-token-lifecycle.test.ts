@@ -381,6 +381,18 @@ describe('B8 real BoardScene reward-token lifecycle (display mocks, no browser c
 
 
 describe('BoardScene online interest feed', () => {
+  it('hands the 3D view each unit\'s control as computed for the shown combat: a knock-up with its seconds left, a stun without', () => {
+    const scene = makeScene();
+    scene.tokens.clear(); scene.views.clear();
+    for (const id of ['up', 'stunned']) scene.tokens.set(id, new display.Token(`unit:${id}`, 100, 200).setData('definitionId', 'unit').setData('team', 'enemy').setData('starLevel', 2));
+    Object.defineProperty(scene.session, 'combatView', { configurable: true, get: () => ({ combatId: 'c1', units: [] }) });
+    (scene as unknown as { controls: Map<string, object> }).controls.set('up', { control: 'airborne', controlSeconds: 0.4 });
+    (scene as unknown as { controls: Map<string, object> }).controls.set('stunned', { control: 'stun' });
+    const frame = scene.boardFrame();
+    const piece = (id: string) => frame.pieces.find(entry => entry.id === id)!;
+    expect(piece('up')).toMatchObject({ control: 'airborne', controlSeconds: 0.4 });
+    expect(piece('stunned').control).toBe('stun'); expect(piece('stunned').controlSeconds).toBeUndefined();
+  });
   it('publishes the real selection and keeps optional piece metadata unchanged for the 3D view', () => {
     const scene = makeScene();
     scene.tokens.clear(); scene.views.clear();

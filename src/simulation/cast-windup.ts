@@ -2,9 +2,10 @@
  * User-approved 2026-11-15 (timing only, no numbers changed; Fable reviews each hero's timeline against the original):
  * these skills land a few ticks after the cast, as the original's first damage or heal number does. The values are fitted
  * (not original data). What is chosen on the cast (targets, amounts) stays on the cast; what lands, lands then.
- * See docs/S13_RULES_GAP.md (技能生效前摇对齐).
+ * See docs/S13_RULES_GAP.md (技能生效前摇对齐). Ekko (12-01): 自定，非原版 (matched to his afterimages' whole animation on our side;
+ * no reliable official reading); to be re-checked.
  */
-export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 6, tristana: 12, renata: 17 } as const);
+export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 6, tristana: 12, renata: 17, ekko: 16 } as const);
 
 /**
  * Wind-up batch 2 (user-approved 2026-11-15 authorization, timing only; fitted, not original data): Smeech's stabs land one
@@ -61,10 +62,16 @@ export const RENNI_SLAM_AFTER_STUN_TICKS = 2;
  * on that tick still lets it go, one before does not; once let go it walks on (g2PowderMonkey / v20Powder). Renata's missiles
  * leave RENATA_MISSILE_FLIGHT_TICKS before they land.
  */
-export function releasedLanding(task: { kind: string; executeAtTick: number; source: { definitionId: string }; shot?: { arrivalTick?: number } }, tick: number): boolean {
+export function releasedLanding(task: { kind: string; executeAtTick: number; ordinal?: number; source: { definitionId: string }; shot?: { arrivalTick?: number } }, tick: number): boolean {
   if (task.kind === 'g2PowderMonkey' || task.kind === 'attackLanding') return true;
   if (task.kind === 'skillShot') return task.shot?.arrivalTick !== undefined; // a skill projectile in flight lands even if its caster died
   if (task.kind === 'g2PowderRelease') return task.executeAtTick <= tick;
+  // Nami's wave: released NAMI_WAVE.releaseTicks after the cast, i.e. (firstHitTicks - releaseTicks) + ordinal × bounceTicks before
+  // its n-th landing.
+  if (task.kind === 'g2Landing' && task.source.definitionId === 'zoe-ability')
+    return task.executeAtTick - zoeStarHitTicks(task.ordinal ?? 0) + ZOE_STAR.releaseTicks <= tick;
+  if (task.kind === 'g2Landing' && task.source.definitionId === 'nami-ability')
+    return task.executeAtTick - (NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks) - (task.ordinal ?? 0) * NAMI_WAVE.bounceTicks <= tick;
   return task.kind === 'g2Landing' && task.source.definitionId === 'renata-ability' && task.executeAtTick - RENATA_MISSILE_FLIGHT_TICKS <= tick;
 }
 
@@ -95,10 +102,12 @@ export const MADDIE_SHOT_TICKS_PER_HEX = 2, MADDIE_SHOT_MIN_TICKS = 4;
 export function maddieShotFlightTicks(hexes: number): number { return Math.max(MADDIE_SHOT_MIN_TICKS, hexes * MADDIE_SHOT_TICKS_PER_HEX); }
 /**
  * Heimerdinger's rockets (the rules' copy of the render's HEIMER_ROCKETS timing in cue-overrides.ts; a test keeps the two
- * equal): the k-th of n leaves launchTicks plus its stagger after the cast and lands flightTicks later. Designed display
- * values (Fable 11-19), not original data.
+ * equal): the k-th of n leaves launchTicks plus its stagger after the cast and lands flightTicks later. Fitted (12-01, Fable)
+ * to one official-server sample read at 30 fps in a crowded fight (first rocket out about 0.1 s after the mana bar empties,
+ * the last gone about 1.45 s after it; single rockets not trackable), not original data; see docs/S13_RULES_GAP.md
+ * (黑默丁格火箭时刻). The volley leaves over at most spreadTicks.
  */
-export const HEIMER_ROCKET_TIMING = Object.freeze({ launchTicks: 4, flightTicks: 10, staggerTicks: 1, spreadTicks: 9 } as const);
+export const HEIMER_ROCKET_TIMING = Object.freeze({ launchTicks: 2, flightTicks: 17, staggerTicks: 2.5, spreadTicks: 10 } as const);
 export function heimerRocketLaunchTick(k: number, n: number): number {
   const t = HEIMER_ROCKET_TIMING;
   return t.launchTicks + (n <= 1 || k <= 0 ? 0 : Math.round(k * Math.min(t.staggerTicks, t.spreadTicks / (n - 1))));
@@ -192,13 +201,75 @@ export function rangedAttackWindupTicks(championId: string, intervalTicks: numbe
  * (G23_POLICY.highRoller.slotTicks after the cast); the punch's damage, knock-back, leap, area damage and stun settle on that
  * tick. Aligned to original footage frame by frame (one sample; see docs/S13_RULES_GAP.md 塞薇卡重拳). */
 export const SEVIKA_PUNCH_HIT_TICKS = 20;
+/** Sevika's flamethrower (12-01, Fable, authorization ②, timing only): its first burst of damage lands SEVIKA_FLAME_FIRST_TICKS
+ * after her slot machine stops; the later bursts keep their spacing from it. Read on one official-server sample (2★, 60 fps: the
+ * first flame damage number shows with the first fire about 1.87 s after the mana bar empties), not original data. */
+export const SEVIKA_FLAME_FIRST_TICKS = 12;
 
 /** Cassiopeia's main bolt (11-24, authorization ②, timing only): it leaves CASSIOPEIA_BOLT_LAUNCH_TICKS after her cast (measured
  * on official footage, not original data) and settles where it lands, flying CASSIOPEIA_BOLT_TICKS_PER_HEX a hex to the target
  * (its speed from the skill data, rounded to ticks; see docs/S13_RULES_GAP.md 卡西奥佩娅主弹). */
 export const CASSIOPEIA_BOLT_LAUNCH_TICKS = 10, CASSIOPEIA_BOLT_TICKS_PER_HEX = 2;
+/**
+ * Swain's back-row crows (12-01, Fable; executing the 11-19 approved reading that skill projectiles settle where they land):
+ * the crows on his target leave SWAIN_CROW_TICKS.launch after the cast and land SWAIN_CROW_TICKS.flight later, where the
+ * target's damage settles. From there one crow flies on to each nearby enemy taken on the cast, swainCrowOnwardTicks(hexes
+ * from the target to it) later, where that enemy's damage settles. The renderer draws the crows from these launch and landing
+ * events and keeps no timing of its own. Provisional display timing, not original data: there is no qualified official
+ * back-row footage yet.
+ */
+export const SWAIN_CROW_TICKS = Object.freeze({ launch: 4, flight: 8 } as const);
+export const SWAIN_CROW_BOUNCE = Object.freeze({ perCell: 3, minTicks: 2, maxTicks: 8 } as const);
+export function swainCrowOnwardTicks(hexes: number): number {
+  return Math.min(SWAIN_CROW_BOUNCE.maxTicks, Math.max(SWAIN_CROW_BOUNCE.minTicks, Math.ceil(hexes * SWAIN_CROW_BOUNCE.perCell)));
+}
 export const cassiopeiaBoltFlightTicks = (hexes: number): number => Math.max(1, Math.ceil(hexes * CASSIOPEIA_BOLT_TICKS_PER_HEX));
 
 /** Steb's heal (11-24, authorization ②, timing only): it lands STEB_HEAL_TICKS after his cast; his strike stays on the cast
  * (measured on official footage, not original data; see docs/S13_RULES_GAP.md 斯特卜治疗). */
 export const STEB_HEAL_TICKS = 5;
+/**
+ * Viktor's storm (12-01, Fable, authorization ②, timing only): it forms this many ticks after his cast, and only then knocks every
+ * enemy up for StunSeconds and settles when that ends. Fitted to one official-server sample (1★, 24 fps: the pillars and damage
+ * numbers come about 2.6 s after the mana bar empties, later than ours did), not original data; the same lead is used at every
+ * star level (inferred).
+ */
+export const VIKTOR_STORM_FORM_TICKS = 13;
+/**
+ * Nami's wave (12-01, user via the coordinator: it bounces one enemy after another, as the 14.24 description says): it leaves
+ * NAMI_WAVE.releaseTicks after her cast, lands on her target NAMI_WAVE.firstHitTicks after the cast and on each next enemy
+ * NAMI_WAVE.bounceTicks after the one before; each enemy's damage settles where the wave lands on it. Once it has left it
+ * lands even if she dies (releasedLanding). 量自正式服画面，非原版数据 (one 1★ sample; the bounce spacing is the mean of three
+ * readings, one of them of low confidence); to be re-checked.
+ */
+export const NAMI_WAVE = Object.freeze({ releaseTicks: 8, firstHitTicks: 16, bounceTicks: 8 } as const);
+/**
+ * Zoe's star (12-01, user via the coordinator: it bounces to the farthest enemy and back, as the 14.24 description says): it lands
+ * on her target ZOE_STAR.firstHitTicks after her cast; each repeat lands on its far enemy outTicks after the hit before it and
+ * back on her target backTicks after that; each hit settles where the star lands. 量自正式服画面，非原版数据 (official-server 1★
+ * footage read frame by frame from the mana bar's clear: the throw, the first hit and the next two; the star leaves her hand at
+ * releaseTicks); to be re-checked.
+ */
+export const ZOE_STAR = Object.freeze({ releaseTicks: 9, firstHitTicks: 13, outTicks: 7, backTicks: 5 } as const);
+/** Ticks from Zoe's cast to her star's n-th hit (0: her target; then far enemy, her target, ...). Once thrown (releaseTicks) the
+ * star lands every hit even if she dies (releasedLanding). */
+export function zoeStarHitTicks(n: number): number {
+  return ZOE_STAR.firstHitTicks + Math.ceil(n / 2) * ZOE_STAR.outTicks + Math.floor(n / 2) * ZOE_STAR.backTicks;
+}
+/**
+ * Akali's dash back (12-01, user acceptance via the coordinator; the 14.24 description: she throws the shuriken, dashes away, and
+ * after a short delay dashes back at the target): the second strike lands AKALI_DASH_HIT_TICKS after her cast; the shuriken and
+ * the mark stay on the cast. 量自正式服画面，非原版数据 (one 1★ sample; its official server is attested only by side evidence);
+ * to be re-checked. Her position does not change.
+ */
+export const AKALI_DASH_HIT_TICKS = 17;
+/**
+ * Melee strikes that land a while after the attack starts (12-01, user acceptance via the coordinator; timing only), through the
+ * same attack wind-up as ranged attacks (cancelled the same way; never more than half the current attack interval, so the attack
+ * rate is unchanged): Vander's strike after his brace lands VANDER_STRIKE_HIT_TICKS after it starts (量自正式服画面，非原版数据: one
+ * 1★ sample, its official server attested only by side evidence, lift-off to the first damage number), and Mordekaiser's
+ * empowered slam MORDEKAISER_SLAM_HIT_TICKS after it starts (自定，非原版: the mace landing with the number is seen on official
+ * footage; the whole swing's length is worked out from our own animation at its natural speed). Provisional; to be re-checked.
+ */
+export const VANDER_STRIKE_HIT_TICKS = 11, MORDEKAISER_SLAM_HIT_TICKS = 16;
+export function meleeStrikeWindupTicks(ticks: number, intervalTicks: number): number { return Math.max(0, Math.min(ticks, Math.floor(intervalTicks / 2))); }

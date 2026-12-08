@@ -3,13 +3,16 @@ import type { DisplayCombatEvent } from '../../../presentation/combat-display';
 import type { BoardFrame } from '../../board-feed';
 import type { LtkPlayOptions } from './runtime';
 import type { TimelineVariant, WorldPoint } from './timeline';
-import { CUE_RULE_STOPS, VI_HAND_TRAIL } from './cue-overrides';
-import { jayceSkill } from './champions/jayce';
+import { CUE_RULE_STOPS, VI_HAND_TRAIL, VIKTOR_FIELD_DELAY, VIKTOR_FIELD_OWN_SECONDS, VIKTOR_STORM_SECONDS, VIOLET_JABS, viktorFieldEnd } from './cue-overrides';
+import { JAYCE_RING_SKILL, jayceCrystalLandTick, jayceSkill } from './champions/jayce';
+import { JAYCE_RING_STAR, jayceRingPlan } from './jayce-ring';
 import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, JINX_ROCKET_LAUNCH_TICKS, jinxRocketTimes } from './champions/jinx';
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
 import { melSkill } from './champions/mel';
+/** The rules' marker of Sevika's thrown punch: it names the tick her fist lands (arrivalTick). */
+const SEVIKA_PUNCH_THROWN = 'sevika-punch-thrown';
 
-interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean; team?: 'player' | 'enemy' }
+interface Unit { definitionId: string; form: 'front' | 'back'; starLevel: number; alive: boolean; disposed?: boolean; team?: 'player' | 'enemy'; root?: { readonly position: { readonly x: number; readonly y: number; readonly z: number } } }
 type Cast = Extract<DisplayCombatEvent, { type: 'cast' }>;
 type Outcome = Extract<DisplayCombatEvent, { type: 'castOutcome' }>;
 interface Host {
@@ -30,6 +33,17 @@ export function batch2BoardPoint(frame: ReturnType<Host['board']>): WorldPoint |
   return batch2CellPoint(frame, { row: Math.floor((frame.rows - 1) / 2), col: Math.floor((frame.columns - 1) / 2) });
 }
 /** A board cell's centre on the ground, as the board lays pieces out (odd rows half a cell right). */
+/**
+ * The cells of the crystals the rules threw on a Jayce cast, in crystal order (jayceCrystal 'thrown' among the cast's own
+ * events): one a crystal, or none when the rules did not announce them all (no ring is better than a part of one).
+ */
+export function jayceThrown(events: readonly DisplayCombatEvent[], source: string): { row: number; col: number }[] {
+  const thrown = events.flatMap(event => event.type === 'jayceCrystal' && (event.phase as string) === 'thrown' && event.unitId === source ? [event] : []);
+  const count = thrown[0]?.count ?? 0, cells: { row: number; col: number }[] = [];
+  for (const event of thrown) if (event.count === count && event.crystal >= 0 && event.crystal < count) cells[event.crystal] = { row: event.cell.row, col: event.cell.col };
+  return count > 0 && thrown.length === count && Array.from({ length: count }, (_, k) => k).every(k => cells[k]) ? cells : [];
+}
+
 export function batch2CellPoint(frame: ReturnType<Host['board']>, cell: { readonly row: number; readonly col: number }): WorldPoint | undefined {
   if (!frame) return;
   return [frame.origin.x + Math.sqrt(3) * frame.hexRadius * (cell.col + (cell.row % 2) / 2), 0, frame.origin.y + frame.hexRadius * 1.5 * cell.row];
@@ -77,11 +91,16 @@ export function createBatch2VfxBridge(host: Host) {
   // Vi casters' grabbed target (the cast's first target), for her slam; and the tick each slam was drawn on (one per tick).
   const viTargets = new Map<string, string>();
   const viSlamTicks = new Map<string, number>();
+  // Violet casters: the packets of their latest cast seen so far (its first VIOLET_JABS damage packets are its jabs, the next
+  // its uppercut).
+  const violetJabs = new Map<string, number>();
   // Jinx casters' cells at their latest cast (cast.completionCell): where her rocket is drawn leaving from.
   const jinxCells = new Map<string, Cell>();
   // Where each Jinx rocket explodes, by `<jinx>:<landing tick>`: the rules' 'jinx-rocket-epicenter' marker, which comes on its
   // launch tick (read in begin(), so the launch already knows it) and is kept until the rocket lands.
   const rocketCells = new Map<string, Cell>();
+  // Sevika's punch: the target of her latest cast, by caster, for the hits her fist's landing plays on.
+  const punchTargets = new Map<string, string>();
   // Warwicks whose frenzy runs (the rules' bloodFrenzyChanged), with the frenzied attacks drawn so far: their strikes take turns.
   const frenzied = new Map<string, number>();
   // The timeline variant of the attack being played (Warwick's frenzy strikes); only attack plays carry it.
@@ -135,6 +154,7 @@ export function createBatch2VfxBridge(host: Host) {
         const outcome = cast && outcomes.get(`${source}:${cast.actionSeq}`);
         const skill = outcome?.castVariant && sevikaSkill(outcome.castVariant.move, outcome.outcome);
         if (!skill) return false; // Never guess a random move from the cast count.
+        if (targets[0] !== undefined) punchTargets.set(source, targets[0]); else punchTargets.delete(source);
         const channel = outcome!.castVariant!.move === 'flamethrower' ? outcome!.castVariant!.channelTicks : 0;
         // The rolled spell and its mod land when the slot machine stops, as the rules do.
         const handled = play(champion, source, targets, skill, 'cast', false, channel > 0 ? channel * .05 : undefined, false, SEVIKA_SLOT_SECONDS);
@@ -144,7 +164,15 @@ export function createBatch2VfxBridge(host: Host) {
         return handled;
       }
       if (champion === 'jayce') {
-        const handled = play(champion, source, targets, jayceSkill(unit.form), action);
+        // His 3-star back-row cast: the gate ring throws the crystals the rules announced on this cast's tick (jayceCrystal
+        // 'thrown', each with the cell it lands on; jayce-ring.ts). Without them or the board his cast plays as at other stars.
+        const frame = host.board(), at = host.unit(source)?.root?.position;
+        const thrown = action === 'cast' && cast ? jayceThrown(consequences.get(`${source}:${cast.actionSeq}`) ?? [], source) : [];
+        const ring = unit.form === 'back' && unit.starLevel >= JAYCE_RING_STAR && frame && thrown.length
+          ? jayceRingPlan(frame, thrown.map(cell => batch2CellPoint(frame, cell)!), k => jayceCrystalLandTick(k) * 0.05, at ? [at.x, at.y, at.z] : undefined) : undefined;
+        const handled = ring
+          ? host.play(champion, source, cast!.targetIds, action, { skill: JAYCE_RING_SKILL, board: batch2BoardPoint(frame), strikePlan: ring })
+          : play(champion, source, targets, jayceSkill(unit.form), action);
         if (action === 'cast' && cast) {
           const effects = consequences.get(`${source}:${cast.actionSeq}`) ?? [];
           // The action slice is bounded by the next attack/cast. These are actual
@@ -179,11 +207,26 @@ export function createBatch2VfxBridge(host: Host) {
         if (event.type === 'attackLanded' && event.hit)
           host.play('gangplank', event.attackerId, [event.targetId], 'passive', { skill: 'gangplank-ranged-land', board: batch2BoardPoint(host.board()) });
       }
+      // Cassiopeia (rules 'cassiopeia-bolt'): her comet leaves on the rules' launch and flies their flight, arrivalTick − tick
+      // at 50 ms a tick; its hit plays on a landing that hit (one whose target died in flight lands on nothing).
+      if (current && (event.type === 'abilityProjectileLaunched' || event.type === 'abilityProjectileLanded') && event.skill === 'cassiopeia-bolt') {
+        if (event.type === 'abilityProjectileLaunched')
+          host.play('cassiopeia', event.sourceId, [event.targetId], 'passive', { skill: 'cassiopeia-bolt', board: batch2BoardPoint(host.board()), flightSeconds: Math.max(0, event.arrivalTick - event.tick) * 0.05 });
+        else if (event.hit) host.play('cassiopeia', event.sourceId, [event.targetId], 'passive', { skill: 'cassiopeia-bolt-hit', board: batch2BoardPoint(host.board()) });
+      }
       // Catch-up still observes every cast and landing in order, even when its
       // warning/impact is too old to play. State must not depend on action().
       if (event.type === 'cast') {
         const unit = host.unit(event.sourceId);
-        if (unit?.definitionId === 'viktor') storms.set(event.sourceId, { tick: event.tick, targets: event.targetIds, star: unit.starLevel });
+        if (unit?.definitionId === 'viktor') {
+          storms.set(event.sourceId, { tick: event.tick, targets: event.targetIds, star: unit.starLevel });
+          // His storm field on the board, a moment after the cast (cue-overrides.ts VIKTOR_FIELD_DELAY), through the storm.
+          // A storm longer than the field's own length holds it to the storm's end (viktorFieldEnd); the 3-star field runs its
+          // own long length to its storm's end (VIKTOR_FIELD_3STAR_SECONDS), or the strike ends it first.
+          const star = Math.min(3, Math.max(1, unit.starLevel)) as 1 | 2 | 3, end = viktorFieldEnd(VIKTOR_STORM_SECONDS[star]);
+          const held = star < 3 && end > VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS ? end : undefined;
+          if (current) play('viktor', event.sourceId, [], star >= 3 ? 'viktor-field-3star' : 'viktor-field', 'cast', false, held, true);
+        }
       }
       if (event.type === 'packetDamage') {
         const storm = storms.get(event.sourceId);
@@ -243,7 +286,37 @@ export function createBatch2VfxBridge(host: Host) {
       const viSlam = event.type === 'packetDamage' && event.sourceKind === 'ability' && event.delivery === 'ability-direct' && event.definitionId === 'vi-ability'
         && host.unit(event.sourceId)?.definitionId === 'vi' && viSlamTicks.get(event.sourceId) !== event.tick;
       if (viSlam) viSlamTicks.set(event.sourceId, event.tick);
+      // Violet's jabs and uppercut land (combat-g2.ts g2Landing): her cast's first VIOLET_JABS packets, then one more, counted
+      // in catch-up too.
+      if (event.type === 'cast' && host.unit(event.sourceId)?.definitionId === 'violet') violetJabs.set(event.sourceId, 0);
+      const jabs = event.type === 'packetDamage' && event.sourceKind === 'ability' && event.delivery === 'ability-direct'
+        && event.definitionId === 'violet-ability' ? violetJabs.get(event.sourceId) : undefined;
+      const violetJab = jabs !== undefined && jabs < VIOLET_JABS, violetUppercut = jabs === VIOLET_JABS;
+      // After its jabs, the cast's next packet is its uppercut; later ones (another source's hit) draw nothing.
+      if (violetJab || violetUppercut) violetJabs.set((event as { sourceId: string }).sourceId, jabs! + 1);
       if (!current) return;
+      // Swain's back-row crows (rules 'swain-crow' / 'swain-crow-onward'): each crow flies the rules' flight (arrivalTick − tick,
+      // 50 ms a tick) and outlives Swain, as the rules' crow does; an onward crow leaves the cell the rules fly it on from
+      // (fromCell: where his target stood, alive or not). Each hit plays as its crow lands on a target still there.
+      if ((event.type === 'abilityProjectileLaunched' || event.type === 'abilityProjectileLanded')
+        && (event.skill === 'swain-crow' || event.skill === 'swain-crow-onward')) {
+        if (event.type === 'abilityProjectileLanded') { if (event.hit) play('swain', event.sourceId, [event.targetId], 'swain-crow-hit', 'cast', true); }
+        else {
+          const fromCell = event.skill === 'swain-crow-onward' ? event.fromCell : undefined;
+          const fromPoint = fromCell ? batch2CellPoint(host.board(), fromCell) : undefined;
+          if (event.skill === 'swain-crow' || fromPoint)
+            host.play('swain', event.sourceId, [event.targetId], 'cast', { skill: event.skill, board: batch2BoardPoint(host.board()), snapshotTargets: true,
+              outlivesSource: true, flightSeconds: Math.max(0, event.arrivalTick - event.tick) * 0.05, ...(fromPoint ? { fromPoint } : {}) });
+        }
+      }
+      // Sevika's punch (rules 'sevika-punch-thrown'): its hits play on her cast's target when the rules land the fist (the
+      // marker's arrival tick), where the punch's damage settles; a target dead by then gets them where it stood.
+      if (event.type === 'abilityMarker' && (event.marker as string) === SEVIKA_PUNCH_THROWN) {
+        const target = punchTargets.get(event.unitId);
+        if (target !== undefined) play('sevika', event.unitId, [target], 'sevika-punch-hit', 'cast', true, undefined, false, Math.max(0, event.arrivalTick - event.tick) * 0.05);
+      }
+      if (violetJab && event.type === 'packetDamage' && event.hit) play('violet', event.sourceId, [event.targetId], 'violet-jab', 'cast', true);
+      if (violetUppercut && event.type === 'packetDamage' && event.hit) play('violet', event.sourceId, [event.targetId], 'violet-uppercut', 'cast', true);
       if (melDash) play('mel', event.unitId, [], 'mel-dash');
       if (melBolt) {
         const record = melCasts.get(event.sourceId)?.get(event.actionSeq), third = record?.third === true;
@@ -310,7 +383,7 @@ export function createBatch2VfxBridge(host: Host) {
       }
     },
     save(battleId: string) { return play('mel', `@mel-save:${battleId}`, [], 'mel-save'); },
-    clear() { outcomes.clear(); consequences.clear(); attacks.clear(); storms.clear(); frenzied.clear(); melCasts.clear(); melDashing.clear(); viTargets.clear(); viSlamTicks.clear(); jinxCells.clear(); rocketCells.clear(); },
+    clear() { outcomes.clear(); consequences.clear(); attacks.clear(); storms.clear(); frenzied.clear(); melCasts.clear(); melDashing.clear(); viTargets.clear(); viSlamTicks.clear(); violetJabs.clear(); jinxCells.clear(); rocketCells.clear(); },
   };
   return bridge;
 }

@@ -5,6 +5,8 @@
 // vfx-ltk (runtime.ts ATTACHED_LAYER_STATS; absent on builds before it, which then report frame time only), and the measured
 // pass's admission counters (runtime.ts LTK_RUN_STATS: peak systems running, starts and drops by system; batch1-events.ts
 // CAITLYN_SHOT_STATS: Caitlyn's shots and centre fallbacks).
+// `degrade`: the measured pass's degrades (runtime.ts LTK_PASS_DEGRADE_AT pass degrade: frames, stretches and their ms;
+// render-quality.ts auto steps: FPS readings judged and each step down); null on builds before those counters.
 // A warm pass plays the combat once first so effect files and shaders are loaded; once every warm measure is in and the loads
 // have settled, the measured pass replays it from tick 0 out of a fresh combat (harness fresh()), as board-shot.cjs does.
 // Compare only runs whose report has quiet true, warmPending 0 (or null on builds without the warm-up counter) and notReady 0
@@ -59,9 +61,10 @@ const foes = opt('foes') ?? board, star = opt('star') ?? '3';
   const admission = (reset = false) => page.evaluate(async clear => {
     const runtime = await import('/src/rendering/three-mode/vfx-ltk/runtime.ts').catch(() => null);
     const events = await import('/src/rendering/three-mode/vfx-ltk/batch1-events.ts').catch(() => null);
+    const quality = (await import('/src/rendering/three-mode/render-quality.ts').catch(() => null))?.RENDER_QUALITY_STATS;
     const run = runtime?.LTK_RUN_STATS, shots = events?.CAITLYN_SHOT_STATS;
-    if (clear) { if (run) Object.assign(run, { peakRunning: 0, started: {}, dropped: {}, placeStarted: {}, placeDropped: {}, yielded: {}, yieldTimes: [], refused: {}, skipped: {}, gaveWay: {} }); if (shots) Object.assign(shots, { shots: 0, fallback: 0 }); }
-    return { run: run ? JSON.parse(JSON.stringify(run)) : null, caitlynShots: shots ? { ...shots } : null };
+    if (clear) { if (run) Object.assign(run, { peakRunning: 0, started: {}, dropped: {}, placeStarted: {}, placeDropped: {}, yielded: {}, yieldTimes: [], refused: {}, skipped: {}, gaveWay: {}, renderFrames: 0, passDegradedFrames: 0, passDegradeRuns: [], passDegradeOpen: 0 }); if (shots) Object.assign(shots, { shots: 0, fallback: 0 }); if (quality) Object.assign(quality, { readings: 0, autoSteps: [] }); }
+    return { run: run ? JSON.parse(JSON.stringify(run)) : null, caitlynShots: shots ? { ...shots } : null, quality: quality ? JSON.parse(JSON.stringify(quality)) : null };
   }, reset);
   await admission(true);
   const perSecond = [];
@@ -74,12 +77,21 @@ const foes = opt('foes') ?? board, star = opt('star') ?? '3';
   const frame = perSecond.map(r => r.frameMs).sort((a, b) => a - b);
   const final = await stats();
   const counters = await admission();
+  // Degrades of the measured pass (null on builds before the counters): the pass degrade (runtime.ts LTK_PASS_DEGRADE_AT:
+  // late distortion and soft passes left out while enough systems run), as frames, stretches and their lengths in ms (the
+  // pass's drawn frames over its seconds), and the auto quality steps (render-quality.ts: resolution down after low FPS).
+  const pass = counters.run && 'renderFrames' in counters.run ? (() => {
+    const r = counters.run, runs = [...r.passDegradeRuns, ...(r.passDegradeOpen ? [r.passDegradeOpen] : [])], msPerFrame = r.renderFrames ? seconds * 1000 / r.renderFrames : null;
+    const ms = n => msPerFrame === null ? null : Math.round(n * msPerFrame);
+    return { renderFrames: r.renderFrames, degradedFrames: r.passDegradedFrames, stretches: runs.length, stretchMs: runs.map(ms), longestMs: runs.length ? ms(Math.max(...runs)) : 0, totalMs: ms(r.passDegradedFrames) };
+  })() : null;
+  const degrade = { pass, quality: counters.quality ? { readings: counters.quality.readings, steps: counters.quality.autoSteps.length, autoSteps: counters.quality.autoSteps } : null };
   const report = { warmPending: warming, quiet: quiet.ok, notReady: counters.run?.refused?.['not-ready'] ?? null, emptyPhase: counters.run?.emptyPhase ?? null, board: board.split(','), foes: foes.split(','), star: Number(star), gl: launch.gl, combat: info,
     frameMs: { mean: +(frame.reduce((a, b) => a + b, 0) / frame.length).toFixed(1), median: frame[frame.length >> 1], p95: frame[Math.floor(frame.length * 0.95)], max: frame[frame.length - 1] },
-    afterWarm, final, admission: counters, perSecond, warnings: [...new Set(warnings)], errors };
+    afterWarm, final, admission: counters, degrade, perSecond, warnings: [...new Set(warnings)], errors };
   fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ frameMs: report.frameMs, peakLayers: final?.peakLayers ?? null, cappedFrames: final?.cappedFrames ?? null, capEvents: final?.capEvents ?? null,
     peakRunning: counters.run?.peakRunning ?? null, caitlynBurst: counters.run ? { started: counters.run.started['8d6e1c2e'] ?? 0, dropped: counters.run.dropped['8d6e1c2e'] ?? 0 } : null,
-    caitlynShots: counters.caitlynShots, errors: errors.length }));
+    caitlynShots: counters.caitlynShots, degrade: { passStretches: pass?.stretches ?? null, passLongestMs: pass?.longestMs ?? null, passTotalMs: pass?.totalMs ?? null, qualitySteps: degrade.quality?.steps ?? null }, errors: errors.length }));
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
