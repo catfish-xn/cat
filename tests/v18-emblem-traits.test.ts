@@ -246,7 +246,8 @@ it('Sorcerer 8 weakens every enemy hit by one multi-target spell',()=>{
   let c=combat(tierArmy('sorcerer',8),true);
   c={...c,units:c.units.map(u=>({...u,cooldownTicks:1000,moveCooldownTicks:1000,
     ...(u.id==='nami'?{mana:u.maxMana,cell:{col:0,row:4}}:{}),...(u.id==='enemy2'?{cell:{col:1,row:3}}:{})}))};
-  for(let i=0;i<8;i++)c=stepCombat(c).state;
+  // 12-01: Nami's wave lands on each enemy in turn (NAMI_WAVE), so the window runs to its last landing (was 8 ticks).
+  for(let i=0;i<30;i++)c=stepCombat(c).state;
   for(const id of ['enemy','enemy2']){
     const u=c.units.find(u=>u.id===id)!;
     expect(u.mechanismState!.statuses.flatMap(g=>g.contributions).some(d=>d.source.ownerId==='nami'&&d.source.definitionId==='sorcerer'&&d.application.magnitudeBps===2500)).toBe(true);
