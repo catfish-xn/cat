@@ -31,7 +31,7 @@ import {
   PerspectiveCamera, Plane, Sphere, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, Sprite, SpriteMaterial, TextureLoader, Vector2, Vector3, WebGLRenderer,
   type BufferGeometry, type Material, type Object3D, type Texture,
 } from 'three';
-import { DRAG_BAND_WIDTH, DRAG_CELL_FILL, DRAG_GRID_LOOK, DRAG_LINE_WIDTH, dragGridAlpha, polygonBand } from './drag-grid';
+import { DRAG_CELL_FILL, DRAG_GRID_LAYERS, dragGridAlpha, polygonBand } from './drag-grid';
 import { JAYCE_LEAP_BELOW_STAR, JAYCE_LEAP_TIMELINE, JayceLeap, LEAP_GHOST_OPACITY, LEAP_GHOST_WHITE, leapOffset } from './jayce-leap';
 import {
   ModelCache, UnitActionState, UnitAnimationMixer, readParticleMesh, assetUrl, createActionEffectResolver, hexCenter,
@@ -731,34 +731,33 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const tileBounds: Vector3[] = [], boundsPoint = new Vector3();
   let dragCells: ReturnType<typeof createDragLook> | null = null, dragAlpha = 0;
   function createDragLook(hexRadius: number) {
-    const material = (look: { readonly color: string; readonly opacity: number }) => ({ look, material: ownBoard(new MeshBasicMaterial({
-      color: look.color, transparent: true, opacity: look.opacity, depthWrite: false, side: DoubleSide, toneMapped: false })) });
-    const line = material(DRAG_GRID_LOOK.line), band = material(DRAG_GRID_LOOK.band), fill = material(DRAG_GRID_LOOK.fill);
-    const outer = hexRadius * DRAG_CELL_FILL;
-    const hex = { line: ownBoard(polygonBand(6, outer, hexRadius * DRAG_LINE_WIDTH)), band: ownBoard(polygonBand(6, outer, hexRadius * DRAG_BAND_WIDTH)),
-      fill: ownBoard(polygonBand(6, outer, outer)) };
-    const squares = new Map<number, typeof hex>();
+    const materials = DRAG_GRID_LAYERS.map(look => ({ look, material: ownBoard(new MeshBasicMaterial({
+      color: look.color, transparent: true, opacity: look.opacity, depthWrite: false, side: DoubleSide, toneMapped: false })) }));
+    /** One geometry per layer for a cell shape: `sides` corners at corner radius `corner` (edge widths keep to hexRadius). */
+    const shape = (sides: number, corner: number, start = 0) => DRAG_GRID_LAYERS.map(layer => {
+      // A layer reaching `out` past the edge grows its corner radius by out / cos(π/sides), so its edges move out by `out`.
+      const outer = corner + hexRadius * layer.out / Math.cos(Math.PI / sides);
+      return ownBoard(polygonBand(sides, outer, layer.width === null ? outer : hexRadius * (layer.width + layer.out), start));
+    });
+    const hex = shape(6, hexRadius * DRAG_CELL_FILL), squares = new Map<number, BufferGeometry[]>();
     const cells: { kind: 'board' | 'bench'; root: Group }[] = [];
     return {
-      materials: [line, band, fill],
+      materials,
       cells,
       /** One cell on the floor at `at` (its own floor height): a board hex, or a bench square of side `side`. */
       cell(at: Vector3, kind: 'board' | 'bench', side = 0) {
-        let shape = hex;
+        let geometries = hex;
         if (kind === 'bench') {
-          shape = squares.get(side) ?? (() => {
-            const corner = side / Math.SQRT2, start = Math.PI / 4;
-            const made = { line: ownBoard(polygonBand(4, corner, hexRadius * DRAG_LINE_WIDTH, start)),
-              band: ownBoard(polygonBand(4, corner, hexRadius * DRAG_BAND_WIDTH, start)), fill: ownBoard(polygonBand(4, corner, corner, start)) };
-            squares.set(side, made); return made;
-          })();
+          geometries = squares.get(side) ?? shape(4, side / Math.SQRT2, Math.PI / 4);
+          squares.set(side, geometries);
         }
         const root = new Group();
         root.name = `render3d-drag-${kind}-cell`;
-        // Fill under the band under the line, each a hair above the last; all just above the floor (the tiles' 1 unit).
-        [[shape.fill, fill.material, 0.9], [shape.band, band.material, 1], [shape.line, line.material, 1.1]].forEach(([geometry, mat, y], order) => {
-          const mesh = new Mesh(geometry as BufferGeometry, mat as MeshBasicMaterial);
-          mesh.position.y = y as number; mesh.renderOrder = order; root.add(mesh);
+        // Layers bottom to top, each a hair above the last, all just above the floor (the old tiles sat at 1 unit).
+        geometries.forEach((geometry, order) => {
+          const mesh = new Mesh(geometry, materials[order]!.material);
+          mesh.name = `render3d-drag-${DRAG_GRID_LAYERS[order]!.name}`;
+          mesh.position.y = 0.9 + order * 0.07; mesh.renderOrder = order; root.add(mesh);
         });
         root.position.copy(at);
         boardGroup.add(root);

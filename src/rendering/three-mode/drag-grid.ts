@@ -1,24 +1,27 @@
 /**
  * The cell grid over the original arena, drawn only while a piece is dragged (as TFT shows it): my half of the board
- * and my bench cells, each an outline with a soft inner band and a faint darkening inside. It comes on at once when a
+ * and my bench cells, each an outline with a soft glow and a faint darkening inside (DRAG_GRID_LAYERS). It comes on at once when a
  * drag starts and fades out over DRAG_GRID_FADE seconds after the drop. The cell under the pointer keeps its own
  * allowed/refused drop marker (placeholder-renderer). Over the procedural board (no arena) the tiles stay the board.
  */
 import { BufferAttribute, BufferGeometry } from 'three';
 
-/** Outline, inner band and fill colours and their full opacities (自定 values fitted to original footage by eye). */
-export const DRAG_GRID_LOOK = {
-  line: { color: '#62c4d6', opacity: 0.85 },
-  band: { color: '#4fb0c6', opacity: 0.22 },
-  fill: { color: '#000000', opacity: 0.08 },
-} as const;
-/** Seconds the grid takes to fade out after the drop (original: gone about 0.2 s after release). */
+/**
+ * The cell's layers, drawn bottom to top: a faint darkening inside, a soft band along the inside of the edge, a glow
+ * around the line (reaching `out` past the cell edge) and the line itself. Widths and `out` are shares of hexRadius
+ * (bench squares use the same widths); `width: null` fills the cell. 量自正式服画面，非原版数据: colours, opacities and
+ * widths are fitted by eye to live-game footage (the line about 2–3 times as wide, against the cell, as our first try).
+ */
+export const DRAG_GRID_LAYERS = [
+  { name: 'fill', color: '#000000', opacity: 0.08, width: null, out: 0 },
+  { name: 'band', color: '#1f8fb8', opacity: 0.18, width: 0.24, out: 0 },
+  { name: 'glow', color: '#2a9ec4', opacity: 0.32, width: 0.17, out: 0.025 },
+  { name: 'line', color: '#2a9ec4', opacity: 0.9, width: 0.1, out: 0 },
+] as const;
+/** Seconds the grid takes to fade out after the drop (量自正式服画面: gone about 0.2 s after release). */
 export const DRAG_GRID_FADE = 0.2;
-/** A cell outline's outer radius as a share of hexRadius: neighbours keep a thin gap between their outlines. */
+/** A cell outline's outer radius as a share of hexRadius: neighbours keep a thin gap between their outlines and glows. */
 export const DRAG_CELL_FILL = 0.96;
-/** Outline and inner band widths as shares of hexRadius. */
-export const DRAG_LINE_WIDTH = 0.05;
-export const DRAG_BAND_WIDTH = 0.16;
 
 /**
  * The grid's strength (0–1) for this frame: full at once while dragging, else falling to 0 over DRAG_GRID_FADE.
