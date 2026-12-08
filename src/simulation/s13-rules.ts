@@ -104,6 +104,17 @@ export const S13_COMBAT_RULES = Object.freeze({
   viktorStormForm: 'viktor-storm-forms-before-knock-up-v1',
   // Sevika's flamethrower (12-01, Fable, authorization ②): its first burst lands SEVIKA_FLAME_FIRST_TICKS after the slot machine stops (combat-g2-3.ts).
   sevikaFlameFirst: 'sevika-flame-first-burst-after-slot-stop-v1',
+  // Nami's wave and Zoe's star (12-01, user acceptance via the coordinator): each hit settles where it lands, one after another (cast-windup.ts NAMI_WAVE, ZOE_STAR).
+  namiWaveLanding: 'nami-wave-bounces-settle-one-after-another-v1',
+  zoeStarLanding: 'zoe-star-hits-settle-where-it-lands-v1',
+  // Akali's dash back (12-01, user acceptance via the coordinator): the second strike lands AKALI_DASH_HIT_TICKS after the cast (combat-g2-2.ts).
+  akaliDashLanding: 'akali-dash-back-strike-settles-after-delay-v1',
+  // Ekko's afterimages (12-01, user acceptance via the coordinator): damage and shred land CAST_WINDUP_TICKS.ekko after the cast (combat-g2.ts).
+  ekkoAfterimageWindup: 'ekko-afterimage-strike-after-windup-v1',
+  // Vander's strike and Mordekaiser's empowered slam (12-01, user acceptance via the coordinator): they land on the attack wind-up's launch (cast-windup.ts meleeStrikeWindupTicks).
+  meleeStrikeWindup: 'vander-strike-morde-slam-land-after-attack-windup-v1',
+  // Tristana (12-01): display-only ricochet departure and carried-growth total events; results unchanged.
+  tristanaDisplay: 'tristana-ricochet-departure-and-carried-growth-display-v1',
   // The ranged attack wind-up's cancel cases (11-24 Fable): the wind-up holds only for the attacker's current target; when that target changes (dies,
   // turns unselectable, is forced away) or the attacker cannot act this tick, it is cancelled.
   rangedAttackWindupCancel: 'ranged-attack-windup-cancels-when-current-target-changes-or-attacker-idle-v1',

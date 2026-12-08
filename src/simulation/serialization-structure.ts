@@ -1,4 +1,4 @@
-import { RANGED_ATTACK_WINDUP_MAX } from './cast-windup';
+import { MORDEKAISER_SLAM_HIT_TICKS, RANGED_ATTACK_WINDUP_MAX, VANDER_STRIKE_HIT_TICKS } from './cast-windup';
 import { ABILITY_PROJECTILE_OWNER, ABILITY_PROJECTILE_SKILLS } from './ability-projectile';
 import { validateAnomalyHistoryProof } from './anomaly-history-restore';
 import { validateOverEncumbered } from './over-encumbered';
@@ -448,13 +448,15 @@ function restoreMatchWithinCall(input: unknown, forSerialization = false, parsed
         requireValue(contains(combatPreparation.board, approach.cell), 'melee approach cell');
       }
       if (unit.windup !== undefined) {
-        // A winding-up ranged attack (cast-windup.ts): a living unit, an enemy target, a launch at most RANGED_ATTACK_WINDUP_MAX ahead.
+        // A winding-up attack (cast-windup.ts): a living unit, an enemy target, a launch at most its wind-up ahead.
         const windup = unit.windup;
         record(windup);
         requireValue(Object.keys(windup).sort().join(',') === 'launchTick,targetId' && unit.alive, 'attack windup keys');
         requireValue(combatIds.has(windup.targetId) && combat.units.find(other => other.id === windup.targetId)?.team !== unit.team, 'attack windup target');
         integer(windup.launchTick);
-        requireValue(windup.launchTick > combat.tick && windup.launchTick <= combat.tick + RANGED_ATTACK_WINDUP_MAX, 'attack windup launch');
+        // Vander's strike and Mordekaiser's empowered slam wind up for at most their own ticks (12-01, meleeStrikeWindupTicks).
+        const windupMax = champion(unit) === 'vander' ? VANDER_STRIKE_HIT_TICKS : champion(unit) === 'mordekaiser' ? MORDEKAISER_SLAM_HIT_TICKS : RANGED_ATTACK_WINDUP_MAX;
+        requireValue(windup.launchTick > combat.tick && windup.launchTick <= combat.tick + windupMax, 'attack windup launch');
       }
       requireValue(unit.cooldownTicks <= 1200 && unit.moveCooldownTicks <= 5, 'cooldown bounds');
       requireValue(contains(combatPreparation.board, unit.cell), 'combat cell');
@@ -690,7 +692,7 @@ export function validateM5Runtime(unit: import('./combat-types').CombatUnit, tic
       if(task.kind === 'g2Blast') requireValue(task.source.sourceKind === 'trait' && task.source.definitionId === 'automata' && mechanic(owner,'automata','crystals') === 20, 'G2 blast source');
       if(task.kind === 'g23Smeech' || task.kind === 'g23Stab') requireValue(champion(owner) === 'smeech', 'Smeech task owner');
       if(task.kind === 'g23RenniLift') requireValue(champion(owner) === 'renni' && task.targetId !== null, 'Renni lift owner');
-      if(task.kind === 'g2Landing') requireValue(['trundle','zyra','tristana','renata','malzahar','darius','lux','violet'].includes(champion(owner)) && task.source.sourceKind === 'ability' && task.source.definitionId === champion(owner)+'-ability' && task.total >= 1, 'G2 landing source');
+      if(task.kind === 'g2Landing') requireValue(['trundle','zyra','tristana','renata','malzahar','darius','lux','violet','nami','zoe','akali','ekko'].includes(champion(owner)) && task.source.sourceKind === 'ability' && task.source.definitionId === champion(owner)+'-ability' && task.total >= 1, 'G2 landing source');
       if(task.kind === 'g2Retaliation') requireValue(['blitzcrank','leblanc'].includes(champion(owner)) && task.source.sourceKind === 'ability' && task.source.definitionId === champion(owner)+'-ability', 'G2 retaliation source');
     }
     if (task.kind === 'g22ViSlam') { record(task.cell); integer(task.cell!.col); integer(task.cell!.row); requireValue(task.cell!.col < 7 && task.cell!.row < 8 && task.total === 2 && task.targetId !== null, 'Vi slam task'); }
