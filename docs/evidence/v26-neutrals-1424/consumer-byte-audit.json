@@ -3028,9 +3028,9 @@
     },
     "tests/rendering3d-catchup.test.ts": {
       "previousBytes": 25182,
-      "currentBytes": 62697,
+      "currentBytes": 66075,
       "previousSha256": "2255836a1fafe4766ebc69c57cd2c6ed11d6eb77defa8f83dc2486cd747c412c",
-      "currentSha256": "95b2d34521ffff2469793d492350f1d80a1c22b327d961047a2cf423a39b4fee",
+      "currentSha256": "9afcd2932e59cfea169393536f9cbd8776ecadc6d997b79459829ef7f511cae6",
       "firstDifferentByte": 1280
     },
     "tests/rendering3d-champion-arena-scale.test.ts": {
@@ -5236,6 +5236,14 @@
       "currentBytes": 1270,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "82b5b7ca2b104deeb3deb4328ddb29fb2e2135e32ac855f4397e2862277f13b0",
+      "firstDifferentByte": 0
+    },
+    "tests/vfx-ltk-hold-age.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 3202,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "9eae6537ca58c7814d4653db7ad249ae0d2f753698553e12378e56dd5658a9ef",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-importance.test.ts": {

@@ -573,6 +573,48 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     if (endsIn > VIKTOR_FIELD_OWN_SECONDS) expect(held).toBeCloseTo(endsIn, 1); else expect(held).toBeUndefined();
   });
 
+  it('viktor 3-star: with no strike (his enemy died in the air), his field comes off on the knock-up\'s end it read', async () => {
+    const { VIKTOR_FIELD_DELAY, VIKTOR_FIELD_SYSTEMS } = await import('../src/rendering/three-mode/vfx-ltk/cue-overrides');
+    const viktor = { ...frame.pieces[0], definitionId: 'viktor', starLevel: 3 }, enemy = { ...frame.pieces[0], id: 'b', team: 'enemy' as const, x: 250 };
+    const board: BoardFrame = { ...frame, pieces: [viktor, enemy] };
+    listener.frame({ ...board, fighting: false }); await flush(); listener.frame(board); await flush();
+    const ltk = debug().ltk;
+    let elapsed = 0; const fields: number[] = [], stops: [number, string, readonly string[]][] = [];
+    vi.spyOn(ltk, 'play').mockImplementation((...args) => { if ((args[4] as { skill?: string } | undefined)?.skill === 'viktor-field-3star') fields.push(elapsed); return true; });
+    vi.spyOn(ltk, 'stopSystems').mockImplementation((source, systems) => { stops.push([elapsed, source, systems]); });
+    listener.events([{ ...cast(300), targetIds: ['b'] } as DisplayCombatEvent]);
+    // Knocked up from 0.65 s until 6 s by the rules; it dies in the air at 2 s, so no strike ever comes.
+    const formAt = .65, end = 6, diesAt = 2;
+    for (let t = 0; t < end + .5 - 1e-9; t += .05) {
+      const dead = t >= diesAt - 1e-9, up = !dead && t >= formAt - 1e-9 && t < end - 1e-9;
+      listener.frame({ ...board, pieces: [viktor, dead ? { ...enemy, alive: false } : up ? { ...enemy, control: 'airborne', controlSeconds: end - t } : enemy] });
+      elapsed = t + .05; await advance(50);
+    }
+    expect(fields).toHaveLength(1); expect(fields[0]).toBeGreaterThanOrEqual(VIKTOR_FIELD_DELAY - 1e-9);
+    const off = stops.filter(([, source, systems]) => source === 'a' && systems === VIKTOR_FIELD_SYSTEMS);
+    expect(off).toHaveLength(1);
+    expect(off[0]![0]).toBeGreaterThanOrEqual(end - 1e-9); expect(off[0]![0]).toBeLessThan(end + .11);
+  });
+
+  it('viktor: a new combat clears his storms, so no field plays and a later knock-up on his old target flies at full height', async () => {
+    const viktor = { ...frame.pieces[0], definitionId: 'viktor', starLevel: 2 }, enemy = { ...frame.pieces[0], id: 'b', team: 'enemy' as const, x: 250 };
+    const board: BoardFrame = { ...frame, pieces: [viktor, enemy] };
+    listener.frame({ ...board, fighting: false }); await flush(); listener.frame(board); await flush();
+    const play = vi.spyOn(debug().ltk, 'play').mockImplementation(() => true);
+    const lift = () => (debug().pieces.get('b') as unknown as { control: { lift: number } }).control.lift;
+    listener.events([{ ...cast(300), targetIds: ['b'] } as DisplayCombatEvent]);
+    await advance(300);
+    listener.frame({ ...board, fighting: false }); await advance(50); listener.frame(board); await advance(50);
+    // The next combat: someone else knocks 'b' up for 2 s before Viktor casts again.
+    let peak = 0;
+    for (let t = 0; t < 2.3 - 1e-9; t += .05) {
+      listener.frame({ ...board, pieces: [viktor, t < 2 - 1e-9 ? { ...enemy, control: 'airborne', controlSeconds: 2 - t } : enemy] });
+      await advance(50); peak = Math.max(peak, lift());
+    }
+    expect(play.mock.calls.some(call => (call[4] as { skill?: string } | undefined)?.skill === 'viktor-field')).toBe(false);
+    expect(peak).toBeGreaterThan(.95); // not his storm's lower flight
+  });
+
   it('a cast begun after 1.2 seconds hidden starts at its own time on the first visible frame', async () => {
     const piece = debug().pieces.get('a')!, mixer = piece.mixer;
     const updates = vi.spyOn(mixer, 'update');
