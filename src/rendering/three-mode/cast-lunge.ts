@@ -27,7 +27,8 @@ export const castLungeFor = (definitionId: string): CastLungeSpec | undefined =>
 export interface CastRetreatSpec { readonly cells: number; readonly leave: number; readonly away: number; readonly back: number; readonly arrive: number }
 /**
  * Akali's second strike lands this many rule ticks after her cast (20 a second), as she dashes back to her target: the
- * rules' tick for her second hit (L2, 12-01), here until the rules export it.
+ * rules' tick for her second hit (L2, 12-01). A copy of the rules' value (cast-windup.ts): importing it would pull the rules
+ * into the 3D chunk; vfx-ltk-windup-hits checks the two stay equal.
  */
 export const AKALI_DASH_HIT_TICKS = 17;
 /**

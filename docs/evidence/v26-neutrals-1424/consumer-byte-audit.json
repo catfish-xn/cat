@@ -5877,9 +5877,9 @@
     "tests/vfx-ltk-windup-hits.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4243,
+      "currentBytes": 4409,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "57cfea41690c2f5580578069e7c47ef5c12038c620992d5f80cc0aef3f0286ab",
+      "currentSha256": "716dab353a733e9cdc2034eb3b0f5c120b3bd1834c3e18b28ca1e2f23c6dd97b",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-zeri-bounce-from-bone.test.ts": {

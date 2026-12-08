@@ -4,6 +4,8 @@ import { createBatch1VfxEvents } from '../src/rendering/three-mode/vfx-ltk/batch
 import { CUE_OVERRIDES, CAST_WINDUP_TICKS as CAST_WINDUP_3D } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { CAST_WINDUP_TICKS } from '../src/simulation/cast-windup';
 import { realUnits, runRealCombat } from '../dev/castcmp/real-combat';
+import { AKALI_DASH_HIT_TICKS as AKALI_DASH_3D } from '../src/rendering/three-mode/cast-lunge';
+import { AKALI_DASH_HIT_TICKS } from '../src/simulation/cast-windup';
 
 // Cast wind-up (2026-11-16): Trundle's bite and Zyra's vines play their hits when the damage lands, not at fixed times.
 const damage = (sourceId: string, eventSeq: number, tick: number, targetId: string, sourceKind = 'ability', delivery = 'ability-direct'): DisplayCombatEvent =>
