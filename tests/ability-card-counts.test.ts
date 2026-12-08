@@ -88,7 +88,8 @@ describe('ability card: how many enemies a real cast hits', () => {
     ['scar: as many nearest enemies as the card says', 'scar', 'scar-ability', 4, 5, s => shown('scar', s, 'NumEnemies'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
     ['blitzcrank: as many nearest enemies as the card says', 'blitzcrank', 'blitzcrank-ability', 4, 40, s => shown('blitzcrank', s, 'NumEnemies'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
     ['leblanc: chains as many nearest enemies as the card says', 'leblanc', 'leblanc-ability', 4, 5, s => shown('leblanc', s, 'ChainTargets'), e => new Set(skillPackets(e).filter(p => p.tick <= 1).map(p => p.unitId)).size],
-    ['ekko: the target and as many others as the card says', 'ekko', 'ekko-ability', 4, 5, s => 1 + shown('ekko', s, 'NumBonusEnemies'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
+    // Ekko's afterimages strike after his wind-up (12-01), so his window runs past it (was 5 ticks, when they struck on the cast).
+    ['ekko: the target and as many others as the card says', 'ekko', 'ekko-ability', 4, 20, s => 1 + shown('ekko', s, 'NumBonusEnemies'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
     ['zyra: the target and as many smaller vines as the card says', 'zyra', 'zyra-ability', 4, 40, s => 1 + shown('zyra', s, 'NumSmallerVines'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
     ['ziggs: the bomb and as many mini-bombs as the card says', 'ziggs', 'ziggs-ability', 4, 5, s => 1 + shown('ziggs', s, 'NumBombs'), e => skillPackets(e).length],
     ['mel: a barrage on the nearby enemies her card names', 'mel', 'mel-ability', 5, 80, () => melCard('附近(\\d+)敌'), e => new Set(skillPackets(e).map(p => p.unitId)).size],
@@ -114,7 +115,8 @@ describe('ability card: how many enemies a real cast hits', () => {
       if (ability.kind !== 's13') throw new Error('swain-ranged-ability is not an s13 ability');
       expect(shown('swain-ranged', star, 'NumOfCrows'), `${star}★ card`).toBe(ability.variables.NumOfCrows! / 10000);
       const nearby = ability.variables.NumOfNearbyTargets! / 10000;
-      const struck = new Set(skillPackets(crowdedCast('swain', 'swain-ranged-ability', star, 6, 5)).map(p => p.unitId));
+      // The crows settle where they land (12-01), so the window runs past every landing (was 5 ticks, when they settled on the cast).
+      const struck = new Set(skillPackets(crowdedCast('swain', 'swain-ranged-ability', star, 6, 40)).map(p => p.unitId));
       expect(struck.size, `${star}★ fight`).toBe(1 + nearby);
     }
   });

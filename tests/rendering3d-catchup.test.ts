@@ -512,6 +512,21 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(over('a').overhead.object.position.distanceTo(spot)).toBeLessThan(1);
   });
 
+  it('a knock-up fed with its length lands on its last tick: the scene\'s seconds left reach the 3D lift', async () => {
+    listener.frame(frame); await advance();
+    const spot = over('a').overhead.object.position.clone();
+    // The rules keep it airborne 0.8 s; the scene hands over the seconds left each 50 ms tick, as BoardScene does.
+    let rise = 0;
+    for (let tick = 0; tick < 16; tick++) {
+      listener.frame({ ...frame, pieces: [{ ...frame.pieces[0], control: 'airborne', controlSeconds: 0.8 - tick * 0.05 }] });
+      await advance(50); rise = Math.max(rise, over('a').overhead.object.position.y - spot.y);
+    }
+    expect(rise).toBeGreaterThan(5);
+    // The rules end it: by the next tick the body is down (without the length it would only start falling now).
+    listener.frame(frame); await advance(50);
+    expect(over('a').overhead.object.position.distanceTo(spot)).toBeLessThan(1);
+  });
+
   it('a cast begun after 1.2 seconds hidden starts at its own time on the first visible frame', async () => {
     const piece = debug().pieces.get('a')!, mixer = piece.mixer;
     const updates = vi.spyOn(mixer, 'update');
