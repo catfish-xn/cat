@@ -535,15 +535,20 @@ export function releaseCueDelay(cue: Pick<TimelineCue, 'delay' | 'event'>, relea
   const tail = cue.event === 'projectile' || cue.event === 'hit' ? 1 : release.tailSpeed;
   return releaseDelay(cue.delay, release.atSeconds, release.clipSeconds, tail);
 }
-/** A loaded system with the named top-level emitters, and everything under them, left out of the draw; one per list. */
+/**
+ * A loaded system with the named top-level emitters, and everything under them, left out of the draw; one per list.
+ * `silent` (TimelineCue.hideSilent) also turns those emitters off, so they neither emit nor hold particle room.
+ */
 const HIDDEN = new WeakMap<PreparedVfx, Map<string, PreparedVfx>>();
-function withHidden(prepared: PreparedVfx, names: readonly string[]): PreparedVfx {
-  const key = names.join(','); let views = HIDDEN.get(prepared);
+function withHidden(prepared: PreparedVfx, names: readonly string[], silent = false): PreparedVfx {
+  const key = `${silent ? 'silent:' : ''}${names.join(',')}`; let views = HIDDEN.get(prepared);
   if (!views) { views = new Map(); HIDDEN.set(prepared, views); }
   let view = views.get(key);
   if (!view) {
     const roots = new Set(prepared.model.emitters.filter(e => names.includes(e.name)).map(e => e.index));
-    view = { ...prepared, drawn: prepared.drawn.filter(d => !roots.has(d.root)) }; views.set(key, view);
+    view = { ...prepared, drawn: prepared.drawn.filter(d => !roots.has(d.root)),
+      ...(silent ? { model: { ...prepared.model, emitters: prepared.model.emitters.map(e => roots.has(e.index) && !e.disabled ? { ...e, disabled: true } : e) } } : {}) };
+    views.set(key, view);
   }
   return view;
 }
@@ -590,8 +595,9 @@ export function withLifeTo(prepared: PreparedVfx, to: number | undefined): Prepa
   return view;
 }
 /** What a cue's runs are measured and reserved by: its system, apart per density (a thinner run reserves less). */
-export function needKey(cue: { readonly system: string; readonly density?: number }): string {
-  return cue.density !== undefined && cue.density < 1 ? `${cue.system}@${cue.density}` : cue.system;
+export function needKey(cue: { readonly system: string; readonly density?: number; readonly hide?: readonly string[]; readonly hideSilent?: true }): string {
+  const thinner = cue.density !== undefined && cue.density < 1 ? `${cue.system}@${cue.density}` : cue.system;
+  return cue.hideSilent && cue.hide?.length ? `${thinner}-${cue.hide.join(',')}` : thinner;
 }
 /**
  * A projectile system's beams apart from its flight: `beam` keeps only the top-level beam emitters (VfxPrimitiveBeam,
@@ -862,7 +868,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         await new Promise(resolve => setTimeout(resolve, 0));
         const own = cues.filter(cue => needKey(cue) === key), id = own[0]!.system, loaded = catalog.get(id);
         if (closed || needs.has(key) || !loaded || loaded.empty) continue;
-        const prepared = withDensity(loaded, own[0]!.density);
+        const prepared = withDensity(own[0]!.hideSilent && own[0]!.hide?.length ? withHidden(loaded, own[0]!.hide, true) : loaded, own[0]!.density);
         const longest = own.map(cue => withOwnLife(cue, prepared)).reduce((best, cue) => cue.duration > best.duration ? cue : best);
         const stopAt = longest.fadeOut ? undefined : longest.stopAfter;
         // A missile stops emitting where it lands, so its children are measured stopped at its flight.
@@ -1278,7 +1284,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         const lands = !!row.place && !snapshot && spawn.event === 'projectile' && !spawn.rowSide && !spawn.fromAbove && !row.from && row.part !== 'beam';
         const loaded = catalog.get(spawn.system); if (!loaded) continue;
         if (loaded.empty) { LTK_RUN_STATS.emptySkipped[spawn.system] = (LTK_RUN_STATS.emptySkipped[spawn.system] ?? 0) + 1; continue; }
-        const thinned = withDensity(spawn.hide ? withHidden(loaded, spawn.hide) : loaded, spawn.density);
+        const thinned = withDensity(spawn.hide ? withHidden(loaded, spawn.hide, !!spawn.hideSilent) : loaded, spawn.density);
         const hidden = withLifeTo(thinned, spawn.lifeTo), split = row.part ? beamSplit(hidden) : null;
         const prepared = split ? (row.part === 'beam' ? split.beam : split.flight ?? hidden) : hidden;
         // A refreshing buff replaces its own earlier run from the same caster instead of drawing a second layer over it,
