@@ -1084,6 +1084,14 @@
       "currentSha256": "e48a1af678fe47234b6a7a5ce7574d24fcb2dce0e5ac96815392ac56e430be17",
       "firstDifferentByte": 1863
     },
+    "tests/ekko-afterimages.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 4485,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "7929a5e51109caf3c5c945f27e8dcf2212ca4d2859af4423a76ce45a13ab8bb4",
+      "firstDifferentByte": 0
+    },
     "tests/epic-loot-reforger.test.ts": {
       "previousBytes": 30229,
       "currentBytes": 31020,
@@ -3118,6 +3126,14 @@
       "currentBytes": 10155,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "d67fbcc460691df3d90e0cb82fb46a22133386faabb24a251f164555d4b00541",
+      "firstDifferentByte": 0
+    },
+    "tests/rendering3d-ekko-afterimages.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 8971,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "a16587e1b09f54507e97456fc4e54e669c1bf6512d21b6eac49c4b4bf4152cef",
       "firstDifferentByte": 0
     },
     "tests/rendering3d-envelope-store.test.ts": {
@@ -5305,9 +5321,9 @@
     "tests/vfx-ltk-hit-cue-own-fade.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 1270,
+      "currentBytes": 1368,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "82b5b7ca2b104deeb3deb4328ddb29fb2e2135e32ac855f4397e2862277f13b0",
+      "currentSha256": "d0fb07ac22b49f4bf282934307f7a8f8e28cab5ec10ae75e533dd0cdadecf738",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-importance.test.ts": {
