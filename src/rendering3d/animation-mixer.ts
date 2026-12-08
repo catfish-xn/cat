@@ -1,9 +1,14 @@
 import { AnimationClip, AnimationMixer, LoopOnce, LoopRepeat, Matrix4, PropertyBinding, Vector3, type AnimationAction, type KeyframeTrack, type Object3D } from 'three';
 import type { ActionOutput, ActionPlayback } from './animation-state';
-import { attackReleaseSeconds, type StatusPose, type ActionState, type AnimationNames, type CastMetadata, type CastSequence, type FormAnimations, type SubmeshVisibility, type TimedFormClips, type TimedFormAnimations } from './contracts';
+import { attackReleaseSeconds, type AttackSwing, type StatusPose, type ActionState, type AnimationNames, type CastMetadata, type CastSequence, type FormAnimations, type SubmeshVisibility, type TimedFormClips, type TimedFormAnimations } from './contracts';
 import { SUBMESH_EVENT_FPS, SubmeshSwitch, type TIMED_FORMS } from './submesh-visibility';
 
-export interface CastSelection { starLevel?: number; hero?: boolean; form?: 'front' | 'back'; branch?: string; attackIntervalSeconds?: number }
+/**
+ * Attack clips asked for (AttackSwing) that a model does not carry, as `model clip` lines: the attack then fell back to the
+ * model's usual swing. Read by the recording gate (dev/castcmp), so a fallback is never silent there; nothing else uses it.
+ */
+export const MISSING_SWING_CLIPS = new Set<string>();
+export interface CastSelection { starLevel?: number; hero?: boolean; form?: 'front' | 'back'; branch?: string; attackIntervalSeconds?: number; attackSwing?: AttackSwing }
 /**
  * Select only supplied display context; never infer a random ability or hero augment. `castIndex` is the rule's cast
  * number from the cast event (1 on the unit's first cast); 0 means the event did not report it (an older replay), and a
@@ -373,6 +378,11 @@ export class UnitAnimationMixer {
       // clip, so the form's idle goes on (fitted, Fable 2026-11-24).
       return entering ? { clips: [enter], durationSeconds: this.clips.get(enter)!.duration } : null;
     }
+    // An attack with its own clip (an empowered one), when the model has that clip; else the usual attack (noted).
+    if (state === 'attack' && context.attackSwing) {
+      if (this.clipSeconds(context.attackSwing.clip) !== undefined) return this.swing(context.attackSwing, context.attackIntervalSeconds);
+      MISSING_SWING_CLIPS.add(`${this.root.name || '(model)'} ${context.attackSwing.clip}`);
+    }
     const form = context.form ?? this.form;
     const timeline = state === 'cast' ? this.timeline(form, context.starLevel) : undefined;
     if (timeline) return timeline;
@@ -412,6 +422,50 @@ export class UnitAnimationMixer {
     if (release) return { clips: names, durationSeconds: release.durationSeconds, release: release.release };
     return { clips: names, durationSeconds };
   }
+  /**
+   * An attack's own clip (AttackSwing): its downstroke lands hitSeconds after the start at the clip's own speed. A shorter
+   * wind-up starts the clip that much into it (startSeconds), never sped up; a longer one slows the head to it. The rest
+   * fits before the next attack (within 0.9 of the interval, as a plain attack), never slowed. An ability's hit does not
+   * cut it before its downstroke (protectSeconds). Without a downstroke the clip plays as a plain attack does.
+   */
+  private swing({ clip: name, bone, hitSeconds }: AttackSwing, interval?: number): ActionPlayback {
+    const duration = this.clipSeconds(name)!, room = interval !== undefined && Number.isFinite(interval) && interval > 0 ? interval * 0.9 : undefined;
+    const hit = this.downstrokeSeconds(name, bone);
+    if (hit === undefined || !(hitSeconds >= 0) || !(hit > 0) || hit >= duration) return { clips: [name], durationSeconds: room !== undefined ? Math.min(duration, room) : duration };
+    const start = Math.max(0, hit - hitSeconds), headSpeed = Math.min(1, hit / hitSeconds), at = (hit - start) / headSpeed, tail = duration - hit;
+    const left = (room ?? duration) - at, tailSpeed = left > 0 ? Math.max(1, tail / left) : Math.max(1, tail / 0.05);
+    return { clips: [name], durationSeconds: at + tail / tailSpeed, protectSeconds: at, ...(start > 0 ? { startSeconds: start } : {}),
+      release: { atSeconds: at, headSpeed, tailSpeed } };
+  }
+  /**
+   * When in a clip `boneName`, after its highest point, first comes down to within a tenth of its travel above its lowest
+   * point (a downward swing's moment of contact; model space, sampled at 30 per second on a copy). Undefined without the
+   * clip or the bone. Cached per clip and bone.
+   */
+  downstrokeSeconds(clipName: string, boneName: string): number | undefined {
+    const key = `${clipName}\n${boneName}`;
+    if (this.downstrokes.has(key)) return this.downstrokes.get(key);
+    const clip = this.clips.get(clipName);
+    let at: number | undefined;
+    if (clip && Number.isFinite(clip.duration) && clip.duration > 0) try {
+      const copy = this.root.clone(true), mixer = new AnimationMixer(copy), bone = copy.getObjectByName(boneName);
+      if (bone) {
+        mixer.clipAction(clip).play();
+        const toModel = new Matrix4(), point = new Vector3(), heights: number[] = [];
+        for (let t = 0; t <= clip.duration + 1e-6; t += 1 / 30) {
+          mixer.setTime(t); copy.updateMatrixWorld(true); toModel.copy(copy.matrixWorld).invert();
+          heights.push(point.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(toModel).y);
+        }
+        const top = heights.indexOf(Math.max(...heights)), low = Math.min(...heights.slice(top)), high = heights[top]!;
+        const near = low + (high - low) / 10, index = heights.findIndex((h, i) => i > top && h <= near);
+        if (index > 0 && high > low) at = index / 30;
+      }
+      mixer.stopAllAction(); mixer.uncacheRoot(copy);
+    } catch { at = undefined; } // a model that cannot be copied or sampled: the clip plays as a plain attack
+    this.downstrokes.set(key, at);
+    return at;
+  }
+  private readonly downstrokes = new Map<string, number | undefined>();
   /**
    * The original lets go after windupRatio of the attack interval; the clip's head runs up to its release frame in that
    * time, then the rest plays at 1× (faster only if the next attack would cut it off) and the unit returns to idle.
@@ -673,6 +727,8 @@ export class UnitAnimationMixer {
       : this.releaseLeft > 0 ? Math.min(output.blendSeconds, this.releaseLeft / 2) : output.blendSeconds;
     this.play(atMain ? this.stage!.primary : clip, output.loop, blend);
     if (atMain) this.startLayers(this.stage!.extras);
+    // A swing that starts into its clip (AttackSwing's shorter wind-up).
+    if (playback?.startSeconds && sequence?.length === 1 && !this.stage) this.active!.time = Math.min(playback.startSeconds, clip.duration);
     return true;
   }
   private stageSeconds(index: number, raw: number): number {

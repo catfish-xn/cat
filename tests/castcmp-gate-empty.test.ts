@@ -22,3 +22,14 @@ describe('castcmp gate: empty systems', () => {
     expect(judge(['shown', 'blank']).exempt.some((e: string) => e.includes('shown'))).toBe(false);
   });
 });
+
+describe('castcmp gate: an attack clip the model lacks', () => {
+  const judgeClips = (missingClips: string[]) => verdict({ systems: ['shown'], absent: [], layerIds: [], column: 'after', real: false, ckout: { ok: true },
+    audit: null, pre: { running: [], layers: [] }, frames: [{ t: 0, boxes: { me: box }, running: ['shown'] }], from: 0, to: 1000, actionAtMs: 0,
+    sampleLayers: false, probeOverhead: false, missingClips });
+  it('fails the gate when the renderer fell back to the plain swing, and passes when nothing was missing', () => {
+    expect(judgeClips(['model-mordekaiser empowered_attack_new']).fails)
+      .toContain('clip: the model lacks the attack clip asked for, the plain swing played instead: model-mordekaiser empowered_attack_new');
+    expect(judgeClips([]).fails.some((f: string) => f.startsWith('clip:'))).toBe(false);
+  });
+});

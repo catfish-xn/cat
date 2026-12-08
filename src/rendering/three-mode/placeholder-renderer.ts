@@ -35,7 +35,7 @@ import { DRAG_CELL_FILL, DRAG_GRID_LAYERS, dragGridAlpha, polygonBand } from './
 import { JAYCE_LEAP_BELOW_STAR, JAYCE_LEAP_TIMELINE, JayceLeap, LEAP_GHOST_OPACITY, LEAP_GHOST_WHITE, leapOffset } from './jayce-leap';
 import {
   ModelCache, UnitActionState, UnitAnimationMixer, readParticleMesh, assetUrl, createActionEffectResolver, hexCenter,
-  type ActionOutput, type ActionPlayback, type AnimationEvent, type HexGrid, type ModelLease, type ParticleEffect, type StarMark,
+  type ActionOutput, type ActionPlayback, type AnimationEvent, type AttackSwing, type HexGrid, type ModelLease, type ParticleEffect, type StarMark,
 } from '../../rendering3d';
 import type { BoardDropHint, BoardFeed, BoardFrame, BoardLegendWalk, BoardPiece, BoardScreenBox } from '../board-feed';
 import type { DisplayCombatEvent } from '../../presentation/combat-display';
@@ -75,7 +75,7 @@ import { createEffectLibrary } from './effect-library';
 import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
 import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, windupLanding } from './vfx-ltk/attack-landing';
-import { CAST_FINISH, CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, SETT_SLAM_SECONDS, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
+import { CAST_FINISH, CAST_PROTECT_SECONDS, CAST_STRIKE, CRIT_SKILL_HIT, EMPOWERED_ATTACK_SWING, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, SETT_SLAM_SECONDS, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
 import { createAnvilIdleLoop } from './anvil-idle-vfx';
 import { createBatch2VfxBridge } from './vfx-ltk/batch2-bridge';
@@ -147,6 +147,10 @@ const EFFECT_TICKS = 2;
 const ACTION_STALE_TICKS = 20;
 /** A combat step lands every MOVE_INTERVAL_TICKS (250 ms): a run must outlast it, or the piece drops to idle between cells. */
 const ACTION_CONFIG = { durations: { move: 0.3 } };
+/** A cast's playback with the part of it that holds off the unit's next swing, where the unit has one (CAST_PROTECT_SECONDS). */
+const castProtected = (view: { definitionId: string; starLevel: number }, action: string, playback: ActionPlayback | null): ActionPlayback | null =>
+  action === 'cast' && playback && Object.hasOwn(CAST_PROTECT_SECONDS, view.definitionId)
+    ? { ...playback, protectSeconds: Math.min(playback.durationSeconds, CAST_PROTECT_SECONDS[view.definitionId]!(view.starLevel)) } : playback;
 /**
  * A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE) and the finish
  * the rules' event ends its cast with (CAST_FINISH).
@@ -368,6 +372,8 @@ interface PieceView {
   alive: boolean;
   starLevel: number; form: 'front' | 'back';
   castBranch?: string;
+  /** The clip the unit's next attack plays instead of its attack clip (EMPOWERED_ATTACK_SWING), while its attacks are empowered. */
+  attackSwing?: AttackSwing;
   /** The rule's cast number for this unit's last cast (cast event `castIndex`, 1 on its first cast); 0 = not reported. */
   castIndex: number;
   readonly attackCadence: AttackCadence;
@@ -1256,8 +1262,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       view.follow = OverheadFollow.of(lease.scene, lease.animations, lease.animationNames.idle);
       view.bodyModelId = definitionId;
       if (import.meta.env?.DEV) { const missing = missingCastTravelClips(definitionId, lease.animations); if (missing.length) console.warn(`[overhead] ${definitionId}: listed cast travel clips not in the model: ${missing.join(', ')}`); }
-      view.state.setPlaybackResolver(action => attackProtected(view, action, view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
-        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds })));
+      view.state.setPlaybackResolver(action => castProtected(view, action, attackProtected(view, action, view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
+        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds, attackSwing: view.attackSwing }))));
       view.mixer.apply(view.state.output);
       flushRise(view);
       if (view.dyingFor === 'loading') view.dyingFor = deathSeconds(view); // the death clip starts now
@@ -1320,8 +1326,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (view.lease && !view.lease.placeholder) {
       view.mixer = new UnitAnimationMixer(view.lease.scene, view.lease.animations, view.lease.animationNames, castMetadata(view.definitionId, view.lease));
       view.mixer.setForm(view.form);
-      view.state.setPlaybackResolver(action => attackProtected(view, action, view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
-        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds })));
+      view.state.setPlaybackResolver(action => castProtected(view, action, attackProtected(view, action, view.mixer!.resolvePlayback(action, action === 'cast' ? view.castIndex : 0,
+        { starLevel: view.starLevel, form: view.form, branch: view.castBranch, attackIntervalSeconds: view.attackCadence.intervalSeconds, attackSwing: view.attackSwing }))));
       view.mixer.apply(view.state.output);
     }
   };
@@ -1955,6 +1961,16 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'cast') {
         const source = pieces.get(event.sourceId); if (source) { source.castBranch = batch2Vfx.branch(event); source.castIndex = event.castIndex ?? 0; }
       }
+      // An empowered attack plays its own clip where the model has one (EMPOWERED_ATTACK_SWING); any other its usual one. Its
+      // downstroke lands on the rules' hit: its wind-up's launch tick (the rules wind up only these attacks of such a unit,
+      // combat-s13 attackWindupTicks). An empowered attack seen without its wind-up has already dealt its damage: the mace
+      // shows coming down at once.
+      if (event.type === 'attackWindup' || event.type === 'attack' && (!launch || launchOf?.swing)) {
+        const attacker = pieces.get(event.attackerId);
+        const swing = attacker && Object.hasOwn(EMPOWERED_ATTACK_SWING, attacker.definitionId) ? EMPOWERED_ATTACK_SWING[attacker.definitionId]! : undefined;
+        if (attacker) attacker.attackSwing = !swing ? undefined : event.type === 'attackWindup'
+          ? { ...swing, hitSeconds: Math.max(0, event.launchTick - event.tick) / 20 } : planned.variant === 'empowered' ? { ...swing, hitSeconds: 0 } : undefined;
+      }
       // Where the swing starting now shows its impact (attackProtected): a wind-up's launch tick; a swing on its attack event,
       // its shot's departure or hit in its effects (none left to protect when the shot leaves now).
       if (event.type === 'attackWindup' || event.type === 'attack' && (!launch || launchOf?.swing)) {
@@ -1973,7 +1989,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (event.type === 'attackWindup') {
         face(event.attackerId, event.targetId);
         if (current && !pieces.get(event.attackerId)?.holdPose.active) playAction('attack', event.attackerId, event.targetId, [event.targetId],
-          { landing: windupLanding(event) });
+          { variant: planned.variant, landing: windupLanding(event) });
       }
       if (event.type === 'attack') {
         const targets = planned.targets ?? [event.targetId];
