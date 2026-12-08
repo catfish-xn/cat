@@ -147,4 +147,16 @@ describe("Tristana's cast in the real mountRenderer3d: her cannonball's size fol
     await send([growth(20, 125, 125 * 4), ricochet(30)]);
     expect(ricochets()[1].projectileScale).toBe(tristanaShellScale(4));
   }, 30000);
+  it('a new combat reads her stacks afresh from the rules (the total she brings in), not the last combat\'s count', async () => {
+    seq = 0; await setUp();
+    const board = [piece({ id: 'tr', definitionId: 'tristana', ...at(3, 6) }), piece({ id: 'f1', definitionId: 'zeri', team: 'enemy', ...at(3, 2) }), piece({ id: 'f2', definitionId: 'zeri', team: 'enemy', ...at(4, 2) })];
+    await send([growth(20, 125, 125 * 40), cast(30)]);
+    expect(casts()[0].projectileScale).toBe(TRISTANA_SHELL_GROWTH.most);
+    // The combat ends and a new one starts, where the rules say she brings 2 stacks in.
+    listener.frame(frame(board, false)); advance(20);
+    listener.frame(frame(board, true)); advance(20);
+    seq = 0;
+    await send([growth(0, 0, 125 * 2), cast(10)]);
+    expect(casts()[1].projectileScale).toBe(tristanaShellScale(2));
+  }, 30000);
 });

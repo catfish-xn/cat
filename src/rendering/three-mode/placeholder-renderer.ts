@@ -76,6 +76,7 @@ import { createEffectLibrary } from './effect-library';
 import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
 import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, windupLanding } from './vfx-ltk/attack-landing';
+import { VANDER_STRIKE_BONE, VANDER_STRIKE_BRANCH, VanderStrikes, vanderCastMetadata, vanderStrikeWait } from './vander-brace';
 import { CAST_FINISH, CAST_STRIKE, CRIT_SKILL_HIT, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, SETT_SLAM_SECONDS, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
 import { createAnvilIdleLoop } from './anvil-idle-vfx';
@@ -149,14 +150,18 @@ const ACTION_STALE_TICKS = 20;
 /** A combat step lands every MOVE_INTERVAL_TICKS (250 ms): a run must outlast it, or the piece drops to idle between cells. */
 const ACTION_CONFIG = { durations: { move: 0.3 } };
 /**
- * A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE) and the finish
- * the rules' event ends its cast with (CAST_FINISH).
+ * A model's cast metadata, with the cast strike the rules settle on a fixed tick for that unit (CAST_STRIKE), the finish
+ * the rules' event ends its cast with (CAST_FINISH), and Vander's brace and strike.
  */
-const castMetadata = (definitionId: string, lease: ModelLease) => ({ ...lease,
-  ...(Object.hasOwn(CAST_STRIKE, definitionId) ? { castStrike: CAST_STRIKE[definitionId] } : {}),
-  ...(Object.hasOwn(CAST_FINISH, definitionId) ? { castFinish: CAST_FINISH[definitionId] } : {}),
-  // Jayce's back-row cast below 3 stars is a leap out, a knock and a leap back (jayce-leap.ts).
-  ...(definitionId === 'jayce' ? { castTimeline: JAYCE_LEAP_TIMELINE } : {}) });
+const castMetadata = (definitionId: string, lease: ModelLease) => {
+  const meta = { ...lease,
+    ...(Object.hasOwn(CAST_STRIKE, definitionId) ? { castStrike: CAST_STRIKE[definitionId] } : {}),
+    ...(Object.hasOwn(CAST_FINISH, definitionId) ? { castFinish: CAST_FINISH[definitionId] } : {}),
+    // Jayce's back-row cast below 3 stars is a leap out, a knock and a leap back (jayce-leap.ts).
+    ...(definitionId === 'jayce' ? { castTimeline: JAYCE_LEAP_TIMELINE } : {}) };
+  // Vander's cast is his brace; his strike plays on a later attack (vander-brace.ts).
+  return definitionId === 'vander' ? vanderCastMetadata(meta) : meta;
+};
 /**
  * A swing's playback with the part before its impact held against a decorative flinch (ActionPlayback.protectSeconds): up to
  * its release frame where the model has one, else its impact as the renderer saw it start (PieceView.attackImpact), else half
@@ -897,6 +902,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const batch2Vfx = createBatch2VfxBridge({ unit: id => pieces.get(id), board: () => lastFrame,
     facePoint: (id, point, seconds, after = 0, turnSeconds) => { const view = pieces.get(id); if (view) view.facePoint = point ? { x: point[0], z: point[2], from: clock + after, until: clock + seconds, ...(turnSeconds !== undefined ? { turnSeconds } : {}) } : null; },
     play: (...args) => !reducedMotion() && (ltk?.play(...args) ?? false), stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
+  const vanderStrikes = new VanderStrikes();
   const jayceCrystals = createJayceCrystals({ play: (...args) => ltk?.play(...args) ?? false, stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
   if (ltk) batch3 = createBatch3Vfx(ltk, scene, id => pieces.get(id), { load: loadModel ?? undefined, reduced: reducedMotion });
   // Powder's monkey on the board between her letting it go and its explosion (powder-monkey.ts); when each piece last cast.
@@ -1450,7 +1456,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const shakeOffset = new Vector3();
   const clearEffects = (preserveSave = false) => {
     holds.clear(); for (const view of pieces.values()) view.overhead.flashMana(false);
-    generation++; queued.length = 0; batch3?.clear(); monkeys.clear(); tristana.clear(); castAt.clear(); ltk?.clear(preserveSave); anvilIdle?.reset(); ltkEvents.clear(); statusPoses.clear(); sustainStops.clear(); controlEndStops.clear(); timedForms.clear(); batch2Vfx.clear(); jayceCrystals.clear();
+    generation++; queued.length = 0; batch3?.clear(); monkeys.clear(); tristana.clear(); castAt.clear(); vanderStrikes.clear(); ltk?.clear(preserveSave); anvilIdle?.reset(); ltkEvents.clear(); statusPoses.clear(); sustainStops.clear(); controlEndStops.clear(); timedForms.clear(); batch2Vfx.clear(); jayceCrystals.clear();
     for (const effect of live) effect.fx.dispose();
     live.clear();
     for (const item of referenceEffects) item.fx.dispose();
@@ -1843,7 +1849,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         if (pieces.get(event.unitId)?.definitionId === 'draven') ltk?.stopSystemsOn(event.unitId, [DRAVEN_AXE]);
         ltk?.stopSystems(event.unitId, [DRAVEN_AXE]);
       }
-      if (event.type === 'death') ltk?.stopUnit(event.unitId);
+      if (event.type === 'death') { ltk?.stopUnit(event.unitId); vanderStrikes.death(event.unitId); }
       // Powder's monkey (powder-monkey.ts): sent, it swaps in from her hand when her cast clip hides the hand one and runs to
       // its cell by the arrival tick; arrived, it goes and her explosion plays on its cell.
       if (event.type === 'cast') {
@@ -1912,6 +1918,10 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       // A rule's timed effect is over (display-only signal): end the visuals listed for it (cue-overrides.ts CUE_END_STOPS).
       // Before the animation gate: these events move no unit, so ANIMATION_EVENTS does not list them.
       if (event.type === 'abilityEffectEnded') ltk?.stopSystems(event.unitId, CUE_END_STOPS[event.effect] ?? []);
+      // The rules' brace is over: Vander lets go of his brace pose (a stun's flinch, or his strike, already took over).
+      if (event.type === 'abilityEffectEnded' && event.effect === 'vander-brace' && vanderStrikes.braceEnded(event.unitId)) {
+        const view = pieces.get(event.unitId); if (view?.state.output.state === 'cast') view.state.interrupt();
+      }
       if (event.type === 'abilityEffectEnded' && event.effect === LEBLANC_CHAIN_FROM_PRIMARY.effect)
         for (const id of event.targetIds ?? []) ltk?.stopSystems(id, [LEBLANC_CHAIN_FROM_PRIMARY.system]);
       // Rule events that already end a state: the visuals listed for them end with it (cue-overrides.ts CUE_RULE_STOPS).
@@ -1975,13 +1985,36 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         if (view) view.attackImpact = event.type === 'attackWindup' ? Math.max(0, event.launchTick - event.tick) / 20
           : launch ? 0 : ltk?.attackImpactSeconds(view.definitionId, planned.variant);
       }
+      // Vander's cast holds his brace; the attack that is his strike plays the strike clips instead of a swing (vander-brace.ts).
+      if (event.type === 'cast' && pieces.get(event.sourceId)?.definitionId === 'vander') vanderStrikes.cast(event.sourceId);
+      // His strike starts on its wind-up (or on the attack, with none seen) and lands on the launch: the strike clips start so
+      // their impact frame comes on the rules' hit (vanderStrikeWait), and its hit effect plays on the launch.
+      if (event.type === 'attackWindupCancelled') vanderStrikes.cancel(event.attackerId);
+      const strikerId = event.type === 'attackWindup' || event.type === 'attack' ? event.attackerId : undefined;
+      const vanderMove = event.type === 'attackWindup' ? (vanderStrikes.windup(event.attackerId) ? 'windup' as const : undefined)
+        : event.type === 'attack' ? vanderStrikes.attack(event.attackerId) : undefined;
+      const vanderStrike = vanderMove && vanderMove !== 'land' && strikerId !== undefined ? pieces.get(strikerId) : undefined;
+      if (vanderStrike && !(tickOf(event) !== null && tickOf(event)! <= latest - ACTION_STALE_TICKS)) {
+        const start = () => {
+          if (!vanderStrike.alive || vanderStrike.disposed) return;
+          vanderStrike.castBranch = VANDER_STRIKE_BRANCH;
+          vanderStrike.state.consume({ type: 'cast', sourceId: strikerId! });
+          vanderStrike.castBranch = undefined;
+        };
+        const sequence = vanderStrike.lease?.castSequence, clips = sequence ? [sequence.in, sequence.hold, ...(Array.isArray(sequence.main) ? [] : [sequence.main as string])].filter((c): c is string => !!c) : [];
+        const hitSeconds = event.type === 'attackWindup' ? Math.max(0, event.launchTick - event.tick) * 0.05 : 0;
+        const wait = clips.length ? vanderStrikeWait(hitSeconds, vanderStrike.mixer?.reachSeconds(clips, VANDER_STRIKE_BONE)) : 0;
+        const fresh = (tickOf(event) ?? latest) > latest - EFFECT_TICKS;
+        if (wait > 0 && fresh) { const owner = generation; queued.push({ at: clock + wait, generation: owner, run: start }); } else start();
+      }
       const tick = tickOf(event), current = tick === null || tick > latest - EFFECT_TICKS;
       // A cast or a swing ACTION_STALE_TICKS or more before this batch's last tick (a view joining a combat already under way)
       // starts no action now: it began long ago, and starting it now held the unit in an old cast while its later swings went
       // undrawn. A batch of a few ticks (a slow frame, a watched board's buffer released at once) still starts every one.
       // Deaths, revivals and runs always count.
       const stale = tick !== null && tick <= latest - ACTION_STALE_TICKS && (event.type === 'cast' || event.type === 'attack' || event.type === 'attackWindup');
-      if (!stale && event.type === 'attackWindup') { for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
+      if (vanderStrike) { /* his strike plays as a cast branch (above) */ }
+      else if (!stale && event.type === 'attackWindup') { if (vanderMove !== 'windup') for (const view of pieces.values()) view.state.consume({ type: 'attack', attackerId: event.attackerId } as unknown as AnimationEvent); }
       else if (!stale && (!launch || launchOf?.swing)) for (const view of pieces.values()) view.state.consume(event as unknown as AnimationEvent);
       if (event.type === 'attackWindup') {
         face(event.attackerId, event.targetId);
@@ -1993,6 +2026,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         face(event.attackerId, targets[0]);
         // A holder holding someone up keeps its held pose (HolderPose); a backstop: the rules resolve no attack for Renni while
         // she holds (#737), and should one come it draws no swing.
+        // Vander's strike: its hit plays with the strike clips (CUE_EXTRA_SKILLS vander-strike).
+        if (current && (vanderMove === 'strike' || vanderMove === 'land') && !reducedMotion()) ltk?.play('vander', event.attackerId, [targets[0]], 'cast', { skill: 'vander-strike' });
         if (current && planned.fresh && !pieces.get(event.attackerId)?.holdPose.active) playAction('attack', event.attackerId, targets[0], targets,
           { variant: planned.variant, landing: attackEventLanding(landings.get(attackKey(event.attackerId, event.tick)), launch) }, crits.has(`${event.attackerId}>${targets[0]}@${event.tick}`));
       }
