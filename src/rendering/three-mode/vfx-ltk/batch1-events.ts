@@ -225,7 +225,7 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
         }
         // Nami: her wave's first leg is her cast's own (its cues on the rules' ticks, nami-bounce.ts); each bounce after it
         // leaves on the rules' launch from the enemy the last leg went to, flies their flight and splashes there.
-        if (event.type === 'abilityProjectileLaunched' && (event.skill as string) === 'nami-wave' && definition(event.sourceId) === 'nami') { // the rules' wave (L2, to come)
+        if (event.type === 'abilityProjectileLaunched' && (event.skill as string) === 'nami-wave' && definition(event.sourceId) === 'nami') {
           const key = `${event.sourceId}:${event.actionSeq}`, from = namiWaves.get(key);
           if (event.ordinal > 0 && from) plan.extra.push({ champion: 'nami', sourceId: event.sourceId, targets: [from, event.targetId], action: 'passive', skill: 'nami-bounce',
             snapshotTargets: true, flightSeconds: Math.max(0, event.arrivalTick - event.tick) * 0.05 });
@@ -241,6 +241,9 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
         // Maddie: her cast list has no cast cues left (they moved to her damage), so her cast plays nothing rather
         // than falling back to the old placeholder cast effect.
         if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'maddie') plan.noCastEffect = true;
+        // Cassiopeia: her comet and its hit come with the rules' projectile (batch2-bridge.ts), so her cast plays nothing
+        // rather than falling back to the old placeholder cast effect.
+        if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'cassiopeia') plan.noCastEffect = true;
         // Trundle's cast list holds only his bite's hit, which now comes with the bite's damage: his cast itself plays nothing.
         if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'trundle') plan.noCastEffect = true;
         // Trundle, Zyra: their hits play when the skill's damage lands (cast-windup.ts), once per tick, on every enemy hit
@@ -257,6 +260,9 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
         // Powder: her cast list has no cast cues left (they moved to her damage), so her cast plays nothing rather than falling
         // back to the old placeholder cast effect.
         if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'powder') plan.noCastEffect = true;
+        // Violet: her cast list has no cast cues left (her jabs' and uppercut's hits play with their damage, batch2-bridge.ts),
+        // so her cast plays nothing rather than falling back to the old placeholder cast effect (its charge ring at her feet).
+        if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'violet') plan.noCastEffect = true;
         // Powder: her blast plays once per tick, on every enemy its damage hit that tick.
         if (event.type === 'packetDamage' && isAbilityDirect(event) && definition(event.sourceId) === 'powder'
           && !events.some(e => e !== event && e.type === 'packetDamage' && e.sourceId === event.sourceId && e.tick === event.tick

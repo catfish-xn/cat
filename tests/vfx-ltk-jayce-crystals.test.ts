@@ -26,6 +26,21 @@ describe('Jayce crystals follow the rules\' events', () => {
     const other = (withCueOverrides({ version: 1, systems, assets: {}, skills: { 'vi-back': [{ system: 'ee2e840c', event: 'hit', delay: 0, duration: 1 }] } } as never) as unknown as { skills: Record<string, unknown> }).skills;
     for (const skill of JAYCE_EVENT_SKILLS) expect(other[skill]).toBeUndefined();
   });
+  it('a phase other than a landing or an explosion neither plays nor ends a standing crystal', () => {
+    const calls: string[] = [];
+    const crystals = createJayceCrystals({
+      stopSystems: (source, systems) => { calls.push(`stop ${source} ${systems.join(',')}`); },
+      play: (_champion, source, _targets, _action, context) => { calls.push(`play ${source} ${context.skill}`); return true; },
+    });
+    const at = [1, 0, 2] as const;
+    crystals.crystal({ type: 'jayceCrystal', unitId: 'j', phase: 'landed', crystal: 0 }, at, true);
+    calls.length = 0;
+    crystals.crystal({ type: 'jayceCrystal', unitId: 'j', phase: 'thrown', crystal: 0 }, at, true);
+    expect(calls).toEqual([]);
+    // The crystal that stood before still ends with its Jayce's death.
+    crystals.death('j');
+    expect(calls).toEqual([`stop @jayce-crystal:j:0 ${JAYCE_CRYSTAL_STAY}`]);
+  });
   it('the renderer wiring: each crystal is its own source, stopped before anything of it plays; its explosion ends its stay', () => {
     const calls: string[] = [];
     const crystals = createJayceCrystals({
@@ -64,10 +79,17 @@ describe('Jayce crystals follow the rules\' events', () => {
     runRealCombat(units, 400, (_state, events) => { shown.push(...events); }, 99);
     const crystals = shown.filter(e => e.type === 'jayceCrystal' && e.unitId === 'me');
     expect(crystals.length).toBeGreaterThan(0);
-    const open = new Map<string, any>();
+    const open = new Map<string, any>(), thrown = new Map<string, any>();
     for (const e of crystals) {
       const key = `${e.unitId}:${e.crystal}`;
-      if (e.phase === 'landed') { expect(open.has(key)).toBe(false); open.set(key, e); continue; }
+      // 12-01 (rules jayceCrystals v2): each crystal is first announced as thrown on the cast tick, with the cell it lands on.
+      if (e.phase === 'thrown') { thrown.set(key, e); continue; }
+      if (e.phase === 'landed') {
+        expect(open.has(key)).toBe(false);
+        expect(thrown.get(key), `crystal ${e.crystal} landed without being thrown`).toBeDefined();
+        expect(e.cell).toEqual(thrown.get(key).cell); expect(e.tick).toBeGreaterThan(thrown.get(key).tick);
+        thrown.delete(key); open.set(key, e); continue;
+      }
       const landed = open.get(key);
       expect(landed, `crystal ${e.crystal} exploded without landing`).toBeDefined();
       expect(e.cell).toEqual(landed.cell); expect(e.tick).toBeGreaterThan(landed.tick);

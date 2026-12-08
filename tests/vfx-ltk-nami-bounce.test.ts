@@ -3,6 +3,7 @@ import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import { createBatch1VfxEvents } from '../src/rendering/three-mode/vfx-ltk/batch1-events';
 import { CUE_EXTRA_SKILLS, CUE_OVERRIDES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { NAMI_WAVE } from '../src/rendering/three-mode/vfx-ltk/nami-bounce';
+import { NAMI_WAVE as RULES_NAMI_WAVE } from '../src/simulation/cast-windup';
 
 // Nami's wave (rules 12-01): leaves 8 ticks after her cast, hits her target at 16, bounces on every 8, each leg a launch of
 // its own. Synthetic events, made-up ids and ticks.
@@ -12,6 +13,9 @@ const leg = (ordinal: number, targetId: string, tick: number, rest: Record<strin
   arrivalTick: tick + (ordinal ? NAMI_WAVE.bounceTicks : NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks), skill: 'nami-wave', ordinal, count: 3, actionSeq: 7, ...rest });
 
 describe("Nami's bouncing wave", () => {
+  it('its ticks are the rules\' own (a copy, so neither side changes alone)', () => {
+    expect(NAMI_WAVE).toEqual({ ...RULES_NAMI_WAVE });
+  });
   it('her cast\'s wave leaves and lands on the rules\' ticks, and splashes on her target only', () => {
     const cast = CUE_OVERRIDES.nami!.filter(cue => cue.action === 'cast');
     const wave = cast.find(cue => cue.event === 'projectile')!;

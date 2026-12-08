@@ -123,26 +123,30 @@ describe("Malzahar's cast in the real mountRenderer3d: waves from both edges of 
     area: { cells: [{ col: 1, row: 1 }, { col: 2, row: 1 }, { col: 3, row: 1 }, { col: 4, row: 1 }, { col: 5, row: 1 }] } });
   const plays = () => (play?.mock.calls ?? []).filter(call => call[0] === 'malzahar' && call[4]?.skill?.startsWith('malzahar-'));
 
-  it('at 3 stars: one play per row, from his own side across the board, at each row\'s left start, every other row with walls', async () => {
+  it('at 3 stars: per row its waves, and on every other row its walls, from his own side across, all ending together', async () => {
     await setUp(3, 6);
     listener.events([cast(10)] as unknown as DisplayCombatEvent[]); await Promise.resolve(); advance(1);
-    const rows = plays();
-    expect(rows).toHaveLength(8);
-    expect(rows.map(call => call[4].skill)).toEqual(['malzahar-wave', 'malzahar-wave-only', 'malzahar-wave', 'malzahar-wave-only', 'malzahar-wave', 'malzahar-wave-only', 'malzahar-wave', 'malzahar-wave-only']);
-    rows.forEach((call, k) => {
+    const waves = plays().filter(call => call[4].skill === 'malzahar-wave'), walls = plays().filter(call => call[4].skill === 'malzahar-wall');
+    expect(waves).toHaveLength(8);
+    expect(walls).toHaveLength(4);
+    waves.forEach((call, k) => {
       expect(call.slice(0, 4)).toEqual(['malzahar', 'mz', [], 'cast']);
-      expect(call[4].delay).toBeCloseTo(MALZAHAR_WAVE.start + k * MALZAHAR_WAVE.rowGap, 9);
-      expect(call[4].arriveShare).toBe(MALZAHAR_WAVE.arrive);
+      const since = k * MALZAHAR_WAVE.rowGap;
+      expect(call[4].delay).toBeCloseTo(MALZAHAR_WAVE.start + since, 9);
+      expect(since + call[4].hold.until).toBeCloseTo(MALZAHAR_WAVE.wavesEnd, 9);
+      expect(call[4].arriveShare * (call[4].hold.until - MALZAHAR_WAVE.waveLead)).toBeCloseTo(MALZAHAR_WAVE.arrive, 9);
       const row = 7 - k, edge = at(0, row);
       expect(call[4].board[0]).toBeCloseTo(edge.x - MALZAHAR_WAVE.outside * cellWidth, 6);
       expect(call[4].board[2]).toBeCloseTo(edge.y, 6);
     });
+    expect(walls.map(call => call[4].board[2])).toEqual([7, 5, 3, 1].map(row => expect.closeTo(at(0, row).y, 6)));
+    for (const call of walls) expect(call[4].delay - MALZAHAR_WAVE.start + call[4].hold.until).toBeCloseTo(MALZAHAR_WAVE.wallsEnd, 9);
   }, 30000);
 
   it('at 3 stars on the top half the rows go from the top edge down', async () => {
     await setUp(3, 1);
     listener.events([cast(10)] as unknown as DisplayCombatEvent[]); await Promise.resolve(); advance(1);
-    expect(plays().map(call => call[4].board[2])).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map(row => expect.closeTo(at(0, row).y, 6)));
+    expect(plays().filter(call => call[4].skill === 'malzahar-wave').map(call => call[4].board[2])).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map(row => expect.closeTo(at(0, row).y, 6)));
   }, 30000);
 
   it('at 2 stars: the gate at both ends of the cast\'s line, no waves', async () => {
