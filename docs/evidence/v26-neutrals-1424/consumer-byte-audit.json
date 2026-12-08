@@ -1506,7 +1506,7 @@
       "previousBytes": 0,
       "currentBytes": 70028,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a683e3bf8b56cfdd9fd8848f7c97247fef3ce175ad24d88134ab1b18f90a3394",
+      "currentSha256": "92663b6d35afe6709a150d563d89de1545b63e83fef5db1dbd074fde1ab78cf2",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/quicksilver.json": {
@@ -1881,9 +1881,9 @@
     },
     "tests/knockup-status.test.ts": {
       "previousBytes": 4240,
-      "currentBytes": 9118,
+      "currentBytes": 9525,
       "previousSha256": "2d2a47b7e14ef43dc09c54b5465196da37d360da834b3fd37f469f9a98fc2e64",
-      "currentSha256": "9d3872de5e328eade2fee300781eee37c9312b5ea3532338836ddfb812db0a7c",
+      "currentSha256": "db558c9051224306f5fecc20ee986a8331842d585bb3fa3fa2cfc5ec34301c00",
       "firstDifferentByte": 283
     },
     "tests/landing-settle.test.ts": {
@@ -2876,9 +2876,9 @@
     "tests/ranged-attack-landing.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 27579,
+      "currentBytes": 28010,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a72aa85c937e5b28b86f45fb3d933ced224f01f822e60852ef84be8e3871f32a",
+      "currentSha256": "77f4e2b7367ef8667470e8b51cee5041084d34883a96f5b38e02cf43964df943",
       "firstDifferentByte": 0
     },
     "tests/ranged-attack-windup.test.ts": {
