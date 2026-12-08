@@ -44,6 +44,7 @@ import { createStatusPoseEvents } from './status-pose-events';
 import { createControlEndStops, createSustainStops } from './vfx-ltk/sustain-stops';
 import { createTimedFormEvents } from './timed-form-events';
 import { createPowderMonkeys } from './powder-monkey';
+import { createEkkoAfterimages } from './ekko-afterimages';
 import type { TimelineVariant } from './vfx-ltk/timeline';
 import type { MountRenderer3d, Renderer3d } from './contract';
 import { AssetPreloader, describePreload, openAssetStore, readPackList, readPrecacheList } from './asset-preload';
@@ -68,7 +69,7 @@ import { ENVELOPE_ACTIONS, LOOPING_ACTIONS, HOVERING_MODELS, animationEnvelope, 
 import { FEET_IN_PLACE_CLIPS, feetInPlace, rescaleModelGrounding, updateModelGrounding } from './model-grounding';
 import { OverheadFollow, castMovesBars, missingCastTravelClips, overheadHeights } from './overhead-follow';
 import { CAST_AIMED_UNITS, HeadingTurn, desiredHeading, headingToward, restHeading } from './unit-facing';
-import { CastLunge, castLungeFor, SETT_YANK, SettYank, yankOffsets } from './cast-lunge';
+import { CastLunge, CastRetreat, castLungeFor, castRetreatFor, retreatOffset, SETT_YANK, SettYank, yankOffsets } from './cast-lunge';
 import { CARRY_HOLDS, CarryMotion, CONTROL_3D, hitFlashSpot, HolderPose, carryRise, heldBarLift, ControlMotion, DISPLACEMENT_HOP, GRAB_3D, DISPLACEMENT_REASONS, createHitFlash, createStunHalo, displacementHop, type CarryOffset, type HitFlash, type StunHalo } from './unit-control';
 import { WINDUP_SECONDS, tracerDelay, castEffectTuning, createSkillFeel, effectCorrection, impactDelay, impactFeel, simplifyCast, skillColor, skillFeelFor, skillFxOff, attachedOff } from './skill-feel';
 import { createEffectLibrary } from './effect-library';
@@ -76,7 +77,7 @@ import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
 import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, windupLanding } from './vfx-ltk/attack-landing';
 import { VANDER_STRIKE_BONE, VANDER_STRIKE_BRANCH, VanderStrikes, vanderCastMetadata, vanderStrikeWait } from './vander-brace';
-import { CAST_FINISH, CAST_PROTECT_SECONDS, CAST_STRIKE, CRIT_SKILL_HIT, EMPOWERED_ATTACK_SWING, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, SETT_SLAM_SECONDS, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
+import { CAST_FINISH, CAST_PROTECT_SECONDS, CAST_STRIKE, CRIT_SKILL_HIT, EMPOWERED_ATTACK_SWING, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, EKKO_STRIKE_SECONDS, SETT_SLAM_SECONDS, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
 import { createAnvilIdleLoop } from './anvil-idle-vfx';
 import { createBatch2VfxBridge } from './vfx-ltk/batch2-bridge';
@@ -85,7 +86,7 @@ import { gateEnds } from './vfx-ltk/gate-ends';
 import { MALZAHAR_WAVE, malzaharRowPlays, malzaharWaves } from './vfx-ltk/malzahar-waves';
 import { cellAt, rowStrikeCells } from './vfx-ltk/rumble-row';
 import { FX_SCALE } from './vfx-ltk/particles';
-import { ARENA_UNIT_SCALE, CHAMPION_SOURCE_SCALE, WEAPON_BONE } from './vfx-ltk/fx-size';
+import { ARENA_UNIT_SCALE, BOARD_CELL, CHAMPION_SOURCE_SCALE, WEAPON_BONE } from './vfx-ltk/fx-size';
 /** A quad spans twice its scale0 (scale0 is a half-extent, as vfx-ltk materials.ts REACH draws it). */
 const OLD_PATH_QUAD_REACH = 2;
 import { createLoadReport, createModelWarmup } from './model-warmup';
@@ -410,7 +411,7 @@ interface PieceView {
   /** 家人团聚 easter egg in planning: its model's dance clip ('clip') or, without one, a hop in place ('hop'). */
   dance: 'clip' | 'hop' | null;
   /** A cast drawn as a dash toward its target (cast-lunge.ts): only the body is offset, never the root. */
-  lunge: CastLunge | SettYank | null;
+  lunge: CastLunge | CastRetreat | SettYank | null;
   /** The body-local (x, z) offset the lunge has put on `body`, taken off again before the body changes. */
   lungeOffset: { x: number; z: number };
   /** Jayce's back-row leap (jayce-leap.ts): the body goes to the enemy and back; his bars and ring stay on his hex. */
@@ -912,6 +913,14 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   if (ltk) batch3 = createBatch3Vfx(ltk, scene, id => pieces.get(id), { load: loadModel ?? undefined, reduced: reducedMotion });
   // Powder's monkey on the board between her letting it go and its explosion (powder-monkey.ts); when each piece last cast.
   const monkeys = createPowderMonkeys(scene, loadLit), castAt = new Map<string, number>();
+  // Ekko's afterimages (ekko-afterimages.ts): see-through copies of his body, held in a strike, dashing at the enemies hit.
+  const afterimages = createEkkoAfterimages({ scene,
+    body: id => { const view = pieces.get(id); return view?.alive && view.body && view.lease && !view.lease.placeholder ? view.body : null; },
+    place: id => pieces.get(id)?.root.position ?? null,
+    cell: () => grid?.radius ? Math.sqrt(3) * grid.radius : BOARD_CELL,
+    strikeClip: id => { const lease = pieces.get(id)?.lease; const names = lease?.animationNames;
+      return lease?.animations.find(clip => clip.name === names?.attack) ?? lease?.animations.find(clip => clip.name === names?.cast) ?? null; },
+    hit: (sourceId, targetId) => { if (!reducedMotion()) ltk?.play('ekko', sourceId, [targetId], 'passive', { skill: 'ekko-afterimage-hit', snapshotTargets: true }); } });
   // Anvils keep their own idle particles running (the support anvil's blue glow tells it from the completed one).
   const anvilIdle = ltk ? createAnvilIdleLoop({
     play: (key, id) => ltk.play(key, id, [], 'passive'), playing: id => ltk.playing(id, 'passive'), stop: id => ltk.stopAction(id, 'passive'),
@@ -1146,6 +1155,15 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const startLunge = (sourceId: string, targetId: string | undefined) => {
     const source = pieces.get(sourceId), spec = source && castLungeFor(source.definitionId);
     const target = targetId && targetId !== sourceId ? pieces.get(targetId) : undefined;
+    // A cast drawn as a dash away from the target and back (cast-lunge.ts CAST_RETREAT): to a clear spot, the bars following.
+    const retreat = source && castRetreatFor(source.definitionId);
+    if (source && retreat) {
+      if (!source.alive || !source.root.visible || !target?.alive || !lastFrame) return;
+      const others = [...pieces.values()].filter(view => view !== source && view.alive && view.root.visible).map(view => ({ x: view.target.x, z: view.target.z }));
+      const offset = retreatOffset({ x: source.target.x, z: source.target.z }, { x: target.target.x, z: target.target.z }, others, retreat.cells, Math.sqrt(3) * lastFrame.hexRadius);
+      if (offset) source.lunge = new CastRetreat(offset.x, offset.z, retreat);
+      return;
+    }
     if (!source || !spec || !source.alive || !source.root.visible || !target?.alive) return;
     const dx = (target.target.x - source.target.x) * spec.ratio, dz = (target.target.z - source.target.z) * spec.ratio;
     if (dx * dx + dz * dz < 1) return;
@@ -1450,7 +1468,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const shakeOffset = new Vector3();
   const clearEffects = (preserveSave = false) => {
     holds.clear(); for (const view of pieces.values()) view.overhead.flashMana(false);
-    generation++; queued.length = 0; batch3?.clear(); monkeys.clear(); castAt.clear(); vanderStrikes.clear(); ltk?.clear(preserveSave); anvilIdle?.reset(); ltkEvents.clear(); statusPoses.clear(); sustainStops.clear(); controlEndStops.clear(); timedForms.clear(); batch2Vfx.clear(); jayceCrystals.clear();
+    generation++; queued.length = 0; batch3?.clear(); monkeys.clear(); afterimages.clear(); castAt.clear(); vanderStrikes.clear(); ltk?.clear(preserveSave); anvilIdle?.reset(); ltkEvents.clear(); statusPoses.clear(); sustainStops.clear(); controlEndStops.clear(); timedForms.clear(); batch2Vfx.clear(); jayceCrystals.clear();
     for (const effect of live) effect.fx.dispose();
     live.clear();
     for (const item of referenceEffects) item.fx.dispose();
@@ -1624,7 +1642,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   if (typeof renderer.compile === 'function') { feel.reveal(true); renderer.compile(feel.object, camera, scene); feel.reveal(false); }
   const updateEffects = (seconds: number) => {
     clock += seconds;
-    feel.update(seconds); batch3?.update(seconds); monkeys.update(seconds, id => { const view = pieces.get(id); return view?.alive && view.body ? view.body : null; }); anvilIdle?.update(seconds, anvilPieces(), reducedMotion()); ltk?.update(seconds, camera);
+    feel.update(seconds); batch3?.update(seconds); afterimages.update(seconds); monkeys.update(seconds, id => { const view = pieces.get(id); return view?.alive && view.body ? view.body : null; }); anvilIdle?.update(seconds, anvilPieces(), reducedMotion()); ltk?.update(seconds, camera);
     for (const item of referenceEffects) { item.fx.update(seconds, camera); if (item.fx.finished) { referenceEffects.delete(item); recycleReference(item.fx); } }
     if (saveBurst) {
       saveBurst.update(seconds);
@@ -1852,6 +1870,9 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         if (caster?.definitionId === 'powder' && hides !== undefined && currentEffect && !reducedMotion()) monkeys.prepare(event.sourceId, hides);
       }
       if (event.type === 'death') monkeys.drop(event.unitId);
+      // Ekko's afterimages: the last strikes on the rules' damage beat, his cast wind-up after the cast (CAST_WINDUP_TICKS).
+      if (event.type === 'cast' && event.completed !== false && event.targetIds.length && currentEffect && !reducedMotion() && pieces.get(event.sourceId)?.definitionId === 'ekko')
+        afterimages.play(event.sourceId, event.targetIds, EKKO_STRIKE_SECONDS);
       // Rumble's missiles: the units his cast strikes on its tick, kept for the drops and row explosions played after the batch.
       if (currentEffect && !reducedMotion() && event.type === 'cast' && pieces.get(event.sourceId)?.definitionId === 'rumble')
         rumbleCasts.set(`${event.sourceId}|${event.tick}`, { sourceId: event.sourceId, primary: event.targetIds?.[0], struck: [] });

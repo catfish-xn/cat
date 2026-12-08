@@ -6,7 +6,7 @@ export interface JayceCrystalHost {
   stopSystems(source: string, systems: readonly string[]): void;
   play(champion: string, source: string, targets: readonly string[], action: 'passive', context: { skill: string; board: WorldPoint }): boolean;
 }
-type CrystalEvent = { readonly type: 'jayceCrystal'; readonly unitId: string; readonly phase: string; readonly crystal: number };
+type CrystalEvent = { readonly type: 'jayceCrystal'; readonly unitId: string; readonly phase: string; readonly crystal: number; readonly tick?: number };
 
 /**
  * Jayce's crystals (rules 11-21, jayceCrystal): each lands on its cell and stays there until the rules set it off, then
@@ -20,6 +20,23 @@ type CrystalEvent = { readonly type: 'jayceCrystal'; readonly unitId: string; re
 export function createJayceCrystals(host: JayceCrystalHost) {
   const standing = new Map<string, Set<string>>();
   const sourceOf = (unitId: string, crystal: number) => `@jayce-crystal:${unitId}:${crystal}`;
+  /**
+   * The cells each Jayce's crystals have gone off on this tick: several crystals going off on one cell at one moment draw
+   * one explosion (they would overlap exactly), so a full round does not crowd other effects off the board (12-08).
+   * Each crystal's stay still ends with its own explosion, and its damage numbers come from the rules as before.
+   * A crystal event of another tick starts the list over; `clear` empties it with a new match or a switched one.
+   */
+  const goneOff = new Map<string, { tick: number; cells: Set<string> }>();
+  const firstOnCell = (event: CrystalEvent, at: WorldPoint): boolean => {
+    if (event.tick === undefined) return true;
+    let held = goneOff.get(event.unitId);
+    if (!held || held.tick !== event.tick) { held = { tick: event.tick, cells: new Set() }; goneOff.set(event.unitId, held); }
+    if (event.phase !== 'exploded') return true;
+    const cell = at.map(v => Math.round(v * 100) / 100).join(',');
+    if (held.cells.has(cell)) return false;
+    held.cells.add(cell);
+    return true;
+  };
   return {
     /** One crystal event, its cell's world point `at`. */
     crystal(event: CrystalEvent, at: WorldPoint, current: boolean) {
@@ -28,13 +45,14 @@ export function createJayceCrystals(host: JayceCrystalHost) {
       host.stopSystems(source, [JAYCE_CRYSTAL_STAY]);
       mine.delete(source);
       if (event.phase === 'landed') { mine.add(source); standing.set(event.unitId, mine); }
-      if (current) host.play('jayce', source, [], 'passive', { skill: event.phase === 'landed' ? 'jayce-back-crystal-land' : 'jayce-back-crystal-blast', board: at });
+      const first = firstOnCell(event, at);
+      if (current && first) host.play('jayce', source, [], 'passive', { skill: event.phase === 'landed' ? 'jayce-back-crystal-land' : 'jayce-back-crystal-blast', board: at });
     },
     /** A unit died: if it is a Jayce with crystals still standing, they end now (no explosion will come for them). */
     death(unitId: string) {
       for (const source of standing.get(unitId) ?? []) host.stopSystems(source, [JAYCE_CRYSTAL_STAY]);
       standing.delete(unitId);
     },
-    clear() { standing.clear(); },
+    clear() { standing.clear(); goneOff.clear(); },
   };
 }
