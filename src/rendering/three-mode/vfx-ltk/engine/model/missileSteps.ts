@@ -9,7 +9,7 @@
  * Section 2.56 of docs/plans/vfx-particle-renderer.md.
  */
 
-import type { Acceleration, MissileMovement, MissileSpline } from "./missile";
+import type { Acceleration, MissileLane, MissileMovement, MissileSpline } from "./missile";
 import { GROUND } from "./missileHeight";
 import {
   add,
@@ -55,6 +55,8 @@ export function movementOf(movement: MissileMovement, start: Vec, target: Vec): 
       return fixedTime(movement.travelTime, start, target);
     case "fixedTimeThenHold":
       return fixedTimeThenHold(movement, start, target);
+    case "fixedTimeLane":
+      return fixedTimeLane(movement.travelTime, movement.lane, start, target);
     case "accelerating":
       return accelerating(movement, start, target, false);
     case "decelToLocation":
@@ -125,6 +127,33 @@ function fixedTimeThenHold(fields: { readonly travelTime: number; readonly arriv
       const velocity = horizontalLength(sub(target, position), speed);
       const displacement = arrived || left <= 0 ? sub(target, position) : scale(velocity, dt);
       return { displacement, velocity, speed, arrived };
+    },
+  };
+}
+
+/** How far onto its lane a "fixedTimeLane" flight stands `share` of the way through: 0 at both ends, 1 on the lane (smoothstep in and out). */
+export function laneShareAt(share: number, lane: Pick<MissileLane, "out" | "back">): number {
+  const ease = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
+  const rise = lane.out > 0 ? ease(share / lane.out) : 1, fall = lane.back > 0 ? ease((1 - share) / lane.back) : 1;
+  return Math.min(rise, fall);
+}
+/**
+ * Ours, not the engine's (MissileMovement "fixedTimeLane"): along the straight line from the launch to the target at a
+ * steady pace, landing as `travelTime` runs out, held `lane.offset` to the line's right (horizontally) by laneShareAt.
+ */
+function fixedTimeLane(travelTime: number, lane: MissileLane, start: Vec, target: Vec): Movement {
+  const line = sub(target, start), forward = horizontalLength(line, 1);
+  const right: Vec = [forward[2], 0, -forward[0]];
+  const at = (share: number): Vec => add(add(start, scale(line, share)), scale(right, lane.offset * laneShareAt(share, lane)));
+  const shareAt = (now: number) => (travelTime > 0 ? clamp(now / travelTime, 0, 1) : 1);
+  const speed = travelTime > 0 ? flat(line) / travelTime : 0;
+  return {
+    velocity: horizontalLength(sub(at(Math.min(1, 1 / 64)), start), speed),
+    step(position, now, dt) {
+      const share = shareAt(now), arrived = now >= travelTime - 1e-9;
+      const displacement = sub(at(share), position);
+      const velocity = dt > 0 ? scale(displacement, 1 / dt) : horizontalLength(line, speed);
+      return { displacement, velocity, speed: Math.hypot(velocity[0], velocity[2]), arrived, fraction: share };
     },
   };
 }

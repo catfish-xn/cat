@@ -20,10 +20,17 @@ export const isForcefulPacket = (event: Extract<AnimationEvent, { type: 'packetD
  * after `atSeconds` the clips play at its `speed`, then at `tailSpeed` (CastStrike's landing).
  */
 export interface ActionPlayback { clips: readonly string[]; durationSeconds: number; holdSeconds?: number;
-  release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } } }
+  /** A swing: an ability's hit does not cut this opening part (up to its impact, when its hit or shot shows); after it, it does. */
+  protectSeconds?: number;
+  release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } };
+  /** Each clip's own speed and the seconds its last pose is held after it (a cast timeline, CastTimeline); parallel to `clips`. */
+  stages?: readonly { speed: number; pad: number }[]
+  /** Seconds the unit stands idle before the clips start (CastStrike `later`); `durationSeconds` includes them. */
+  leadSeconds?: number }
 /** `spawn`: the model's rise clip (shown in the cast state), null when it has none. */
 /** The cast's own number comes from the rule's cast event (the resolver reads it); this state machine counts nothing. */
-export type ResolveActionPlayback = (state: 'cast' | 'attack' | 'spawn') => ActionPlayback | null;
+/** `finish`: the clips the unit's cast ends with when the rules end its effect (CastFinish), null when its model has none. */
+export type ResolveActionPlayback = (state: 'cast' | 'attack' | 'spawn' | 'finish') => ActionPlayback | null;
 export interface ActionOutput { state: ActionState; previous: ActionState; blendSeconds: number; loop: boolean; revision: number; playback?: ActionPlayback }
 export interface ActionConfig { blendSeconds?: number; durations?: Partial<Record<Exclude<ActionState, 'idle' | 'death'>, number>>; resolvePlayback?: ResolveActionPlayback;
   /** The unit's observed attack interval (seconds), when known: sets how long a held swing waits at most (ATTACK_HOLD_FALLBACK). */
@@ -90,6 +97,20 @@ export class UnitActionState {
     this.previous = this.state; this.state = 'cast'; this.revision++; this.remaining = playback.durationSeconds;
     return this.output;
   }
+  /**
+   * The rules ended the effect of the unit's cast (CastFinish): its finish plays now, in place of the cast or of whatever
+   * followed it. A unit without one, a dead unit or a controlled one changes nothing.
+   */
+  finishCast(): ActionOutput {
+    if (this.state === 'death' || this.held) return this.output;
+    const playback = this.resolvePlayback?.('finish');
+    if (!playback) return this.output;
+    if (!playback.clips.length || !Number.isFinite(playback.durationSeconds) || playback.durationSeconds <= 0
+      || playback.holdSeconds !== undefined && !(Number.isFinite(playback.holdSeconds) && playback.holdSeconds >= 0 && playback.holdSeconds <= playback.durationSeconds)) throw new Error('invalid-playback');
+    this.playback = playback; this.holding = false;
+    this.previous = this.state; this.state = 'cast'; this.revision++; this.remaining = playback.durationSeconds;
+    return this.output;
+  }
   private enter(state: ActionState): void {
     let playback: ActionPlayback | undefined;
     if (state === 'cast' || state === 'attack') {
@@ -122,6 +143,10 @@ export class UnitActionState {
     if (this.state === 'cast' && this.playback && ['movement', 'attack', 'packetDamage'].includes(event.type)
       && !(event.type !== 'packetDamage' && this.playback.holdSeconds !== undefined
         && this.playback.durationSeconds - this.remaining >= this.playback.holdSeconds)) return this.output;
+    // A swing is not flinched before its impact (protectSeconds): the rules already settled that it lands. Its follow-through
+    // can be; a stun, a death or the rules cancelling the swing stop it at once (stun, interrupt, death).
+    if (event.type === 'packetDamage' && this.state === 'attack' && this.playback?.protectSeconds !== undefined
+      && this.playback.durationSeconds - this.remaining < this.playback.protectSeconds) return this.output;
     // A basic attack's hit shows only on a unit at rest: a swing or run cut by every incoming packet snaps back to idle
     // mid-clip. An ability's hit cuts a swing or a run (the unit is struck by a skill), never a cast.
     if (event.type === 'packetDamage' && this.state !== 'idle' && this.state !== 'hit' && (this.state === 'cast' || !isForcefulPacket(event))) return this.output;

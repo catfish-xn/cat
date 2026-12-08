@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { stepCombat, type CombatUnit, type CombatState, type CombatEvent } from '../src/simulation/combat';
 import { resolveAbility } from '../src/simulation/combat-abilities';
 import { EMPTY_RUNTIME } from '../src/simulation/combat-s13-state';
-import { CUE_END_STOPS, CUE_OVERRIDES, CUE_RULE_STOPS, SUSTAIN_CAPS, TIMED_FORM_STOPS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { CUE_END_STOPS, CUE_EXTRA_SKILLS, CUE_OVERRIDES, CUE_RULE_STOPS, SUSTAIN_CAPS, TIMED_FORM_STOPS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { warwickSkills } from '../src/rendering/three-mode/vfx-ltk/champions/warwick';
 import { loris } from '../src/rendering/three-mode/vfx-ltk/batch3/loris';
 import { sevikaSkills } from '../src/rendering/three-mode/vfx-ltk/champions/sevika';
@@ -138,7 +138,9 @@ describe('abilityEffectEnded: display-only end signals for timed ability effects
       // 2026-11-24 (second batch): Sevika's roulette shield ends with her layer.
       ...sevikaSkills['sevika-shield']!,
       // 2026-11-20: Loris's Q ground ring (his index list, held per skill: SUSTAIN_SKILL_CAPS) ends with his shield layer.
-      ...loris.loris!];
+      ...loris.loris!,
+      // 2026-12-01: Viktor's 3-star storm field (a display branch played a moment after his cast) ends with his storm.
+      ...CUE_EXTRA_SKILLS['viktor-field-3star']!];
     const ruleLists = Object.entries(CUE_RULE_STOPS).flatMap(([k, v]): [string, readonly string[]][] =>
       Array.isArray(v.systems) ? [[k, v.systems as readonly string[]]] : Object.entries(v.systems as Record<string, readonly string[] | { systems: readonly string[] }>)
         .map(([a, l]) => [`${k} ${a}`, Array.isArray(l) ? l as readonly string[] : (l as { systems: readonly string[] }).systems]));

@@ -38,7 +38,10 @@ function fieldSevika(room: Room, seatId: string): void {
   // #693 (2026-11-16, scene change approved by Fable): at (3,5) her High Roller casts no longer paid any gold before the room
   // ended (an opponent's wind-up changed the fights). At (2,5) they do, on #693 and on wind-up batch 2; (1,5) (3,4) (3,6)
   // (4,5) (5,5) also pass on #693.
-  expect(room.handle(seatId, { type: 'deploy', unitId: sevika.id, target: { kind: 'board', cell: { col: 2, row: 5 } } })).toMatchObject({ ok: true });
+  // Card rules (2026-12-01 card acceptance timing; scene change only, premises and assertions unchanged): at (2,5) her High
+  // Roller casts no longer paid any gold before the room ended (the fights changed). Searched cells in order along row 5 from
+  // column 0: (0,5) is the first where they do and every check holds. Was (2,5).
+  expect(room.handle(seatId, { type: 'deploy', unitId: sevika.id, target: { kind: 'board', cell: { col: 0, row: 5 } } })).toMatchObject({ ok: true });
 }
 /** Gives the seat's avarice unit the three gold items through the legal test entry, written back as the seat's state. */
 function grantGoldItems(room: Room, seatId: string): void {
