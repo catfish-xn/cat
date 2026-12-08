@@ -71,7 +71,8 @@ export const S13_COMBAT_RULES = Object.freeze({
   // target and spread over a span.
   melBolts: 'mel-normal-cast-bolt-volley-per-target-staggered-v1',
   // Jayce's ranged cast v1 (11-21): his crystals land, stay and explode one after another around their cells (cast-windup.ts).
-  jayceCrystals: 'jayce-crystals-land-then-chain-explode-v1',
+  // v2 (12-01, Fable A): each crystal is also announced as thrown on the cast tick (display event only).
+  jayceCrystals: 'jayce-crystals-thrown-land-then-chain-explode-v2',
   // Ranged attack wind-up (11-19): a ranged attack starts, then launches RANGED_ATTACK_WINDUP_TICKS later (cast-windup.ts).
   rangedAttackWindup: 'ranged-attack-start-then-launch-after-windup-v1',
   // Smeech after a kill (11-25, user decision): when his stab kills the target he stands still, and SMEECH_RELEAP_AFTER_KILL_TICKS
@@ -94,6 +95,25 @@ export const S13_COMBAT_RULES = Object.freeze({
   twitchExperimentShare: 'twitch-experiment-max-hp-share-from-client-data-v1',
   // Camille's kick (12-01, user decision): it lands CAMILLE_KICK_TICKS after her cast, re-timed from official footage (combat-g2-2.ts).
   camilleKick: 'camille-kick-lands-on-official-footage-timing-v1',
+  // Heimerdinger's rockets (12-01, Fable, timing only): launch, stagger and flight re-fitted to official footage (cast-windup.ts HEIMER_ROCKET_TIMING).
+  heimerRocketTiming: 'heimer-rockets-launch-stagger-flight-fitted-to-official-footage-v1',
+  // Swain's back-row crows (12-01, Fable; the 11-19 approved landing reading): his target's and each nearby enemy's damage settle where their crows land (ability-projectile.ts).
+  swainCrowLanding: 'swain-back-row-crows-settle-on-landing-v1',
+  // Viktor's storm (12-01, Fable, authorization ②): it forms VIKTOR_STORM_FORM_TICKS after the cast; the knock-up and the settle follow (combat-six-cost.ts).
+  viktorStormForm: 'viktor-storm-forms-before-knock-up-v1',
+  // Sevika's flamethrower (12-01, Fable, authorization ②): its first burst lands SEVIKA_FLAME_FIRST_TICKS after the slot machine stops (combat-g2-3.ts).
+  sevikaFlameFirst: 'sevika-flame-first-burst-after-slot-stop-v1',
+  // Nami's wave and Zoe's star (12-01, user acceptance via the coordinator): each hit settles where it lands, one after another (cast-windup.ts NAMI_WAVE, ZOE_STAR).
+  namiWaveLanding: 'nami-wave-bounces-settle-one-after-another-v1',
+  zoeStarLanding: 'zoe-star-hits-settle-where-it-lands-v1',
+  // Akali's dash back (12-01, user acceptance via the coordinator): the second strike lands AKALI_DASH_HIT_TICKS after the cast (combat-g2-2.ts).
+  akaliDashLanding: 'akali-dash-back-strike-settles-after-delay-v1',
+  // Ekko's afterimages (12-01, user acceptance via the coordinator): damage and shred land CAST_WINDUP_TICKS.ekko after the cast (combat-g2.ts).
+  ekkoAfterimageWindup: 'ekko-afterimage-strike-after-windup-v1',
+  // Vander's strike and Mordekaiser's empowered slam (12-01, user acceptance via the coordinator): they land on the attack wind-up's launch (cast-windup.ts meleeStrikeWindupTicks).
+  meleeStrikeWindup: 'vander-strike-morde-slam-land-after-attack-windup-v1',
+  // Tristana (12-01): display-only ricochet departure and carried-growth total events; results unchanged.
+  tristanaDisplay: 'tristana-ricochet-departure-and-carried-growth-display-v1',
   // The ranged attack wind-up's cancel cases (11-24 Fable): the wind-up holds only for the attacker's current target; when that target changes (dies,
   // turns unselectable, is forced away) or the attacker cannot act this tick, it is cancelled.
   rangedAttackWindupCancel: 'ranged-attack-windup-cancels-when-current-target-changes-or-attacker-idle-v1',

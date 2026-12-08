@@ -218,7 +218,7 @@ export function createBeams({ emitter, sources, samplers, rank, hidden }: BeamsP
           uvTransformInto(pool, at, emitter.multUv, 1, age, through, time, UV_DRAWN);
           packUv(UV_DRAWN, PARTICLE.multUv, 0);
         }
-        colorLookupInto(emitter, pool, at, through, PARTICLE.lookup, 0);
+        colorLookupInto(emitter, pool, at, through, PARTICLE.lookup, 0, frame.scale);
         PARTICLE.erode = erosionDrive(pool, at, emitter, time);
 
         writeBeam(ends, PARTICLE, layers, buffers.arrays, CURSOR);
@@ -277,6 +277,6 @@ function ribsInto(
     const through = age01(pool, at, time);
     uvTransformInto(pool, at, emitter.uv, 0, age, through, time, UV_DRAWN);
     packUv(UV_DRAWN, STRAND.uv, slot * UV_STRIDE);
-    colorLookupInto(emitter, pool, at, through, STRAND.lookup, slot * 2);
+    colorLookupInto(emitter, pool, at, through, STRAND.lookup, slot * 2, frame.scale);
   }
 }

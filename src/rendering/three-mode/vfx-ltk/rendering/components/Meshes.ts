@@ -217,7 +217,7 @@ export function createMeshes({
         const through = age01(pool, at, time);
 
         const row = instance * MESH_STRIDE;
-        colorLookupInto(emitter, pool, at, through, rows, row + LOOKUP);
+        colorLookupInto(emitter, pool, at, through, rows, row + LOOKUP, frame.scale);
         rows[row + LOOKUP + 2] = erosionDrive(pool, at, emitter, time);
         for (let layer = 0; layer < turns.length; layer += 1) {
           const over = layerOf(emitter, layer);
