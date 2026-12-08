@@ -10,7 +10,7 @@ import { planG23Cast, executeG23Task } from './combat-g2-3';
 import { planG22Cast, planG22Attack, executeG22Task } from './combat-g2-2';
 /** G2 finite skill extensions. All state is detached Combat JSON; source coefficients stay in abilities.ts. */
 import { hexCrossLine, hexDistance } from './board';
-import { MALZAHAR_3STAR_GATE_TICKS, MALZAHAR_LINE_HALF, VIOLET_JAB_TICKS, VIOLET_UPPERCUT_TICKS, POWDER_MONKEY_RELEASE_TICKS, POWDER_MONKEY_TICKS_PER_HEX, POWDER_MONKEY_WALK_BASE_TICKS } from './cast-windup';
+import { CAST_WINDUP_TICKS, MALZAHAR_3STAR_GATE_TICKS, MALZAHAR_LINE_HALF, VIOLET_JAB_TICKS, VIOLET_UPPERCUT_TICKS, POWDER_MONKEY_RELEASE_TICKS, POWDER_MONKEY_TICKS_PER_HEX, POWDER_MONKEY_WALK_BASE_TICKS } from './cast-windup';
 import type { CombatTask, ExpansionState } from './combat-types';
 import type { AbilityContext, S13Packet } from './combat-s13-abilities';
 import { amount, ap, applyStatus, areaEnemies, byDistance, champion, compareText, enemies, grantShield, heroLive, mechanic, origin, path, variable, type S13Unit } from './combat-s13-state';
@@ -102,13 +102,12 @@ export function planG2Cast(ctx: AbilityContext, unit: S13Unit, target: S13Unit, 
       break;
     }
     case 'ekko': {
+      // 12-01 (user acceptance via the coordinator): his afterimages strike CAST_WINDUP_TICKS.ekko after the cast (g2Landing, packet n:
+      // damage and the magic-resist shred together); who is struck and how much are taken now. As every wind-up landing, a target
+      // that died meanwhile takes nothing, and his death before it stops it.
       const targets = [target, ...byDistance(target, enemies(unit, ctx.units).filter(u => u.id !== target.id)).slice(0, v('NumBonusEnemies'))];
-      for (const t of targets) {
-        strike(t, mag(t.id === target.id ? 'TargetDamage' : 'SecondaryDamage'));
-        const e = stat(modifier('magicResist', -v('ShredAmount')));
-        if (e.kind !== 'modify-stat') throw new Error('Expected stat declaration');
-        effect(ctx, unit, t, { ...e, stackPolicy: { kind: 'add-stacks', cap: null } }, seq);
-      } break;
+      targets.forEach((t, n) => { task(unit, 'g2Landing', ctx.tick + CAST_WINDUP_TICKS.ekko, t.id, mag(t.id === target.id ? 'TargetDamage' : 'SecondaryDamage'), seq, n, targets.length); ids.push(t.id); });
+      break;
     }
     case 'powder': {
       // Wind-up batches 3–4: the landing cell (the centre of the most enemies within 2 hexes), the walk's hexes (total - 2),
@@ -245,6 +244,10 @@ export function executeG2Task(ctx: AbilityContext, unit: S13Unit, t: CombatTask)
         targetId: target.id, amount: splitTotal(t.amount, 4)[n], ordinal: n, total: 4, cancellable: false, actionSeq: t.actionSeq, attachedDot: true });
       return;
     }
+    // Display only (12-01): Nami's wave and Zoe's star announce each next hop as it leaves this enemy (abilityProjectileLaunched
+    // 'nami-wave' / 'zoe-star', from this enemy's cell to the next one, landing on that hop's tick). The first hop is announced on
+    // the cast (combat-s13-abilities.ts). The hop leaves whether or not this enemy still stands.
+    if (name === 'nami' || name === 'zoe') announceNextHop(ctx, unit, t);
     if (!target) return;
     if (name === 'trundle') hit(ctx, unit, target, t.amount, t.actionSeq, 0, 'physical', false, t.source); // the bite was packet 0
     else if (name === 'darius') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'physical', true, t.source); // the spin: packet n
@@ -259,7 +262,16 @@ export function executeG2Task(ctx: AbilityContext, unit: S13Unit, t: CombatTask)
       hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'physical', false, t.source);
       if (t.ordinal === t.total - 1) applyStatus(target, t.source, 'stun', 0, Math.round(variable(unit, 'StunDuration') * 20), ctx.tick, ctx.events, false, '', undefined, true);
     }
-    else if (name === 'renata') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', t.ordinal > 0, t.source); // her missiles: target, then the blast's neighbours
+    else if (name === 'renata') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', t.ordinal > 0, t.source);
+    else if (name === 'nami') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her wave on its n-th enemy
+    else if (name === 'zoe') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her star's n-th hit
+    else if (name === 'akali') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her dash-back strike
+    else if (name === 'ekko') { // his afterimages' strike on its n-th target, and the shred with it
+      hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source);
+      const e = stat(modifier('magicResist', -variable(unit, 'ShredAmount')));
+      if (e.kind !== 'modify-stat') throw new Error('Expected stat declaration');
+      effect(ctx, unit, target, { ...e, stackPolicy: { kind: 'add-stacks', cap: null } }, t.actionSeq);
+    } // her missiles: target, then the blast's neighbours
     else if (name === 'zyra') {
       hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source);
       if (t.ordinal === 0) applyStatus(target, t.source, 'stun', 0, Math.round(variable(unit, 'StunDuration', 1) * 20), ctx.tick, ctx.events);
@@ -343,4 +355,13 @@ export function executeV20Powder(ctx:AbilityContext,u:S13Unit,t:CombatTask):void
     ignite(ctx,u,victim,t.ordinal,t.actionSeq);
   }
   detonateMenaces(ctx,u,t.actionSeq,t.cell!);
+}
+/** Announces the hop after landing t (its next g2Landing of the same cast), for the renderer only. */
+function announceNextHop(ctx: AbilityContext, unit: S13Unit, t: CombatTask): void {
+  const next = unit.tasks.find(x => x.kind === 'g2Landing' && x.actionSeq === t.actionSeq && x.ordinal === t.ordinal + 1 && x.source.definitionId === t.source.definitionId);
+  const here = ctx.units.find(u => u.id === t.targetId);
+  if (!next || !next.targetId) return;
+  ctx.events.push({ type: 'abilityProjectileLaunched', tick: ctx.tick, sourceId: unit.id, targetId: next.targetId, arrivalTick: next.executeAtTick,
+    skill: champion(unit) === 'nami' ? 'nami-wave' : 'zoe-star', ordinal: next.ordinal, actionSeq: next.actionSeq, count: next.total,
+    ...(here ? { fromCell: { col: here.cell.col, row: here.cell.row } } : {}) });
 }
