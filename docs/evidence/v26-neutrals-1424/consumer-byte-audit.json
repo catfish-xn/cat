@@ -1873,9 +1873,9 @@
     },
     "tests/knockup-status.test.ts": {
       "previousBytes": 4240,
-      "currentBytes": 9525,
+      "currentBytes": 9717,
       "previousSha256": "2d2a47b7e14ef43dc09c54b5465196da37d360da834b3fd37f469f9a98fc2e64",
-      "currentSha256": "db558c9051224306f5fecc20ee986a8331842d585bb3fa3fa2cfc5ec34301c00",
+      "currentSha256": "b71390e2bcab428f7f90667a91a7d1ab8836b43559a117c303f504d265e29343",
       "firstDifferentByte": 283
     },
     "tests/landing-settle.test.ts": {
