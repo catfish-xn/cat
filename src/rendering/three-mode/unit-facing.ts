@@ -3,7 +3,9 @@
  * on plain numbers. Models face +z at rotation 0; board x→x, y→z.
  *
  * A piece that moves looks where it goes; standing in combat it looks at the unit it last attacked or cast on while
- * that unit is alive and drawn; with no such target (or dead itself) it keeps the way it already looks. Outside combat it
+ * that unit is alive and drawn; with no such target (or dead itself) it keeps the way it already looks. In combat, a piece
+ * that has attacked or cast since its last step (`settled`) has arrived: the bit its body still glides to its cell is the
+ * board catching up, so it looks at its target through that glide instead of where it last walked. Outside combat it
  * rests facing the camera, as the client shows pieces in planning (both sides: the far side's rest heading is toward us
  * too). A piece on the bench (or gliding into a bench cell after a drop or a swap) always rests that way: it never turns
  * to where it slides. Every change is a TURN_SECONDS turn the short way round, never a jump.
@@ -76,12 +78,15 @@ export interface FacingInput {
   readonly destination: PlanarPoint;
   /** The live, drawn unit it last attacked or cast on, if any. */
   readonly target: PlanarPoint | null;
+  /** It has attacked or cast since its last step in this combat (a forced move such as a knockback is no step). */
+  readonly settled?: boolean;
 }
 
 /** The heading a piece should turn toward this frame; null keeps the one it has (or is already turning to). */
 export function desiredHeading(input: FacingInput): number | null {
   if (!input.alive) return null;
   if (input.onBench) return restHeading(input.team);
+  if (input.fighting && input.settled) return input.target && headingToward(input.position, input.target);
   const moving = headingToward(input.position, input.destination);
   if (moving !== null) return moving;
   if (!input.fighting) return restHeading(input.team);

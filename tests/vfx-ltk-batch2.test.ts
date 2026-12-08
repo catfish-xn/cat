@@ -1,4 +1,6 @@
 import { Camera, Group, Scene, Texture } from 'three';
+import { VIKTOR_FIELD_DELAY, VIKTOR_FIELD_OWN_SECONDS, VIKTOR_STORM_SECONDS, viktorFieldEnd } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { realUnits, runRealCombat } from '../dev/castcmp/real-combat';
 import { describe, expect, it, vi } from 'vitest';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import { toCombatViewEvents } from '../src/simulation/combat-replay-view';
@@ -17,7 +19,7 @@ import { jinxSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jinx';
 import { melSkills } from '../src/rendering/three-mode/vfx-ltk/champions/mel';
 import { warwickSkills } from '../src/rendering/three-mode/vfx-ltk/champions/warwick';
 import { binaryFixture } from './vfx-ltk-binary-fixture';
-import { syntheticSystem } from './vfx-ltk-synthetic';
+import { constant, num, syntheticSystem } from './vfx-ltk-synthetic';
 
 const profiles = { ...jayceSkills, ...sevikaSkills, ...viktorSkills, ...jinxSkills, ...melSkills, ...warwickSkills };
 const board = { columns: 7, rows: 8, hexRadius: 34, origin: { x: 10, y: 20 } };
@@ -152,6 +154,8 @@ describe('batch 2 exact display stages', () => {
   it('does not consume Viktor pending storm on true burn, physical damage, another source or an unrelated target', () => {
     const { bridge: b, play } = bridge('viktor'), c = cast('v');
     b.begin([c]); b.event(c, true);
+    // The cast itself draws his storm field (VIKTOR_FIELD_DELAY after it), on the board.
+    expect(play.mock.calls.map(call => [call[4].skill, call[4].boardOnly])).toEqual([['viktor-field', true]]); play.mockClear();
     const damage = stormDamage();
     const unrelated: DisplayCombatEvent[] = [
       { ...damage, tick: 1, damageType: 'true' },
@@ -183,7 +187,7 @@ describe('batch 2 exact display stages', () => {
   });
   it('ignores Deathfire magic, death-ray magic and untagged magic, then plays the ability packet once', () => {
     const { bridge: b, play } = bridge('viktor'), c = cast('v', 1, 241);
-    b.begin([c]); b.event(c, true);
+    b.begin([c]); b.event(c, true); play.mockClear(); // its storm field
     const earlier: DisplayCombatEvent[] = [
       { ...stormDamage(250), delivery: 'basic-attack' },
       { ...stormDamage(260), sourceKind: 'item', definitionId: 'TFT9_Item_OrnnDeathfireGrasp', delivery: 'equipment-proc' },
@@ -237,7 +241,7 @@ describe('batch 2 exact display stages', () => {
 });
 
 describe('batch 2 runtime boundaries', () => {
-  it.each([1, 3])('plays Viktor %i-star landing with surviving receipt targets and retains the board layer when none survive', async starLevel => {
+  it.each([1, 3])('plays Viktor %i-star field after his cast and his storm\'s end strike on the surviving receipt targets', async starLevel => {
     const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
     const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
       ? { version: 1, systems, assets: { 'synthetic.tex': 'a.png' }, skills } : syntheticSystem(), readTexture: async () => new Texture() });
@@ -252,22 +256,129 @@ describe('batch 2 runtime boundaries', () => {
     // A direct play keeps its usable targets, the dead one's hit at its place, and leaves out the missing and disposed ones
     // (Fable 11-13; before, it was refused whole). The bridge still sends only the survivors.
     expect(runtime.play('viktor', 'v', c.targetIds, 'cast', { skill, board: point })).toBe(true);
-    expect(runtime.queued).toBe(3); runtime.clear();
-    b.begin([c]); b.event(c, false);
+    expect(runtime.queued).toBe(2); runtime.clear();
+    // 12-01: his cast draws the board field VIKTOR_FIELD_DELAY later (the star's own system); the storm's end only strikes.
+    b.begin([c]); b.event(c, true);
+    expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: starLevel >= 3 ? 'viktor-field-3star' : 'viktor-field', boardOnly: true });
+    expect(play.mock.results[0]?.value).toBe(true);
+    runtime.update(VIKTOR_FIELD_DELAY - .05, new Camera()); expect(scene.children.some(child => child.userData.ltkSystem === boardSystem)).toBe(false);
+    runtime.update(.1, new Camera()); expect(scene.children.map(child => child.userData.ltkSystem)).toEqual([boardSystem]);
+    runtime.clear(); play.mockClear();
     b.begin([stormDamage()]); b.event(stormDamage(), true);
     expect(play.mock.calls[0]?.[2]).toEqual(['target']);
-    expect(play.mock.results[0]?.value).toBe(true); expect(runtime.queued).toBe(2);
+    expect(play.mock.results[0]?.value).toBe(true); expect(runtime.queued).toBe(1);
     runtime.update(.01, new Camera());
-    expect(scene.children.map(child => child.userData.ltkSystem).sort()).toEqual(['607d7b6b', boardSystem].sort());
+    expect(scene.children.map(child => child.userData.ltkSystem)).toEqual(['607d7b6b']);
     runtime.clear(); units.get('target')!.alive = false; play.mockClear();
     b.begin([c]); b.event(c, false);
     b.begin([stormDamage()]); b.event(stormDamage(), true);
     expect(play.mock.calls[0]?.[2]).toEqual([]);
     expect(play.mock.calls[0]?.[4]).toMatchObject({ skill, boardOnly: true });
-    expect(play.mock.results[0]?.value).toBe(true); expect(runtime.queued).toBe(1);
-    runtime.update(.01, new Camera());
-    expect(scene.children.map(child => child.userData.ltkSystem)).toEqual([boardSystem]);
+    expect(runtime.queued).toBe(0);
     runtime.dispose(); expect(runtime.active).toBe(0); expect(runtime.queued).toBe(0);
+  });
+  it('keeps Viktor\'s 3-star field up through his long storm and takes it off when the storm ends', async () => {
+    const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
+    // A field whose own layers outlive the storm (like the 3-star asset's).
+    const long = syntheticSystem({ particleLifetime: constant(num(40)), lifetime: num(40), rate: constant(num(1)) });
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
+      ? { version: 1, systems, assets: { 'synthetic.tex': 'a.png' }, skills } : long, readTexture: async () => new Texture() });
+    const unit = () => ({ root: new Group(), body: null, alive: true, disposed: false, definitionId: 'viktor', form: 'front' as const, starLevel: 3 as const });
+    const units = new Map([['v', unit()], ['target', unit()]]);
+    const scene = new Scene(), runtime = createLtkRuntime(library, scene, id => units.get(id));
+    const stops: string[][] = [];
+    const b = createBatch2VfxBridge({ unit: id => units.get(id), board: () => board, play: runtime.play,
+      stopSystems: (source, ids) => { stops.push([...ids]); runtime.stopSystems(source, ids); } });
+    await runtime.warm('viktor');
+    const c = { ...cast('v'), targetIds: ['target'] }, field = () => scene.children.some(child => child.userData.ltkSystem === 'efdd9461');
+    b.begin([c]); b.event(c, true);
+    runtime.update(VIKTOR_FIELD_DELAY + .05, new Camera()); expect(field()).toBe(true);
+    for (let second = 0; second < 25; second++) runtime.update(1, new Camera());
+    expect(field()).toBe(true); // 25 s into his 3-star storm, still there
+    b.begin([stormDamage(600)]); b.event(stormDamage(600), true);
+    expect(stops).toEqual([['12ac9712', 'efdd9461']]);
+    runtime.update(.3, new Camera()); runtime.update(.3, new Camera()); expect(field()).toBe(false); // off within the stop's half second
+    // Every enemy fell before the storm's end, so no strike comes: the field still goes at the storm's scheduled end.
+    runtime.clear(); b.clear();
+    b.begin([c]); b.event(c, true);
+    runtime.update(VIKTOR_FIELD_DELAY + .05, new Camera()); expect(field()).toBe(true);
+    for (let second = 0; second < 28; second++) runtime.update(1, new Camera());
+    expect(field()).toBe(true); // ~29 s after the cast
+    // 12-01: the 3-star storm ends 30.65 s after the cast (the rules' forming lead; it was 30 s), so the window runs past it.
+    for (let i = 0; i < 22; i++) runtime.update(.1, new Camera());
+    expect(field()).toBe(false); // past the 3-star storm's end, with no strike
+    runtime.dispose();
+  });
+  it('Viktor\'s field: about 1 s after his cast; to the storm\'s end at least, never cut before its own length', () => {
+    expect(VIKTOR_FIELD_DELAY).toBeGreaterThanOrEqual(0.9); expect(VIKTOR_FIELD_DELAY).toBeLessThanOrEqual(1.2);
+    // A storm ending before the field's own end (1 star) leaves the field its own length...
+    expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[1])).toBeCloseTo(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS);
+    // ...the 2-star storm now ends after it (the rules' forming lead, 12-01; it ended before it at 3 s), so it holds the field.
+    expect(viktorFieldEnd(VIKTOR_STORM_SECONDS[2])).toBe(VIKTOR_STORM_SECONDS[2]);
+    // ...and a longer one holds it to the storm's end.
+    expect(viktorFieldEnd(4)).toBe(4);
+  });
+  it('mirrors how long the rules\' storm holds the enemies up, per star', () => {
+    for (const star of [1, 2, 3] as const) {
+      // Enough tough enemies that even a 3-star Viktor reaches his cast.
+      const units = realUnits({ unit: 'viktor', star, form: null, foe: 'drmundo', dist: 4, nfoes: 4, foestar: 3, ally: 'amumu', allystar: 2, allyCell: { row: 3, col: 2 } } as never);
+      let length: number | undefined;
+      runRealCombat(units, 1, (state, shown) => {
+        if (length === undefined && (shown as any[]).some(e => e.type === 'cast' && e.sourceId === 'me'))
+          length = (state.units.find((u: any) => u.id === 'me').sixCost.storm.due - state.tick) / 20;
+      });
+      expect(length, `${star} star`).toBe(VIKTOR_STORM_SECONDS[star]);
+    }
+  });
+  it.each([[1, 2], [2, 3]])('Viktor %i-star field: not there half a second in, there at its delay, kept past an early strike, off by its own end', async (star, storm) => {
+    const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
+    const long = syntheticSystem({ particleLifetime: constant(num(40)), lifetime: num(40), rate: constant(num(1)) });
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
+      ? { version: 1, systems, assets: { 'synthetic.tex': 'a.png' }, skills } : long, readTexture: async () => new Texture() });
+    const unit = () => ({ root: new Group(), body: null, alive: true, disposed: false, definitionId: 'viktor', form: 'front' as const, starLevel: star as 1 | 2 });
+    const units = new Map([['v', unit()], ['target', unit()]]);
+    const scene = new Scene(), runtime = createLtkRuntime(library, scene, id => units.get(id));
+    const b = createBatch2VfxBridge({ unit: id => units.get(id), board: () => board, play: runtime.play, stopSystems: runtime.stopSystems });
+    await runtime.warm('viktor');
+    const c = { ...cast('v'), targetIds: ['target'] }, field = () => scene.children.some(child => child.userData.ltkSystem === 'c4ef93f3');
+    b.begin([c]); b.event(c, true);
+    runtime.update(.5, new Camera()); expect(field()).toBe(false);
+    runtime.update(VIKTOR_FIELD_DELAY - .5 + .05, new Camera()); expect(field()).toBe(true);
+    runtime.update(storm - VIKTOR_FIELD_DELAY - .05, new Camera()); // the storm's end
+    b.begin([stormDamage(40 + storm * 20)]); b.event(stormDamage(40 + storm * 20), true);
+    if (storm + .3 < VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS) { runtime.update(.3, new Camera()); expect(field()).toBe(true); } // not taken off early
+    for (let i = 0; i < 20; i++) runtime.update(.1, new Camera());
+    expect(field()).toBe(false); // gone after its own end
+    runtime.dispose();
+  });
+  it('the bridge holds the field to a storm that outlasts the field\'s own length (as a later storm end would)', () => {
+    const table = VIKTOR_STORM_SECONDS as Record<number, number>, before = table[1]!;
+    try {
+      table[1] = 4; // a storm (the harness's units are 1-star) ending after the field's own end
+      const { bridge: b, play } = bridge('viktor'), c = cast('v');
+      b.begin([c]); b.event(c, true);
+      expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: 'viktor-field', channelSeconds: 4 });
+      table[1] = before; play.mockClear();
+      b.begin([c]); b.event(c, true);
+      expect(play.mock.calls[0]?.[4].channelSeconds).toBeUndefined(); // today's 2 s storm: the field's own length
+    } finally { table[1] = before; }
+  });
+  it('holds Viktor\'s field to a storm that outlasts its own length, then takes it off', async () => {
+    const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
+    const long = syntheticSystem({ particleLifetime: constant(num(40)), lifetime: num(40), rate: constant(num(1)) });
+    const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
+      ? { version: 1, systems, assets: { 'synthetic.tex': 'a.png' }, skills } : long, readTexture: async () => new Texture() });
+    const units = new Map([['v', { root: new Group(), body: null, alive: true, disposed: false }]]);
+    const scene = new Scene(), runtime = createLtkRuntime(library, scene, id => units.get(id) as never);
+    await runtime.warm('viktor');
+    const field = () => scene.children.some(child => child.userData.ltkSystem === 'c4ef93f3');
+    // As the bridge plays it for a 4 s storm (longer than the field's own end).
+    expect(runtime.play('viktor', 'v', [], 'cast', { skill: 'viktor-field', board: point, boardOnly: true, channelSeconds: viktorFieldEnd(4) })).toBe(true);
+    runtime.update(VIKTOR_FIELD_DELAY + .05, new Camera()); expect(field()).toBe(true);
+    runtime.update(3.8 - VIKTOR_FIELD_DELAY - .05, new Camera()); expect(field()).toBe(true); // past its own end, the storm still on
+    for (let i = 0; i < 10; i++) runtime.update(.1, new Camera());
+    expect(field()).toBe(false); // the storm's scheduled end took it off, strike or none
+    runtime.dispose();
   });
   it('drops a Sevika spell still waiting on the slot machine, target hits included, when she dies first', async () => {
     const skills = sevikaSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
@@ -277,18 +388,18 @@ describe('batch 2 runtime boundaries', () => {
     const units = new Map([['s', unit()], ['target', unit()]]);
     const runtime = createLtkRuntime(library, new Scene(), id => units.get(id));
     await runtime.warm('sevika');
-    const hits = skills['sevika-punch'].filter(c => c.event === 'hit').length;
+    const hits = skills['sevika-chomp'].filter(c => c.event === 'hit').length;
     expect(hits).toBeGreaterThan(0);
     // Without the flag a delayed target hit outlives its caster (a projectile already on its way)...
-    expect(runtime.play('sevika', 's', ['target'], 'cast', { skill: 'sevika-punch', delay: 1.25 })).toBe(true);
+    expect(runtime.play('sevika', 's', ['target'], 'cast', { skill: 'sevika-chomp', delay: 1.25 })).toBe(true);
     runtime.stopUnit('s'); expect(runtime.queued).toBe(hits);
     runtime.clear();
     // ...but Sevika's rolled spell is never delivered by the rules if she dies during the slot wait.
-    expect(runtime.play('sevika', 's', ['target'], 'cast', { skill: 'sevika-punch', delay: 1.25, cancelWithSource: true })).toBe(true);
+    expect(runtime.play('sevika', 's', ['target'], 'cast', { skill: 'sevika-chomp', delay: 1.25, cancelWithSource: true })).toBe(true);
     runtime.stopUnit('s'); expect(runtime.queued).toBe(0);
     runtime.dispose();
   });
-  it('keeps Viktor slam board and target hits after the caster dies, and still rejects a caster-bound cast', async () => {
+  it('keeps Viktor\'s storm-end strikes after the caster dies, and still rejects a caster-bound cast', async () => {
     const skills = viktorSkills, systems = Object.fromEntries(Object.values(skills).flatMap(c => c.map(x => [x.system, 'a.json'])));
     const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
       ? { version: 1, systems, assets: { 'synthetic.tex': 'a.png' }, skills } : syntheticSystem(), readTexture: async () => new Texture() });
@@ -307,10 +418,10 @@ describe('batch 2 runtime boundaries', () => {
     b.begin([stormDamage(281)]); b.event(stormDamage(281), true);
     expect(play.mock.calls[0]?.[2]).toEqual(['target']);
     expect(play.mock.calls[0]?.[4]).toMatchObject({ skill: 'viktor-slam', boardOnly: false });
-    expect(play.mock.results[0]?.value).toBe(true); expect(runtime.queued).toBe(2);
-    runtime.stopUnit('v'); expect(runtime.queued).toBe(2);
+    expect(play.mock.results[0]?.value).toBe(true); expect(runtime.queued).toBe(1);
+    runtime.stopUnit('v'); expect(runtime.queued).toBe(1);
     runtime.update(.01, new Camera());
-    expect(scene.children.map(child => child.userData.ltkSystem).sort()).toEqual(['607d7b6b', 'c4ef93f3'].sort());
+    expect(scene.children.map(child => child.userData.ltkSystem)).toEqual(['607d7b6b']);
     runtime.dispose(); expect(runtime.active).toBe(0); expect(runtime.queued).toBe(0);
   });
   it('keeps original-space mesh births on the triangle, samples deterministically and rejects skin/invalid indices', () => {
