@@ -11,11 +11,13 @@ import type { StrikePlan, WorldPoint } from './timeline';
 export const JAYCE_RING_STAR = 3;
 /**
  * Seconds a crystal flies from its gate, and how long before it leaves its gate opens. Every gate then stands until the
- * volley is over and they all close together, `closeAfterLast` past the last crystal's landing: in the original the gates
- * open one by one and the whole ring stands at once (Fable 12-01). That closing time is provisional (收门时刻暂定): the
- * live footage on hand is sampled about 0.6 s apart and only bounds it, roughly 0.7 to 1.3 s past the last landing.
+ * volley is over and they all close together: `closeAfterBlast` past the round's last explosion (its explosion's own
+ * length), so the ring still stands while the crystals go off, as in the live footage (Fable 12-08). Without the
+ * explosions known, `closeAfterLast` past the last landing (the earlier, provisional rule).
+ * `openBefore` is measured off the live footage (量自正式服画面): the original's gates start standing about 0.2 s sooner
+ * than ours did with 0.2 s; the gates are no rule tick, only the crystals' landings and explosions are.
  */
-export const JAYCE_RING_TIMING = Object.freeze({ flight: 0.3, openBefore: 0.2, closeAfterLast: 1.0 } as const);
+export const JAYCE_RING_TIMING = Object.freeze({ flight: 0.3, openBefore: 0.4, closeAfterLast: 1.0, closeAfterBlast: 1.0 } as const);
 /** Gates stand this far outside the outermost hex centres (in hex widths), and their centre this high (in hex widths). */
 const GATE_MARGIN_HEXES = 1.1, GATE_HEIGHT_HEXES = 0.55;
 
@@ -58,11 +60,14 @@ export function gateRing(board: RingBoard, count: number, from?: WorldPoint): { 
 /**
  * The ring's strike plan for one cast whose crystal k lands on `cells[k]` (a board point): crystal k's gate opens
  * `openBefore` before it leaves, it flies `flight` and lands on `landSeconds(k)` after the cast (never leaving before the
- * cast), and its gate stands until every gate closes together, `closeAfterLast` past the last crystal's landing.
+ * cast), and its gate stands until every gate closes together, `closeAfterBlast` past `lastBlastSeconds` (the round's last
+ * explosion), or `closeAfterLast` past the last crystal's landing when that is not given.
  */
-export function jayceRingPlan(board: RingBoard, cells: readonly WorldPoint[], landSeconds: (k: number) => number, from?: WorldPoint): StrikePlan[] {
-  const { flight, openBefore, closeAfterLast } = JAYCE_RING_TIMING;
-  const lands = cells.map((_, k) => landSeconds(k)), close = Math.max(...lands) + closeAfterLast;
+export function jayceRingPlan(board: RingBoard, cells: readonly WorldPoint[], landSeconds: (k: number) => number, from?: WorldPoint,
+  lastBlastSeconds?: number): StrikePlan[] {
+  const { flight, openBefore, closeAfterLast, closeAfterBlast } = JAYCE_RING_TIMING;
+  const lands = cells.map((_, k) => landSeconds(k)), lastLand = Math.max(...lands);
+  const close = lastBlastSeconds !== undefined ? Math.max(lastBlastSeconds, lastLand) + closeAfterBlast : lastLand + closeAfterLast;
   return gateRing(board, cells.length, from).map((gate, k) => {
     const land = lands[k]!, launch = Math.max(0, land - flight), open = Math.max(0, launch - openBefore);
     return { ...gate, to: cells[k]!, open, gate: close - open, launch, flight: land - launch };

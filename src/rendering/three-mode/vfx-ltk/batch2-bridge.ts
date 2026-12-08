@@ -4,7 +4,7 @@ import type { BoardFrame } from '../../board-feed';
 import type { LtkPlayOptions } from './runtime';
 import type { TimelineVariant, WorldPoint } from './timeline';
 import { CUE_RULE_STOPS, VI_HAND_TRAIL, VIKTOR_FIELD_DELAY, VIKTOR_FIELD_OWN_SECONDS, VIKTOR_STORM_SECONDS, VIOLET_JABS, viktorFieldEnd } from './cue-overrides';
-import { JAYCE_RING_SKILL, jayceCrystalLandTick, jayceSkill } from './champions/jayce';
+import { JAYCE_RING_SKILL, jayceCrystalLandTick, jayceLastBlastTick, jayceSkill } from './champions/jayce';
 import { JAYCE_RING_STAR, jayceRingPlan } from './jayce-ring';
 import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, JINX_ROCKET_LAUNCH_TICKS, jinxRocketTimes } from './champions/jinx';
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
@@ -169,7 +169,8 @@ export function createBatch2VfxBridge(host: Host) {
         const frame = host.board(), at = host.unit(source)?.root?.position;
         const thrown = action === 'cast' && cast ? jayceThrown(consequences.get(`${source}:${cast.actionSeq}`) ?? [], source) : [];
         const ring = unit.form === 'back' && unit.starLevel >= JAYCE_RING_STAR && frame && thrown.length
-          ? jayceRingPlan(frame, thrown.map(cell => batch2CellPoint(frame, cell)!), k => jayceCrystalLandTick(k) * 0.05, at ? [at.x, at.y, at.z] : undefined) : undefined;
+          ? jayceRingPlan(frame, thrown.map(cell => batch2CellPoint(frame, cell)!), k => jayceCrystalLandTick(k) * 0.05, at ? [at.x, at.y, at.z] : undefined,
+            jayceLastBlastTick(thrown.length) * 0.05) : undefined;
         const handled = ring
           ? host.play(champion, source, cast!.targetIds, action, { skill: JAYCE_RING_SKILL, board: batch2BoardPoint(frame), strikePlan: ring })
           : play(champion, source, targets, jayceSkill(unit.form), action);
