@@ -18,8 +18,12 @@ import { b1OfferCacheKey } from './fixtures/b1-offer-cache-key';
  * Seed 8 (opening wind-up-monkey) is prismatic on the same worth-the-wait-ii /
  * clockwork-accelerator priorities: level 5, 167 gold, 16 HP (4-1 has 154 gold and 14 XP),
  * six benchable units and no golem. The same empty loss leaves 2 HP. 5→8 is 90 XP
- * (23 purchases, 92 gold). */
-export const H12_MAX_CAP_SEED = 8;
+ * (23 purchases, 92 gold).
+ * Card rules (2026-12-01 card acceptance timing; scene change only, premises and assertions unchanged): seed 8's route now
+ * arrives at 4-2 with 13 HP, so the same empty stage-4 loss ends the match and nextRound is wrong-phase. Searched seeds in
+ * order from 0 with the same premises (prismatic 4-2 offering Max Cap on the same priorities, no golem, the board emptied,
+ * the empty loss survived): seed 0 is the first that holds; it arrives with 15 HP and the empty loss leaves 1. */
+export const H12_MAX_CAP_SEED = 0; // was 8
 
 /** 14.24 stage tags (augment-stage-bans.ts): the augment rounds a card can be offered at. */
 export function offeredAt(id: string, node: '2-1' | '3-2' | '4-2'): boolean {
