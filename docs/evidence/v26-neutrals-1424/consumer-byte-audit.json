@@ -731,9 +731,9 @@
     },
     "tests/c19-missed-pulse.test.ts": {
       "previousBytes": 8230,
-      "currentBytes": 8780,
+      "currentBytes": 9335,
       "previousSha256": "eb874c685c0805846e1d0ce2f1e70c4c68f58659294d8aa26059bd5f8390c9c7",
-      "currentSha256": "a6034941544585fd065d8598b8b3ea3f9f6477abd404437f13ddf2e5e2b73fa0",
+      "currentSha256": "a06acebf945818c74d8fbf3a379a904acfe7aa3b109bd4f7687f6ff1e2eae4cc",
       "firstDifferentByte": 1078
     },
     "tests/camera-far.test.ts": {
@@ -1247,7 +1247,7 @@
       "previousBytes": 0,
       "currentBytes": 108908,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "aebe3cebd59efeedf330808c3d6609ed9264646035abd4e8aac70d4979d18291",
+      "currentSha256": "dfe18f5b331eaf9fbdf1262550111e330051c599560571300ee5c079d9841f11",
       "firstDifferentByte": 0
     },
     "tests/fixtures/m5/h13-inventory-oracle.cjs": {
@@ -1426,7 +1426,7 @@
       "previousBytes": 0,
       "currentBytes": 32276,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "8360cef1d4c13042703575594573258b5381482fabd845516c0703f09b9a1a00",
+      "currentSha256": "731dc4cc6cf8ee0b280cab164754861a9d92769c1e75b7ad7a28958dd5b6166c",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-chest-trial.json": {
@@ -1434,7 +1434,7 @@
       "previousBytes": 0,
       "currentBytes": 55159,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "f4f83c653d2c3195b826ccdf573e0d7e87c80e6a98712d14538b87878505e593",
+      "currentSha256": "55d2de76198388ae49c183f389951ea38f3193cc56a28025b26b527f90d7ddac",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-chest-trial.ts": {
@@ -1450,7 +1450,7 @@
       "previousBytes": 0,
       "currentBytes": 293977,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "35a60f859fff71306de4f4f241a0e225cd0d0efc9b5162f5baeba22b7718c599",
+      "currentSha256": "95f4e120f878439f07981c103cf2c23d3a67cc748d2626f3899432ed0000791d",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/evenshroud.json": {
@@ -1458,7 +1458,7 @@
       "previousBytes": 0,
       "currentBytes": 293304,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "05e4ef85b8dd9f32fb3082be0b1d27397beaf21101e6cc515b83d38fe6acec23",
+      "currentSha256": "93aebd846bb1c3e8e4e5bef5e3dedbd05bc98a3ed93567e4aece2a6f71fe7652",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/ionic-spark--evenshroud.json": {
@@ -1466,7 +1466,7 @@
       "previousBytes": 0,
       "currentBytes": 293176,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "d8ed9550ee5ac1d20214c4b7d06db037e7f942b8d548d63c9bcc9b83a0a7d967",
+      "currentSha256": "58c5d71da3e6017eb808836fb4bea70353192fc3119b8a39714c8019e43c88b6",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/ionic-spark.json": {
@@ -1474,7 +1474,7 @@
       "previousBytes": 0,
       "currentBytes": 293303,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "b5e75c2d92fcf709f6118df6617ee6deccaccadbc7b86a4e08ff0dfce76d6599",
+      "currentSha256": "bcdad70db5c203941a7feaa878bb40fa28c087a1d37caf386915c5b5bf21c5cf",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/manifest.json": {
@@ -1482,7 +1482,7 @@
       "previousBytes": 0,
       "currentBytes": 70028,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "bdbd42ccf802d426056bd2654579abee50f3c4cc2ceef69a24a4391453e7bd3f",
+      "currentSha256": "7071d001741237ae7b1bdb414363565f19041cc01cddf906c05258817a1b12dd",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/quicksilver.json": {
@@ -1490,7 +1490,7 @@
       "previousBytes": 0,
       "currentBytes": 293312,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "00a6284180bc8b834ac0b29e313e7ed977272dbc3ad53a0d48e198d7eae384c1",
+      "currentSha256": "aadb64e4ba8c96a6b97a6199637aee2ba81deccbd05d6e49afa638ed2b23ecfb",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-herald-raw/trajectory.json": {
@@ -1498,7 +1498,7 @@
       "previousBytes": 0,
       "currentBytes": 335738,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "966ce4c38b50bb3383c94ff40a75d0e95c3f5c88b3cbd4b2011347f360f49993",
+      "currentSha256": "358218076892d229325bbe8cfb75dd0912f47a1dffb4954632d84663895fd7ed",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-herald-support/generate.ts": {
@@ -1512,17 +1512,17 @@
     "tests/fixtures/v26-neutrals-1424-recorded-states/cannon.json.gz": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 1167227,
+      "currentBytes": 1167239,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "ba549a997b1dab29fba10e3ead05fe51bab0318c03957407546a7f5bf67a0f01",
+      "currentSha256": "2438caf2fed827a38ced57a12c28271aefeb5ce73ac03ad3364d0586be4cd8d0",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-recorded-states/sniper.json.gz": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 1219306,
+      "currentBytes": 1219330,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "1dfb9e77efbb3c95a4f9fa42ed1f913dff3af075758c7d508d8de7b874d9f0d8",
+      "currentSha256": "dffebf97718cd0f5075f0dd2ad8562a9e1ecc66f24d09ec15c205da908180808",
       "firstDifferentByte": 0
     },
     "tests/fixtures/v26-neutrals-1424-transfer-route.json": {
@@ -1530,7 +1530,7 @@
       "previousBytes": 0,
       "currentBytes": 840,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "2bd995c955ccaa9de96a5d6be648dc9040d1dbee70c1a8c16ff51a8e4379245a",
+      "currentSha256": "83bdb8a3c1dcbd5379b97ff7682ebd680b8efbebc34ce94f7af8fe379239eba2",
       "firstDifferentByte": 0
     },
     "tests/form-stats-display.test.ts": {
@@ -4063,7 +4063,7 @@
       "previousBytes": 4979457,
       "currentBytes": 7564447,
       "previousSha256": "23ae0c381311cdff05560f2e39f33c6e68d96df79b9f51df56537fdbe6418b1e",
-      "currentSha256": "80f430ab0ee347b1b7ef4afbb6c420d6fcd076bb076beda12fdcccb65f424958",
+      "currentSha256": "a0a4aca72adb0f30eba210c0860017e0b99067322ae66240da76db9b39a6bc5a",
       "firstDifferentByte": 13
     },
     "tests/server/forming-room.test.ts": {
@@ -4822,7 +4822,7 @@
       "previousBytes": 0,
       "currentBytes": 1185,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "0f4cac5b4a7d428f583fda45f6b939399013e3061fb32be98cb491a86d6c73b7",
+      "currentSha256": "82163c53350cc98f868d3f29c5aeeedc57343d15289dfe8a6259d632a971257f",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-2cost-bindings.test.ts": {
