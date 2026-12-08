@@ -8,9 +8,9 @@
     "scripts/loot-replay-digest.ts": "cdfa7aae2cfde8f071a87ff9898cdfef80802f1900af6d4608ebe3996a2070d0",
     "scripts/m5-route-hash.cjs": "bdc279df8a1a3953638c1df7e347681aee3b6ffa32b75ba3434d81b0951ec1cf",
     "scripts/offline-process-output.cjs": "79c6aa7f224d905b59fe257597996da54324e02fedc1b044ac78a389f06a2705",
-    "scripts/record-v26-neutrals-1424-battle-start.cjs": "4f67d112fb811aba45b6c7ef63d093b12f0f90987444f7ba3a5c63c5e1db4c42",
-    "scripts/record-v26-neutrals-1424-inputs.cjs": "64e68c3cad1d181c8909f9889ab284002bc243b462ef58930c806f7d18b4a4fb",
-    "scripts/record-v26-neutrals-1424-live-reveal.cjs": "69195ec6ca9ea539fef0c51ef20b44ef4d231f6735126d6940d58b06af47288c",
+    "scripts/record-v26-neutrals-1424-battle-start.cjs": "d8c8cda187315db1e60c037a217c793472f4f276e7d17c9e7ac5905e5cb66a3d",
+    "scripts/record-v26-neutrals-1424-inputs.cjs": "a5ba229b14c0ef4689a7ef4f8e7ed7d3988341a63637f8efddb7d3f21b974291",
+    "scripts/record-v26-neutrals-1424-live-reveal.cjs": "3f5092ff649f18eaacfe456ba8d0a36d8ddfd70ad120cf30c51f40f0dbe917fb",
     "scripts/record-v26-neutrals-1424-release.cjs": "2231b41a60126bb5943b4543cc3ab1f13c24b5a60eb55fdbffcec7ce20659d08",
     "scripts/record-v26-neutrals-1424-transfer.cjs": "62948d5cb84d2209d89087fe19b510ff316fd39f3b74f4a14c1f341fcf758ca9",
     "scripts/v26-neutrals-1424-fixture-audit.cjs": "72c6468d2315799a6944b813ca69f768ae301394fe04fbe008eb5137042c90ab",
@@ -20,7 +20,7 @@
     "scripts/verify-v26-neutrals-1424-epoch.cjs": "d49dd679d9bdc213819617c345a338f96f7e3cc870ac39a8e4e118908f797087",
     "src/simulation/ability-display-source.ts": "320132c6ec4be8a8e149be979e16539488ee676a31b8b95c87df1512849e60bb",
     "src/simulation/ability-display.ts": "c32f60bd6a200e683cf621d074ae9ddd0ac5256f3666bf314155fbdbc6d60f33",
-    "src/simulation/ability-projectile.ts": "3c33617c2a928b855c293c3c7bd81900421aef1df8af6db7b13de24b0f8ae783",
+    "src/simulation/ability-projectile.ts": "aec0034a54b2d90064088dd2c3913d661c4f6e9266a2a67ec4a965a33ac6f6ab",
     "src/simulation/ability-types.ts": "ddffe56e06983345d2bd677466f232bada82236f4fc0fbe837c9ea0f39fe16c5",
     "src/simulation/anomalies/availability.ts": "ef9b07c61873878c909ba026366b19d6936df200d8870c29c7a0e48b63fb2634",
     "src/simulation/anomalies/bonuses.ts": "0d94565002943d87cee29811dc03d1ebbebd28d4dbc4794be80774e86fd053e5",
@@ -163,7 +163,7 @@
     "src/simulation/carousel-types.ts": "055372e4fa7e86b9321c354902ffb4e3a789999e3914b913abca960572e8ebae",
     "src/simulation/carousel-units.ts": "543124b87b5274a7b78431b014281b7f41db8b35fcc78940bde868ffcad7e845",
     "src/simulation/carousel.ts": "173001302eacd2630bed172a71734a66371112498dacd576e873120a2f2eec7e",
-    "src/simulation/cast-windup.ts": "fe1b55655d48be2fe66fdb0f9d966f5d26de7ea523ff321923430f3cf63bdf7a",
+    "src/simulation/cast-windup.ts": "6f8cfd207b51a5a7a4d3a56437ec43be1d4f784e35c030eba106233dd8f82b8b",
     "src/simulation/choice-acquisition.ts": "0cadd1023ff0425aa00da94847237339fc21d10645aea64d5160f1901744c57b",
     "src/simulation/choices.ts": "f78264b8e97c450c8a7407c89d4cdc0758e36ea13e5dc422e38e26f660288961",
     "src/simulation/combat-abilities.ts": "2a485296e0ca8425f19afe9211f47630af196604efa30ae26dbf98ea8efd7dae",
@@ -174,24 +174,24 @@
     "src/simulation/combat-effects.ts": "a90aa6949eb007e5f3433f980a9ed2b4266ae9764e88a15aac5f7d482996ba88",
     "src/simulation/combat-experiment-clone.ts": "56381b803d0bc57f9b58fb00b058a18f792c0a3df8fefd45e6a4ce1aead815b4",
     "src/simulation/combat-family-reunion.ts": "1e5ab0c14f86d583d9b83cfc6b6ddc9fba293710c1fefc1c29c248c9bfb1c6ae",
-    "src/simulation/combat-g2-2.ts": "5110c2e287bd4f34e615c7c4d79b448d3c042a5a66f275b3ceb91fc0d37d4330",
+    "src/simulation/combat-g2-2.ts": "271ef2a28765ff165260575dc97472d68383a5220c03fc37fd5d810941624d9b",
     "src/simulation/combat-g2-3-junker.ts": "09e21c43eafa52219e0c1022ab15e8dfe92a2b8d8fd524ffbd8020578bc97241",
     "src/simulation/combat-g2-3-summons.ts": "674da09bfb74f3cf835acf4a53837c22ca753993d840595fdaea60039d4af57d",
-    "src/simulation/combat-g2-3.ts": "e5c3f9e036a021bbe116210db1ef3b4dbccb47cb774f4aae4117c74bdaa89386",
+    "src/simulation/combat-g2-3.ts": "9651545a191904fcc2a872d9aa9c1a1158f8b7c7bb0187c49c17fe1499176e09",
     "src/simulation/combat-g2-4b-trench.ts": "88b303a594cac374d5fb9ed10f20adcddad7e632006933cf0b63c812b007d659",
     "src/simulation/combat-g2-4b.ts": "dd3028d2977f1d31ab0a4064740ffde11cf51bbbeedb33bf24a20d0b66dc32b7",
-    "src/simulation/combat-g2.ts": "e9a82e0724772b72c5782e7deef104e857cdae4d1909cc12bfb30d4e811409c3",
+    "src/simulation/combat-g2.ts": "34e819d723cd7c17a8bc7087c8b5c245582b322b39a599e229231d4c4ebe2982",
     "src/simulation/combat-initialization.ts": "335003b45209b6aeb93266abe7e988f7a3c5f7a45687281146372a6bdfca0a9f",
     "src/simulation/combat-input.ts": "4f8dfe2eb7a7c75f07d1c66377591dda13c1580b353c371fdfe592fc1f52ad51",
     "src/simulation/combat-ledger.ts": "71a2e894d3abe537bfc55b43464fb6cd356c1ac649503ea7de45e8c8b4f90d74",
     "src/simulation/combat-movement.ts": "41c3672b88c2e47b560964a0fa1c5a310478ca2a1cd24af767bb19ec849dfa0e",
     "src/simulation/combat-opening-crabs.ts": "c1d00a0a86a411c35a744f45587a89dd350dddfd5ee8d801247ab1e15c8c793f",
     "src/simulation/combat-overtime.ts": "d0fc70ea91bb542106b2a0f15d107dfb2b1d65dc036594311d006133dc1e3660",
-    "src/simulation/combat-replay-view.ts": "693a9241fc3a2cc418c262d77e234cb817a3d6e301c04d7f2c0673a6a98fff91",
+    "src/simulation/combat-replay-view.ts": "622d470e3a5b59ea068d1cf07a33842d90ea9f59ae079c9b22e75bf896c4ed5b",
     "src/simulation/combat-runtime-facts.ts": "85c302e788c1b4b311066c1dff5f37a11bd1f84eabf18b9454c9a45785f48b6d",
-    "src/simulation/combat-s13-abilities.ts": "b714a44c167db68f58f2dc2473a9ed869236411e4c122194350161069dc72ec3",
+    "src/simulation/combat-s13-abilities.ts": "c80df59b615533ad8f12486fe4cbcfdad8e4829fdd440207fb508d41faae85ad",
     "src/simulation/combat-s13-state.ts": "74355dd524a62a597dcb057f7938e834b2185f778f8f0444a11c22e4b14c8123",
-    "src/simulation/combat-s13.ts": "74e20d0f105b5165ec81affdea01e4428520a8caeef5b75d6eb0b5865b4ac78e",
+    "src/simulation/combat-s13.ts": "0431468dba6ecc438af78b994b94f9a0b6e00248812903438d94b568f6e935a2",
     "src/simulation/combat-six-cost.ts": "ea48c83f2a0d20cb1781db3da673cd534935506f4b509ee0f9a673e88595fc3c",
     "src/simulation/combat-skill-lines.ts": "f4d0ad24426f392fae085fad0c4b86240c772b17259992b33898ba093f9585c1",
     "src/simulation/combat-static.ts": "a6c5ee286fde279f313a56ce6a43aae3c9e280dca0f2ce27aeb59bac6829fd16",
@@ -308,7 +308,7 @@
     "src/simulation/content/g2-traits.ts": "c201f87f21a57f0d9d42137aca95341e040b67c71fe3769b5dbac4dffabd6f1b",
     "src/simulation/content/g2-units.ts": "6816656cf1a55347e9d1dcc7cd83483e036013de2cd8aaf15cf1ffc08ed7dc54",
     "src/simulation/content/gloves-off.ts": "af4a4997518fc0a188663ea81094aebb4cf3993395a1cab4bcf8f828e3c8da54",
-    "src/simulation/content/identity-constants.ts": "ffc71f01305aae201cf3a2c0385aeb7056e0f7a740959d450ed23df36594b70d",
+    "src/simulation/content/identity-constants.ts": "31876eb0c59a6289428d53cf453292af9b8911a4c2fa37f360df7f801851d3be",
     "src/simulation/content/index.ts": "e3757680ec002ca4e64bf747279df57e0a6fa5a77c5675691137259651fd9ccf",
     "src/simulation/content/item-programs.ts": "d07fa79d4f5281373c344ca558d87348ac654461723f900cfdfcfce3daea0f64",
     "src/simulation/content/items-belt.ts": "56079211a8d570d6aaea5e02f7c4d411b215203d70162424f86609e7e88dd342",
@@ -586,9 +586,9 @@
     "src/simulation/s13-augments-p2-strategy.ts": "a38577954f2a3a53617df55963ca01c1db1a8b2ddd4d0c64478c3d0304c68eeb",
     "src/simulation/s13-p3-combat.ts": "9796af159ea92ceb29f22d28261cc916aa8308769f99ac882eec24ac5ed2044a",
     "src/simulation/s13-p3-programs.ts": "5368142348225dfe8d63b5913481192c4bf49d8fc7028b534d93e2e28c467769",
-    "src/simulation/s13-rules.ts": "eacd4fef8f30cc3c83f60d830d04a585758d8239bea07a33a2e724baf3990b87",
+    "src/simulation/s13-rules.ts": "f800ae9f7111e830bc50fecf49aa95fd064ea9d9f057ebe568365d873878ec2e",
     "src/simulation/seat-mechanics/choices.ts": "f68964fa36561844dc5524632ef78fb4c86cc22f305579d62fcc08c5ba7d2c60",
-    "src/simulation/seat-mechanics/combat-events.ts": "6e73e2fdda81b283eaa2bf063633b4c6ce0e85aab29e0c28ec5810c1bb515323",
+    "src/simulation/seat-mechanics/combat-events.ts": "70dc13e80a3d5b5e2aa421ac7c65e6157b7f3c58df2e216f2892df62a044601c",
     "src/simulation/seat-mechanics/forms.ts": "4d6e378e85e942d5922cfb75d2c09a5d4e242f97af26728aba51b7f69eb2b90a",
     "src/simulation/seat-mechanics/grants.ts": "bd52f4a2c36074b81ebd80b2d4006b8decae95a20a23f369ab1d0c0d1f5fc48e",
     "src/simulation/seat-mechanics/index.ts": "ef94f045bdaf1944daed9329d2297514c3bc56f005c348c8480fa3d44dfa610b",
@@ -596,7 +596,7 @@
     "src/simulation/seat-mechanics/replay-units.ts": "9e73e8cf4a7f2d21e5a10e62674a31771b0ea90e10fe9817726337109b3035fb",
     "src/simulation/seat-mechanics/state.ts": "313391d455f813f223797bccc92360a0dc4ae1be0c87ad838dbda0ed0b14427e",
     "src/simulation/seat-mechanics/types.ts": "ab5406abf6544fb533c49eb7ee30ac6a2fb17bb79819ff4ac702c8a502cd0c6f",
-    "src/simulation/serialization-structure.ts": "209110baf3cb826a1247d0d05ebedc68f1a97be6d448c90d7de80087609c4716",
+    "src/simulation/serialization-structure.ts": "d291316d412dc1e451f9881baacdea84c02132def4288b0d20715aa901636888",
     "src/simulation/serialization.ts": "2a80600b71ef2d1a228c3798986f0c2d140f4899a2f8fcacde9c6d1539af316a",
     "src/simulation/setup-work.ts": "e7832d5d78d5f5b477de28ccf63ac2521870b45c1bde10a93fe012ee24e81ef9",
     "src/simulation/shared-pool-ledger.ts": "3e06e304056d7b42f3bbc6dd9445d4972014fad60d4e111185cceee99c8722df",
@@ -663,12 +663,12 @@
     "tests/fixtures/record-v26-neutrals-1424-herald.cjs": "62fcd9f162fe2ed8a0589afe61af5c2a97f48745888c599f6c22d76d68de9241",
     "tests/fixtures/v26-neutrals-1424-herald-support/generate.ts": "5c7eb340c3f59a1aed2c399a9663a44f6f64416f14d1c3b795b21c0e05f53a04"
   },
-  "contentDigest": "fnv1a32-utf16:4a9208d8",
+  "contentDigest": "fnv1a32-utf16:cfffc77d",
   "route": "mage",
   "seed": 15972,
   "partialSeed": 54239,
   "roundId": "4-7",
-  "prefixHash": "3839c3c7b10c1fb9ea41cbedaf754a2ce5048b402aaeb649e3b72264041986cf",
+  "prefixHash": "73da0a33d132d14b80eed3d9f3f3b14cdabb4518be1c133340dec3df51ff8c65",
   "previousAssertions": {
     "simultaneous": [
       {
@@ -699,26 +699,26 @@
   "currentAssertions": {
     "simultaneous": [
       {
-        "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r01\"]",
-        "tick": 124,
-        "eventSeq": 1398
+        "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r03\"]",
+        "tick": 130,
+        "eventSeq": 1492
       },
       {
         "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r04\"]",
-        "tick": 124,
-        "eventSeq": 1399
+        "tick": 130,
+        "eventSeq": 1493
       }
     ],
     "terminal": [
       {
         "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r00\"]",
-        "tick": 177,
-        "eventSeq": 1546
+        "tick": 173,
+        "eventSeq": 1338
       },
       {
-        "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r03\"]",
-        "tick": 177,
-        "eventSeq": 1547
+        "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r02\"]",
+        "tick": 173,
+        "eventSeq": 1339
       }
     ],
     "partialDrops": [
@@ -752,7 +752,7 @@
     },
     "current": {
       "bytes": 686,
-      "sha256": "c750fd14411fba500a0e19eb72c08d55d9975d22c84ec2866072acf9a635163c"
+      "sha256": "7ea0592bd7bcb69a2b0b70403b80a73c57688a004f6f417e74d3d147bcc3d071"
     }
   },
   "drift": {
@@ -767,9 +767,9 @@
   "byteEvidence": {
     "previousCommit": "e9384c02fe352c7da3e672d2f1a2eb61754e1f5b",
     "previousBytes": 13403,
-    "currentBytes": 20791,
+    "currentBytes": 22259,
     "previousSha256": "f1b0aa9a11ff07cd57acadfd64d260f23a5148101ea4e22772e48b7eb3a5baa9",
-    "currentSha256": "5f51ea09e540b593dd679f9e9cb9ace830242bf2c4895c0aec5424768137985c",
+    "currentSha256": "b4dd1a4b6a8bb21fbd2c30bcc8c95d9466ccbde30d59d750507a9e5b07549a3d",
     "firstDifferentByte": 527
   },
   "helperSha256": "2c659bdad7dd0719cd059402a935394edef7c9e0bf5a56cd39ad3c9f2b77ad48",
@@ -782,27 +782,27 @@
         {
           "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r03\"]",
           "tick": 97,
-          "eventSeq": 664
+          "eventSeq": 677
         },
         {
           "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r04\"]",
           "tick": 115,
-          "eventSeq": 816
-        },
-        {
-          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r01\"]",
-          "tick": 124,
-          "eventSeq": 885
+          "eventSeq": 823
         },
         {
           "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r02\"]",
-          "tick": 124,
-          "eventSeq": 886
+          "tick": 141,
+          "eventSeq": 986
         },
         {
           "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r00\"]",
           "tick": 145,
-          "eventSeq": 1005
+          "eventSeq": 1030
+        },
+        {
+          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r01\"]",
+          "tick": 147,
+          "eventSeq": 1051
         }
       ],
       "reveals": [
@@ -811,7 +811,7 @@
           "death": {
             "combatId": "round-24",
             "tick": 97,
-            "eventSeq": 664
+            "eventSeq": 677
           }
         },
         {
@@ -819,7 +819,7 @@
           "death": {
             "combatId": "round-24",
             "tick": 115,
-            "eventSeq": 816
+            "eventSeq": 823
           }
         },
         {
@@ -827,7 +827,7 @@
           "death": {
             "combatId": "round-24",
             "tick": 115,
-            "eventSeq": 816
+            "eventSeq": 823
           }
         },
         {
@@ -835,31 +835,23 @@
           "death": {
             "combatId": "round-24",
             "tick": 115,
-            "eventSeq": 816
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r01\\\\\\\"]\\\",0]\",0]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 124,
-            "eventSeq": 885
+            "eventSeq": 823
           }
         },
         {
           "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r02\\\\\\\"]\\\",0]\",0]",
           "death": {
             "combatId": "round-24",
-            "tick": 124,
-            "eventSeq": 886
+            "tick": 141,
+            "eventSeq": 986
           }
         },
         {
           "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r02\\\\\\\"]\\\",0]\",1]",
           "death": {
             "combatId": "round-24",
-            "tick": 124,
-            "eventSeq": 886
+            "tick": 141,
+            "eventSeq": 986
           }
         },
         {
@@ -867,7 +859,7 @@
           "death": {
             "combatId": "round-24",
             "tick": 145,
-            "eventSeq": 1005
+            "eventSeq": 1030
           }
         },
         {
@@ -875,7 +867,15 @@
           "death": {
             "combatId": "round-24",
             "tick": 145,
-            "eventSeq": 1005
+            "eventSeq": 1030
+          }
+        },
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r01\\\\\\\"]\\\",0]\",0]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 147,
+            "eventSeq": 1051
           }
         }
       ],
@@ -886,11 +886,11 @@
             {
               "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r03\"]",
               "tick": 97,
-              "eventSeq": 664
+              "eventSeq": 677
             }
           ],
           "reveals": [
-            664
+            677
           ]
         },
         {
@@ -899,54 +899,61 @@
             {
               "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r04\"]",
               "tick": 115,
-              "eventSeq": 816
+              "eventSeq": 823
             }
           ],
           "reveals": [
-            816,
-            816,
-            816
+            823,
+            823,
+            823
           ]
         },
         {
           "terminal": false,
           "deaths": [
             {
-              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r01\"]",
-              "tick": 124,
-              "eventSeq": 885
-            },
-            {
               "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r02\"]",
-              "tick": 124,
-              "eventSeq": 886
+              "tick": 141,
+              "eventSeq": 986
             }
           ],
           "reveals": [
-            885,
-            886,
-            886
+            986,
+            986
+          ]
+        },
+        {
+          "terminal": false,
+          "deaths": [
+            {
+              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r00\"]",
+              "tick": 145,
+              "eventSeq": 1030
+            }
+          ],
+          "reveals": [
+            1030,
+            1030
           ]
         },
         {
           "terminal": true,
           "deaths": [
             {
-              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r00\"]",
-              "tick": 145,
-              "eventSeq": 1005
+              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r01\"]",
+              "tick": 147,
+              "eventSeq": 1051
             }
           ],
           "reveals": [
-            1005,
-            1005
+            1051
           ]
         }
       ],
       "result": "playerWin",
       "phase": "settlement",
-      "eventHash": "435f5b45c33511c22fa441ddd40c6aa54de4e916b7a43770fe45bc011cbad6c9",
-      "terminalHash": "bab27dd5148be02fd82e0ac20e67c8d47f2d48216cd00faa18ca5edfe13d7d52",
+      "eventHash": "64d2bd18f643b80643aa754a05fa1a1f5bd1987a81e2e25eff21c312d6f7c083",
+      "terminalHash": "4c1f1011c89105ee468116d0f16d0cdc9f65db1f40e5e808d8b65c6bd12ab745",
       "receipts": 9,
       "unitSerialDelta": 5,
       "itemSerialDelta": 2
@@ -954,244 +961,62 @@
     "simultaneous": {
       "deaths": [
         {
-          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r01\"]",
-          "tick": 124,
-          "eventSeq": 1398
-        },
-        {
-          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r04\"]",
-          "tick": 124,
-          "eventSeq": 1399
-        },
-        {
           "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r03\"]",
-          "tick": 128,
-          "eventSeq": 1452
+          "tick": 130,
+          "eventSeq": 1492
         },
-        {
-          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r02\"]",
-          "tick": 137,
-          "eventSeq": 1535
-        },
-        {
-          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r00\"]",
-          "tick": 192,
-          "eventSeq": 1782
-        }
-      ],
-      "reveals": [
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r01\\\\\\\"]\\\",0]\",0]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 124,
-            "eventSeq": 1398
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r04\\\\\\\"]\\\",0]\",0]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 124,
-            "eventSeq": 1399
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r04\\\\\\\"]\\\",0]\",1]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 124,
-            "eventSeq": 1399
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r04\\\\\\\"]\\\",0]\",2]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 124,
-            "eventSeq": 1399
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r03\\\\\\\"]\\\",0]\",0]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 128,
-            "eventSeq": 1452
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r02\\\\\\\"]\\\",0]\",0]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 137,
-            "eventSeq": 1535
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r02\\\\\\\"]\\\",0]\",1]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 137,
-            "eventSeq": 1535
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r00\\\\\\\"]\\\",0]\",0]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 192,
-            "eventSeq": 1782
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r00\\\\\\\"]\\\",0]\",1]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 192,
-            "eventSeq": 1782
-          }
-        }
-      ],
-      "batches": [
-        {
-          "terminal": false,
-          "deaths": [
-            {
-              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r01\"]",
-              "tick": 124,
-              "eventSeq": 1398
-            },
-            {
-              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r04\"]",
-              "tick": 124,
-              "eventSeq": 1399
-            }
-          ],
-          "reveals": [
-            1398,
-            1399,
-            1399,
-            1399
-          ]
-        },
-        {
-          "terminal": false,
-          "deaths": [
-            {
-              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r03\"]",
-              "tick": 128,
-              "eventSeq": 1452
-            }
-          ],
-          "reveals": [
-            1452
-          ]
-        },
-        {
-          "terminal": false,
-          "deaths": [
-            {
-              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r02\"]",
-              "tick": 137,
-              "eventSeq": 1535
-            }
-          ],
-          "reveals": [
-            1535,
-            1535
-          ]
-        },
-        {
-          "terminal": true,
-          "deaths": [
-            {
-              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r00\"]",
-              "tick": 192,
-              "eventSeq": 1782
-            }
-          ],
-          "reveals": [
-            1782,
-            1782
-          ]
-        }
-      ],
-      "result": "playerWin",
-      "phase": "settlement",
-      "eventHash": "6c6dd91e249f3f6ce6503c01e97600ebc8a06399f13148d2c3980dfa5cf54655",
-      "terminalHash": "3071c727471f6b0a0cf69c6c93be630545a743e8164e1571cfc8521d30c834e4",
-      "receipts": 9,
-      "unitSerialDelta": 5,
-      "itemSerialDelta": 2
-    },
-    "terminal": {
-      "deaths": [
         {
           "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r04\"]",
-          "tick": 40,
-          "eventSeq": 468
-        },
-        {
-          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r02\"]",
-          "tick": 115,
-          "eventSeq": 1142
+          "tick": 130,
+          "eventSeq": 1493
         },
         {
           "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r01\"]",
           "tick": 139,
-          "eventSeq": 1342
+          "eventSeq": 1608
+        },
+        {
+          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r02\"]",
+          "tick": 166,
+          "eventSeq": 1803
         },
         {
           "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r00\"]",
-          "tick": 177,
-          "eventSeq": 1546
-        },
-        {
-          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r03\"]",
-          "tick": 177,
-          "eventSeq": 1547
+          "tick": 185,
+          "eventSeq": 1894
         }
       ],
       "reveals": [
         {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r03\\\\\\\"]\\\",0]\",0]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 130,
+            "eventSeq": 1492
+          }
+        },
+        {
           "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r04\\\\\\\"]\\\",0]\",0]",
           "death": {
             "combatId": "round-24",
-            "tick": 40,
-            "eventSeq": 468
+            "tick": 130,
+            "eventSeq": 1493
           }
         },
         {
           "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r04\\\\\\\"]\\\",0]\",1]",
           "death": {
             "combatId": "round-24",
-            "tick": 40,
-            "eventSeq": 468
+            "tick": 130,
+            "eventSeq": 1493
           }
         },
         {
           "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r04\\\\\\\"]\\\",0]\",2]",
           "death": {
             "combatId": "round-24",
-            "tick": 40,
-            "eventSeq": 468
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r02\\\\\\\"]\\\",0]\",0]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 115,
-            "eventSeq": 1142
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r02\\\\\\\"]\\\",0]\",1]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 115,
-            "eventSeq": 1142
+            "tick": 130,
+            "eventSeq": 1493
           }
         },
         {
@@ -1199,31 +1024,39 @@
           "death": {
             "combatId": "round-24",
             "tick": 139,
-            "eventSeq": 1342
+            "eventSeq": 1608
+          }
+        },
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r02\\\\\\\"]\\\",0]\",0]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 166,
+            "eventSeq": 1803
+          }
+        },
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r02\\\\\\\"]\\\",0]\",1]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 166,
+            "eventSeq": 1803
           }
         },
         {
           "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r00\\\\\\\"]\\\",0]\",0]",
           "death": {
             "combatId": "round-24",
-            "tick": 177,
-            "eventSeq": 1546
+            "tick": 185,
+            "eventSeq": 1894
           }
         },
         {
           "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r00\\\\\\\"]\\\",0]\",1]",
           "death": {
             "combatId": "round-24",
-            "tick": 177,
-            "eventSeq": 1546
-          }
-        },
-        {
-          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r03\\\\\\\"]\\\",0]\",0]",
-          "death": {
-            "combatId": "round-24",
-            "tick": 177,
-            "eventSeq": 1547
+            "tick": 185,
+            "eventSeq": 1894
           }
         }
       ],
@@ -1232,29 +1065,21 @@
           "terminal": false,
           "deaths": [
             {
-              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r04\"]",
-              "tick": 40,
-              "eventSeq": 468
-            }
-          ],
-          "reveals": [
-            468,
-            468,
-            468
-          ]
-        },
-        {
-          "terminal": false,
-          "deaths": [
+              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r03\"]",
+              "tick": 130,
+              "eventSeq": 1492
+            },
             {
-              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r02\"]",
-              "tick": 115,
-              "eventSeq": 1142
+              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r04\"]",
+              "tick": 130,
+              "eventSeq": 1493
             }
           ],
           "reveals": [
-            1142,
-            1142
+            1492,
+            1493,
+            1493,
+            1493
           ]
         },
         {
@@ -1263,11 +1088,25 @@
             {
               "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r01\"]",
               "tick": 139,
-              "eventSeq": 1342
+              "eventSeq": 1608
             }
           ],
           "reveals": [
-            1342
+            1608
+          ]
+        },
+        {
+          "terminal": false,
+          "deaths": [
+            {
+              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r02\"]",
+              "tick": 166,
+              "eventSeq": 1803
+            }
+          ],
+          "reveals": [
+            1803,
+            1803
           ]
         },
         {
@@ -1275,26 +1114,194 @@
           "deaths": [
             {
               "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r00\"]",
-              "tick": 177,
-              "eventSeq": 1546
-            },
-            {
-              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r03\"]",
-              "tick": 177,
-              "eventSeq": 1547
+              "tick": 185,
+              "eventSeq": 1894
             }
           ],
           "reveals": [
-            1546,
-            1546,
-            1547
+            1894,
+            1894
           ]
         }
       ],
       "result": "playerWin",
       "phase": "settlement",
-      "eventHash": "70e2624d8e6ffd282ae44b51370bc08366e2efddc37490994689887ad8fede12",
-      "terminalHash": "eae618f8e0950417e3257776eec97b39a8c0097fcaab24b56294345c5942823e",
+      "eventHash": "0266b5202a30cbad2bcd57dc1e8d2add03cd140065346905e39bcc1270289c10",
+      "terminalHash": "157ee0a6e83a7b428a912a2694bde462509fa00cc48649b1ee2fe8b03ab86c71",
+      "receipts": 9,
+      "unitSerialDelta": 5,
+      "itemSerialDelta": 2
+    },
+    "terminal": {
+      "deaths": [
+        {
+          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r03\"]",
+          "tick": 87,
+          "eventSeq": 822
+        },
+        {
+          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r01\"]",
+          "tick": 90,
+          "eventSeq": 866
+        },
+        {
+          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r04\"]",
+          "tick": 118,
+          "eventSeq": 1063
+        },
+        {
+          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r00\"]",
+          "tick": 173,
+          "eventSeq": 1338
+        },
+        {
+          "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r02\"]",
+          "tick": 173,
+          "eventSeq": 1339
+        }
+      ],
+      "reveals": [
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r03\\\\\\\"]\\\",0]\",0]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 87,
+            "eventSeq": 822
+          }
+        },
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r01\\\\\\\"]\\\",0]\",0]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 90,
+            "eventSeq": 866
+          }
+        },
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r04\\\\\\\"]\\\",0]\",0]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 118,
+            "eventSeq": 1063
+          }
+        },
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r04\\\\\\\"]\\\",0]\",1]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 118,
+            "eventSeq": 1063
+          }
+        },
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r04\\\\\\\"]\\\",0]\",2]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 118,
+            "eventSeq": 1063
+          }
+        },
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r00\\\\\\\"]\\\",0]\",0]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 173,
+            "eventSeq": 1338
+          }
+        },
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r00\\\\\\\"]\\\",0]\",1]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 173,
+            "eventSeq": 1338
+          }
+        },
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r02\\\\\\\"]\\\",0]\",0]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 173,
+            "eventSeq": 1339
+          }
+        },
+        {
+          "dropId": "[\"[\\\"orb\\\",\\\"4-7\\\",\\\"razorbeaks-v1\\\",\\\"[\\\\\\\"pve\\\\\\\",\\\\\\\"4-7\\\\\\\",\\\\\\\"razorbeaks-v1\\\\\\\",\\\\\\\"r02\\\\\\\"]\\\",0]\",1]",
+          "death": {
+            "combatId": "round-24",
+            "tick": 173,
+            "eventSeq": 1339
+          }
+        }
+      ],
+      "batches": [
+        {
+          "terminal": false,
+          "deaths": [
+            {
+              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r03\"]",
+              "tick": 87,
+              "eventSeq": 822
+            }
+          ],
+          "reveals": [
+            822
+          ]
+        },
+        {
+          "terminal": false,
+          "deaths": [
+            {
+              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r01\"]",
+              "tick": 90,
+              "eventSeq": 866
+            }
+          ],
+          "reveals": [
+            866
+          ]
+        },
+        {
+          "terminal": false,
+          "deaths": [
+            {
+              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r04\"]",
+              "tick": 118,
+              "eventSeq": 1063
+            }
+          ],
+          "reveals": [
+            1063,
+            1063,
+            1063
+          ]
+        },
+        {
+          "terminal": true,
+          "deaths": [
+            {
+              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r00\"]",
+              "tick": 173,
+              "eventSeq": 1338
+            },
+            {
+              "unitId": "[\"pve\",\"4-7\",\"razorbeaks-v1\",\"r02\"]",
+              "tick": 173,
+              "eventSeq": 1339
+            }
+          ],
+          "reveals": [
+            1338,
+            1338,
+            1339,
+            1339
+          ]
+        }
+      ],
+      "result": "playerWin",
+      "phase": "settlement",
+      "eventHash": "342b4f2a8dbf770a66d19a63d5daec46e58fad457bf9b4bf84292d371682746e",
+      "terminalHash": "8048257969d926047fc27620b735263c4212ee94e17ac032fff8cc82179e78eb",
       "receipts": 9,
       "unitSerialDelta": 5,
       "itemSerialDelta": 2
@@ -1354,8 +1361,8 @@
       ],
       "result": "enemyWin",
       "phase": "settlement",
-      "eventHash": "72c094b56584383b1504bc871b1e5a868e513e9a86db497ca45dc830a1cac480",
-      "terminalHash": "ed62d93a9647c0f19c71f93516077b10a2cf71b6f6bf865c18de9640f7280299",
+      "eventHash": "af61b560918b20dc5c5af906d4e3de0b848811f88051fe372da3b3264f7265ff",
+      "terminalHash": "351deb97b7a4d5728b786df73c3d07c0877ed40b9454bd2ef557bca1b36339be",
       "receipts": 2,
       "unitSerialDelta": 1,
       "itemSerialDelta": 0,
@@ -1364,7 +1371,7 @@
         "col": 6,
         "row": 7
       },
-      "prefixHash": "09171895ffd3df597d39b2c27d03c0b9a887aec24dc26b3a835b42e16b29a69f"
+      "prefixHash": "b75f0bd72f8c644e4597b799980ea86a39eda41f924834748e69982d06979adb"
     },
     "loris-r01": {
       "deaths": [
@@ -1412,8 +1419,8 @@
       ],
       "result": "enemyWin",
       "phase": "settlement",
-      "eventHash": "2b8afe2d2b76e313737140029461b318ae485fd12edcb924b3eeabc8e9af49b8",
-      "terminalHash": "2796641b72fc0014391e57d23b95f7f396b58a75d56fe8a18c9186c757391fbb",
+      "eventHash": "0abaf7aa85e9275f0ba25cbc4e66af5065fd6ff053f8c13b8331c74a30dd1d5f",
+      "terminalHash": "02cd7ccb63dd89b43cc1c5c9764d4b0c5d7b8f5639e38901c06416144a65f78c",
       "receipts": 1,
       "unitSerialDelta": 0,
       "itemSerialDelta": 1,
@@ -1422,7 +1429,7 @@
         "col": 0,
         "row": 6
       },
-      "prefixHash": "09171895ffd3df597d39b2c27d03c0b9a887aec24dc26b3a835b42e16b29a69f"
+      "prefixHash": "b75f0bd72f8c644e4597b799980ea86a39eda41f924834748e69982d06979adb"
     },
     "unloadedCarrier": {
       "roundId": "1-4",

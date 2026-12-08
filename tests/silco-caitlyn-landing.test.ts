@@ -167,7 +167,7 @@ describe("Caitlyn's Air Raid bombs are fired late and settle where they land", (
 
 // Both timings change battle results, so their rule identifiers are part of the content digest: a save written under the
 // digest just before them is turned away as another version, never replayed under the new rules.
-const BEFORE_DIGEST = 'fnv1a32-utf16:0d91e0c5';
+const BEFORE_DIGEST = 'fnv1a32-utf16:cfffc77d';
 describe('Silco jar and Caitlyn bombs: files written before them', () => {
   it('the rules have their own identifiers and the digest moved', () => {
     expect(S13_COMBAT_RULES.silcoJarLanding).toBe('silco-jar-settles-on-landing-v1');
