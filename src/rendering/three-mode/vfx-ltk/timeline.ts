@@ -79,6 +79,13 @@ export interface TimelineCue {
    */
   readonly curve?: StrikeCurve;
   /**
+   * A projectile that flies a lane beside its straight line (MissileMovement "fixedTimeLane"): `cells` board cells to the
+   * line's right (negative: left), easing onto it over the first `out` share of the flight and back over the last `back`, so
+   * it still lands on its target after travelSeconds. Several flights thrown together read apart, side by side. Not with
+   * `curve` or `arc`.
+   */
+  readonly lane?: TimelineLane;
+  /**
    * A projectile flown once on each curve the loaded index holds for its system (VfxIndex.missileCurves, read from the
    * game's own spell data by scripts/assets3d/vfx-missile-curves.mjs), each copy with that `curve`; the copies start
    * together. With no curve there it flies once, straight, and the loader says so (withCueOverrides).
@@ -272,6 +279,8 @@ export interface TimelineSpawn extends TimelineCue {
 }
 /** How far a perStrike projectile's curve swings: `side` at most to either side and `lift` up, as shares of its flight. */
 export interface StrikeFan { readonly side: number; readonly lift: number }
+/** TimelineCue.lane. */
+export interface TimelineLane { readonly cells: number; readonly out: number; readonly back: number }
 /** One strike's start and end tangents (engine fixedTimeSpline, target-facing frame: right, up, forward; shares of distance). */
 export interface StrikeCurve { readonly control1: readonly [number, number, number]; readonly control2: readonly [number, number, number] }
 /** Rule ticks are 50 ms. */

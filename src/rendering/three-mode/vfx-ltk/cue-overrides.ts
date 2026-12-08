@@ -10,7 +10,7 @@
  * measured against footage at the older 0.44 base, drawn as it was: a range in cells (ground rings, blasts, swipes).
  * `hugged(x)` is such a size that wraps or hugs a body (shields, binds, per-target splashes): it shrinks with the body.
  */
-import { strikeOffsetTicks, type TimelineCue } from './timeline';
+import { strikeOffsetTicks, type TimelineCue, type TimelineLane } from './timeline';
 import { MALZAHAR_WAVE } from './malzahar-waves';
 import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
 import { BLEND_MODE, type BlendMode } from './engine/model/enums';
@@ -1140,6 +1140,17 @@ function noteOverride(key: string, missing: readonly string[]): void {
 }
 
 /**
+ * Twisted Fate's side cards (TimelineCue.lane): each spreads out to a lane half a board cell beside the red card's line,
+ * flies level with it and closes back onto the target near the end. Half a cell apart, side by side, as the original
+ * footage shows them (measured off the picture, not original data); the shares of the flight are our fit.
+ */
+export const TF_CARD_LANES: readonly [TimelineLane, TimelineLane] = [
+  { cells: -0.5, out: 0.25, back: 0.3 },
+  { cells: 0.5, out: 0.25, back: 0.3 },
+];
+/** The blue card leaves this much sooner (and lands with the others), so it flies a little ahead, as in the original footage (our fit). */
+export const TF_BLUE_LEAD_SECONDS = 0.05;
+/**
  * Cues added to a champion's list (exported or replaced above), each only when its system is in the loaded index.
  * For a layer the export never cued, where copying the champion's whole list into CUE_OVERRIDES would freeze the rest.
  * Times count from the mana bar emptying (0); each is a fitted display time, not original data.
@@ -1162,6 +1173,14 @@ export const CUE_ADDITIONS: Readonly<Record<string, readonly TimelineCue[]>> = {
   // empower, so it refreshes the layer rather than stacking a second (refresh).
   mordekaiser: [
     { system: '3292fe09', action: 'cast', event: 'cast-start', delay: 0, duration: 10, stopAfter: 9.5, fadeOut: true, bone: chest, refresh: true },
+  ],
+  // Twisted Fate: his cast throws three cards (the rules settle a blue, a red and a yellow card on it), and the original shows
+  // three cards with long trails flying side by side into the enemies; the export cues only the red one. The yellow and blue
+  // flights land with it, each in its own lane beside it (TF_CARD_LANES); the blue one leaves a little sooner and leads.
+  twistedfate: [
+    { system: 'c1ee471b', action: 'cast', event: 'projectile', delay: 0.2, duration: 0.4, travelSeconds: 0.4, bone: 'R_Hand', targetBone: chest, lane: TF_CARD_LANES[0] },
+    { system: 'e49f834b', action: 'cast', event: 'projectile', delay: 0.2 - TF_BLUE_LEAD_SECONDS, duration: 0.4 + TF_BLUE_LEAD_SECONDS,
+      travelSeconds: 0.4 + TF_BLUE_LEAD_SECONDS, bone: 'R_Hand', targetBone: chest, lane: TF_CARD_LANES[1] },
   ],
 };
 export function cueAdditions(champion: string, systems: Readonly<Record<string, string>>): readonly TimelineCue[] {
@@ -1287,7 +1306,7 @@ export const LINGER_PLAY_OUT: ReadonlySet<string> = new Set([
   '809dc7ac', '80ab2d1b', '84b969e0', '85788d2c', '857fe049', '87913524', '8b59c09d', '92bbeaf7',
   '92ff3d2c', '93fe62de', '952026ec', '98c2c347', '9ad0dd7c', '9ad2672c', '9bd80364', '9ea5538e',
   '9f19f946', 'a0484f04', 'a664114c', 'a6bde11c', 'b5077b11', 'b9318ef6', 'ba5fe1c0', 'bb62fca2',
-  'bdceb760', 'bef025dc', 'c173eb0c', 'c8d6ee2e', 'cbd8e1cc', 'd7fee2d8', 'dcebd22f', 'e0afe94c',
+  'bdceb760', 'bef025dc', 'c173eb0c', 'c1ee471b', 'c8d6ee2e', 'cbd8e1cc', 'd7fee2d8', 'dcebd22f', 'e0afe94c', 'e49f834b',
   'ec4a03aa', 'ec6aaee6', 'ed157b4e', 'ee2e840c', 'ee7fccd1', 'f0aa0d95', 'f16dfc56', 'f2b3f090',
   'f2d605de', 'f4e3e1bc', 'faf1aeac', 'fe407ac6', 'ffa688fa',
 ]);

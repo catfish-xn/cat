@@ -90,6 +90,14 @@ export interface VfxReader {
   /** Original converted LTKG/LTKS/LTKA bytes, through the host's local asset cache. */
   readBinary?(url: string): Promise<ArrayBuffer>;
 }
+/** A TimelineCue.lane as written: a side within two cells, and ease shares that fit in one flight. */
+function laneOk(lane: unknown): boolean {
+  if (typeof lane !== 'object' || lane === null) return false;
+  const { cells, out, back } = lane as { cells?: unknown; out?: unknown; back?: unknown };
+  return [cells, out, back].every(v => typeof v === 'number' && Number.isFinite(v)) && Math.abs(cells as number) <= 2
+    && (out as number) >= 0 && (back as number) >= 0 && (out as number) + (back as number) <= 1;
+}
+
 export interface PreparedVfx {
   model: ReturnType<typeof readVfxSystem>;
   drawn: readonly DrawnEmitter[];
@@ -215,6 +223,7 @@ export function parseIndex(raw: unknown): VfxIndex {
         || (cue.selfFlight !== undefined && (typeof cue.selfFlight !== 'boolean' || cue.event !== 'projectile'))
         || (cue.playOut !== undefined && (typeof cue.playOut !== 'number' || !(cue.playOut > 0) || cue.playOut > 2))
         || (cue.giveWay !== undefined && typeof cue.giveWay !== 'boolean')
+        || (cue.lane !== undefined && (cue.event !== 'projectile' || cue.curve !== undefined || cue.arc !== undefined || !laneOk(cue.lane)))
         || (cue.curve !== undefined && (cue.event !== 'projectile' || typeof cue.curve !== 'object' || cue.curve === null
           || ![(cue.curve as { control1?: unknown }).control1, (cue.curve as { control2?: unknown }).control2].every(v => Array.isArray(v) && v.length === 3
             && v.every(x => finite(x) && Math.abs(Number(x)) <= 4))))
