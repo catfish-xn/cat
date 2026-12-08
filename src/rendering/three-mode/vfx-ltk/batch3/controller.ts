@@ -4,6 +4,7 @@ import type { DisplayCombatEvent } from '../../../../presentation/combat-display
 import type { ModelLease } from '../../../../rendering3d';
 import type { createLtkRuntime, VfxUnit } from '../runtime';
 import { isBatch3 } from './index';
+import { silco as silcoTimelines } from './silco';
 import { createSummonProxies } from './proxies';
 import { SionAnimation } from './sion';
 import type { ActionOutput } from '../../../../rendering3d/animation-state';
@@ -12,6 +13,16 @@ type Runtime = ReturnType<typeof createLtkRuntime>;
 /** Public combat tick, used only to see whether a caught-up drawing is still inside its display life. */
 const TICK_SECONDS = 0.05;
 const SWAIN_TAIL_SECONDS = 1.25;
+/**
+ * Seconds after Silco's cast his monstrosities come out: when his jar's hit plays (his timeline's hit cue), not on the cast
+ * while the jar is still flying (12-05). Display only: the rules keep no spawn moment for them.
+ */
+export const SILCO_MINIONS_AFTER = silcoTimelines.silco!.find(cue => cue.system === '2276fa35')!.delay;
+/**
+ * They come out where the jar broke, already beside the struck enemy (never walking over from Silco), and grow to full size in
+ * this many seconds: a display value of our own (12-05), not original data.
+ */
+export const SILCO_MINION_GROW = 0.15;
 /** Effect keys are public nine-field tuples; use their source identity, never
  * interpret another caster's item/ally shield as this champion's ability. */
 export function ownAbilityShield(key: string, target: string): boolean {
@@ -34,6 +45,8 @@ function shareOrigin(share: { sourceKind?: unknown; definitionId?: unknown; deli
 }
 interface PendingSummon {
   key: string; owner: string; tick: number; duration: number; presented: boolean;
+  /** Seconds after `tick` before it shows (by public ticks, or by the drawing clock since it was armed live). */
+  delay?: number; armedAt?: number;
   ids: string[]; groups: string[];
   run: (remaining: number) => { ids: string[]; groups: string[] };
 }
@@ -82,6 +95,7 @@ export function createBatch3Vfx(runtime: Runtime, scene: Object3D, find: (id: st
       const age = Math.max(0, (latestTick - rec.tick) * TICK_SECONDS);
       if (age >= rec.duration) { dropSummon(rec); continue; }
       if (rec.presented || !allowed()) continue;
+      if (rec.delay && age < rec.delay && clock - (rec.armedAt ?? clock) < rec.delay) continue;
       rec.presented = true;
       const spawned = rec.run(rec.duration - age);
       rec.ids = spawned.ids; rec.groups = spawned.groups;
@@ -176,8 +190,8 @@ export function createBatch3Vfx(runtime: Runtime, scene: Object3D, find: (id: st
             if (!summons.has(key)) {
               if (!current) fresh.add(key);
               const count = unit.starLevel >= 3 ? 8 : 4, target = event.targetIds[0], owner = event.sourceId, castTick = event.tick;
-              summons.set(key, { key, owner, tick: castTick, duration: 12, presented: false, ids: [], groups: [], run: remaining => {
-                const ids = proxies.spawn(owner, 'v20-silco-minion', count, remaining, target);
+              summons.set(key, { key, owner, tick: castTick, duration: 12, delay: SILCO_MINIONS_AFTER, armedAt: clock, presented: false, ids: [], groups: [], run: remaining => {
+                const ids = proxies.spawn(owner, 'v20-silco-minion', count, remaining, target, { atTarget: true, grow: SILCO_MINION_GROW });
                 const groups: string[] = [];
                 if (ids[0]) {
                   const group = `${ids[0]}:silco-minion`;

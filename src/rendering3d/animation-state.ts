@@ -23,6 +23,8 @@ export interface ActionPlayback { clips: readonly string[]; durationSeconds: num
   /** A cast played at its own pace that owns its window only this long (CastMetadata.castYieldSeconds): after it, the next
    * swing or run may cut its ending, as a held cast's ending may. Unlike holdSeconds, nothing is sped up. */
   yieldAfterSeconds?: number;
+  /** A swing: an ability's hit does not cut this opening part (up to its impact, when its hit or shot shows); after it, it does. */
+  protectSeconds?: number;
   release?: { atSeconds: number; headSpeed: number; tailSpeed: number; settle?: { seconds: number; speed: number } };
   /** Each clip's own speed and the seconds its last pose is held after it (a cast timeline, CastTimeline); parallel to `clips`. */
   stages?: readonly { speed: number; pad: number }[]
@@ -147,6 +149,10 @@ export class UnitActionState {
     if (this.state === 'cast' && this.playback && ['movement', 'attack', 'packetDamage'].includes(event.type)
       && !(event.type !== 'packetDamage' && owned !== undefined
         && this.playback.durationSeconds - this.remaining >= owned)) return this.output;
+    // A swing is not flinched before its impact (protectSeconds): the rules already settled that it lands. Its follow-through
+    // can be; a stun, a death or the rules cancelling the swing stop it at once (stun, interrupt, death).
+    if (event.type === 'packetDamage' && this.state === 'attack' && this.playback?.protectSeconds !== undefined
+      && this.playback.durationSeconds - this.remaining < this.playback.protectSeconds) return this.output;
     // A basic attack's hit shows only on a unit at rest: a swing or run cut by every incoming packet snaps back to idle
     // mid-clip. An ability's hit cuts a swing or a run (the unit is struck by a skill), never a cast.
     if (event.type === 'packetDamage' && this.state !== 'idle' && this.state !== 'hit' && (this.state === 'cast' || !isForcefulPacket(event))) return this.output;
