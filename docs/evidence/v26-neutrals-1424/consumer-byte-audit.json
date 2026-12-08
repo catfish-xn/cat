@@ -11,9 +11,9 @@
     "tests/ability-card-counts.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 12055,
+      "currentBytes": 12188,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "2c030dde9133dbbf2961c657ec97e4146ffbf97e27362ee174232404f8127209",
+      "currentSha256": "547d4c21a711ac05a7fb3a4125e444e9461e8ae85826e9b372cc962114e640e3",
       "firstDifferentByte": 0
     },
     "tests/ability-effect-ended.test.ts": {
@@ -659,9 +659,9 @@
     },
     "tests/augment-stage-helpers.ts": {
       "previousBytes": 13811,
-      "currentBytes": 16282,
+      "currentBytes": 16775,
       "previousSha256": "56091b2eafbe6199c8640f4c24e5fdc4fd8643abc954d0c69bfd578f83db101a",
-      "currentSha256": "019d97aecd2124c515f83922fc15818f32087771bfdcc5acb16a9da33f286bbe",
+      "currentSha256": "1c85bd308b4dd9c9fbd7a0f8162e2cc1f350c067ac47a904991bc7731c6a41c3",
       "firstDifferentByte": 915
     },
     "tests/augment-strip-layout.test.ts": {
@@ -1608,9 +1608,9 @@
     },
     "tests/g2-3-identity.test.ts": {
       "previousBytes": 13137,
-      "currentBytes": 13248,
+      "currentBytes": 13390,
       "previousSha256": "1b9e01481d6c8e71778c3a3f94ab16d894ce63c56ea75d96dcca1784582f7e6a",
-      "currentSha256": "141a10e7264f06e55756a1f0cdc2ed7159a43e30fe709291312ccb39b6d164cf",
+      "currentSha256": "15c92fbc9cdd6db892b926814d856946913db89d8933cd9eea7d41ab5e7f1a0d",
       "firstDifferentByte": 6132
     },
     "tests/g2-3-jayce-forge-allies.test.ts": {
@@ -2074,9 +2074,9 @@
     },
     "tests/m6-playback-checkpoints.test.ts": {
       "previousBytes": 7455,
-      "currentBytes": 24580,
+      "currentBytes": 25423,
       "previousSha256": "081c1baa395fb4be4a879018c09a577893092f6a508254c8b2a1da01c6af0ab7",
-      "currentSha256": "240bd8f261c8832b39b9aec1d7d8eaaab6ae2aa2933d43db35e1d9a3bd253794",
+      "currentSha256": "21dd4549c1c97fd6ebd18aa76b620e3545ed6ee9da88b03734c16c747d6a74cd",
       "firstDifferentByte": 732
     },
     "tests/m6-save-format-v9.test.ts": {
@@ -3966,9 +3966,9 @@
     },
     "tests/server/battle-start-slices.test.ts": {
       "previousBytes": 13052,
-      "currentBytes": 16040,
+      "currentBytes": 16264,
       "previousSha256": "8ee63aeeac5cdc9056d7b8145465bc964baba2ec402706d59f5265eec21f8ad7",
-      "currentSha256": "d8b215fd2dc6a10bb177f4fc8977e34ae32434a61a643c2f009938cbab47bb88",
+      "currentSha256": "76e0360db666fa3f86076b620deb538ec77ba3776ed31be50da45674ab9998ea",
       "firstDifferentByte": 555
     },
     "tests/server/bot-driver-helper.ts": {
@@ -4150,9 +4150,9 @@
     "tests/server/menaces-expiry-room.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 9918,
+      "currentBytes": 10392,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "e833c038467307cb0e782cd93ef8d94e505184606f1b6b64a4408cddfc90b90b",
+      "currentSha256": "5ae76fd88b93923f3f23390954ec1faf5834aef7ea577af01cf8b6a888cc2bc0",
       "firstDifferentByte": 0
     },
     "tests/server/net/v17-avarice-reconnect.test.ts": {
@@ -4172,9 +4172,9 @@
     "tests/server/orb-ledger-partial-forge-restore.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 8386,
+      "currentBytes": 8738,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "8b808a443b3577d2231cc0f38a1df7bbc4933b9e75b6b27cffecb614ae1cb394",
+      "currentSha256": "77aea1da184176814ae7a9e46296c0f25468d28b674899c091aca48051ad96e2",
       "firstDifferentByte": 0
     },
     "tests/server/pairing-room.test.ts": {
@@ -4344,9 +4344,9 @@
     },
     "tests/server/v17-avarice-earnings.test.ts": {
       "previousBytes": 11097,
-      "currentBytes": 11649,
+      "currentBytes": 11983,
       "previousSha256": "c070c5d07024ee9ac846348e3f4b1d1ff76a9e2fe38e770c7c0948799b20d323",
-      "currentSha256": "d775bb896cf432a2cc0e3e37b53c6c34ceaa0e867fb1b3b961ea4db32c306300",
+      "currentSha256": "3d94c9773fbbb2a200a0c9ab28db2652c35db22f46a3c3ec1ee6f1fa5fc7b863",
       "firstDifferentByte": 2679
     },
     "tests/server/v17-avarice-helpers.ts": {
