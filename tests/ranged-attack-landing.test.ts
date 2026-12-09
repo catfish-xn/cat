@@ -97,9 +97,11 @@ it('a melee-only battle replays byte-for-byte as before ranged attack landing', 
   // 12-01: Akali's dash-back strike and Vander's strike landing after their wind-ups move it again (was 40fa6b50…, critical and overkill).
   // 12-02 (display only): knock-ups carry their end tick in the replay view, which moves the bytes (was 420a572d…); with that one
   // field taken out the replay is byte-identical to before, so nothing else changed.
+  // 12-09: Sett grabs one enemy on either side and his slam's damage lands when the two meet, which moves both hashes
+  // (was 29816c14…, and 420a572d… without the knock-up end tick).
   const replay = toCombatReplay(resolveTwoSidedBattle(source, 901));
-  expect(sha(replay)).toBe('29816c14c90a1a2f3e6520e306a7b987e999f9dfc9aa017e31f566f674c1fd57');
-  expect(sha(JSON.parse(JSON.stringify(replay, (key, value) => key === 'knockupEndsTick' ? undefined : value)))).toBe('420a572d830a9274ec7e5c63c7b5514bbaf2f6f6c3f9bd895d522665dd6eded9');
+  expect(sha(replay)).toBe('cd6f746fe642fb293870ac3dba0bb3391f8d90514fd02e9cd250bf975d08d4c3');
+  expect(sha(JSON.parse(JSON.stringify(replay, (key, value) => key === 'knockupEndsTick' ? undefined : value)))).toBe('7296cf7af1bd04e3bd0cb168f842a79b7e0fe6cd8211ddd8659ff1be24c071ec');
 });
 
 it('ranged synchronous / 1- and 7-tick slices / replay preserve complete bytes', () => {

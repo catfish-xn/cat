@@ -77,7 +77,7 @@ import { WINDUP_SECONDS, tracerDelay, castEffectTuning, createSkillFeel, effectC
 import { createEffectLibrary } from './effect-library';
 import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
-import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, windupLanding } from './vfx-ltk/attack-landing';
+import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, pacedAttackRelease, windupLanding } from './vfx-ltk/attack-landing';
 import { VANDER_STRIKE_BONE, VANDER_STRIKE_BRANCH, VanderStrikes, vanderCastMetadata, vanderStrikeWait } from './vander-brace';
 import { VIKTOR_FIELD_DELAY, CAST_FINISH, CAST_PROTECT_SECONDS, CAST_STRIKE, CRIT_SKILL_HIT, EMPOWERED_ATTACK_SWING, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, EKKO_STRIKE_SECONDS, SETT_SLAM_SECONDS, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
@@ -1544,13 +1544,16 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   // a model not loaded yet, an attack sequence or a form attack clip keeps both the clip speed and the cues.
   // Attacks winding up (attackWindup, the rules' wind-up 11-19): attacker → its launch tick, whose attack event only adds the shot.
   const windups = new Map<string, number>();
-  const releaseOf = (source: PieceView) => {
+  // A swing retimed to its release frame (AttackRelease) maps its cues by that; a melee swing only sped up to fit the
+  // interval scales them by its speed (pacedAttackRelease).
+  const releaseOf = (source: PieceView, landing?: AttackLanding) => {
     const release = source.lease?.attackRelease, output = source.state.output;
     const played = output.state === 'attack' ? output.playback?.release : undefined;
-    return release && played ? { atSeconds: played.atSeconds, clipSeconds: release.clipSeconds, tailSpeed: played.tailSpeed } : undefined;
+    if (release && played) return { atSeconds: played.atSeconds, clipSeconds: release.clipSeconds, tailSpeed: played.tailSpeed };
+    return output.state === 'attack' && source.mixer ? pacedAttackRelease(output.playback, name => source.mixer?.clipSeconds(name), landing) : undefined;
   };
   const attackTiming = (source: PieceView, variant: TimelineVariant | undefined, landing: AttackLanding | undefined, crit: boolean) => {
-    return attackPlayOptions(variant, releaseOf(source), landing, crit);
+    return attackPlayOptions(variant, releaseOf(source, landing), landing, crit);
   };
   const playAction = (action: 'attack' | 'cast', sourceId: string, targetId: string | undefined, targetIds: readonly string[] = targetId ? [targetId] : [],
     extra?: TimelineVariant | Extract<DisplayCombatEvent, { type: 'cast' }> | { variant?: TimelineVariant; cast?: Extract<DisplayCombatEvent, { type: 'cast' }>; landing?: AttackLanding }, crit = false) => {
@@ -1562,7 +1565,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     // The rules' landing of a ranged attack (attackLaunched): its projectile lands and its hit plays on the arrival tick.
     const landing = action === 'attack' && extra && typeof extra === 'object' && 'landing' in extra ? extra.landing : undefined;
     if (!reducedMotion() && playActionEffects({ batch3, batch2: batch2Vfx, ltk }, { action, champion: source.definitionId, source: sourceId, targets: targetIds, cast,
-      release: action === 'attack' ? releaseOf(source) : undefined, landing, critical: action === 'attack' && crit,
+      release: action === 'attack' ? releaseOf(source, landing) : undefined, landing, critical: action === 'attack' && crit,
       ltkExtra: action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch, ...castScale(source, sourceId) } : tristanaScaled(source, sourceId, variant) })) return;
     const owner = generation;
     const sample = skillFeelFor(source.definitionId);

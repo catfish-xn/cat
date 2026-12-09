@@ -115,6 +115,9 @@ export const S13_COMBAT_RULES = Object.freeze({
   meleeStrikeWindup: 'vander-strike-morde-slam-land-after-attack-windup-v1',
   // Tristana (12-01): display-only ricochet departure and carried-growth total events; results unchanged.
   tristanaDisplay: 'tristana-ricochet-departure-and-carried-growth-display-v1',
+  // Sett's grab (12-08): one enemy on either side (user-approved, as the 14.24 text reads; numbers unchanged), and the slam's damage lands
+  // CAST_WINDUP_TICKS.sett after the cast (timing only; the stun still starts on the cast) (combat-g2-2.ts settTargets).
+  settEitherSide: 'sett-grabs-one-enemy-either-side-damage-on-slam-v1',
   // The ranged attack wind-up's cancel cases (11-24 Fable): the wind-up holds only for the attacker's current target; when that target changes (dies,
   // turns unselectable, is forced away) or the attacker cannot act this tick, it is cancelled.
   rangedAttackWindupCancel: 'ranged-attack-windup-cancels-when-current-target-changes-or-attacker-idle-v1',
