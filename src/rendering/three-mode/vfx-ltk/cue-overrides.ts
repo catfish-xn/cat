@@ -925,7 +925,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // her second strike's hit as she lands it beside her target, on the rules' second hit (cast-lunge.ts CAST_RETREAT akali).
   akali: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BuffBone_Glb_Center_Loc', delay: 0.32000001271565753, duration: 1.5 },
-    { system: 'd900f5b3', action: 'cast', event: 'cast-start', delay: 0, duration: 0.5, bone: 'Buffbone_Glb_Ground_Loc' },
+    // Her cast's ground burst plays its whole own life (ownLife): cut at the cue's end, its smoke vanished mid-air (12-09 scan).
+    { system: 'd900f5b3', action: 'cast', event: 'cast-start', delay: 0, duration: 0.5, ownLife: true, bone: 'Buffbone_Glb_Ground_Loc' },
     { system: '76f80db8', action: 'cast', event: 'projectile', delay: 0.12, duration: 0.35, travelSeconds: 0.15, bone: 'Buffbone_Glb_Weapon_1', targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     { system: '838f31e4', action: 'cast', event: 'hit', delay: 0.28, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     // Her mark on the primary target, held until the rules' exposure on it ends (SUSTAIN_CAPS: AKALI_MARK_SECONDS).
@@ -1267,6 +1268,11 @@ export const CUE_PATCHES: Readonly<Record<string, Readonly<Record<string, Partia
   // Sevika's flamethrower (champions/sevika.ts): her claw burst plays its whole own life, and lands its big flash on the
   // rules' first burst (TimelineCue.landsOn).
   'sevika-flamethrower': { '2ef508db': { ownLife: true, landsOn: 'Flare' } },
+  // Sion's cast, revive and unbind bursts play their whole own life: cut at their cues' ends, their smoke and glow vanished
+  // mid-air (12-09 scan).
+  'g23-sion': { '2b8d0d85': { ownLife: true } },
+  'g23-sion-revive': { '9118f221': { ownLife: true } },
+  'g23-sion-unbind': { '5afb9708': { ownLife: true }, '9118f221': { ownLife: true } },
 };
 
 /** `cues` with CUE_PATCHES applied for list `key`; the same array when nothing is patched. */

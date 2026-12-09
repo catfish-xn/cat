@@ -28,7 +28,8 @@ export const melSkills: Record<string, readonly TimelineCue[]> = {
   mel: [...attack,
     { system: 'e75b9fe8', event: 'cast-start', delay: 0, duration: .5, stopAfter: .2 },
   ],
-  'mel-dash': [{ system: '9f8fe9f1', event: 'cast-start', delay: 0, duration: .5 }],
+  // Her dash's landing burst plays its whole own life (ownLife): cut at the cue's end, its glow vanished mid-air (12-09 scan).
+  'mel-dash': [{ system: '9f8fe9f1', event: 'cast-start', delay: 0, duration: .5, ownLife: true }],
   // Her bolts leave her left hand's locator: her skeleton has no L_Buffbone_Engine, which fell back to her feet (11-18 bone scan).
   // The flight takes the rules' own time (MEL_BOLT_TICKS_PER_HEX a cell, at least one tick), from where she stands at release.
   // Each bolt's arc only gives way (Fable 11-21): with the board full it does not play, and it never ends another run's

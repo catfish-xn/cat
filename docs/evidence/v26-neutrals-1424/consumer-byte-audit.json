@@ -5066,6 +5066,14 @@
       "currentSha256": "aed3b47d41a1cce540b7aad53e49c4a42689d58da4b482f0850eab13b4ddb32b",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-cast-tail-batch1.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 3898,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "cc3b630c9a3fc68ceaff00532a3c09003132f9e5b1ec6874e03e03ea725acaa3",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-catalog.test.ts": {
       "previousBytes": 3841,
       "currentBytes": 3835,
