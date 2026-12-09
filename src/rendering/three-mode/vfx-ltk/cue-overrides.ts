@@ -394,9 +394,11 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   ],
   // Cassiopeia (rules 'cassiopeia-bolt', batch2-bridge.ts): her comet leaves on the rules' launch and flies their flight
   // (LtkPlayOptions.flightSeconds), so it lands on the tick her damage does; its hit plays on a landing that hit. The
-  // comet's travelSeconds is only its fallback length.
+  // comet's travelSeconds is only its fallback length. A comet in flight lands even if she dies (the rules' skill shot): it
+  // flies on (TimelineCue.flightOutlivesSource; 12-09, it used to go with her and leave only its hit).
   'cassiopeia-bolt': [
-    { system: '9f19f946', action: 'passive', event: 'projectile', delay: 0, duration: 0.7, travelSeconds: 0.4, bone: 'C_buffbone_Glb_Chest_Loc', targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
+    { system: '9f19f946', action: 'passive', event: 'projectile', delay: 0, duration: 0.7, travelSeconds: 0.4, bone: 'C_buffbone_Glb_Chest_Loc', targetBone: 'C_BUFFBONE_GLB_CHEST_LOC',
+      flightOutlivesSource: true },
   ],
   'cassiopeia-bolt-hit': [
     { system: '259c4cbc', action: 'passive', event: 'hit', delay: 0, duration: 1, ownLife: true, bone: 'C_BUFFBONE_GLB_CENTER_LOC' },
@@ -461,9 +463,11 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // (BLITZ_SHOCK_TICKS after the cast), so the order is shield, damage, arcs. Durations as in his cast list before.
   // Maddie: each shot of her volley (rules 'maddie-shot', batch1-events.ts) leaves her rifle's muzzle (Weapon_Shooter: our
   // skeleton has no barrel-root bone) on the rules' launch and flies the rules' own flight (LtkPlayOptions.flightSeconds) to the
-  // enemy it hits; the hit there plays with the shot's damage, which the rules settle on its landing.
+  // enemy it hits; the hit there plays with the shot's damage, which the rules settle on its landing. A shot in flight lands
+  // even if she dies: it flies on (TimelineCue.flightOutlivesSource; 12-09, it used to go with her and leave only its hit).
   'maddie-shot': [
-    { system: 'f0aa0d95', action: 'passive', event: 'projectile', delay: 0, duration: 0.4, bone: 'Weapon_Shooter', travelSeconds: 0.2, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
+    { system: 'f0aa0d95', action: 'passive', event: 'projectile', delay: 0, duration: 0.4, bone: 'Weapon_Shooter', travelSeconds: 0.2, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC',
+      flightOutlivesSource: true },
   ],
   'maddie-hit': [
     { system: 'b1b77889', action: 'passive', event: 'hit', delay: 0, duration: 0.8, bone: 'C_BUFFBONE_GLB_CHEST_LOC', scale: MADDIE_HIT_SCALE },
@@ -639,8 +643,9 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // Silco's jar hit: on the target's feet its pink flash and mist drew under the board and only its ground layers showed
   // (12-05). It hangs from each target's body centre, as that model carries it, and the jar flies there. A row here replaces
   // his whole list, so his attack's hit and missile name the target's chest as every other attack cue must (Rell's row too).
+  // His jar, once thrown, breaks on its target even if he dies (12-09: it used to go with him, leaving only its hit): it flies on.
   silco: silcoBatch3.silco!.map(cue => cue.system === '2276fa35' ? { ...cue, bone: SILCO_JAR_HIT_BONE }
-    : cue.system === '2b0232bc' ? { ...cue, targetBone: SILCO_JAR_HIT_BONE }
+    : cue.system === '2b0232bc' ? { ...cue, targetBone: SILCO_JAR_HIT_BONE, flightOutlivesSource: true }
     : cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest }
     : cue.action === 'attack' && cue.event === 'projectile' ? { ...cue, targetBone: chest } : cue),
   // Steb's cast keeps its strike on the enemy only; his heal missile and heal ring play from his heal events
@@ -1115,9 +1120,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: 'e4b6f1a3', action: 'cast', event: 'cast-start', delay: 0, duration: 0.8, bone: 'Weapon' },
     // At its end it plays out (PLAY_OUT_AT_DEADLINE) instead of being cut while still thick (11-19 evidence). It leaves and
     // lands on the rules' ticks (nami-bounce.ts); its splash is on her target only, each bounce after it lands on its own
-    // ('nami-bounce').
+    // ('nami-bounce'). Once released it reaches her target even if she dies, as the rules land it (12-09: it used to fade out
+    // with her); a wave not yet released goes with her, as the rules cancel it (TimelineCue.flightOutlivesSource).
     { system: 'a64f66ee', action: 'cast', event: 'projectile', delay: NAMI_WAVE.releaseTicks / 20, duration: (NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks) / 20,
-      bone: 'L_Buffbone_Glb_Hand_Loc', travelSeconds: (NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks) / 20, playOut: PLAY_OUT_AT_DEADLINE },
+      bone: 'L_Buffbone_Glb_Hand_Loc', travelSeconds: (NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks) / 20, playOut: PLAY_OUT_AT_DEADLINE, flightOutlivesSource: true },
     { system: '95bbab3d', action: 'cast', event: 'hit', delay: NAMI_WAVE.firstHitTicks / 20, duration: 1.5, primary: true },
     { system: '03b4d6ac', action: 'cast', event: 'hit', delay: NAMI_WAVE.firstHitTicks / 20, duration: 1.5, primary: true },
   ],
