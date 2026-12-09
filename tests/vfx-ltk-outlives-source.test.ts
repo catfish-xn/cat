@@ -114,7 +114,7 @@ describe('which cues outlive their caster in flight (rule receipts: tests/landin
     const { RENATA_MISSILE_FLIGHT_TICKS, HEIMER_ROCKET_TIMING } = await import('../src/simulation/cast-windup');
     const { CUE_EXTRA_SKILLS } = await import('../src/rendering/three-mode/vfx-ltk/cue-overrides');
     const flying = Object.entries({ ...CUE_OVERRIDES, ...CUE_EXTRA_SKILLS }).flatMap(([champion, cues]) => cues.filter(c => c.flightOutlivesSource).map(c => [champion, c] as const));
-    expect(flying.map(([champion, c]) => `${champion}:${c.system}`).sort()).toEqual(['heimerdinger:c8d6ee2e', 'lux:f2d605de', 'mel-bolt-alt:fe407ac6', 'mel-bolt:fe407ac6', 'mel-third-bolt:4f2eb343', 'renata:faf1aeac']);
+    expect(flying.map(([champion, c]) => `${champion}:${c.system}`).sort()).toEqual(['heimerdinger:c8d6ee2e', 'lux:f2d605de', 'mel-bolt-alt:fe407ac6', 'mel-bolt:fe407ac6', 'mel-third-bolt:4f2eb343', 'renata:faf1aeac', 'zoe-star-first:9ea5538e', 'zoe-star-hop:9ea5538e']);
     // Every one is a projectile.
     expect(flying.every(([, c]) => c.event === 'projectile')).toBe(true);
     const [, rocket] = flying.find(([champion]) => champion === 'heimerdinger')!, [, missile] = flying.find(([champion]) => champion === 'renata')!;
@@ -126,5 +126,7 @@ describe('which cues outlive their caster in flight (rule receipts: tests/landin
     const [, shield] = flying.find(([champion]) => champion === 'lux')!;
     expect([shield.action ?? 'cast', shield.delay]).toEqual(['cast', 0]);
     for (const [key, cue] of flying.filter(([champion]) => champion.startsWith('mel-'))) expect([key, cue.delay]).toEqual([key, 0]);
+    // Zoe's star hops leave on the rules' launch of each hop too.
+    for (const [key, cue] of flying.filter(([champion]) => champion.startsWith('zoe-star-'))) expect([key, cue.delay]).toEqual([key, 0]);
   });
 });

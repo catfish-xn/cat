@@ -42,6 +42,13 @@ function change(ctx:AbilityContext,u:S13Unit,t:S13Unit,source:CombatOrigin,name:
 function schedule(u:S13Unit,kind:CombatTask['kind'],at:number,target:S13Unit,value:number,seq:number,n=0,total=1,cell?:HexCell) {
   u.tasks.push({key:JSON.stringify([u.id,seq,kind,n,target.id]),kind,source:origin(u),executeAtTick:at,targetId:target.id,amount:value,actionSeq:seq,ordinal:n,total,cancellable:false,...(cell?{cell:{...cell}}:{}),...(kind==='g22Curse'?{attachedDot:true}:{})});
 }
+/** Sett's grab (12-08): the board's left-right position of a cell (its centre across the board, in cells). */
+export const settLeftRight=(c:HexCell)=>c.col+(c.row%2)/2;
+/** The nearest enemy on Sett's left and the nearest on his right (foes nearest first); his own column counts for either, left first. */
+export function settTargets(u:S13Unit,foes:readonly S13Unit[]):S13Unit[] {
+  const x=settLeftRight(u.cell),left=foes.find(f=>settLeftRight(f.cell)<=x),right=foes.find(f=>f!==left&&settLeftRight(f.cell)>=x);
+  return [left,right].filter((f):f is S13Unit=>!!f);
+}
 export function planG22Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):string[] {
   const v=(k:string)=>variable(u,k),mag=(k:string)=>amount(u,ctx.tick,{ap:v(k)}),ad=(k:string,a?:string)=>amount(u,ctx.tick,{ad:v(k),ap:a?v(a):0});
   const ids:string[]=[],strike=(target:S13Unit,value:number,type:S13Packet['damageType']='magic',area=false)=>{hit(ctx,u,target,value,seq,ids.length,type,area);ids.push(target.id);};
@@ -65,9 +72,16 @@ export function planG22Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):s
       strike(t,mag('Damage'));schedule(u,'g2Landing',ctx.tick+AKALI_DASH_HIT_TICKS,t,Math.floor(mag('SecondaryDamage')*(10000+Math.round(v('TargetDamageAmp')*10000))/10000),seq,1,2);ids.push(t.id);
       Object.assign(g22(t),{exposureFromTick:ctx.tick+1,exposureUntilTick:ctx.tick+1+Math.round(v('Duration')*20),exposureBps:Math.round(v('TargetDamageAmp')*10000)});break;
     case 'sett': {
-      const targets=foes().slice(0,DISPLACEMENT_POLICY.sett.targets),mult=targets.length===1?1+v('SoloBonus'):1;
+      // 12-08 (user-approved: "an enemy on either side", as the 14.24 text reads; numbers unchanged): the nearest enemy on his
+      // left and the nearest on his right, by the board's left-right (a cell's centre across the board, settLeftRight). An enemy
+      // in his own column may be taken for either side, the left first (自定). Range unchanged (the whole board). One side empty:
+      // only one is grabbed, with the solo bonus. Who and how much are taken now, and both are pulled and stunned now (the stun
+      // starts on the cast, as before); the damage lands CAST_WINDUP_TICKS.sett later, when they meet (timing only; g2Landing,
+      // packet n). A target dead by then takes nothing; the solo bonus stays as counted on the cast.
+      const targets=settTargets(u,foes()),mult=targets.length===1?1+v('SoloBonus'):1;
       grabAdjacent(ctx,u,targets,'sett-grab');
-      for(const x of targets){strike(x,Math.floor(mag('Damage')*mult),'magic',true);applyStatus(x,origin(u),'stun',0,Math.round(v('StunDuration')*mult*20),ctx.tick,ctx.events);}break;
+      targets.forEach((x,n)=>{applyStatus(x,origin(u),'stun',0,Math.round(v('StunDuration')*mult*20),ctx.tick,ctx.events);
+        schedule(u,'g2Landing',ctx.tick+CAST_WINDUP_TICKS.sett,x,Math.floor(mag('Damage')*mult),seq,n,targets.length);ids.push(x.id);});break;
     }
     case 'draven':ids.push(u.id);break;
     case 'heimerdinger': {

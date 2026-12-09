@@ -15,6 +15,8 @@ interface LitPiece {
   readonly target: Vector3;
   readonly alive: boolean;
   readonly team: 'player' | 'enemy';
+  /** Where a dash has taken the drawn body on the board (x, z) from its root (a cast lunge or retreat): the contact goes with it. */
+  readonly lungeWorld?: { readonly x: number; readonly z: number };
 }
 /** Contact shadow diameter per unit of drawn body height (fitted value, 2026-11-12, not original data): the shadow follows the
  * body, so a smaller or 1-star body gets a smaller contact. Chosen so a body fitted to the old 92-unit default keeps the old 64. */
@@ -107,7 +109,8 @@ export function createPresentationLighting(scene: Scene, quality: Quality3d) {
           shadows.set(piece.root, shadow); group.add(shadow);
         }
         shadow.visible = piece.root.visible && piece.alive;
-        shadow.position.set(piece.root.position.x, piece.target.y + 1.5, piece.root.position.z);
+        // Under the drawn body: a dash away from the cell (cast-lunge.ts) takes the contact with it, not left on the cell.
+        shadow.position.set(piece.root.position.x + (piece.lungeWorld?.x ?? 0), piece.target.y + 1.5, piece.root.position.z + (piece.lungeWorld?.z ?? 0));
         // Lifted/arriving pieces have a smaller contact; this shares one material across the whole army.
         const lift = Math.max(0, piece.root.position.y - piece.target.y);
         shadow.scale.setScalar(CONTACT_SHARE * height / (1 + lift / 50));

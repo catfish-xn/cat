@@ -72,7 +72,8 @@ export const S13_COMBAT_RULES = Object.freeze({
   melBolts: 'mel-normal-cast-bolt-volley-per-target-staggered-v1',
   // Jayce's ranged cast v1 (11-21): his crystals land, stay and explode one after another around their cells (cast-windup.ts).
   // v2 (12-01, Fable A): each crystal is also announced as thrown on the cast tick (display event only).
-  jayceCrystals: 'jayce-crystals-thrown-land-then-chain-explode-v2',
+  // v3 (12-08, Fable, timing only): past the three listed explosions every crystal goes off with the third (one shared moment).
+  jayceCrystals: 'jayce-crystals-thrown-land-then-explode-past-third-together-v3',
   // Ranged attack wind-up (11-19): a ranged attack starts, then launches RANGED_ATTACK_WINDUP_TICKS later (cast-windup.ts).
   rangedAttackWindup: 'ranged-attack-start-then-launch-after-windup-v1',
   // Smeech after a kill (11-25, user decision): when his stab kills the target he stands still, and SMEECH_RELEAP_AFTER_KILL_TICKS
@@ -114,6 +115,9 @@ export const S13_COMBAT_RULES = Object.freeze({
   meleeStrikeWindup: 'vander-strike-morde-slam-land-after-attack-windup-v1',
   // Tristana (12-01): display-only ricochet departure and carried-growth total events; results unchanged.
   tristanaDisplay: 'tristana-ricochet-departure-and-carried-growth-display-v1',
+  // Sett's grab (12-08): one enemy on either side (user-approved, as the 14.24 text reads; numbers unchanged), and the slam's damage lands
+  // CAST_WINDUP_TICKS.sett after the cast (timing only; the stun still starts on the cast) (combat-g2-2.ts settTargets).
+  settEitherSide: 'sett-grabs-one-enemy-either-side-damage-on-slam-v1',
   // The ranged attack wind-up's cancel cases (11-24 Fable): the wind-up holds only for the attacker's current target; when that target changes (dies,
   // turns unselectable, is forced away) or the attacker cannot act this tick, it is cancelled.
   rangedAttackWindupCancel: 'ranged-attack-windup-cancels-when-current-target-changes-or-attacker-idle-v1',

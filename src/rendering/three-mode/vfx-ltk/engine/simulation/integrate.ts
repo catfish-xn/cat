@@ -408,6 +408,9 @@ function integrate(
   const analytic = system.dragMotion === DRAG_MOTION.analytic;
   const cue = cueScale(step.scale);
   for (let at = pool.count - 1; at >= 0; at -= 1) {
+    // A held emitter's particles (EmitterModel.holdAgeAt) stay at that age until the run stops.
+    const holdAt = system.emitters[pool.emitter[at]]?.holdAgeAt;
+    if (holdAt !== undefined && !step.stopped && step.now - pool.birthTime[at] > holdAt) pool.birthTime[at] = step.now - holdAt;
     const age = step.now - pool.birthTime[at];
     if (age >= pool.lifetime[at]) {
       retire(pool, at);
