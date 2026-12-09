@@ -3076,9 +3076,9 @@
     },
     "tests/rendering3d-catchup.test.ts": {
       "previousBytes": 25182,
-      "currentBytes": 69630,
+      "currentBytes": 71105,
       "previousSha256": "2255836a1fafe4766ebc69c57cd2c6ed11d6eb77defa8f83dc2486cd747c412c",
-      "currentSha256": "01ea7ec4b10b937badad4c7cf5dd6b2a11b9fe40eaf428c5ef63f9e63e235ee6",
+      "currentSha256": "6dc4c4df5dbaf2df54f45c805e99a7b47217505c6f6b9ac1c5ba1e46018198fd",
       "firstDifferentByte": 1280
     },
     "tests/rendering3d-champion-arena-scale.test.ts": {
