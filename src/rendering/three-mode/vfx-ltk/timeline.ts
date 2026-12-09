@@ -163,7 +163,8 @@ export interface TimelineCue {
   readonly brightness?: number;
   /**
    * The cue keeps pace with its swing: when the play gives a swing speed (LtkPlayOptions.speed, the attack clip squeezed into the
-   * attack interval), its delay, its life and its particles run that much faster. A display choice per cue (Warwick's frenzied
+   * attack interval), its life and its particles run that much faster. When it starts is the swing's own business (an attack's
+   * cues start where its release puts them, LtkPlayOptions.release), not this. A display choice per cue (Warwick's frenzied
    * claw slashes, 12-01), never a value from the original; off by default.
    */
   readonly swingSpeed?: boolean;
@@ -321,7 +322,11 @@ export interface StrikePlan {
   readonly open: number; readonly gate: number; readonly launch: number; readonly flight: number;
 }
 /** How far a perStrike projectile's curve swings: `side` at most to either side and `lift` up, as shares of its flight. */
-export interface StrikeFan { readonly side: number; readonly lift: number }
+export interface StrikeFan { readonly side: number; readonly lift: number;
+  /** The start tangent's forward share (toward the target); 0.35 when omitted. Below 0, a strike first heads back past its caster. */
+  readonly forward?: number;
+  /** How far each strike's climb varies around `lift`, as a share of it (0.3 when omitted): 1 spreads climbs from half to 1.5 times. */
+  readonly vary?: number }
 /** TimelineCue.lane. */
 export interface TimelineLane { readonly cells: number; readonly out: number; readonly back: number }
 /** One strike's start and end tangents (engine fixedTimeSpline, target-facing frame: right, up, forward; shares of distance). */
@@ -339,13 +344,15 @@ export function strikeOffsetTicks(k: number, n: number, stagger: number, spread:
 /**
  * The k-th of n strikes' curve: the volley's start directions spread evenly from -side to +side across the caster's
  * facing, taken alternately from either end so consecutive rockets leave on opposite sides; each climbs about `lift`
- * (varied a little by k) and comes down onto its target from above. Designed, not traced from any original path.
+ * (varied by k, `vary`), heads `forward` toward the target as it leaves, and comes down onto its target from above.
+ * Designed, not traced from any original path.
  */
 export function strikeCurve(k: number, n: number, fan: StrikeFan): StrikeCurve {
   const slot = k % 2 === 0 ? k / 2 : n - 1 - (k - 1) / 2;
   const across = n <= 1 ? 0 : -1 + (2 * slot) / (n - 1);
-  const lift = fan.lift * (0.85 + 0.3 * ((k * 0.6180339887) % 1));
-  return { control1: [fan.side * across, lift, 0.35], control2: [0, -lift * 0.75, 1] };
+  const vary = fan.vary ?? 0.3;
+  const lift = fan.lift * (1 - vary / 2 + vary * ((k * 0.6180339887) % 1));
+  return { control1: [fan.side * across, lift, fan.forward ?? 0.35], control2: [0, -lift * 0.75, 1] };
 }
 export interface TimelineMapping {
   readonly spawns: readonly TimelineSpawn[];

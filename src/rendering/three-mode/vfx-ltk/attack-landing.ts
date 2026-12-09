@@ -1,7 +1,22 @@
 import type { DisplayCombatEvent } from '../../../presentation/combat-display';
+import type { ActionPlayback } from '../../../rendering3d/animation-state';
 import type { AttackLanding, LtkPlayOptions } from './runtime';
 import type { TimelineVariant } from './timeline';
 
+/**
+ * The release mapping of an attack whose single clip the mixer plays sped up to fit the attack interval (a plain swing
+ * longer than 0.9 of it): the whole clip runs `clipSeconds / durationSeconds` times as fast, so its cues, which count from the
+ * clip at 1×, come that much sooner (the hit spark lands on the blow, not after it). Only for a swing with no landing of the
+ * rules' (a melee attack); none for a swing the mixer retimed itself (release, start, hold) or one played at 1×. An attack
+ * whose cues fire a projectile keeps its times (the runtime leaves a `paced` mapping off it).
+ */
+export function pacedAttackRelease(playback: ActionPlayback | undefined, clipSeconds: (name: string) => number | undefined,
+  landing: AttackLanding | undefined): LtkPlayOptions['release'] {
+  if (landing || !playback || playback.release || playback.startSeconds !== undefined || playback.holdSeconds !== undefined || playback.clips.length !== 1) return undefined;
+  const clip = clipSeconds(playback.clips[0]!), played = playback.durationSeconds;
+  if (clip === undefined || !(clip > 0) || !(played > 0) || played >= clip - 1e-6) return undefined;
+  return { atSeconds: played, clipSeconds: clip, tailSpeed: clip / played, paced: true };
+}
 /** Rules ticks per second (combat tick = 0.05 s). */
 const TICKS_PER_SECOND = 20;
 /**

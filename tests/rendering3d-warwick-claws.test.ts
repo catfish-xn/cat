@@ -151,14 +151,14 @@ describe('Warwick swings his claws where the rules strike without an attack, in 
     expect(swings('warwick')).toBe(2);
   }, 30000);
 
-  it('his howl gives way to an attack after its opening (CAST_YIELD_SECONDS); another unit\'s cast still owns its whole window', async () => {
+  it('his howl gives way to an attack after its opening (CAST_PROTECT_SECONDS); another unit\'s cast still owns its whole window', async () => {
     await setUp();
-    const { CAST_YIELD_SECONDS } = await import('../src/rendering/three-mode/placeholder-renderer');
+    const { CAST_PROTECT_SECONDS } = await import('../src/rendering/three-mode/vfx-ltk/cue-overrides');
     const cast = (id: string, tick: number) => ({ type: 'cast', sourceId: id, eventSeq: tick, tick, actionSeq: tick, completed: true, actualManaSpent: 60,
       refundedMana: 0, targetIds: ['f1'], completionCell: { col: 2, row: 3 } });
     const attack = (id: string, tick: number) => ({ type: 'attack', tick, eventSeq: tick, attackerId: id, targetId: 'f1' });
     await send([cast('ww', 10), cast('ot', 10)]);
-    advance(Math.round(CAST_YIELD_SECONDS.warwick! * 1000) - 150);
+    advance(Math.round(CAST_PROTECT_SECONDS.warwick!(1) * 1000) - 150);
     await send([attack('ww', 18), attack('ot', 18)]);
     expect(swings('warwick')).toBe(0); expect(swings('zeri')).toBe(0);
     advance(250);

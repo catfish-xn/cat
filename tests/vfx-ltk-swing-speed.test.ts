@@ -53,12 +53,13 @@ describe('a play\'s swing speed (LtkPlayOptions.speed) on cues marked swingSpeed
     expect(await frames(plain, 3, 1 / 60, 90)).toEqual(before);
   });
 
-  it('at 2, a marked cue starts at half its delay, lasts half its life, and its particles run twice as fast', async () => {
-    // Twice the speed in frames of 0.05 s against 1x in frames of 0.1 s: the same frame log.
-    const fast = await frames(marked, 2, .05, 16), slow = await frames(marked, undefined, .1, 16);
-    expect(fast).toEqual(slow);
-    expect(fast[0]).toMatch(/^0:/); expect(fast[1]).toMatch(/^1:/); // on at 0.1 s, half its 0.2 s delay
-    expect(fast[13]).toMatch(/^0:/); // off by 0.7 s: started at 0.1 s, half its 1 s life
+  it('at 2, a marked cue starts at its own delay (the swing times that), lasts half its life, and its particles run twice as fast', async () => {
+    const fast = await frames(marked, 2, .05, 20), slow = await frames(marked, undefined, .1, 16);
+    expect(fast[2]).toMatch(/^0:/); expect(fast[3]).toMatch(/^1:/); // on at 0.2 s, its own delay
+    expect(slow[0]).toMatch(/^0:/); expect(slow[1]).toMatch(/^1:/); // the same at 1x
+    // From its start, each 0.05 s at 2x moves its particles as 0.1 s at 1x does.
+    for (let k = 0; k < 8; k++) expect(fast[3 + k], `${k}`).toEqual(slow[1 + k]);
+    expect(fast[12]).toMatch(/^1:/); expect(fast[13]).toMatch(/^0:/); // off at 0.7 s: started at 0.2 s, half its 1 s life
   });
 
   it('both of Warwick\'s frenzied claw-mark hits keep pace with his swing, and nothing else of his does', () => {
