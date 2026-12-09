@@ -39,11 +39,12 @@ import {
 } from '../../rendering3d';
 import type { BoardDropHint, BoardFeed, BoardFrame, BoardLegendWalk, BoardPiece, BoardScreenBox } from '../board-feed';
 import type { DisplayCombatEvent } from '../../presentation/combat-display';
-import { createBatch1VfxEvents, playBatch1Visual, SOFT_STOP_SECONDS } from './vfx-ltk/batch1-events';
+import { createBatch1VfxEvents, playBatch1Visual, SOFT_STOP_SECONDS, type Batch1Visual } from './vfx-ltk/batch1-events';
 import { createStatusPoseEvents } from './status-pose-events';
 import { createControlEndStops, createSustainStops } from './vfx-ltk/sustain-stops';
 import { createTimedFormEvents } from './timed-form-events';
 import { createPowderMonkeys } from './powder-monkey';
+import { createTristanaStacks, tristanaShellScale } from './vfx-ltk/tristana-stacks';
 import { createEkkoAfterimages } from './ekko-afterimages';
 import type { TimelineVariant } from './vfx-ltk/timeline';
 import type { MountRenderer3d, Renderer3d } from './contract';
@@ -913,6 +914,17 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   if (ltk) batch3 = createBatch3Vfx(ltk, scene, id => pieces.get(id), { load: loadModel ?? undefined, reduced: reducedMotion });
   // Powder's monkey on the board between her letting it go and its explosion (powder-monkey.ts); when each piece last cast.
   const monkeys = createPowderMonkeys(scene, loadLit), castAt = new Map<string, number>();
+  // Tristana's stacks as the rules report them (growth events): her skill's cannonball grows with them (tristana-stacks.ts).
+  const tristana = createTristanaStacks();
+  // Her ricochet is her skill's cannonball again: it and its blast grow with her stacks too.
+  const ricochetScale = (fx: Batch1Visual): Batch1Visual => fx.champion === 'tristana' && fx.skill === 'tristana-ricochet' && tristana.stacks(fx.sourceId) > 0
+    ? { ...fx, projectileScale: tristanaShellScale(tristana.stacks(fx.sourceId)) } : fx;
+  // With no stacks her cast plays exactly as before (its variant alone); with some, the same and her cannonball's size.
+  const tristanaScaled = (source: PieceView, id: string, variant: TimelineVariant | undefined) => {
+    const scale = castScale(source, id);
+    return scale.projectileScale === undefined ? variant : { variant, ...scale };
+  };
+  const castScale = (source: PieceView, id: string): { projectileScale?: number } => source.definitionId === 'tristana' && tristana.stacks(id) > 0 ? { projectileScale: tristanaShellScale(tristana.stacks(id)) } : {};
   // Ekko's afterimages (ekko-afterimages.ts): see-through copies of his body, held in a strike, dashing at the enemies hit.
   const afterimages = createEkkoAfterimages({ scene,
     body: id => { const view = pieces.get(id); return view?.alive && view.body && view.lease && !view.lease.placeholder ? view.body : null; },
@@ -1468,7 +1480,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const shakeOffset = new Vector3();
   const clearEffects = (preserveSave = false) => {
     holds.clear(); for (const view of pieces.values()) view.overhead.flashMana(false);
-    generation++; queued.length = 0; batch3?.clear(); monkeys.clear(); afterimages.clear(); castAt.clear(); vanderStrikes.clear(); ltk?.clear(preserveSave); anvilIdle?.reset(); ltkEvents.clear(); statusPoses.clear(); sustainStops.clear(); controlEndStops.clear(); timedForms.clear(); batch2Vfx.clear(); jayceCrystals.clear();
+    generation++; queued.length = 0; batch3?.clear(); monkeys.clear(); tristana.clear(); afterimages.clear(); castAt.clear(); vanderStrikes.clear(); ltk?.clear(preserveSave); anvilIdle?.reset(); ltkEvents.clear(); statusPoses.clear(); sustainStops.clear(); controlEndStops.clear(); timedForms.clear(); batch2Vfx.clear(); jayceCrystals.clear();
     for (const effect of live) effect.fx.dispose();
     live.clear();
     for (const item of referenceEffects) item.fx.dispose();
@@ -1548,7 +1560,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const landing = action === 'attack' && extra && typeof extra === 'object' && 'landing' in extra ? extra.landing : undefined;
     if (!reducedMotion() && playActionEffects({ batch3, batch2: batch2Vfx, ltk }, { action, champion: source.definitionId, source: sourceId, targets: targetIds, cast,
       release: action === 'attack' ? releaseOf(source) : undefined, landing, critical: action === 'attack' && crit,
-      ltkExtra: action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch } : variant })) return;
+      ltkExtra: action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch, ...castScale(source, sourceId) } : tristanaScaled(source, sourceId, variant) })) return;
     const owner = generation;
     const sample = skillFeelFor(source.definitionId);
     if (sample && action === 'attack') {
@@ -1835,7 +1847,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       if (pose) pieces.get(pose.id)?.mixer?.setStatusPose(pose.on);
       const form = timedForms.next(event);
       if (form) setForm(form);
-      if (currentEffect && !reducedMotion()) for (const fx of planned.extra) if (ltk) playBatch1Visual(ltk, fx);
+      if (currentEffect && !reducedMotion()) for (const fx of planned.extra) if (ltk) playBatch1Visual(ltk, ricochetScale(fx));
       // Observe old casts/landings as well; only particle playback uses this window.
       batch2Vfx.event(event, currentEffect);
       batch3?.event(event, currentEffect);
@@ -1870,6 +1882,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         if (caster?.definitionId === 'powder' && hides !== undefined && currentEffect && !reducedMotion()) monkeys.prepare(event.sourceId, hides);
       }
       if (event.type === 'death') monkeys.drop(event.unitId);
+      if (event.type === 'growth') tristana.growth(event.unitId, event.amountBps, event.totalBps);
       // Ekko's afterimages: the last strikes on the rules' damage beat, his cast wind-up after the cast (CAST_WINDUP_TICKS).
       if (event.type === 'cast' && event.completed !== false && event.targetIds.length && currentEffect && !reducedMotion() && pieces.get(event.sourceId)?.definitionId === 'ekko')
         afterimages.play(event.sourceId, event.targetIds, EKKO_STRIKE_SECONDS);
