@@ -169,16 +169,19 @@ export function melBoltOffset(i: number): number { return Math.round(i * MEL_BOL
 
 /** Jayce's ranged cast (11-21, authorization ②): crystal i (i = 0 is thrown at the nearest enemy, then by distance) lands
  * jayceCrystalLandTick(i) after the cast and stays there; the main hit on the nearest enemy lands JAYCE_MAIN_HIT_TICKS after it;
- * the crystals then explode one after another in chain order (the nearest's first, then the farthest back toward the nearest),
- * the n-th of the chain jayceCrystalBlastTick(n) after the cast. The listed ticks are aligned to the original frame by frame (two
- * stars); the chain order rule and the spacing past the listed ones (three stars) repeat the last measured gap and
- * are self-chosen, not original data. */
+ * the crystals then explode in chain order (the nearest's first, then the farthest back toward the nearest), the n-th of the
+ * chain jayceCrystalBlastTick(n) after the cast. The listed ticks are aligned to the original frame by frame (two stars); the
+ * chain order rule is self-chosen, not original data. Past the listed ones (three stars, 12-08 Fable, timing only) every
+ * further crystal goes off together with the last listed one, inside the listed span, as the official footage shows the
+ * whole round going off at one moment (量自正式服画面); it never goes off before its own landing (self-chosen guard). */
 export const JAYCE_CRYSTAL_LANDS: readonly number[] = [11, 14, 15], JAYCE_MAIN_HIT_TICKS = 33, JAYCE_CRYSTAL_BLASTS: readonly number[] = [35, 37, 40];
 const extend = (list: readonly number[], i: number) => i < list.length ? list[i]! : list[list.length - 1]! + (i - list.length + 1) * (list[list.length - 1]! - list[list.length - 2]!);
 export function jayceCrystalLandTick(i: number): number { return extend(JAYCE_CRYSTAL_LANDS, i); }
 /** Where crystal i (of count) comes in the chain: the nearest's first, then the farthest down to the second nearest. */
 export function jayceCrystalChainPlace(i: number, count: number): number { return i === 0 ? 0 : count - i; }
-export function jayceCrystalBlastTick(n: number): number { return extend(JAYCE_CRYSTAL_BLASTS, n); }
+export function jayceCrystalBlastTick(n: number): number { return JAYCE_CRYSTAL_BLASTS[Math.min(Math.max(n, 0), JAYCE_CRYSTAL_BLASTS.length - 1)]!; }
+/** The tick after his cast that crystal i of `count` goes off: its chain place's, and never before the tick after it lands. */
+export function jayceCrystalGoesOffTick(i: number, count: number): number { return Math.max(jayceCrystalBlastTick(jayceCrystalChainPlace(i, count)), jayceCrystalLandTick(i) + 1); }
 /** Ranged attack wind-up (fitted / self-chosen, not original data; user-approved 11-19): ticks from a ranged hero's attack start (its
  * animation and cooldown) to the launch of its shot, our animation's fire frame (the attack projectile cue) / 50 ms, rounded, at most
  * RANGED_ATTACK_WINDUP_MAX (self-chosen: a later fire frame is shown with the swing sped up so it fires on the launch tick). Never
