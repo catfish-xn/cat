@@ -273,3 +273,23 @@ export const AKALI_DASH_HIT_TICKS = 17;
  */
 export const VANDER_STRIKE_HIT_TICKS = 11, MORDEKAISER_SLAM_HIT_TICKS = 16;
 export function meleeStrikeWindupTicks(ticks: number, intervalTicks: number): number { return Math.max(0, Math.min(ticks, Math.floor(intervalTicks / 2))); }
+/**
+ * Melee attack wind-up (user-approved 12-09, timing only, numbers unchanged): a melee attack starts (its animation and cooldown)
+ * and everything it does lands MELEE_ATTACK_WINDUP_TICKS later, when the blow meets the target, through the same wind-up and
+ * cancel rules as ranged attacks. Fitted to our own attack animation's hit moment at natural speed / 50 ms, rounded (自定，非原版);
+ * at most MELEE_ATTACK_WINDUP_MAX (自定, the ranged cap; a later hit is shown with the swing sped up so it lands on the launch
+ * tick); never more than half the current attack interval; not scaled by attack speed in this version. A form-switching hero's
+ * melee form uses this table, its ranged form the ranged one. Units without an entry (melee forms with no hit moment of their own,
+ * monsters, summons) take MELEE_ATTACK_WINDUP_DEFAULT (自定). Attacks with their own landing tick keep it (Vander's strike after
+ * his brace, Mordekaiser's empowered slam). Provisional; official footage re-checks follow. docs/S13_RULES_GAP.md (近战普攻前摇).
+ */
+export const MELEE_ATTACK_WINDUP_MAX = 7;
+export const MELEE_ATTACK_WINDUP_DEFAULT = 6;
+export const MELEE_ATTACK_WINDUP_TICKS: Readonly<Record<string, number>> = Object.freeze({
+  akali: 6, ambessa: 4, amumu: 7, blitzcrank: 9, camille: 6, darius: 7, drmundo: 6, ekko: 5, gangplank: 6, garen: 7, illaoi: 8,
+  irelia: 7, jayce: 6, leona: 7, loris: 7, mordekaiser: 12, nocturne: 6, nunu: 10, rell: 5, renni: 6, rumble: 7, scar: 6, sett: 6,
+  sevika: 6, singed: 10, smeech: 6, steb: 7, trundle: 5, vander: 6, vi: 5, violet: 4, vladimir: 6, warwick: 4, 'g23-sion': 6,
+});
+export function meleeAttackWindupTicks(id: string, intervalTicks: number): number {
+  return meleeStrikeWindupTicks(Math.min(MELEE_ATTACK_WINDUP_TICKS[id] ?? MELEE_ATTACK_WINDUP_DEFAULT, MELEE_ATTACK_WINDUP_MAX), intervalTicks);
+}

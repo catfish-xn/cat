@@ -1,4 +1,4 @@
-import { meleeStrikeWindupTicks, MORDEKAISER_SLAM_HIT_TICKS, rangedAttackFlightTicks, rangedAttackWindupTicks, releasedLanding, VANDER_STRIKE_HIT_TICKS } from './cast-windup';
+import { meleeAttackWindupTicks, meleeStrikeWindupTicks, MORDEKAISER_SLAM_HIT_TICKS, rangedAttackFlightTicks, rangedAttackWindupTicks, releasedLanding, VANDER_STRIKE_HIT_TICKS } from './cast-windup';
 import { settleH11Deaths } from './augment-pool-batch5-h11';
 import { tracksCabalTakedowns, sampleCabalTakedowns } from './augment-pool-batch5-h9-cabal';
 import { startR2PortableCopies } from './augment-pool-batch5-r2-combat';
@@ -1014,7 +1014,8 @@ export function advanceS13Tick(state: CombatState): CombatStep {
   return stampCombatStep({ ...state,...trenchMembership, ...(batch5RebelSummons?{batch5RebelSummons}:{}), ...(voidcaller.length?{voidcaller}:{}), ...(departedUnits.length?{departedUnits}:{}), ...(anomalyRemoved.length?{removedUnitIds:[...trenchMembership.removedUnitIds??state.removedUnitIds??[],...anomalyRemoved]}:{}), ...(itemGoldReceipts ? {itemGoldReceipts} : {}), ...(itemRandomStreams ? {itemRandomStreams} : {}), ...(openingState ? { openingState } : {}), ...(trackAssists ? { damageContributors } : {}), nextTriggerEventSeq: ctx.nextTriggerEventSeq, ...(companionState ? { companionState } : {}), units:fullRoster, tick, rngState, rngDraws, nextActionSeq: actionSeq, status: result ? 'finished' : 'running', result }, events);
 }
 /** An attack's wind-up from its start to its launch: a ranged hero's shot (rangedAttackWindupTicks), Vander's strike after his
- * brace and Mordekaiser's empowered slam (meleeStrikeWindupTicks, 12-01); 0 for every other attack. */
+ * brace and Mordekaiser's empowered slam (meleeStrikeWindupTicks, 12-01), and every other melee attack (meleeAttackWindupTicks,
+ * 12-09); 0 for the attacks of ranged monsters and summons. */
 function attackWindupTicks(unit: S13Unit, intervalTicks: number, tick: number): number {
   if (shotKind(unit) !== undefined || champion(unit) === 'viktor') return rangedAttackWindupTicks(champion(unit), intervalTicks);
   if (champion(unit) === 'vander' && unit.runtime.nextAttackPhysical > 0) return meleeStrikeWindupTicks(VANDER_STRIKE_HIT_TICKS, intervalTicks);
@@ -1022,5 +1023,11 @@ function attackWindupTicks(unit: S13Unit, intervalTicks: number, tick: number): 
   // its lifesteal: the wind-up is shortened, never the empower lengthened.
   if (champion(unit) === 'mordekaiser' && (unit.g22?.mordeUntilTick ?? 0) > tick)
     return meleeStrikeWindupTicks(Math.min(MORDEKAISER_SLAM_HIT_TICKS, unit.g22!.mordeUntilTick - tick - 1), intervalTicks);
-  return 0;
+  // A Nocturne attack started while her empowered attacks last lands within them (on their last tick at the latest), as
+  // Mordekaiser's slam above (自定): the wind-up is shortened, never the empower lengthened.
+  if (champion(unit) === 'nocturne' && (unit.expansion?.buffUntilTick ?? 0) > tick)
+    return Math.min(meleeAttackWindupTicks('nocturne', intervalTicks), unit.expansion!.buffUntilTick - tick - 1);
+  const own = unit.form === 'ranged' ? G23_UNITS[unit.definitionId + '-ranged']?.attackRange : UNIT_DEFINITIONS[unit.definitionId]?.attackRange ?? unit.attackRange;
+  if (own >= 2) return 0;
+  return meleeAttackWindupTicks(champion(unit) || unit.definitionId, intervalTicks);
 }

@@ -192,3 +192,10 @@ skipped as above; the export equals the old file with that one substitution. SHA
 2026-12-01 Card rules 1201: identity-only refresh, `contentDigest` (×2) `0d91e0c5` → `cfffc77d` (`S13_COMBAT_RULES.meleeStrikeWindup`);
 `m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
 skipped as above; the export equals the old file with that one substitution. SHA-256: `920d994453946f642fd7533b8c79cb6fa41b70a0db767aa7f8518d3cd4a9ca20`.
+
+2026-12-09 melee attack wind-up: `contentDigest` (×2) `cfffc77d` → `c4ae7c35` (`S13_COMBAT_RULES.meleeAttackWindup`);
+`m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`). Not identity-only: the 1-2 fight fields only melee units, whose attacks
+now land after their wind-up, so its outcome moves (deaths at ticks 162/288 instead of 155/274, `combatTicks` 288 instead of
+274, `combatEventCount` 176 instead of 147, with the matching event sequence numbers and the surviving unit's state). Nothing
+else changed. Exported with the same command, v24 gameplay check skipped as above. SHA-256:
+`94d19358c529aa80aba2aeea16a6aeac558f47636bce321b1b3a8238c140a7df`.
