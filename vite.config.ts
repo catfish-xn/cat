@@ -67,7 +67,10 @@ export default defineConfig(({ mode }) => ({
       build.onLoad({ filter: PHASER_SRC }, async args => ({ contents: replacePhaserFlags(await import('node:fs/promises').then(fs => fs.readFile(args.path, 'utf8'))), loader: 'js' }));
     } }] },
   },
-  build: { rollupOptions: { output: {
+  // Production code is minified by terser, two compress passes, default (safe) options only: no names kept, no console
+  // dropped, nothing that changes behaviour. It packs the 2D entry several KB smaller than esbuild's minifier.
+  // Dev server and tests don't minify, so only production builds change.
+  build: { minify: 'terser', terserOptions: { compress: { passes: 2 } }, rollupOptions: { output: {
     // One build key: a second one silently replaced this whole block and dropped the Phaser chunk (v16 trim).
     manualChunks: id => (AUGMENT_UI_DATA.test(id) ? 'augment-text' : TOOLTIP_UI_DATA.test(id) ? 'tooltip-text' : THREE_D_MODULE.test(id) ? 'render3d' : /[\\/]node_modules[\\/]phaser[\\/]/.test(id) ? 'phaser' : undefined),
     chunkFileNames: chunk => (['application', 'augment-dynamic-values'].includes(chunk.name) ? 'assets/solo/[name]-[hash].js' : ['augment-text', 'tooltip-text', 'unit-panel', 'pvp-damage', 'team-planner', 'confiscation-display', 'merge-fx', 'stats-panel', 'carousel-panel', 's13-g23-items', 'help-panel', 'battle-summary', 'battle-outcome', 'ranking', 'scout-minimap', 'opening-encounter-hud'].includes(chunk.name) ? 'assets/ui/[name]-[hash].js' : chunk.moduleIds.some(id => THREE_D_MODULE.test(id)) ? 'assets/3d/[name]-[hash].js' : 'assets/[name]-[hash].js'),
