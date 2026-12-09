@@ -4922,6 +4922,14 @@
       "currentSha256": "662fa134f5f7f84868a5ca3cbcba29fe8902aa1ca74a24642017a0256872b91b",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-attack-pace.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 2811,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "6d9648207a8408d3d3d1a23f113255508810160c5cfd22d2961a709907cb2591",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-attack-release-map.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
