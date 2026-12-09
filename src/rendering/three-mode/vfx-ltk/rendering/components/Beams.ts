@@ -222,9 +222,9 @@ export function createBeams({ emitter, sources, samplers, rank, hidden }: BeamsP
         }
         // The tiling is authored in the system's own units; the beam is as long as it draws, at the cue's scale (as a
         // trail's tiling, systemScale.ts inDrawnUnits).
-        const tilingU = pool.tiling[at * 2], tilingV = pool.tiling[at * 2 + 1];
-        PARTICLE.tiling[0] = tilingU > 0 ? inDrawnUnits(tilingU, frame.scale) : tilingU;
-        PARTICLE.tiling[1] = tilingV > 0 ? inDrawnUnits(tilingV, frame.scale) : tilingV;
+        // Recording only: the tiling as authored, unconverted (inDrawnUnits kept imported).
+        void inDrawnUnits; void frame;
+        PARTICLE.tiling.set(pool.tiling.subarray(at * 2, at * 2 + 2));
 
         const age = time - pool.birthTime[at];
         const through = age01(pool, at, time);
