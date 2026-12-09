@@ -5377,9 +5377,9 @@
     "tests/vfx-ltk-hold-life.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 14216,
+      "currentBytes": 16416,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "2143e5ddbb0da24ea68341b604ccdad48914c17fb66a8ab2489c69bd5394005c",
+      "currentSha256": "5b95e32d5087e5f53814a01a7741b7038c23436f702f212e70a231f48b752225",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-importance.test.ts": {

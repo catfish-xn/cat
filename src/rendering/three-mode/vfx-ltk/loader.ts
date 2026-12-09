@@ -70,6 +70,22 @@ export function lifeHoldRest(model: { readonly emitters: readonly ModelEmitter[]
   }
   return rest;
 }
+/**
+ * Seconds past `age` until every listed layer that lives a set life and goes away on its own is on its way out (the latest
+ * vanishStart of them): a gate let go shows its closing from there, so a let-go meant to show at a time is that much
+ * sooner (PreparedVfx.lifeHeldLead). Zero when none starts going past the hold.
+ */
+export function lifeHoldLead(model: { readonly emitters: readonly ModelEmitter[] }, names: readonly string[], age: number): number {
+  let lead = 0;
+  for (const e of everyEmitter(model.emitters)) {
+    const life = e.particleLifetime;
+    if (!names.includes(e.name ?? '') || life.keys.length || life.tables.length || !(Number.isFinite(life.constant[0]) && life.constant[0]! > 0)) continue;
+    for (const start of [vanishStart(e.scale0, false), vanishStart(e.color, true)]) {
+      if (start !== undefined) lead = Math.max(lead, start * life.constant[0]! - age);
+    }
+  }
+  return lead;
+}
 /** The listed layers, at any depth, with their lives held at `age` (EmitterModel.holdLifeAt). */
 function withLifeHeld(emitters: readonly ModelEmitter[], names: readonly string[], age: number): ModelEmitter[] {
   return emitters.map(e => {
@@ -177,6 +193,11 @@ export interface PreparedVfx {
    * layers' lives past the hold (lifeHoldRest). Omitted for a system holding none.
    */
   lifeHeldRest?: number;
+  /**
+   * Seconds from let-go until every held layer is on its way out (lifeHoldLead): a row let go (TimelineCue.letGo) is let
+   * go that much before its time, so its closing shows from then. Omitted for a system holding none.
+   */
+  lifeHeldLead?: number;
 }
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const finite = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
@@ -495,6 +516,7 @@ export function createVfxLibrary(root: string, reader: VfxReader, options: VfxLi
       // Layers whose life stands still until their run stops (cue-overrides.ts LIFE_HELD_LAYERS, EmitterModel.holdLifeAt).
       const lifeHeld = LIFE_HELD_LAYERS[id], heldAge = lifeHeld && lifeHoldAge(model, lifeHeld);
       const lifeHeldRest = lifeHeld && heldAge !== undefined ? lifeHoldRest(model, lifeHeld, heldAge) : undefined;
+      const lifeHeldLead = lifeHeld && heldAge !== undefined ? lifeHoldLead(model, lifeHeld, heldAge) : undefined;
       if (lifeHeld && heldAge !== undefined) (model as { emitters: unknown }).emitters = withLifeHeld(model.emitters, lifeHeld, heldAge);
       const listed = drawnEmitters(model, true);
       // A mesh primitive that names no mesh draws nothing in the game either (Darius's Q_Heal FunnelTop1, 11-06).
@@ -601,7 +623,7 @@ export function createVfxLibrary(root: string, reader: VfxReader, options: VfxLi
         system.set(e.index, { mesh: sampler, surface: system.get(e.index)?.surface ?? null });
       }
       if (notes.length) console.warn(`vfx-ltk:${id}:${notes.join(',')}`);
-      const result = { model, drawn, samplers, meshes: geometry, poses, surfaces, empty, ...(notes.length ? { notes } : {}), ...(TRAIL_END_FADE[id] ? { endFade: new Set(TRAIL_END_FADE[id]) } : {}), ...(PLAY_OUT_SYSTEMS[id] ? { playOut: PLAY_OUT_SYSTEMS[id] } : {}), ...(LINGER_PLAY_OUT.has(id) ? { lingerPlayOut: true as const } : {}), ...(lifeHeldRest !== undefined ? { lifeHeldRest } : {}) }; prepared.set(id, result); return result;
+      const result = { model, drawn, samplers, meshes: geometry, poses, surfaces, empty, ...(notes.length ? { notes } : {}), ...(TRAIL_END_FADE[id] ? { endFade: new Set(TRAIL_END_FADE[id]) } : {}), ...(PLAY_OUT_SYSTEMS[id] ? { playOut: PLAY_OUT_SYSTEMS[id] } : {}), ...(LINGER_PLAY_OUT.has(id) ? { lingerPlayOut: true as const } : {}), ...(lifeHeldRest !== undefined ? { lifeHeldRest } : {}), ...(lifeHeldLead !== undefined ? { lifeHeldLead } : {}) }; prepared.set(id, result); return result;
     })().catch(error => {
       if (error instanceof VfxLoadError) throw error;
       throw new VfxLoadError('missing', error instanceof Error ? error.message : String(error));

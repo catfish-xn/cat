@@ -13,7 +13,7 @@ import type { SystemModel } from '../src/rendering/three-mode/vfx-ltk/engine/mod
 import { readVfxSystem } from '../src/rendering/three-mode/vfx-ltk/engine/parsing/readVfxSystem';
 import { createDriver } from '../src/rendering/three-mode/vfx-ltk/engine/simulation/driver';
 import { age01 } from '../src/rendering/three-mode/vfx-ltk/engine/simulation/particleRead';
-import { createVfxLibrary, lifeHoldAge } from '../src/rendering/three-mode/vfx-ltk/loader';
+import { createVfxLibrary, lifeHoldAge, lifeHoldLead } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { createLtkRuntime } from '../src/rendering/three-mode/vfx-ltk/runtime';
 import { CUE_EXTRA_SKILLS, LIFE_HELD_LAYERS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { JAYCE_RING_GATE, JAYCE_RING_SKILL, jayceSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jayce';
@@ -27,6 +27,10 @@ const shrinking = struct('ValueVector3', { constantValue: vec(1, 1, 1), dynamics
 const layer = (name: string, extra: Record<string, unknown> = {}) => syntheticSystem({ emitterName: { type: 'string', value: name },
   particleLifetime: constant(num(LIFE)), birthVelocity: constant(vec(0, 0, 0)), scale0: shrinking, ...extra } as never);
 const [PARENT, CHILD] = LIFE_HELD_LAYERS[JAYCE_RING_GATE]!;
+const FADES_FROM = 0.8; // a layer that also fades out, from later than its size starts to go
+const fading = { color: struct('ValueColor', { constantValue: vec(1, 1, 1, 1), dynamics: struct('VfxAnimatedColorVariableData', {
+  times: list([num(0), num(FADES_FROM), num(1)]), values: list([vec(1, 1, 1, 1), vec(1, 1, 1, 1), vec(1, 1, 1, 0)]) }) }) };
+const LEAD = (FADES_FROM - GOES_FROM) * LIFE;
 const flat = (...values: number[]) => ({ constant: values, keys: [], tables: [] });
 const anchor = { originAt: () => [0, 0, 0] as [number, number, number], basisInto: (_t: number, out: Float32Array) => { out.set([1, 0, 0, 0, 1, 0, 0, 0, 1]); return out; } };
 
@@ -87,18 +91,26 @@ describe('lives held still until their run stops', () => {
     const steady = readVfxSystem(syntheticSystem({ emitterName: { type: 'string', value: PARENT }, particleLifetime: constant(num(LIFE)) } as never));
     expect(lifeHoldAge(steady, [PARENT!])).toBeUndefined();
   });
+  it('reads off them too how long past the hold every one of them takes to be on its way out', () => {
+    const one = readVfxSystem(layer(PARENT!)), late = readVfxSystem(layer(CHILD!, fading));
+    const both = { emitters: [...one.emitters, ...late.emitters] };
+    expect(lifeHoldAge(both, [PARENT!, CHILD!])).toBeCloseTo(GOES_FROM * LIFE, 9);
+    expect(lifeHoldLead(both, [PARENT!, CHILD!], GOES_FROM * LIFE)).toBeCloseTo(LEAD, 9);
+    expect(lifeHoldLead(one, [PARENT!], GOES_FROM * LIFE)).toBe(0);
+    expect(lifeHoldLead(both, [PARENT!], GOES_FROM * LIFE)).toBe(0); // the fading layer not listed
+  });
 });
 
 describe("Jayce's ring holds its gates up until it lets them go (loader, timeline and runtime as wired)", () => {
   const BOARD = { columns: 7, rows: 8, hexRadius: 34, origin: { x: 50, y: 50 } };
-  async function setup() {
+  async function setup(late = false) {
     built.length = 0;
     const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
       ? { version: 1, systems: Object.fromEntries([...new Set([...Object.values(jayceSkills), ...Object.entries(CUE_EXTRA_SKILLS).filter(([key]) => key.startsWith('jayce')).map(([, cues]) => cues)].flat().map(cue => cue.system))].map(id => [id, `systems/${id}.json`])),
         assets: { 'synthetic.tex': 'a.png' },
         skills: { [JAYCE_RING_SKILL]: jayceSkills[JAYCE_RING_SKILL]!,
           'jayce-back': [{ system: JAYCE_RING_GATE, event: 'hit', primary: true, delay: 0, duration: 1, stopAfter: .3, fadeOut: true }] } }
-      : layer(PARENT!), readTexture: async () => new Texture() });
+      : layer(PARENT!, late ? fading : {}), readTexture: async () => new Texture() });
     const units = new Map([['jy', { root: new Group(), body: null, alive: true, disposed: false }], ['e0', { root: new Group(), body: null, alive: true, disposed: false }]]);
     const budget = { live: 0, max: 100000 };
     const runtime = createLtkRuntime(library, new Scene(), id => units.get(id) as never, { budget });
@@ -141,6 +153,21 @@ describe("Jayce's ring holds its gates up until it lets them go (loader, timelin
     to(restart + 0.05);
     expect(live()).toHaveLength(4);
     for (const fx of live()) for (let k = 0; k < fx.driver.pool.count; k++) { expect(fx.driver.pool.heldFor[k]).toBe(0); expect(age01(fx.driver.pool, k, fx.driver.time)).toBeLessThan(0.1); }
+    runtime.dispose();
+  });
+  it('a gate whose layers take a while to all be going is let go that much sooner, so its closing shows at its time', async () => {
+    const { runtime, to, gates, cells } = await setup(true);
+    const plan = jayceRingPlan(BOARD, cells(1), () => 0.55, [200, 0, 400], 1.0);
+    expect(runtime.play('jayce', 'jy', ['e0'], 'cast', { skill: JAYCE_RING_SKILL, board: [200, 0, 250], strikePlan: plan })).toBe(true);
+    const shows = plan[0]!.open + plan[0]!.release!;
+    to(shows - LEAD - 0.05);
+    const [gate] = gates();
+    for (let at = 0; at < gate!.driver.pool.count; at++) expect(age01(gate!.driver.pool, at, gate!.driver.time)).toBeCloseTo(GOES_FROM, 2);
+    to(shows - LEAD + 0.1);
+    expect(gate!.driver.pool.count).toBeGreaterThan(0);
+    for (let at = 0; at < gate!.driver.pool.count; at++) expect(age01(gate!.driver.pool, at, gate!.driver.time)).toBeGreaterThan(GOES_FROM + 0.03);
+    to(shows); // at its time every layer is going: the fade has begun
+    for (let at = 0; at < gate!.driver.pool.count; at++) expect(age01(gate!.driver.pool, at, gate!.driver.time)).toBeGreaterThanOrEqual(FADES_FROM - 0.02);
     runtime.dispose();
   });
   it('a standing gate holds in the particle budget what it has live, not its whole reserve; a row not held keeps its reserve', async () => {

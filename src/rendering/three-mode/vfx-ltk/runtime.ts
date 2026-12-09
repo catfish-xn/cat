@@ -1395,9 +1395,11 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         if (spawn.event === 'projectile' && spawn.lineCells && !lineEnds) continue;
         const flight = rowStart && spawn.rowSpeed ? rowCells / spawn.rowSpeed : spawn.travelSeconds;
         // A row let go (TimelineCue.letGo) runs until its held lives have run out (PreparedVfx.lifeHeldRest), no longer, and
-        // ends on their own curves, without the plain tail fade.
+        // ends on their own curves, without the plain tail fade. It is let go soon enough that its closing shows at its
+        // time (PreparedVfx.lifeHeldLead).
         const heldRest = spawn.letGo !== undefined ? loaded.lifeHeldRest : undefined;
-        const runFor = heldRest !== undefined ? spawn.letGo! + heldRest + LET_GO_SLACK
+        const letGo = spawn.letGo !== undefined ? Math.max(0, spawn.letGo - (heldRest !== undefined ? loaded.lifeHeldLead ?? 0 : 0)) : undefined;
+        const runFor = heldRest !== undefined ? letGo! + heldRest + LET_GO_SLACK
           : rowStart && spawn.rowSpeed ? flight! + spawn.duration - (spawn.travelSeconds ?? 0) : spawn.duration;
         // Fallback particles spawn one at a time up to the shared cap, so they fill whatever is free and a whole system
         // (250 slots at once) never finds room again (11-06 field: 537 drops, all on the budget, live 1499–1500 with 4 running).
@@ -1558,7 +1560,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           curve: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.curve : undefined,
           arriveShare: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.arriveShare : undefined,
           lane: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.lane : undefined,
-          letGo: spawn.letGo,
+          letGo,
           brightness: spawn.brightness, trailBrightness: spawn.trailBrightness,
           stopAfter: spawn.stopAfter, fadeOut: spawn.fadeOut, fadeFrom, seed: runSeed, scale, childRoom: room, rootRoom,
           // A cue (not a projectile) that plays out past its end still fades, as a plain cue would, the emitters whose

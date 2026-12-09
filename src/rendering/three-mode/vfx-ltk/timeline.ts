@@ -222,8 +222,9 @@ export interface TimelineCue {
    */
   readonly lifeTo?: number;
   /**
-   * Seconds after it starts that its held lives (cue-overrides.ts LIFE_HELD_LAYERS) are let go to run out as authored, the
-   * cue running on (no stop). Set by a strike plan's `release` (Jayce's ring), not a cue list.
+   * Seconds after it starts that its held lives (cue-overrides.ts LIFE_HELD_LAYERS) show their closing, running out as
+   * authored, the cue running on (no stop): they are let go as much sooner as every held layer takes to be on its way out
+   * (PreparedVfx.lifeHeldLead). Set by a strike plan's `release` (Jayce's ring), not a cue list.
    */
   readonly letGo?: number;
   /**
@@ -318,7 +319,7 @@ export interface StrikePlan {
   /** The board point its projectile lands on (a place the rules named, not a unit: it does not follow anyone). */
   readonly to: WorldPoint;
   readonly open: number; readonly gate: number; readonly launch: number; readonly flight: number;
-  /** Seconds after it opens that its board row's held lives are let go (TimelineCue.letGo), before its end (`gate`). */
+  /** Seconds after it opens that its board row's held lives show their closing (TimelineCue.letGo), before its end (`gate`). */
   readonly release?: number;
 }
 /** How far a perStrike projectile's curve swings: `side` at most to either side and `lift` up, as shares of its flight. */
