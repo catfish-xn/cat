@@ -3,7 +3,7 @@ import type { DisplayCombatEvent } from '../../../presentation/combat-display';
 import type { BoardFrame } from '../../board-feed';
 import type { LtkPlayOptions } from './runtime';
 import type { TimelineVariant, WorldPoint } from './timeline';
-import { CUE_RULE_STOPS, VI_HAND_TRAIL, VIKTOR_FIELD_DELAY, VIKTOR_FIELD_OWN_SECONDS, VIKTOR_STORM_SECONDS, VIOLET_JABS, viktorFieldEnd } from './cue-overrides';
+import { CUE_RULE_STOPS, VI_HAND_TRAIL, VIKTOR_FIELD_OWN_SECONDS, VIKTOR_FIELD_SYSTEMS, VIOLET_JABS } from './cue-overrides';
 import { JAYCE_RING_SKILL, jayceCrystalLandTick, jayceSkill } from './champions/jayce';
 import { JAYCE_RING_STAR, jayceRingPlan } from './jayce-ring';
 import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, JINX_ROCKET_LAUNCH_TICKS, jinxRocketTimes } from './champions/jinx';
@@ -220,12 +220,7 @@ export function createBatch2VfxBridge(host: Host) {
         const unit = host.unit(event.sourceId);
         if (unit?.definitionId === 'viktor') {
           storms.set(event.sourceId, { tick: event.tick, targets: event.targetIds, star: unit.starLevel });
-          // His storm field on the board, a moment after the cast (cue-overrides.ts VIKTOR_FIELD_DELAY), through the storm.
-          // A storm longer than the field's own length holds it to the storm's end (viktorFieldEnd); the 3-star field runs its
-          // own long length to its storm's end (VIKTOR_FIELD_3STAR_SECONDS), or the strike ends it first.
-          const star = Math.min(3, Math.max(1, unit.starLevel)) as 1 | 2 | 3, end = viktorFieldEnd(VIKTOR_STORM_SECONDS[star]);
-          const held = star < 3 && end > VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS ? end : undefined;
-          if (current) play('viktor', event.sourceId, [], star >= 3 ? 'viktor-field-3star' : 'viktor-field', 'cast', false, held, true);
+          // His storm field is drawn by viktorField, which the renderer calls VIKTOR_FIELD_DELAY after the cast.
         }
       }
       if (event.type === 'packetDamage') {
@@ -382,6 +377,18 @@ export function createBatch2VfxBridge(host: Host) {
         } catch { /* An unknown identity is never a recipient guess. */ }
       }
     },
+    /**
+     * Viktor's storm field on the board, played now (the renderer calls it VIKTOR_FIELD_DELAY after his cast). `endsIn`: seconds
+     * from now to the storm's end as the rules time it (the latest end of the knock-ups it took, read from the feed); without
+     * it the field plays its own length. The 1- and 2-star field is held to that end when it outlasts the field's own length;
+     * the 3-star field runs to it at its own length and the renderer takes it off then (endViktorField).
+     */
+    viktorField(source: string, star: number, endsIn?: number) {
+      const held = star < 3 && endsIn !== undefined && endsIn > VIKTOR_FIELD_OWN_SECONDS ? endsIn : undefined;
+      return play('viktor', source, [], star >= 3 ? 'viktor-field-3star' : 'viktor-field', 'cast', false, held, true);
+    },
+    /** His storm field comes off now: the storm ended with no strike to take it off (every enemy fell first). */
+    endViktorField(source: string) { host.stopSystems?.(source, VIKTOR_FIELD_SYSTEMS); },
     save(battleId: string) { return play('mel', `@mel-save:${battleId}`, [], 'mel-save'); },
     clear() { outcomes.clear(); consequences.clear(); attacks.clear(); storms.clear(); frenzied.clear(); melCasts.clear(); melDashing.clear(); viTargets.clear(); viSlamTicks.clear(); violetJabs.clear(); jinxCells.clear(); rocketCells.clear(); },
   };

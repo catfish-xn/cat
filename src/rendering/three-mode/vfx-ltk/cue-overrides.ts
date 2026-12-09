@@ -10,6 +10,7 @@
  * measured against footage at the older 0.44 base, drawn as it was: a range in cells (ground rings, blasts, swipes).
  * `hugged(x)` is such a size that wraps or hugs a body (shields, binds, per-target splashes): it shrinks with the body.
  */
+import { NAMI_WAVE } from './nami-bounce';
 import { strikeOffsetTicks, type TimelineCue, type TimelineLane } from './timeline';
 import { MALZAHAR_WAVE } from './malzahar-waves';
 import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
@@ -122,6 +123,15 @@ export const GAREN_BURST_PLAY_OUT = 1;
 export const ROOT_ROOM_MOST: Readonly<Record<string, number>> = {
   '5bbccb8c': 640,
 };
+/**
+ * Systems whose runs reserve particle room nearer what they hold at most than the usual margin (a run reserves its measured
+ * peak times 1.25 for the particle budget; this is bookkeeping only: what a run draws is unchanged). Heimerdinger's rocket in
+ * flight (12-08): many fly at once and each held about a fifth less than it reserved, so a volley kept other units' attacks out
+ * for room it never used. The margin left covers its longest flights. Our own value (自定，非原版), measured on the asset.
+ */
+export const RESERVE_MARGIN: Readonly<Record<string, number>> = {
+  c8d6ee2e: 1.05,
+};
 /** Vi's landing group (s13-timelines.ts): played when the rules' slam lands (CUE_EXTRA_SKILLS 'vi-slam', batch2-bridge.ts). */
 export const VI_SLAM_SYSTEMS: readonly string[] = ['18e22631', 'd27b3044', '66c600e8', '84b969e0'];
 /** Vi's right hand's trail: from her cast until the slam lands, where batch2-bridge.ts stops it. */
@@ -205,12 +215,14 @@ export const SETT_SLAM_SECONDS = 0.6;
  * n leaves HEIMER_ROCKETS.launchTicks plus its stagger after the mana bar empties and lands flightTicks later, so it lands at
  * cast tick + heimerRocketLandTick(k, n). The stagger is 2.5 ticks a rocket (rounded), the whole volley squeezed into
  * 10 ticks (0.5 s) when it has more than 5 rockets; launch, stagger and flight were fitted to one official-server sample on
- * 12-01 (the rules' HEIMER_ROCKET_TIMING, not original data). A cast draws at most `shown` rockets (its later strikes play only their hits, on the same stagger),
- * and every Heimerdinger together queues at most `tickCap` rockets on one rule tick, so several casting at once do not crowd
- * other effects out (11-19 Windows hrB). So a 3-star cast, and the extra rocket each later cast adds, look like a 2-star first
- * cast's five: a known difference. The strikes past `shown` play neither rocket nor hit (their damage numbers still show).
+ * 12-01 (the rules' HEIMER_ROCKET_TIMING, not original data). A cast draws every rocket the rules fire, each flying to its own
+ * target (12-01: the earlier cap of five drawn a cast hid the extra rocket each later cast adds), and every Heimerdinger
+ * together queues at most `tickCap` rockets on one rule tick, so several casting at once do not crowd other effects out
+ * (11-19 Windows hrB).
  * Hits: decorative rank, so they never take a slot from a skill or basic-attack visual; at most hitTickCap queued on one rule
  * tick across casters; a strike's hit is merged away when the same cast hit the same target under hitMergeTicks before.
+ * They also only give way (giveWay, 12-08): a hit short of room is not started (a volley's later hits are the first to go),
+ * and a running one ends for any newcomer short of room, so a volley's hits never cost another unit's attack its missile.
  * A perStrike cast's rows past its first take no system slot (runtime slotsNow), so one cast holds two slots (rocket, hit);
  * every row still needs particle room. Each rocket draws at rocketScale and rocketBrightness, thicker and brighter than the
  * exported system (Fable 11-19 picked this over the as-exported look side by side). All designed display values (Fable
@@ -219,8 +231,15 @@ export const SETT_SLAM_SECONDS = 0.6;
  * (Fable 11-19 (b), L2), the rules side gets a copy in src/simulation/cast-windup.ts beside CAST_WINDUP_TICKS, and a test
  * checks the two stay equal (as vfx-ltk-windup-hits does for CAST_WINDUP_TICKS) so neither side changes alone.
  */
-export const HEIMER_ROCKETS = Object.freeze({ launchTicks: 2, flightTicks: 17, staggerTicks: 2.5, spreadTicks: 10, shown: 5, tickCap: 8, rocketScale: 1.5, rocketBrightness: 2,
+export const HEIMER_ROCKETS = Object.freeze({ launchTicks: 2, flightTicks: 17, staggerTicks: 2.5, spreadTicks: 10, tickCap: 8, rocketScale: 1.5, rocketBrightness: 2,
   hitTickCap: 8, hitMergeTicks: 3 } as const);
+/**
+ * How Heimerdinger's rockets fan out (timeline.ts strikeCurve): each leaves sideways and a little back, alternately left and
+ * right, at its own height, then curves in onto its own target, so a volley of seven or eight reads as that many rockets
+ * rather than one stream (12-01). Self-chosen display values (自定，非原版), after the look of live footage (the rockets loop
+ * out near him, then curve in); no value read from the original. Before: { side: 0.9, lift: 0.6 }, default forward and climbs.
+ */
+export const HEIMER_ROCKET_FAN = Object.freeze({ side: 2.4, lift: 1.2, forward: -0.2, vary: 0.9 } as const);
 /** The rule tick, counted from the cast, on which Heimerdinger's k-th of n rockets lands (HEIMER_ROCKETS). */
 export function heimerRocketLandTick(k: number, n: number): number {
   return HEIMER_ROCKETS.launchTicks + HEIMER_ROCKETS.flightTicks + strikeOffsetTicks(k, n, HEIMER_ROCKETS.staggerTicks, HEIMER_ROCKETS.spreadTicks);
@@ -234,22 +253,16 @@ export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
  * official-server footage, not original data. It played at the storm's end before.
  */
 export const VIKTOR_FIELD_DELAY = 1.05;
-/**
- * When his storm ends and strikes, in seconds after his cast, by star: the rules' forming lead (VIKTOR_STORM_FORM_TICKS, 12-01)
- * plus how long it holds the enemies up (the rules' StunSeconds, unchanged); combat-six-cost.ts. Mirrored as CAST_WINDUP_TICKS is
- * (tests/vfx-ltk-batch2.test.ts checks it against the rules): the field is ended at this time at the latest, even when no strike
- * comes (every enemy fell first). Was { 1: 2, 2: 3, 3: 30 } before the forming lead.
- */
-export const VIKTOR_STORM_SECONDS: Readonly<Record<1 | 2 | 3, number>> = { 1: 2.65, 2: 3.65, 3: 30.65 };
 /** The shorter field's own length (its cut, as approved 11-08): it is never taken off before this. */
 export const VIKTOR_FIELD_OWN_SECONDS = 2.1;
 /**
- * When the field ends, in seconds after his cast: its own length, or the storm's end when that is later (it never leaves the
- * board empty before the strike), and never later than the storm's scheduled end beyond its own length.
+ * The 3-star field's longest run, a fallback ceiling only (自定，非原版): the field is taken off on the rules' end of the knock-up
+ * his storm gives (read from the knock-ups it took, placeholder-renderer.ts / viktor-storm.ts), or by the storm's strike
+ * (CUE_RULE_STOPS viktorSlamLanded), whichever comes first; this only bounds a field neither reaches.
  */
-export const viktorFieldEnd = (stormSeconds: number) => Math.max(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS, stormSeconds);
-/** The 3-star field runs at most to his 3-star storm's scheduled end (the strike ends it first: CUE_RULE_STOPS). */
-export const VIKTOR_FIELD_3STAR_SECONDS = VIKTOR_STORM_SECONDS[3] - VIKTOR_FIELD_DELAY;
+export const VIKTOR_FIELD_3STAR_SECONDS = 30;
+/** His storm field's board systems (1 and 2 stars, 3 stars): taken off on the storm's end (Batch2VfxBridge.endViktorField). */
+export const VIKTOR_FIELD_SYSTEMS = Object.freeze(['c4ef93f3', 'efdd9461'] as const);
 /** The rules' jab count of Violet's cast (src/simulation/cast-windup.ts VIOLET_JAB_TICKS.length), mirrored as CAST_WINDUP_TICKS
  * is (tests/vfx-ltk-violet-jab.test.ts checks it): her cast's first damage packets are its jabs, the next its uppercut. */
 export const VIOLET_JABS = 2;
@@ -339,6 +352,13 @@ export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const
 /** Zyra's vines on the targets they root (CUE_EXTRA_SKILLS zyra-vines): sizes fitted to a live-server 2-star cast, not original data. */
 export const ZYRA_VINE_SIZE = { vines: 0.2, roots: 0.6, spikes: 0.5 } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Nami (nami-bounce.ts, batch1-events.ts): one bounce of her wave, from the enemy it just hit (the play's first target) to
+  // the next, flying the rules' bounce, and its splash there when it lands, on the bounce's damage tick. Her own cast's wave
+  // and splash, from that enemy's chest.
+  'nami-bounce': [{ system: 'a64f66ee', action: 'passive', event: 'projectile', everyReceipt: true, fromPrimary: true, fromBone: chest, targetBone: chest,
+    delay: 0, duration: NAMI_WAVE.bounceTicks / 20, travelSeconds: NAMI_WAVE.bounceTicks / 20, playOut: PLAY_OUT_AT_DEADLINE },
+  { system: '95bbab3d', action: 'passive', event: 'hit', everyReceipt: true, delay: NAMI_WAVE.bounceTicks / 20, duration: 1.5 },
+  { system: '03b4d6ac', action: 'passive', event: 'hit', everyReceipt: true, delay: NAMI_WAVE.bounceTicks / 20, duration: 1.5 }],
   // Zoe's star (batch1-events.ts, the rules' 'zoe-star' launches, user 12-01: it bounces back and forth): each hop flies the
   // rules' flight, the first from her hand, each later one from the enemy the last hop struck to the next; its hit plays on
   // the enemy it lands on, on the rules' arrival tick. It flies on if she dies (the rules resolve it).
@@ -464,12 +484,13 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
     { system: '9d35c42d', action: 'passive', event: 'link', delay: 0, duration: 0.28, bone: chest, targetBone: chest },
     { system: '065c16b8', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest },
   ],
-  // Viktor (batch2-bridge.ts): his storm field, VIKTOR_FIELD_DELAY after his cast, on the board (the 3-star one its own).
-  'viktor-field': viktorSkills['viktor-slam'].filter(cue => cue.system === 'c4ef93f3').map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY })),
+  // Viktor (batch2-bridge.ts viktorField): his storm field on the board (the 3-star one its own). The renderer plays it
+  // VIKTOR_FIELD_DELAY after his cast, once it knows from his knock-ups when the storm ends, so the cue itself starts at once.
+  'viktor-field': viktorSkills['viktor-slam'].filter(cue => cue.system === 'c4ef93f3').map(cue => ({ ...cue, delay: 0 })),
   // The 3-star field's own layers live as long as his 3-star storm holds the enemies up, so it plays at its own length and is
-  // taken off when the storm ends (CUE_RULE_STOPS viktorSlamLanded), not cut like the shorter field.
+  // taken off when the storm ends (its knock-ups' end, or CUE_RULE_STOPS viktorSlamLanded), not cut like the shorter field.
   'viktor-field-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system === 'efdd9461')
-    .map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY, duration: VIKTOR_FIELD_3STAR_SECONDS, stopAfter: undefined })),
+    .map(cue => ({ ...cue, delay: 0, duration: VIKTOR_FIELD_3STAR_SECONDS, stopAfter: undefined })),
   // Violet: the pink hit on her target as each jab of her cast lands (batch2-bridge.ts, the rules' jab packets). Her cast's
   // export plays this hit only with the uppercut; the original's footage flashes it on each jab as well.
   'violet-jab': [{ system: '31193cf8', action: 'cast', event: 'hit', bone: chest, delay: 0, duration: 1.5 }],
@@ -1092,10 +1113,13 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '952026ec', action: 'attack', event: 'projectile', bone: 'L_Buffbone_Glb_Hand_Loc', delay: 0.2833333333333333, duration: 1.5, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.5833333333333333, duration: 1.5 },
     { system: 'e4b6f1a3', action: 'cast', event: 'cast-start', delay: 0, duration: 0.8, bone: 'Weapon' },
-    // At its end it plays out (PLAY_OUT_AT_DEADLINE) instead of being cut while still thick (11-19 evidence).
-    { system: 'a64f66ee', action: 'cast', event: 'projectile', delay: 0.3, duration: 1, bone: 'L_Buffbone_Glb_Hand_Loc', travelSeconds: 1, playOut: PLAY_OUT_AT_DEADLINE },
-    { system: '95bbab3d', action: 'cast', event: 'hit', delay: 0.8, duration: 1.5 },
-    { system: '03b4d6ac', action: 'cast', event: 'hit', delay: 0.8, duration: 1.5 },
+    // At its end it plays out (PLAY_OUT_AT_DEADLINE) instead of being cut while still thick (11-19 evidence). It leaves and
+    // lands on the rules' ticks (nami-bounce.ts); its splash is on her target only, each bounce after it lands on its own
+    // ('nami-bounce').
+    { system: 'a64f66ee', action: 'cast', event: 'projectile', delay: NAMI_WAVE.releaseTicks / 20, duration: (NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks) / 20,
+      bone: 'L_Buffbone_Glb_Hand_Loc', travelSeconds: (NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks) / 20, playOut: PLAY_OUT_AT_DEADLINE },
+    { system: '95bbab3d', action: 'cast', event: 'hit', delay: NAMI_WAVE.firstHitTicks / 20, duration: 1.5, primary: true },
+    { system: '03b4d6ac', action: 'cast', event: 'hit', delay: NAMI_WAVE.firstHitTicks / 20, duration: 1.5, primary: true },
   ],
   // The asset root's exported list is S13_TIMELINES.vi as of 10-27 plus its attack hit (copied unchanged from the
   // export); this replaces it so the landing play-out (s13-timelines.ts) reaches the live board without an asset rebuild.
@@ -1143,11 +1167,13 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
       // A rocket that has left lands even if he dies (the rules' skill shot): it flies on; one not launched yet goes with him.
       flightOutlivesSource: true,
       brightness: HEIMER_ROCKETS.rocketBrightness,
-      perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks, fan: { side: 0.9, lift: 0.6 },
-        shown: HEIMER_ROCKETS.shown, tickCap: HEIMER_ROCKETS.tickCap } },
+      perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks, fan: HEIMER_ROCKET_FAN,
+        tickCap: HEIMER_ROCKETS.tickCap } },
+    // Its hits only give way (TimelineCue.giveWay, Fable 12-08): short of room a later hit of the volley does not start, and
+    // any newcomer short of room ends running ones, so drawing every rocket never takes another unit's attack missile.
     { system: '07c9833a', action: 'cast', event: 'hit', delay: (HEIMER_ROCKETS.launchTicks + HEIMER_ROCKETS.flightTicks) * 0.05, duration: 1,
-      rank: 'decorative', perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks,
-        shown: HEIMER_ROCKETS.shown, tickCap: HEIMER_ROCKETS.hitTickCap }, mergeTicks: HEIMER_ROCKETS.hitMergeTicks },
+      rank: 'decorative', giveWay: true, perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks,
+        tickCap: HEIMER_ROCKETS.hitTickCap }, mergeTicks: HEIMER_ROCKETS.hitMergeTicks },
   ],
   // Exported to the asset index; repeated here so the R heal plays its own life (up to the index cap) and ends
   // with the heal (CUE_END_STOPS).
@@ -1514,6 +1540,25 @@ export const EMITTER_BLEND: Readonly<Record<string, Readonly<Record<string, Blen
  */
 export const EMITTERS_HELD_ON: Readonly<Record<string, readonly string[]>> = {
   '4caada37': ['Avatar2'],
+  // Viktor's storm field: its star background keeps twinkling until the field's run stops at the storm's end (its other
+  // steady layers: EMITTER_AGES_HELD). Self-chosen (自定，非原版).
+  c4ef93f3: ['STARS_BACKGROUND_1'],
+  efdd9461: ['STARS_BACKGROUND_1'],
+};
+
+/**
+ * Emitters whose particles stop ageing at the given seconds until their run stops (EmitterModel.holdAgeAt), then age on and fade
+ * as authored: a steady layer held at its full strength for as long as a rule state lasts, its opening untouched. Self-chosen
+ * display values (自定，非原版).
+ * Viktor's storm field (both systems): its board darkening, mask and cloud layers, held from 1 s of age (by then fully in)
+ * until the field's run stops at the storm's end; its burst layers play as authored.
+ */
+const VIKTOR_FIELD_HELD = Object.fromEntries(['MAP_DISC_HIGH_WRITE', 'Temp_Mesh4', 'STENCIL_MASK_WRITE3', 'STENCIL_MASK_WRITE4', 'STENCIL_MASK_WRITE5',
+  'STENCIL_MASK_WRITE6', 'STENCIL_MASK_WRITE7', 'STENCIL_MASK_WRITE8', 'moyun4', 'moyun5', 'moyun8', 'moyun10', 'moyun11', 'Add_CenterGlow', 'fireWave1']
+  .map(name => [name, 1]));
+export const EMITTER_AGES_HELD: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  c4ef93f3: VIKTOR_FIELD_HELD,
+  efdd9461: VIKTOR_FIELD_HELD,
 };
 
 /** Systems a unit's timed form (timed-form-events.ts) ends when it turns off: the form's look ends with it. */

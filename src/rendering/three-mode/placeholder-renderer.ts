@@ -72,13 +72,14 @@ import { OverheadFollow, castMovesBars, missingCastTravelClips, overheadHeights 
 import { CAST_AIMED_UNITS, HeadingTurn, desiredHeading, headingToward, restHeading } from './unit-facing';
 import { CastLunge, CastRetreat, castLungeFor, castRetreatFor, retreatOffset, SETT_YANK, SettYank, yankOffsets } from './cast-lunge';
 import { CARRY_HOLDS, CarryMotion, CONTROL_3D, hitFlashSpot, HolderPose, carryRise, heldBarLift, ControlMotion, DISPLACEMENT_HOP, GRAB_3D, DISPLACEMENT_REASONS, createHitFlash, createStunHalo, displacementHop, type CarryOffset, type HitFlash, type StunHalo } from './unit-control';
+import { ViktorStorms } from './viktor-storm';
 import { WINDUP_SECONDS, tracerDelay, castEffectTuning, createSkillFeel, effectCorrection, impactDelay, impactFeel, simplifyCast, skillColor, skillFeelFor, skillFxOff, attachedOff } from './skill-feel';
 import { createEffectLibrary } from './effect-library';
 import { createVfxLibrary } from './vfx-ltk/loader';
 import { BEAM_FLIGHT_SECONDS, MIN_FLIGHT_SECONDS, createLtkRuntime, type AttackLanding } from './vfx-ltk/runtime';
 import { attackEventLanding, attackKey, attackLandings, attackLaunchOf, attackPlayOptions, pacedAttackRelease, windupLanding } from './vfx-ltk/attack-landing';
 import { VANDER_STRIKE_BONE, VANDER_STRIKE_BRANCH, VanderStrikes, vanderCastMetadata, vanderStrikeWait } from './vander-brace';
-import { CAST_FINISH, CAST_PROTECT_SECONDS, CAST_STRIKE, CRIT_SKILL_HIT, EMPOWERED_ATTACK_SWING, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, EKKO_STRIKE_SECONDS, SETT_SLAM_SECONDS, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
+import { VIKTOR_FIELD_DELAY, CAST_FINISH, CAST_PROTECT_SECONDS, CAST_STRIKE, CRIT_SKILL_HIT, EMPOWERED_ATTACK_SWING, CUE_END_STOPS, CUE_RULE_STOPS, DRAVEN_AXE, EKKO_STRIKE_SECONDS, SETT_SLAM_SECONDS, LEBLANC_CHAIN_FROM_PRIMARY, RUMBLE_MISSILE, SHIELD_END_FADE_SECONDS, STUN_END_FADE_SECONDS, TIMED_FORM_STOPS } from './vfx-ltk/cue-overrides';
 import { ATTACK_HOLD_UNITS } from '../../rendering3d/attack-hold';
 import { createAnvilIdleLoop } from './anvil-idle-vfx';
 import { createBatch2VfxBridge } from './vfx-ltk/batch2-bridge';
@@ -914,6 +915,8 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   if (ltk) batch3 = createBatch3Vfx(ltk, scene, id => pieces.get(id), { load: loadModel ?? undefined, reduced: reducedMotion });
   // Powder's monkey on the board between her letting it go and its explosion (powder-monkey.ts); when each piece last cast.
   const monkeys = createPowderMonkeys(scene, loadLit), castAt = new Map<string, number>();
+  // Viktor's storms from his cast until their field goes up (viktor-storm.ts).
+  const viktorStorms = new ViktorStorms();
   // Tristana's stacks as the rules report them (growth events): her skill's cannonball grows with them (tristana-stacks.ts).
   const tristana = createTristanaStacks();
   // Her ricochet is her skill's cannonball again: it and its blast grow with her stacks too.
@@ -1480,7 +1483,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const shakeOffset = new Vector3();
   const clearEffects = (preserveSave = false) => {
     holds.clear(); for (const view of pieces.values()) view.overhead.flashMana(false);
-    generation++; queued.length = 0; batch3?.clear(); monkeys.clear(); tristana.clear(); afterimages.clear(); castAt.clear(); vanderStrikes.clear(); ltk?.clear(preserveSave); anvilIdle?.reset(); ltkEvents.clear(); statusPoses.clear(); sustainStops.clear(); controlEndStops.clear(); timedForms.clear(); batch2Vfx.clear(); jayceCrystals.clear();
+    generation++; queued.length = 0; batch3?.clear(); monkeys.clear(); tristana.clear(); afterimages.clear(); castAt.clear(); viktorStorms.clear(); vanderStrikes.clear(); ltk?.clear(preserveSave); anvilIdle?.reset(); ltkEvents.clear(); statusPoses.clear(); sustainStops.clear(); controlEndStops.clear(); timedForms.clear(); batch2Vfx.clear(); jayceCrystals.clear();
     for (const effect of live) effect.fx.dispose();
     live.clear();
     for (const item of referenceEffects) item.fx.dispose();
@@ -1752,6 +1755,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
       syncStars(view, piece);
       view.overhead.set(piece.team, piece.alive ? piece.meters : undefined, piece.items, piece.alive && piece.enforcerWanted, piece.alive && piece.itemsConfiscated, piece.anomalies, piece.nonCombat);
       setControl(view, frame.fighting && piece.alive ? piece.control : null, frame.fighting && piece.alive ? piece.controlSeconds : undefined);
+      viktorStorms.seen(piece.id, view.control, clock);
       // Dying: keep the piece up until its death action has played (the death event normally starts it already).
       if (piece.alive) {
         // Revived or a new combat: never stay locked in a death pose that had not finished.
@@ -2082,6 +2086,18 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         if (current && caster && CARRY_HOLDS[caster.definitionId]?.pose) caster.holdPose.cast(clock);
         // Vi holds her target up until her slam (rules: VI_SLAM_TICKS = GRAB_3D.viSlamTicks), where its damage and stun land.
         if (current && pieces.get(event.sourceId)?.definitionId === 'vi') { const held = pieces.get(event.targetIds[0]); if (held?.alive) held.control.grab(GRAB_3D.viSlamTicks / 20); }
+        // Viktor's storm (viktor-storm.ts): its knock-ups fly lower, and its field goes up VIKTOR_FIELD_DELAY after the cast, held to
+        // the latest end the rules give those knock-ups (its own length when none was read); the 3-star field comes off then.
+        if (current && caster?.definitionId === 'viktor') {
+          const stormer = event.sourceId, owner = generation;
+          viktorStorms.cast(stormer, caster.starLevel, event.targetIds, clock);
+          queued.push({ at: clock + VIKTOR_FIELD_DELAY, generation: owner, run: () => {
+            const storm = viktorStorms.take(stormer, clock);
+            if (!storm) return;
+            batch2Vfx.viktorField(stormer, storm.star, storm.endsIn);
+            if (storm.star >= 3 && storm.endsIn !== undefined) queued.push({ at: clock + storm.endsIn, generation: owner, run: () => batch2Vfx.endViktorField(stormer) });
+          } });
+        }
         // Jayce's cast works through his Hextech Forge (it shields or speeds the allies nearest it): the forge plays its
         // own cast clip. A dead one ignores it; the revive that follows in the same cast plays its spawn instead.
         const forgeId = `${event.sourceId}:g23-forge`, forge = pieces.get(forgeId);

@@ -113,6 +113,8 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
   const strikes = new Map<string, { tick: number; struck: Set<string> }>();
   /** Smeech since his last cast: stabs drawn (his swing turns with each) and the enemy his last stab hit (a new one is a leap). */
   const smeech = new Map<string, { stabs: number; target: string | undefined }>();
+  /** Nami's wave in flight, by caster and action: the enemy its last bounce left for. */
+  const namiWaves = new Map<string, string>();
   /** Mordekaisers whose cast's empowered time is running (from the cast to the rules' mordekaiser-empower end). */
   const empoweredMorde = new Set<string>();
   /** LeBlanc: her empowered attacks left since her last cast (LEBLANC_EMPOWERED_ATTACKS from each cast). */
@@ -126,7 +128,7 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
     return state;
   };
   return {
-    clear() { units.clear(); shots.clear(); nunu.clear(); mundo.clear(); grabs.clear(); strikes.clear(); smeech.clear(); empoweredMorde.clear(); leblancAttacks.clear(); zoeStars.clear(); lastSeq = -1; },
+    clear() { units.clear(); shots.clear(); nunu.clear(); mundo.clear(); grabs.clear(); strikes.clear(); smeech.clear(); namiWaves.clear(); empoweredMorde.clear(); leblancAttacks.clear(); zoeStars.clear(); lastSeq = -1; },
     batch(events: readonly DisplayCombatEvent[]): Batch1EventPlan[] {
       const packets = new Map<string, string[]>(), attacks = new Set<string>(), bounces = new Map<string, string[]>();
       const key = (tick: number, id: string, type: string) => JSON.stringify([tick, id, type]);
@@ -227,6 +229,14 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
           if (seen.target !== event.targetId) plan.extra.push({ champion: 'smeech', sourceId: event.sourceId, targets: [event.targetId], action: 'passive', skill: 'smeech-leap' });
           plan.extra.push({ champion: 'smeech', sourceId: event.sourceId, targets: [event.targetId], action: 'passive', skill: 'smeech-stab' });
           smeech.set(event.sourceId, { stabs: seen.stabs + 1, target: event.targetId });
+        }
+        // Nami: her wave's first leg is her cast's own (its cues on the rules' ticks, nami-bounce.ts); each bounce after it
+        // leaves on the rules' launch from the enemy the last leg went to, flies their flight and splashes there.
+        if (event.type === 'abilityProjectileLaunched' && (event.skill as string) === 'nami-wave' && definition(event.sourceId) === 'nami') {
+          const key = `${event.sourceId}:${event.actionSeq}`, from = namiWaves.get(key);
+          if (event.ordinal > 0 && from) plan.extra.push({ champion: 'nami', sourceId: event.sourceId, targets: [from, event.targetId], action: 'passive', skill: 'nami-bounce',
+            snapshotTargets: true, flightSeconds: Math.max(0, event.arrivalTick - event.tick) * 0.05 });
+          if (event.ordinal + 1 >= event.count) namiWaves.delete(key); else namiWaves.set(key, event.targetId);
         }
         // Tristana: her ricochet's cannonball from the enemy it killed (the launch event's fromId) to the next, on the rules'
         // display launch (they settle it on the kill's tick): a quick shot and its blast, timed by its cues.
