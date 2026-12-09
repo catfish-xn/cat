@@ -99,7 +99,9 @@ it('Menaces minions expiring against Loot Explosion, Golden Find and Forbidden M
       // Where the minions expired, against whom (round, seat, augment, minion deaths).
       // #791 scene (seed 10): was ['18 s6 loot-explosion 3', '18 s6 forbidden-magic 3', '25 s7 loot-explosion 3', '25 s7 a-golden-find 3'] on seed 23.
       // Card-rules scene (seed 3): was ['18 s2 loot-explosion 3', '23 s5 forbidden-magic 3', '23 s5 a-golden-find 3'] on seed 10.
-      expect(hits).toEqual(['18 s6 loot-explosion 3', '18 s6 forbidden-magic 3', '26 s6 loot-explosion 3', '26 s6 forbidden-magic 3', '26 s6 a-golden-find 3']);
+      // Sett's either-side grab (12-09), same seed, all three readers still reached: was ['18 s6 loot-explosion 3', '18 s6 forbidden-magic 3',
+      // '26 s6 loot-explosion 3', '26 s6 forbidden-magic 3', '26 s6 a-golden-find 3'].
+      expect(hits).toEqual(['25 s6 loot-explosion 3', '25 s6 forbidden-magic 3', '25 s6 a-golden-find 3']);
       for (const seat of room.state.seats) if (seat.alive) {
         const restored = restoreSharedOrbSnapshot(room.state.pool, JSON.stringify(seat.match), room.augmentHistoryAuthority(seat.seatId));
         expect(restored).toEqual(seat.match);

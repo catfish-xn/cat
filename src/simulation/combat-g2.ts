@@ -266,6 +266,7 @@ export function executeG2Task(ctx: AbilityContext, unit: S13Unit, t: CombatTask)
     else if (name === 'nami') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her wave on its n-th enemy
     else if (name === 'zoe') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her star's n-th hit
     else if (name === 'akali') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source); // her dash-back strike
+    else if (name === 'sett') hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', true, t.source); // his slam on its n-th grabbed enemy
     else if (name === 'ekko') { // his afterimages' strike on its n-th target, and the shred with it
       hit(ctx, unit, target, t.amount, t.actionSeq, t.ordinal, 'magic', false, t.source);
       const e = stat(modifier('magicResist', -variable(unit, 'ShredAmount')));

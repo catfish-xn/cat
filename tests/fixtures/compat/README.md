@@ -196,3 +196,7 @@ skipped as above; the export equals the old file with that one substitution. SHA
 2026-12-08 Jayce crystals past the third together: identity-only refresh, `contentDigest` (×2) `cfffc77d` → `aec833e6` (`S13_COMBAT_RULES.jayceCrystals`);
 `m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
 skipped as above; the export equals the old file with that one substitution. SHA-256: `d792997551d61b84b38a6d26fec1a3dda8326e7b0e62febcd57ef9ea23df5e5d`.
+
+2026-12-09 Sett either side: identity-only refresh, `contentDigest` (×2) `aec833e6` → `02645892` (`S13_COMBAT_RULES.settEitherSide`);
+`m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
+skipped as above; the export equals the old file with that one substitution. SHA-256: `30408065a3fa96ab7174a81dc8d8d3b5997eabd586462eeb53ab6b29cae09808`.
