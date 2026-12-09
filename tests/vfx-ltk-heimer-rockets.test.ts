@@ -81,6 +81,25 @@ describe('Heimerdinger rockets (perStrike)', () => {
     expect(at(0, n, 1).map(v => Math.round(v * 1e9) / 1e9)).toEqual([0, 0, 1]);
   });
 
+  it('each rocket of a cast first heads back past him and swings well out to the side before it curves in (the fan, 12-01)', () => {
+    const targets = 'abcdefgh'.split('');
+    const rockets = mapSkillTimeline(cast, 'heimer', targets).spawns.filter(s => s.system === 'c8d6ee2e');
+    // Hermite flight in shares of the caster-target distance (engine fixedTimeSpline), from the curve the cast's rockets carry.
+    const at = (curve: { control1: readonly number[]; control2: readonly number[] }, t: number) => { const t2 = t * t, t3 = t2 * t;
+      const w = [t3 - 2 * t2 + t, 3 * t2 - 2 * t3, t3 - t2]; return [0, 1, 2].map(i => w[0]! * curve.control1[i]! + w[1]! * (i === 2 ? 1 : 0) + w[2]! * curve.control2[i]!); };
+    expect(rockets).toHaveLength(8);
+    for (const rocket of rockets) {
+      const curve = rocket.curve!;
+      expect(curve).toBeDefined();
+      expect(at(curve, 0.05)[2]).toBeLessThan(0); // first back, past him
+      expect(at(curve, 1).map(v => Math.round(v * 1e9) / 1e9)).toEqual([0, 0, 1]); // and onto its target
+    }
+    // The outermost rockets swing out about a third of the distance to the side a third of the way in (the earlier, narrower
+    // fan reached about an eighth).
+    const side = Math.max(...rockets.map(r => Math.abs(at(r.curve!, 1 / 3)[0]!)));
+    expect(side).toBeGreaterThan(0.3);
+  });
+
   it('leaves out strike entries that name the caster and keeps other cues per distinct target', () => {
     const { spawns } = mapSkillTimeline(cast, 'heimer', ['heimer', 'a', 'a']);
     expect(spawns.filter(s => s.system === 'c8d6ee2e').map(s => s.targetId)).toEqual(['a', 'a']);

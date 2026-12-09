@@ -12,7 +12,10 @@ vi.mock('../src/rendering/three-mode/vfx-ltk/particles', async importOriginal =>
 import { createVfxLibrary } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { createLtkRuntime, LTK_RUN_STATS, LTK_WARMING, MAX_LTK_SYSTEMS } from '../src/rendering/three-mode/vfx-ltk/runtime';
 import { CUE_OVERRIDES, RESERVE_MARGIN } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
-import { constant, num, syntheticSystem } from './vfx-ltk-synthetic';
+import { constant, num, struct, syntheticSystem, vec } from './vfx-ltk-synthetic';
+
+/** The synthetic rocket's particles per unit of flight, and how far its target stands (several times the measured flight). */
+const K = 0.2, FAR = 2400;
 
 const ROCKET = 'c8d6ee2e', HIT = '07c9833a';
 const heimerCast = CUE_OVERRIDES.heimerdinger!.filter(cue => (cue.action ?? 'cast') === 'cast' && cue.system !== 'c44d51d0');
@@ -60,10 +63,11 @@ describe('Heimerdinger\'s rocket hits and another unit\'s attack missile on a fu
       const cue = { ...heimerCast.find(c => c.system === ROCKET)!, system, perStrike: undefined };
       const library = createVfxLibrary('/root/', { readJson: async url => url.endsWith('index.json')
         ? { version: 1, systems: { [system]: 'systems/s.json' }, assets: { 'synthetic.tex': 'a.png' }, skills: { heimer: [cue] } }
-        : syntheticSystem({ rate: constant(num(100)), lifetime: num(2), particleLifetime: constant(num(1)) }),
+        // Emits by the distance it flies, so a flight longer than the warm-up's measured one holds more at once than measured.
+        : syntheticSystem({ rateByVelocityFunction: struct('ValueVector2', { constantValue: vec(K, 0), dynamics: { type: 'null' } }), lifetime: num(2), particleLifetime: constant(num(1)) }),
         readTexture: async () => new Texture() });
       const budget = { live: 0, max: 100000 }, scene = new Scene(), unit = () => ({ root: new Group(), body: null, alive: true, disposed: false });
-      const units = new Map([['h', unit()], ['t', unit()]]); units.get('t')!.root.position.set(0, 0, 400);
+      const units = new Map([['h', unit()], ['t', unit()]]); units.get('t')!.root.position.set(0, 0, FAR);
       const runtime = createLtkRuntime(library, scene, id => units.get(id) as never, { budget });
       await runtime.warm('heimer');
       for (let i = 0; i < 100 && LTK_WARMING.pending > 0; i++) await new Promise(r => setTimeout(r, 20));
@@ -78,6 +82,8 @@ describe('Heimerdinger\'s rocket hits and another unit\'s attack missile on a fu
     };
     const rocket = await reserve(ROCKET), plain = await reserve('other');
     expect(plain.first).toBeGreaterThan(0);
+    // The flight played is longer than the measured one: what a finished run held raised the reserve (as in a real combat).
+    expect(plain.again).toBeGreaterThan(plain.first * 1.5);
     for (const when of ['first', 'again'] as const) {
       expect(rocket[when], when).toBeLessThan(plain[when]);
       expect(rocket[when] / plain[when], when).toBeCloseTo(RESERVE_MARGIN[ROCKET]! / 1.25, 1);
