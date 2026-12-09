@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import { createBatch1VfxEvents } from '../src/rendering/three-mode/vfx-ltk/batch1-events';
-import { CUE_OVERRIDES, CAST_WINDUP_TICKS as CAST_WINDUP_3D } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
-import { AKALI_DASH_HIT_TICKS, CAST_WINDUP_TICKS } from '../src/simulation/cast-windup';
+import { CUE_OVERRIDES, CAST_WINDUP_TICKS as CAST_WINDUP_3D, MORDEKAISER_CLAW_TICKS as MORDEKAISER_CLAW_3D } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
+import { AKALI_DASH_HIT_TICKS, CAST_WINDUP_TICKS, MORDEKAISER_CLAW_TICKS } from '../src/simulation/cast-windup';
 import { realUnits, runRealCombat } from '../dev/castcmp/real-combat';
 import { AKALI_DASH_HIT_TICKS as AKALI_DASH_3D } from '../src/rendering/three-mode/cast-lunge';
 
@@ -15,6 +15,7 @@ const skillsOf = (events: DisplayCombatEvent[]) => createBatch1VfxEvents(id => d
 describe('wind-up hits follow the damage', () => {
   it('the 3D mirror of the rules\' wind-ups is equal to them', () => {
     expect(CAST_WINDUP_3D).toEqual(CAST_WINDUP_TICKS);
+    expect(MORDEKAISER_CLAW_3D).toEqual(MORDEKAISER_CLAW_TICKS);
     expect(AKALI_DASH_3D).toBe(AKALI_DASH_HIT_TICKS);
   });
   it('Zyra: one landing per tick, her primary first', () => {

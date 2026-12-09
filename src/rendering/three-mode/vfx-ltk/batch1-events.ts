@@ -5,11 +5,12 @@ import type { TimelineAction, TimelineVariant } from './timeline';
 export const SOFT_STOP_SECONDS = 0.6;
 
 /** Play one extra visual; a `once` visual is skipped while its source already runs that action at full strength. */
-export function playBatch1Visual(ltk: { play(champion: string, sourceId: string, targets: readonly string[], action: TimelineAction, options?: TimelineVariant | { variant?: TimelineVariant; skill?: string; snapshotTargets?: boolean; flightSeconds?: number; delay?: number }): boolean; playing(sourceId: string, action: TimelineAction): boolean }, fx: Batch1Visual): boolean {
+export function playBatch1Visual(ltk: { play(champion: string, sourceId: string, targets: readonly string[], action: TimelineAction, options?: TimelineVariant | { variant?: TimelineVariant; skill?: string; snapshotTargets?: boolean; flightSeconds?: number; delay?: number; projectileScale?: number }): boolean; playing(sourceId: string, action: TimelineAction): boolean }, fx: Batch1Visual): boolean {
   if (fx.once && ltk.playing(fx.sourceId, fx.action)) return false;
   return ltk.play(fx.champion, fx.sourceId, fx.targets, fx.action,
-    fx.skill || fx.snapshotTargets || fx.flightSeconds !== undefined || fx.delay !== undefined ? { variant: fx.variant, skill: fx.skill, snapshotTargets: fx.snapshotTargets,
-      ...(fx.flightSeconds !== undefined ? { flightSeconds: fx.flightSeconds } : {}), ...(fx.delay !== undefined && fx.delay > 0 ? { delay: fx.delay } : {}) } : fx.variant);
+    fx.skill || fx.snapshotTargets || fx.flightSeconds !== undefined || fx.delay !== undefined || fx.projectileScale !== undefined ? { variant: fx.variant, skill: fx.skill, snapshotTargets: fx.snapshotTargets,
+      ...(fx.flightSeconds !== undefined ? { flightSeconds: fx.flightSeconds } : {}), ...(fx.delay !== undefined && fx.delay > 0 ? { delay: fx.delay } : {}),
+      ...(fx.projectileScale !== undefined ? { projectileScale: fx.projectileScale } : {}) } : fx.variant);
 }
 
 export interface Batch1Visual {
@@ -22,6 +23,8 @@ export interface Batch1Visual {
   snapshotTargets?: boolean;
   /** A projectile cue flies this long (LtkPlayOptions.flightSeconds): the rules' own flight, from their launch. */
   flightSeconds?: number;
+  /** Its projectile and hit cues drawn this many times their size (LtkPlayOptions.projectileScale). */
+  projectileScale?: number;
   /** Seconds after now it plays (LtkPlayOptions.delay): a landing the rules put at a later tick. */
   delay?: number;
 }
@@ -225,6 +228,12 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
           plan.extra.push({ champion: 'smeech', sourceId: event.sourceId, targets: [event.targetId], action: 'passive', skill: 'smeech-stab' });
           smeech.set(event.sourceId, { stabs: seen.stabs + 1, target: event.targetId });
         }
+        // Tristana: her ricochet's cannonball from the enemy it killed (the launch event's fromId) to the next, on the rules'
+        // display launch (they settle it on the kill's tick): a quick shot and its blast, timed by its cues.
+        if (event.type === 'abilityProjectileLaunched' && (event.skill as string) === 'tristana-ricochet' && definition(event.sourceId) === 'tristana') {
+          const from = (event as { fromId?: string }).fromId;
+          if (from) plan.extra.push({ champion: 'tristana', sourceId: event.sourceId, targets: [from, event.targetId], action: 'passive', skill: 'tristana-ricochet', snapshotTargets: true });
+        }
         // Maddie: each shot leaves on the rules' launch and flies their flight to the enemy it will hit; its hit plays with its
         // damage, which the rules settle when it lands.
         if (event.type === 'abilityProjectileLaunched' && event.skill === 'maddie-shot' && definition(event.sourceId) === 'maddie')
@@ -347,11 +356,12 @@ export function createBatch1VfxEvents(definition: (id: string) => string | undef
         // Sett: a cast that grabbed one enemy plays his one-target slam ('single'); two enemies keep the plain cast.
         if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'sett' && event.targetIds.length === 1)
           plan.variant = 'single';
-        // Mordekaiser: his attacks while his cast's empowered time runs are his empowered ones (the mace glow, CUE_OVERRIDES).
+        // Mordekaiser: his attacks while his cast's empowered time runs are his empowered ones (the mace glow, CUE_OVERRIDES),
+        // from their wind-up (its swing's glow) to their launch (its hit).
         if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'mordekaiser') empoweredMorde.add(event.sourceId);
         if (event.type === 'abilityEffectEnded' && event.effect === 'mordekaiser-empower') empoweredMorde.delete(event.unitId);
         if (event.type === 'death') empoweredMorde.delete(event.unitId);
-        if (event.type === 'attack' && empoweredMorde.has(event.attackerId)) plan.variant = 'empowered';
+        if ((event.type === 'attack' || event.type === 'attackWindup') && empoweredMorde.has(event.attackerId)) plan.variant = 'empowered';
         // LeBlanc: her cast empowers her next LEBLANC_EMPOWERED_ATTACKS attacks (the rules count them from each cast, whether
         // or not they land), so those attacks play her empowered missile; a new cast starts the count again.
         if (event.type === 'cast' && event.completed !== false && definition(event.sourceId) === 'leblanc') leblancAttacks.set(event.sourceId, LEBLANC_EMPOWERED_ATTACKS);

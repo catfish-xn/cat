@@ -291,8 +291,36 @@ export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; reado
 export const CAST_FINISH: Readonly<Record<string, { readonly after: string; readonly strike: string; readonly settle?: string; readonly waitSeconds: number }>> = Object.freeze({
   irelia: { after: 'tft13_irelia_spell', strike: 'tft13_irelia_spellaction_attack', settle: 'tft13_irelia_spellaction_toidle', waitSeconds: IRELIA_STANCE_FALLBACK_SECONDS },
 });
+/**
+ * The rules' MORDEKAISER_CLAW_TICKS (src/simulation/cast-windup.ts), mirrored as CAST_WINDUP_TICKS is (tests/vfx-ltk-windup-hits
+ * checks the two stay equal): his claw appears `appear` ticks after his cast and comes down on `land`.
+ */
+export const MORDEKAISER_CLAW_TICKS = Object.freeze({ 1: { appear: 2, land: 26 }, 2: { appear: 4, land: 27 }, 3: { appear: 4, land: 27 } } as const);
+/**
+ * Seconds of a cast that hold off the unit's next swing (rendering3d ActionPlayback.protectSeconds), by model id and star:
+ * Mordekaiser's cast clip runs past the tick his claw comes down, and the rules let him attack soon after; his first
+ * empowered slams fell inside his cast and never showed (12-02 recording). His cast owns the screen until the claw lands.
+ */
+export const CAST_PROTECT_SECONDS: Readonly<Record<string, (star: number) => number>> = Object.freeze({
+  mordekaiser: (star: number) => MORDEKAISER_CLAW_TICKS[(Math.min(3, Math.max(1, Math.round(star))) as 1 | 2 | 3)].land / 20,
+});
+/**
+ * Attacks played with their own clip while empowered (rendering3d AttackSwing), by model id: the clip and the bone whose
+ * downstroke is the hit (user 12-01: after his pull Mordekaiser's attacks slam the mace down instead of swinging it
+ * sideways). The downstroke lands on the rules' hit: the launch of the rules' wind-up (placeholder-renderer.ts), so no beat
+ * is kept here. A model without the clip plays its usual attack.
+ */
+export const EMPOWERED_ATTACK_SWING: Readonly<Record<string, { readonly clip: string; readonly bone: string }>> = Object.freeze({
+  mordekaiser: { clip: 'empowered_attack_new', bone: 'Buffbone_Glb_Mace_Loc' },
+});
 /** Tristana's shell flight in seconds (fitted, not original data). */
 const TRISTANA_SHELL_TRAVEL = 0.4;
+/**
+ * Seconds her ricochet's cannonball flies from the enemy it killed to the next: our own choice (自定，非原版). The rules settle
+ * the ricochet on the kill's tick and time no flight, so it is drawn as a quick short shot, its blast close enough after the
+ * damage number to read as one moment (the number still shows a little before the shell lands).
+ */
+export const TRISTANA_RICOCHET_FLIGHT = 0.15;
 /**
  * Display branches the export never had, by `<champion>-<branch>` key, played through LtkPlayOptions.skill. Each is added
  * to a loaded index that has the champion's own list and every system the branch names (withCueOverrides).
@@ -385,6 +413,14 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // Trundle's bite and Zyra's vines (batch1-events.ts): their hits play when the damage lands, CAST_WINDUP_TICKS after the cast,
   // on every enemy hit that tick (Zyra's first is her primary target). Cues as in their cast lists before.
   'trundle-bite': [{ system: '8bb9f6ab', action: 'passive', event: 'hit', delay: 0, duration: 1 }],
+  // Tristana (batch1-events.ts): her ricochet, her skill's cannonball again from the enemy it killed to the next, a quick shot
+  // (TRISTANA_RICOCHET_FLIGHT), and its blast there as it lands. Her level-up pulse is not played: in the 12-02 Windows render it showed as a faint
+  // patch at her feet that flashed three more times on its own, more like a looping status effect than a stack-up (its use
+  // in the original is not known).
+  'tristana-ricochet': [{ system: '98c2c347', action: 'passive', event: 'projectile', everyReceipt: true, fromPrimary: true, targetBone: chest,
+    delay: 0, duration: TRISTANA_RICOCHET_FLIGHT + 0.2, travelSeconds: TRISTANA_RICOCHET_FLIGHT },
+  { system: '5930ca7b', action: 'passive', event: 'hit', everyReceipt: true, bone: chest, delay: TRISTANA_RICOCHET_FLIGHT, duration: 0.8 },
+  { system: 'fb4ea008', action: 'passive', event: 'hit', everyReceipt: true, bone: ground, delay: TRISTANA_RICOCHET_FLIGHT, duration: 0.7 }],
   // Sizes fitted to a live-server 2-star cast (量自正式服画面，非原版数据; 12-01 same-star compare): there the root mass on the
   // rooted target is about 1.1 cells wide and the spikes about 0.6 cells high, where ours drew about 3 and 1.2.
   'zyra-vines': [
@@ -714,11 +750,11 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '04ae533c', action: 'attack', variant: 'empowered', event: 'cast-start', delay: 0, duration: 0.7, bone: 'Buffbone_Glb_Mace_Loc', rank: 'decorative' },
     // An empowered attack plays only the empowered cues (a play selects by variant), so it carries its own copy of the attack
     // hit: without it his empowered attacks would show no hit at all. One hit per attack, not two.
-    { system: '0f2af66b', action: 'attack', variant: 'empowered', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.6, duration: 1.5 },
+    { system: '0f2af66b', action: 'attack', variant: 'empowered', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0, duration: 1.5 },
     // His slam's red ground burst: once on each empowered attack's hit, on the ground at its main target, for the asset's own
     // time (ownLife); nothing held between hits (Fable 11-20, from the original's slams). The enemies the slam splashes get no
     // burst of their own. Its dark ground glow stays held off (DISABLED_EMITTERS).
-    { system: '938c104f', action: 'attack', variant: 'empowered', event: 'hit', bone: 'BUFFBONE_GLB_GROUND_LOC', delay: 0.6, duration: 1.5, ownLife: true, primary: true },
+    { system: '938c104f', action: 'attack', variant: 'empowered', event: 'hit', bone: 'BUFFBONE_GLB_GROUND_LOC', delay: 0, duration: 1.5, ownLife: true, primary: true },
   ],
   // The index list without Q_tar: her hit plays at her kick's damage event instead, by damage type (CUE_EXTRA_SKILLS camille-q-*).
   camille: [
