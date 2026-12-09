@@ -16,7 +16,9 @@ const clock=new ManualClock();
 // slot rerolls; seed 1 is the first room seed from 0 that does (s6, unrerolled).
 // Ranged attack wind-up (#791, scene change): seed 1 no longer offers it to any seat at 4-2 within the slot rerolls; seed 3 is
 // the first room seed from 0 that does (s4).
-const room=new Room(SEATS.map(s=>({...s,kind:'human' as const})),{...ROOM_TIMING_DEFAULTS,...TIMINGS,roomId:'h8-test-room',seed:3,clock,resolver:new TwoSidedBattleResolver(),carousel:CAROUSEL_RULES_BINDING});
+// Sett's either-side grab (12-09, scene change): seed 3 no longer offers it to any seat at 4-2 within the slot rerolls; seed 5 is
+// the first room seed from 0 that does (searched in order, the whole file passes on it).
+const room=new Room(SEATS.map(s=>({...s,kind:'human' as const})),{...ROOM_TIMING_DEFAULTS,...TIMINGS,roomId:'h8-test-room',seed:5,clock,resolver:new TwoSidedBattleResolver(),carousel:CAROUSEL_RULES_BINDING});
 beforeAll(()=>{room.start();});
 for(let round=2;round<=19;round++)beforeAll(()=>{runUntil(room,clock,s=>s.round>=round&&s.phase==='preparation');});
 afterAll(()=>room.dispose());

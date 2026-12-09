@@ -22,7 +22,8 @@ it.each([
   // tick.
   // Landing batch (11-20): Heimerdinger's rockets land one by one (the last heimerRocketLandTick(4, 5) after the cast, none
   // before the first), Mordekaiser's claw MORDEKAISER_CLAW_TICKS[1].land after it.
-  const later=({vi:VI_SLAM_TICKS,camille:CAMILLE_KICK_TICKS,trundle:CAST_WINDUP_TICKS.trundle,heimerdinger:heimerRocketLandTick(4,5),mordekaiser:MORDEKAISER_CLAW_TICKS[1].land,akali:AKALI_DASH_HIT_TICKS} as Record<string,number>)[name];
+  const later=({vi:VI_SLAM_TICKS,camille:CAMILLE_KICK_TICKS,trundle:CAST_WINDUP_TICKS.trundle,sett:CAST_WINDUP_TICKS.sett,heimerdinger:heimerRocketLandTick(4,5),mordekaiser:MORDEKAISER_CLAW_TICKS[1].land,akali:AKALI_DASH_HIT_TICKS} as Record<string,number>)[name];
+  // 12-08: Sett's slam damage lands CAST_WINDUP_TICKS.sett after the cast (was on the cast); the amount is unchanged.
   // 12-01: Akali's shuriken stays on the cast and her dash-back strike lands AKALI_DASH_HIT_TICKS after it (both were on the cast).
   const first=({heimerdinger:heimerRocketLandTick(0,5),akali:0} as Record<string,number>)[name]??later;
   // Only the skill's packets: over the claw's wait Mordekaiser also attacks, and so does Heimerdinger over his rockets' longer
