@@ -4981,9 +4981,9 @@
     "tests/vfx-ltk-batch2.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 41793,
+      "currentBytes": 42625,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "a0660353d94aaf32ba35f1e1cec9889af6f62a5afb309ba8056aa0989c851193",
+      "currentSha256": "c0437bb6a6f2542df6c21b60cf49a15121d4df01c8a882f4bd56c9512de9c28c",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-batch3.test.ts": {
@@ -5705,6 +5705,14 @@
       "currentBytes": 3244,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "26f86d0139e8c6391b1ed143eec885e4b6b99283e113419a566319ab7003c932",
+      "firstDifferentByte": 0
+    },
+    "tests/vfx-ltk-sevika-flame-lead.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 9953,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "ba814c797419ded4906785eb9e3e0c6260d11c83aadb9db0bc3cad1a1a7dc8fe",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-sevika-punch-landing.test.ts": {
