@@ -141,7 +141,8 @@ describe('production representation preserves runtime semantics', () => {
     // Jayce thrown crystals (2026-12-01): 758165f7 → 1a9f76b3 (S13_COMBAT_RULES.jayceCrystals).
     // Swain crows land (2026-12-01): 1a9f76b3 → 2bbe3f6b (S13_COMBAT_RULES.swainCrowLanding).
     // Viktor storm and Sevika flame (2026-12-01): 2bbe3f6b → 0d91e0c5 (S13_COMBAT_RULES.sevikaFlameFirst).
-    expect(parsed.content).toBe('fnv1a32-utf16:0d91e0c5');
+    // Card rules 1201 (2026-12-01): 0d91e0c5 → cfffc77d (S13_COMBAT_RULES.meleeStrikeWindup).
+    expect(parsed.content).toBe('fnv1a32-utf16:cfffc77d');
     expect(parsed.loot).toBe('fnv1a32-utf16:9c98c8ef');
     for (const route of parsed.routes) expect(route.restored).toBe(route.serialized);
   }, 120_000);
