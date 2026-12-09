@@ -4925,17 +4925,17 @@
     "tests/vfx-ltk-attack-pace.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 2811,
+      "currentBytes": 2824,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "6d9648207a8408d3d3d1a23f113255508810160c5cfd22d2961a709907cb2591",
+      "currentSha256": "03e12271ce9611276135ad7ac5d78bacce62597d79e3f1522f47dbdfd6cde85f",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-attack-release-map.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 7030,
+      "currentBytes": 7759,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "d4bebe91b9ec1dd45d052762e8651db6a75fadd7a1833b804d4b0ce4bebbd85c",
+      "currentSha256": "c7b703cfc3ad57533341a0bec29c48def8587b8d468eb8bdea5b862d102e61c4",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-attack-yield-slot-free.test.ts": {

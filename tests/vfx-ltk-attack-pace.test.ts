@@ -10,7 +10,7 @@ const seconds = (name: string) => clips[name];
 describe('attack cues follow a swing sped up to fit the interval (pacedAttackRelease)', () => {
   it('a swing played in 1.2 s of a 2 s clip brings every cue 1.2 / 2 as early', () => {
     const release = pacedAttackRelease({ clips: ['swing'], durationSeconds: 1.2 }, seconds, undefined)!;
-    expect(release).toEqual({ atSeconds: 1.2, clipSeconds: 2, tailSpeed: 2 / 1.2 });
+    expect(release).toEqual({ atSeconds: 1.2, clipSeconds: 2, tailSpeed: 2 / 1.2, paced: true });
     for (const [event, delay] of [['hit', 0.333], ['cast-start', 0.3], ['hit', 0], ['cast-start', 1.5]] as const)
       expect(releaseCueDelay({ event, delay }, release)).toBeCloseTo(delay * 0.6, 9);
   });
