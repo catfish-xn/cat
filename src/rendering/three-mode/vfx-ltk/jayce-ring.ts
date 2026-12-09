@@ -14,8 +14,10 @@ export const JAYCE_RING_STAR = 3;
  * volley is over and they all close together, `closeAfterLast` past the last crystal's landing: in the original the gates
  * open one by one and the whole ring stands at once (Fable 12-01). That closing time is provisional (收门时刻暂定): the
  * live footage on hand is sampled about 0.6 s apart and only bounds it, roughly 0.7 to 1.3 s past the last landing.
+ * `openBefore` is measured off the live footage (量自正式服画面, Fable 12-08): with 0.2 s our gates started standing about
+ * 0.2 s after the original's. The gates are no rule tick; the crystals' landings are.
  */
-export const JAYCE_RING_TIMING = Object.freeze({ flight: 0.3, openBefore: 0.2, closeAfterLast: 1.0 } as const);
+export const JAYCE_RING_TIMING = Object.freeze({ flight: 0.3, openBefore: 0.4, closeAfterLast: 1.0 } as const);
 /** Gates stand this far outside the outermost hex centres (in hex widths), and their centre this high (in hex widths). */
 const GATE_MARGIN_HEXES = 1.1, GATE_HEIGHT_HEXES = 0.55;
 
