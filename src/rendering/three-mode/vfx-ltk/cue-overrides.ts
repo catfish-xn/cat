@@ -1441,7 +1441,7 @@ export const CRIT_SKILL_HIT: Readonly<{ skill: (champion: string) => string; cue
  */
 export const LINGER_PLAY_OUT: ReadonlySet<string> = new Set([
   '01873936', '022fe9ec', '06e90178', '0ea87983', '1e05be94', '215abe6e', '2b0232bc', '3496e112',
-  '36c79ae9', '3c65ee71', '3d2697ac', '40140250', '45b69079', '480f2392', '4d0368dc', '4ddee85c', '4f2eb343',
+  '36c79ae9', '3c65ee71', '3d2697ac', '40140250', '45b69079', '4d0368dc', '4ddee85c', '4f2eb343',
   '4f6da7bc', '4fb68964', '52963b0a', '52da669c', '539901e6', '53b93f82', '5938e29d', '5a18496c',
   '5a268f4e', '5c6b6f6a', '5d31debe', '617e850e', '6d9e0430', '721e9fbc', '76f80db8', '7f403068',
   '809dc7ac', '80ab2d1b', '84b969e0', '85788d2c', '857fe049', '87913524', '8b59c09d', '92bbeaf7',
