@@ -91,7 +91,7 @@ describe("Sett's slam lands when the two meet", () => {
   });
 });
 
-const BEFORE_DIGEST = 'fnv1a32-utf16:cfffc77d';
+const BEFORE_DIGEST = 'fnv1a32-utf16:aec833e6';
 describe("Sett's grab: files written before it", () => {
   it('the rule has its identifier and the digest moved', () => {
     expect(S13_COMBAT_RULES.settEitherSide).toBe('sett-grabs-one-enemy-either-side-damage-on-slam-v1');

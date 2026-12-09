@@ -5,7 +5,7 @@ import { BOARD_CELL, cueSize } from './fx-size';
 import { createLtkParticles, measurePeak, measureChildren, childRoomOf, pointAnchor, rootRoomOf, type CameraView, unitAnchor, unitJoints, FX_SCALE, ROOT_PARTICLES, ROOT_PARTICLES_ATTACK_MOST, ROOT_PARTICLES_MOST, CHILD_PARTICLES, type ChildRoom, type LtkParticles } from './particles';
 import type { Anchor } from './engine/model/rig';
 import { AXIS_SIGN } from './space';
-import { CRIT_ATTACK_HIT, ROOT_ROOM_MOST, SUSTAIN_CAPS, SUSTAIN_READMIT, UNPINNED_BEAM_SYSTEMS } from './cue-overrides';
+import { CRIT_ATTACK_HIT, RESERVE_MARGIN, ROOT_ROOM_MOST, SUSTAIN_CAPS, SUSTAIN_READMIT, UNPINNED_BEAM_SYSTEMS } from './cue-overrides';
 import { peak } from './engine/model/systemModel';
 import type { PreparedVfx, VfxLibrary } from './loader';
 import { DEFAULT_ATTACK_FLIGHT_SECONDS, mapSkillTimeline, selectTimeline, type StrikePlan, type TimelineAction, type TimelineCue, type TimelineVariant, type TimelineSpawn, type WorldPoint } from './timeline';
@@ -300,6 +300,11 @@ export interface LtkPlayOptions {
   flightSeconds?: number;
   /** Its projectile cues reach their target this share of the way through their flight and wait there (TimelineCue.arriveShare). */
   arriveShare?: number;
+  /**
+   * Its projectile and hit cues drawn this many times their own size (0.2–3), its other cues as listed: Tristana's skill
+   * cannonball and its blast growing with her stacks.
+   */
+  projectileScale?: number;
   /**
    * Every cue of the play ends `until` seconds after the play starts (the cue's own delay counted, `delay` not), fading out
    * over its last `fade` seconds; its one-shot particles live longer (lifeTo) so that they last to the new end,
@@ -785,8 +790,8 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
   /** Root places of each system that measures more than ROOT_PARTICLES (rootRoomOf); absent means ROOT_PARTICLES. */
   const roots = new Map<string, number>();
   /** `children`: the child particles the system holds at most, or true for a system with children never measured. */
-  const reserveOf = (peak: number, children: number | boolean) => Math.min(slots, Math.max(MIN_RESERVE, Math.ceil(peak * 1.25)
-    + (children === true ? CHILD_PARTICLES : children === false ? 0 : Math.ceil(children * 1.25))));
+  const reserveOf = (peak: number, children: number | boolean, margin = 1.25) => Math.min(slots, Math.max(MIN_RESERVE, Math.ceil(peak * margin)
+    + (children === true ? CHILD_PARTICLES : children === false ? 0 : Math.ceil(children * margin))));
   const reserveFor = (system: string) => needs.get(system) ?? slots;
   const reservedNow = () => { let sum = 0; for (const run of running) sum += run.reserved; return sum; };
   /**
@@ -865,7 +870,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       const key = run.need ?? run.system;
       const kids = run.fx.children ? Math.max(childLive.get(key) ?? 0, run.fx.childPeak) : 0;
       if (run.fx.children) childLive.set(key, kids);
-      needs.set(key, Math.max(needs.get(key) ?? 0, reserveOf(run.fx.peak, run.fx.children && !rooms.has(key) ? true : kids)));
+      needs.set(key, Math.max(needs.get(key) ?? 0, reserveOf(run.fx.peak, run.fx.children && !rooms.has(key) ? true : kids, RESERVE_MARGIN[run.system])));
     }
     if (retire) { run.fx.dispose(); return; }
     // Least recently parked goes first: a full pool keeps the newest finished systems.
@@ -925,7 +930,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         if (wide > ROOT_PARTICLES) roots.set(key, wide);
         // A room at or past what it measured holds that measure again; only a room the limit cut short is measured anew.
         const peak = wide >= unlimited ? unlimited : measurePeak(prepared, seconds, stopAt, wide, travel, scale);
-        needs.set(key, reserveOf(peak, kids ? kids.particles : prepared.drawn.some(definition => !!definition.path)));
+        needs.set(key, reserveOf(peak, kids ? kids.particles : prepared.drawn.some(definition => !!definition.path), RESERVE_MARGIN[id]));
       }
     }).catch(() => { /* No replacement until every system of the action is usable. */ });
     LTK_WARMING.pending++; void pending.finally(() => { LTK_WARMING.pending--; });
@@ -1068,6 +1073,11 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       if (context.critFlash && critFlashesOut() >= CRIT_FLASH_MAX) return false;
       // A crit plays its attack as critAttack does; its crit flash only while fewer than CRIT_FLASH_MAX of them are out.
       if (context.crit && action === 'attack' && selected) selected = critAttack(champion, selected, critFlashesOut() < CRIT_FLASH_MAX, id => !!catalog.get(id));
+      if (context.projectileScale !== undefined) {
+        if (!Number.isFinite(context.projectileScale) || context.projectileScale < 0.2 || context.projectileScale > 3) return false;
+        const by = context.projectileScale;
+        selected = selected?.map(cue => cue.event === 'projectile' || cue.event === 'hit' ? { ...cue, scale: (cue.scale ?? 1) * by } : cue);
+      }
       if (context.delay !== undefined) {
         if (!Number.isFinite(context.delay) || context.delay < 0 || context.delay > 2) return false;
         const shift = context.delay;
