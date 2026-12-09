@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROL_3D, ControlMotion, HIT_FLASH_3D, createHitFlash, createStunHalo } from '../src/rendering/three-mode/unit-control';
+import { CONTROL_3D, ControlMotion, HIT_FLASH_3D, VIKTOR_STORM_FLIGHT, createHitFlash, createStunHalo } from '../src/rendering/three-mode/unit-control';
 import { UnitActionState } from '../src/rendering3d/animation-state';
 import type { Sprite } from 'three';
 
 describe('3D crowd control', () => {
+  it('a shaped knock-up (Viktor\'s storm) rises lower and slower, and still leaves and lands on the rules\' ticks', () => {
+    const shaped = new ControlMotion(), plain = new ControlMotion();
+    shaped.set('airborne', 3); plain.set('airborne', 3);
+    shaped.shapeFlight(VIKTOR_STORM_FLIGHT);
+    expect(VIKTOR_STORM_FLIGHT.riseSeconds).toBeGreaterThan(CONTROL_3D.riseSeconds);
+    let t = 0; const step = (to: number) => { while (t < to - 1e-9) { shaped.update(.01); plain.update(.01); t += .01; } };
+    step(.02); expect(shaped.lift).toBeGreaterThan(0); // off the floor as the knock-up starts
+    step(CONTROL_3D.riseSeconds); expect(plain.lift).toBeCloseTo(1, 5);
+    expect(shaped.lift).toBeLessThan(.5 * VIKTOR_STORM_FLIGHT.peakShare); // still climbing when a plain knock-up is up
+    step(VIKTOR_STORM_FLIGHT.riseSeconds * .5); expect(shaped.lift).toBeLessThan(.95 * VIKTOR_STORM_FLIGHT.peakShare);
+    step(VIKTOR_STORM_FLIGHT.riseSeconds); expect(shaped.lift).toBeCloseTo(VIKTOR_STORM_FLIGHT.peakShare, 5); // at the top
+    step(2.9); expect(shaped.lift).toBeGreaterThan(0); expect(shaped.lift).toBeLessThan(VIKTOR_STORM_FLIGHT.peakShare);
+    step(3.01); expect(shaped.lift).toBe(0); expect(plain.lift).toBe(0); // both land on the rules' end
+  });
   it('a knock-up rises over riseSeconds, holds while it lasts and falls back once it ends', () => {
     const motion = new ControlMotion({ riseSeconds: 0.2, fallSeconds: 0.2 });
     expect(motion.set('airborne')).toBe(true);
