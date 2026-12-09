@@ -7,7 +7,7 @@ type Cast = Extract<DisplayCombatEvent, { type: 'cast' }>;
 export interface ActionPlayers {
   readonly batch3?: { cast(id: string, targets: readonly string[]): boolean | undefined } | null;
   readonly batch2: { action(action: 'cast' | 'attack', source: string, targets: readonly string[], cast?: Cast,
-    release?: LtkPlayOptions['release'], landing?: LtkPlayOptions['landing'], critical?: boolean): boolean | undefined };
+    release?: LtkPlayOptions['release'], landing?: LtkPlayOptions['landing'], critical?: boolean, swing?: number): boolean | undefined };
   readonly ltk?: { play(champion: string, source: string, targets: readonly string[], action: 'cast' | 'attack', extra?: TimelineVariant | LtkPlayOptions): boolean } | null;
 }
 export interface ActionPlay {
@@ -20,6 +20,8 @@ export interface ActionPlay {
   readonly release?: LtkPlayOptions['release'];
   readonly landing?: LtkPlayOptions['landing'];
   readonly critical?: boolean;
+  /** An attack's swing speed (LtkPlayOptions.speed): its clip's natural length over the length it plays in (batch2). */
+  readonly swing?: number;
   /** What the LTK runtime plays it with (a variant, or the attack's timing / the cast's branch). */
   readonly ltkExtra?: TimelineVariant | LtkPlayOptions;
 }
@@ -32,6 +34,6 @@ export interface ActionPlay {
 export function playActionEffects(players: ActionPlayers, play: ActionPlay): boolean {
   const handled = play.action === 'cast' ? players.batch3?.cast(play.source, play.targets) : undefined;
   if (handled !== undefined) return handled;
-  return !!(players.batch2.action(play.action, play.source, play.targets, play.cast, play.release, play.landing, play.critical)
+  return !!(players.batch2.action(play.action, play.source, play.targets, play.cast, play.release, play.landing, play.critical, play.swing)
     ?? players.ltk?.play(play.champion, play.source, play.targets, play.action, play.ltkExtra));
 }

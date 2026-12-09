@@ -317,6 +317,9 @@ export const MORDEKAISER_CLAW_TICKS = Object.freeze({ 1: { appear: 2, land: 26 }
  */
 export const CAST_PROTECT_SECONDS: Readonly<Record<string, (star: number) => number>> = Object.freeze({
   mordekaiser: (star: number) => MORDEKAISER_CLAW_TICKS[(Math.min(3, Math.max(1, Math.round(star))) as 1 | 2 | 3)].land / 20,
+  // Warwick: his howl outlasted the first attack of his frenzy, which came inside it and showed its claw marks with no swing
+  // (12-01); his howl holds only its opening. Self-chosen (自定，非原版): live footage was too crowded to time his first swing.
+  warwick: () => 0.6,
 });
 /**
  * Attacks played with their own clip while empowered (rendering3d AttackSwing), by model id: the clip and the bone whose

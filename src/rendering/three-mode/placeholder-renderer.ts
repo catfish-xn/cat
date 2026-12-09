@@ -910,6 +910,17 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
   const batch2Vfx = createBatch2VfxBridge({ unit: id => pieces.get(id), board: () => lastFrame,
     facePoint: (id, point, seconds, after = 0, turnSeconds) => { const view = pieces.get(id); if (view) view.facePoint = point ? { x: point[0], z: point[2], from: clock + after, until: clock + seconds, ...(turnSeconds !== undefined ? { turnSeconds } : {}) } : null; },
     play: (...args) => !reducedMotion() && (ltk?.play(...args) ?? false), stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
+  // A frenzy strike swings only from rest: on several enemies at once, the first one's swing is already playing for the rest.
+  const clawSwing = (unitId: string, targetId: string, always: boolean) => {
+    const view = pieces.get(unitId);
+    if (!view?.alive || view.definitionId !== 'warwick') return;
+    if (!always) {
+      const state = view.state.output.state;
+      if (state !== 'idle' && state !== 'hit') return;
+    }
+    face(unitId, targetId);
+    view.state.consume({ type: 'attack', attackerId: unitId } as unknown as AnimationEvent);
+  };
   const vanderStrikes = new VanderStrikes();
   const jayceCrystals = createJayceCrystals({ play: (...args) => ltk?.play(...args) ?? false, stopSystems: (source, systems) => ltk?.stopSystems(source, systems) });
   if (ltk) batch3 = createBatch3Vfx(ltk, scene, id => pieces.get(id), { load: loadModel ?? undefined, reduced: reducedMotion });
@@ -1552,6 +1563,17 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     if (release && played) return { atSeconds: played.atSeconds, clipSeconds: release.clipSeconds, tailSpeed: played.tailSpeed };
     return output.state === 'attack' && source.mixer ? pacedAttackRelease(output.playback, name => source.mixer?.clipSeconds(name), landing) : undefined;
   };
+  /**
+   * How many times faster than authored this attack's swing plays (LtkPlayOptions.speed): its clips squeezed into the attack
+   * interval (UnitAnimationMixer.resolvePlayback). 1 for a swing at its own length or one retimed to its release.
+   */
+  const swingSpeedOf = (source: PieceView): number => {
+    const output = source.state.output, played = output.state === 'attack' ? output.playback : undefined;
+    if (!played || played.release || !(played.durationSeconds > 0) || !source.lease) return 1;
+    const clips = source.lease.animations;
+    const natural = played.clips.reduce((sum, name) => sum + (clips.find(clip => clip.name === name)?.duration ?? 0), 0);
+    return natural > played.durationSeconds ? natural / played.durationSeconds : 1;
+  };
   const attackTiming = (source: PieceView, variant: TimelineVariant | undefined, landing: AttackLanding | undefined, crit: boolean) => {
     return attackPlayOptions(variant, releaseOf(source, landing), landing, crit);
   };
@@ -1566,6 +1588,7 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
     const landing = action === 'attack' && extra && typeof extra === 'object' && 'landing' in extra ? extra.landing : undefined;
     if (!reducedMotion() && playActionEffects({ batch3, batch2: batch2Vfx, ltk }, { action, champion: source.definitionId, source: sourceId, targets: targetIds, cast,
       release: action === 'attack' ? releaseOf(source, landing) : undefined, landing, critical: action === 'attack' && crit,
+      swing: action === 'attack' ? swingSpeedOf(source) : undefined,
       ltkExtra: action === 'attack' ? attackTiming(source, variant, landing, crit) : cast?.branch ? { variant, branch: cast.branch.branch, ...castScale(source, sourceId) } : tristanaScaled(source, sourceId, variant) })) return;
     const owner = generation;
     const sample = skillFeelFor(source.definitionId);
@@ -1925,6 +1948,12 @@ export const mountRenderer3d: MountRenderer3d = async (host, options) => {
         jayceCrystals.crystal(event, [at.x, at.y, at.z], currentEffect && !reducedMotion());
       }
       if (event.type === 'death') jayceCrystals.death(event.unitId);
+      // Warwick's claws swing (display only) where the rules strike with no attack of their own: his devour (beside a low
+      // enemy, which he finishes; its claw marks played on the enemy alone before) and, while frenzied, his once-a-second
+      // strike on the enemies next to him, when he is not already mid-swing or running (one swing a tick).
+      if (event.type === 'devoured' && currentEffect) clawSwing(event.unitId, event.targetId, true);
+      if (event.type === 'packetDamage' && currentEffect && (event as { delivery?: string }).delivery === 'ability-periodic'
+        && (event as { sourceKind?: string }).sourceKind === 'ability') clawSwing(event.sourceId, event.targetId, false);
       if (event.type === 'abilityMarker' && grid) {
         const cell = hexCenter(event.cell, grid), owner = pieces.get(event.unitId);
         if (RULE_LEAPS.has(event.marker) && currentEffect && owner?.alive)
