@@ -17,6 +17,9 @@ import { syntheticSystem } from './vfx-ltk-synthetic';
 const hit = (system: string, duration: number, action?: TimelineCue['action']): TimelineCue => ({ system, event: 'hit', delay: 0, duration, ...(action ? { action } : {}) });
 const skills: Record<string, TimelineCue[]> = {
   long: [hit('filler', 5)], arc: [{ ...hit('arc', 3), giveWay: true }], swing: [hit('late', 0.6, 'attack')], body: [hit('late', 0.6)],
+  // A volley's hits, one a rule strike, that only give way (Heimerdinger's rocket hits, 12-08).
+  volley: [{ ...hit('arc', 3), rank: 'decorative', giveWay: true, perStrike: { staggerTicks: 2, spreadTicks: 10 } }],
+  missile: [{ system: 'late', event: 'projectile', delay: 0, duration: 0.6, action: 'attack', travelSeconds: 0.5 }],
 };
 async function setup() {
   built.length = 0;
@@ -54,6 +57,22 @@ describe('give-way cues', () => {
     step(1 / 60);
     expect(live('late')).toBe(1); expect(live('arc')).toBe(1); expect(live('filler')).toBe(MAX_LTK_SYSTEMS - 2);
     expect(LTK_RUN_STATS.gaveWay.arc).toBe(1); expect(LTK_RUN_STATS.dropped.late).toBeUndefined();
+    runtime.dispose();
+  });
+  it('a volley\'s give-way hits: short of a slot, another unit\'s attack missile ends every one of them and starts', async () => {
+    const { runtime, step, live } = await setup();
+    for (let i = 0; i < MAX_LTK_SYSTEMS - 1; i++) expect(runtime.play('long', `c${i}`, [`t${i}`])).toBe(true);
+    runtime.play('volley', 'heimer', ['a', 'b', 'c', 'd']); step(0.4); // one hit every two rule ticks
+    expect(live('arc')).toBe(4); expect(runtime.active).toBe(MAX_LTK_SYSTEMS + 3); // the fan holds one slot
+    expect(runtime.play('missile', 'jinx', ['victim'], 'attack')).toBe(true);
+    step(1 / 60);
+    expect(live('late')).toBe(1); expect(live('arc')).toBe(0); expect(live('filler')).toBe(MAX_LTK_SYSTEMS - 1);
+    expect(LTK_RUN_STATS.gaveWay.arc).toBe(4); expect(LTK_RUN_STATS.dropped.late).toBeUndefined();
+    // A later volley on a full board starts none of its hits, and ends nothing.
+    for (let i = 0; i < 3; i++) expect(runtime.play('long', `d${i}`, [`u${i}`])).toBe(true);
+    step(0.05); expect(runtime.active).toBe(MAX_LTK_SYSTEMS);
+    runtime.play('volley', 'heimer', ['e', 'f']); step(0.4);
+    expect(live('arc')).toBe(0); expect(live('late') + live('filler')).toBe(MAX_LTK_SYSTEMS); expect(LTK_RUN_STATS.gaveWay.arc).toBe(6);
     runtime.dispose();
   });
   it('with room, it plays as any cue', async () => {

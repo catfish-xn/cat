@@ -123,6 +123,15 @@ export const GAREN_BURST_PLAY_OUT = 1;
 export const ROOT_ROOM_MOST: Readonly<Record<string, number>> = {
   '5bbccb8c': 640,
 };
+/**
+ * Systems whose runs reserve particle room nearer what they hold at most than the usual margin (a run reserves its measured
+ * peak times 1.25 for the particle budget; this is bookkeeping only: what a run draws is unchanged). Heimerdinger's rocket in
+ * flight (12-08): many fly at once and each held about a fifth less than it reserved, so a volley kept other units' attacks out
+ * for room it never used. The margin left covers its longest flights. Our own value (自定，非原版), measured on the asset.
+ */
+export const RESERVE_MARGIN: Readonly<Record<string, number>> = {
+  c8d6ee2e: 1.05,
+};
 /** Vi's landing group (s13-timelines.ts): played when the rules' slam lands (CUE_EXTRA_SKILLS 'vi-slam', batch2-bridge.ts). */
 export const VI_SLAM_SYSTEMS: readonly string[] = ['18e22631', 'd27b3044', '66c600e8', '84b969e0'];
 /** Vi's right hand's trail: from her cast until the slam lands, where batch2-bridge.ts stops it. */
@@ -206,12 +215,14 @@ export const SETT_SLAM_SECONDS = 0.6;
  * n leaves HEIMER_ROCKETS.launchTicks plus its stagger after the mana bar empties and lands flightTicks later, so it lands at
  * cast tick + heimerRocketLandTick(k, n). The stagger is 2.5 ticks a rocket (rounded), the whole volley squeezed into
  * 10 ticks (0.5 s) when it has more than 5 rockets; launch, stagger and flight were fitted to one official-server sample on
- * 12-01 (the rules' HEIMER_ROCKET_TIMING, not original data). A cast draws at most `shown` rockets (its later strikes play only their hits, on the same stagger),
- * and every Heimerdinger together queues at most `tickCap` rockets on one rule tick, so several casting at once do not crowd
- * other effects out (11-19 Windows hrB). So a 3-star cast, and the extra rocket each later cast adds, look like a 2-star first
- * cast's five: a known difference. The strikes past `shown` play neither rocket nor hit (their damage numbers still show).
+ * 12-01 (the rules' HEIMER_ROCKET_TIMING, not original data). A cast draws every rocket the rules fire, each flying to its own
+ * target (12-01: the earlier cap of five drawn a cast hid the extra rocket each later cast adds), and every Heimerdinger
+ * together queues at most `tickCap` rockets on one rule tick, so several casting at once do not crowd other effects out
+ * (11-19 Windows hrB).
  * Hits: decorative rank, so they never take a slot from a skill or basic-attack visual; at most hitTickCap queued on one rule
  * tick across casters; a strike's hit is merged away when the same cast hit the same target under hitMergeTicks before.
+ * They also only give way (giveWay, 12-08): a hit short of room is not started (a volley's later hits are the first to go),
+ * and a running one ends for any newcomer short of room, so a volley's hits never cost another unit's attack its missile.
  * A perStrike cast's rows past its first take no system slot (runtime slotsNow), so one cast holds two slots (rocket, hit);
  * every row still needs particle room. Each rocket draws at rocketScale and rocketBrightness, thicker and brighter than the
  * exported system (Fable 11-19 picked this over the as-exported look side by side). All designed display values (Fable
@@ -220,8 +231,15 @@ export const SETT_SLAM_SECONDS = 0.6;
  * (Fable 11-19 (b), L2), the rules side gets a copy in src/simulation/cast-windup.ts beside CAST_WINDUP_TICKS, and a test
  * checks the two stay equal (as vfx-ltk-windup-hits does for CAST_WINDUP_TICKS) so neither side changes alone.
  */
-export const HEIMER_ROCKETS = Object.freeze({ launchTicks: 2, flightTicks: 17, staggerTicks: 2.5, spreadTicks: 10, shown: 5, tickCap: 8, rocketScale: 1.5, rocketBrightness: 2,
+export const HEIMER_ROCKETS = Object.freeze({ launchTicks: 2, flightTicks: 17, staggerTicks: 2.5, spreadTicks: 10, tickCap: 8, rocketScale: 1.5, rocketBrightness: 2,
   hitTickCap: 8, hitMergeTicks: 3 } as const);
+/**
+ * How Heimerdinger's rockets fan out (timeline.ts strikeCurve): each leaves sideways and a little back, alternately left and
+ * right, at its own height, then curves in onto its own target, so a volley of seven or eight reads as that many rockets
+ * rather than one stream (12-01). Self-chosen display values (自定，非原版), after the look of live footage (the rockets loop
+ * out near him, then curve in); no value read from the original. Before: { side: 0.9, lift: 0.6 }, default forward and climbs.
+ */
+export const HEIMER_ROCKET_FAN = Object.freeze({ side: 2.4, lift: 1.2, forward: -0.2, vary: 0.9 } as const);
 /** The rule tick, counted from the cast, on which Heimerdinger's k-th of n rockets lands (HEIMER_ROCKETS). */
 export function heimerRocketLandTick(k: number, n: number): number {
   return HEIMER_ROCKETS.launchTicks + HEIMER_ROCKETS.flightTicks + strikeOffsetTicks(k, n, HEIMER_ROCKETS.staggerTicks, HEIMER_ROCKETS.spreadTicks);
@@ -1149,11 +1167,13 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
       // A rocket that has left lands even if he dies (the rules' skill shot): it flies on; one not launched yet goes with him.
       flightOutlivesSource: true,
       brightness: HEIMER_ROCKETS.rocketBrightness,
-      perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks, fan: { side: 0.9, lift: 0.6 },
-        shown: HEIMER_ROCKETS.shown, tickCap: HEIMER_ROCKETS.tickCap } },
+      perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks, fan: HEIMER_ROCKET_FAN,
+        tickCap: HEIMER_ROCKETS.tickCap } },
+    // Its hits only give way (TimelineCue.giveWay, Fable 12-08): short of room a later hit of the volley does not start, and
+    // any newcomer short of room ends running ones, so drawing every rocket never takes another unit's attack missile.
     { system: '07c9833a', action: 'cast', event: 'hit', delay: (HEIMER_ROCKETS.launchTicks + HEIMER_ROCKETS.flightTicks) * 0.05, duration: 1,
-      rank: 'decorative', perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks,
-        shown: HEIMER_ROCKETS.shown, tickCap: HEIMER_ROCKETS.hitTickCap }, mergeTicks: HEIMER_ROCKETS.hitMergeTicks },
+      rank: 'decorative', giveWay: true, perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks,
+        tickCap: HEIMER_ROCKETS.hitTickCap }, mergeTicks: HEIMER_ROCKETS.hitMergeTicks },
   ],
   // Exported to the asset index; repeated here so the R heal plays its own life (up to the index cap) and ends
   // with the heal (CUE_END_STOPS).
