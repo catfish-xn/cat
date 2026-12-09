@@ -1,5 +1,6 @@
 import {describe,it,expect} from 'vitest';
-import {stepCombat,type CombatUnit} from '../src/simulation/combat';
+import {stepCombat,type CombatUnit,type CombatEvent,type CombatState} from '../src/simulation/combat';
+import {CAITLYN_SHOT_FLIGHT_TICKS} from '../src/simulation/cast-windup';
 import {resolveAbility} from '../src/simulation/combat-abilities';
 import {EMPTY_MECHANISMS} from '../src/simulation/m8/runtime-types';
 import {EMPTY_RUNTIME} from '../src/simulation/combat-s13-state';
@@ -39,7 +40,10 @@ describe('G11 current eligibility independent from already-bound damage and prev
  it('existing random-center ability excludes untargetable centers but its area still deals100 to them',()=>{
   const task={key:'area',kind:'caitlyn' as const,source:{...source('area','p','p'),sourceKind:'ability' as const},executeAtTick:1,targetId:null,amount:100,ordinal:0,total:1,cancellable:false,actionSeq:0};
   const p=dummy('p','player',1,{tasks:[task]}),visible=dummy('v','enemy',3),hidden=dummy('e','enemy',3,{cell:{col:3,row:4},mechanismState:{...EMPTY_MECHANISMS,statuses:status('untargetable')}});
-  const result=stepCombat(battle([p,visible,hidden]));
+  // Landing (12-08): the bomb is fired on its tick and settles CAITLYN_SHOT_FLIGHT_TICKS later.
+  let state:CombatState=battle([p,visible,hidden]);const events:CombatEvent[]=[];
+  for(let n=0;n<=CAITLYN_SHOT_FLIGHT_TICKS;n++){const r=stepCombat(state);state=r.state;events.push(...r.events);}
+  const result={state,events};
   expect(packets(result.events).find(e=>e.unitId==='e')).toMatchObject({raw:100,hpDamage:100});
   expect(result.state.rngDraws).toBe(1);
  });

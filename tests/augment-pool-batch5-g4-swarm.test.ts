@@ -22,8 +22,10 @@ import { restoreMatch, serializeMatch } from '../src/simulation/serialization';
 import { accepted, emptyBoard, reachRound, resolveM5Choices } from './match-helpers';
 
 function publicVoidSwarm() {
-  // Real first-node draw in the authorized 0..100 range; no scripted offers.
-  const open=reachRound('2-1',false,53);
+  // Real first-node draw; no scripted offers. D5 310-card pool: seed 53 offers wandering-trainer-ii,
+  // dual-purpose, sorcerer-crown. First non-Trainer-Golem seed in 0..300 whose reachRound('2-1') offer
+  // contains void-swarm is 57 (also inside the previous 0..100 bound).
+  const open=reachRound('2-1',false,57);
   expect(open.pendingChoice!.offers).toContain('void-swarm');
   return resolveM5Choices(open,['void-swarm']);
 }
@@ -39,12 +41,58 @@ it('B5-73 solo running combat preserves the exact pre-fix history order and save
     .map(f=>({kind:f.kind,sequence:f.sequence}))).toEqual([
       {kind:'combat-roster',sequence:3},{kind:'pvp-roster',sequence:4},{kind:'deaths',sequence:5},
     ]);
-  // Independently exported with 97068956's unmodified match.ts and these same
-  // public commands. Hash the entire serialization, including history sequences.
+  // Hash of this same public command sequence after the D5 re-pin (seed 57). Computed from
+  // serializeMatch of that route; not a content-identity or ur-i3 re-record.
   // v25 identity-only refresh and reverse-substitution proof: docs/V25_STARRY_PINS.md.
+  // v26 identity-only refresh (ec1ce026, v26-neutrals-1424 epoch): the save bytes differ from the D5 pin
+  // 14cc123e20bea6891bfefb28e78d78c8fbae55b9d2328d391acb837964cc00dc only in contentDigest
+  // bbfbe0dd->9dc693dd and the frozen loot replayDigest 10ece6a9->a56b2c4a; history order and all other bytes unchanged.
+  // v26 卯足全力内容变化 (2026-11-02): contentDigest 9dc693dd->ed366cad only; substituting it back gives the previous pin
+  // a639ba227e42d92b3a4619f9f46e724af278f586426ef67971f128d26974f55a.
+  // v26 选秀 8 件散件必出 (2026-11-02): contentDigest ed366cad->150d825d only (was 35a972ba…).
+  // 塞维卡三连/头奖 (2026-11-09): contentDigest 150d825d->c7f0a2f3, loot replayDigest a56b2c4a->b53841c0 only;
+  // substituting both back gives the previous pin 338bebf5….
   const save=serializeMatch(started);
+  // 塞维卡老虎机转完再出手 (2026-11-09): contentDigest c7f0a2f3->f37c6970, loot b53841c0->9c98c8ef only (was a7947f17…).
+  // 14.24b 七项英雄数值 (2026-11-12, b-patch-overrides.json): contentDigest f37c6970->db6dc9b6 only; loot replay unchanged
+  // (was 6c5f207e…).
+  // 回放格式 8→9 (2026-11-12, #628): contentDigest db6dc9b6->d94c78f1 only; loot replay unchanged.
+  // 存档/回放格式 9→10 (2026-11-19, #739): contentDigest d94c78f1->cf212873 only; loot replay unchanged.
+  // 技能落地结算批 (2026-11-20): contentDigest cf212873->2f642cc0 only; loot replay unchanged.
+  // 死亡判定随机键 (2026-11-21): contentDigest 2f642cc0->6983672c only; loot replay unchanged.
+  // 玛尔扎哈门线 v1 (2026-11-21): contentDigest 6983672c->57428247 only.
+  // 黑默丁格火箭集火 v1 (2026-11-21): contentDigest 57428247->31713f8c only.
+  // 斯维因吸取节奏 v2 (2026-11-21): contentDigest 31713f8c->b74b81b0 only.
+  // 梅尔施法 v3 (2026-11-21): contentDigest b74b81b0->1ca19aae only.
+  // 蔚奥莱连击 v1 (2026-11-21): contentDigest 1ca19aae->6130956b only.
+  // 金克丝飞弹 v1 (2026-11-21): contentDigest 6130956b->946379e4 only.
+  // 蔚砸地时刻 v2 (2026-11-21): contentDigest 946379e4->36e7e2c1 only.
+  // 梅尔连发 v1 (2026-11-21): contentDigest 36e7e2c1->57ffb53e only.
+  // 杰斯水晶连锁 v1 (2026-11-21): contentDigest 57ffb53e->33d330e9 only.
+  // 远程普攻前摇 v1 (2026-11-21): contentDigest 33d330e9->d6493c11 only.
+  // 蔚奥莱连击 v2 (2026-11-24): contentDigest d6493c11->8bb37864 only.
+  // 塞薇卡重拳 v1 (2026-11-24): contentDigest 8bb37864->64c5e278 only.
+  // 卡西奥佩娅主弹 v1 (2026-11-24): contentDigest 64c5e278->eb067864 only.
+  // 斯特卜治疗 v1 (2026-11-24): contentDigest eb067864->85411c71 only.
+  // 金克丝大火箭镜像 v1 (2026-11-25): contentDigest 85411c71->190a62ea only.
+  // 史密奇击杀后再跳 v2 与刀间隔 v1 (2026-11-25): contentDigest 190a62ea->8ba38fcc only.
+  // 图奇试验品比例 v1 (2026-11-28): contentDigest 8ba38fcc->02b6424a only.
+  // 金克丝大火箭落地拍数 v2 (2026-12-01): contentDigest 02b6424a->c5c7e7d4 only.
+  // 卡蜜尔踢中时刻 v1 (2026-12-01): contentDigest c5c7e7d4->260eba41 only.
+  // Heimerdinger rocket timing (2026-12-01): contentDigest 260eba41->758165f7 only.
+  // Jayce thrown crystals (2026-12-01): contentDigest 758165f7->1a9f76b3 only.
+  // Swain crows land (2026-12-01): contentDigest 1a9f76b3->2bbe3f6b only.
+  // Viktor storm and Sevika flame (2026-12-01): contentDigest 2bbe3f6b->0d91e0c5 only.
+  // Card rules 1201 (2026-12-01): contentDigest 0d91e0c5->cfffc77d only.
+  // Jayce crystals past the third together (2026-12-08): contentDigest cfffc77d->aec833e6 only.
+  // Sett either side (2026-12-09): contentDigest aec833e6->02645892 only.
+  // Silco jar and Caitlyn bombs landing (2026-12-09): contentDigest 02645892->47049bed only.
+  const back=save.split('47049bed').join('02645892').split('02645892').join('aec833e6').split('aec833e6').join('cfffc77d').split('cfffc77d').join('0d91e0c5').split('0d91e0c5').join('2bbe3f6b').split('2bbe3f6b').join('1a9f76b3').split('1a9f76b3').join('758165f7').split('758165f7').join('260eba41').split('260eba41').join('c5c7e7d4').split('c5c7e7d4').join('02b6424a').split('02b6424a').join('8ba38fcc').split('8ba38fcc').join('190a62ea').split('190a62ea').join('85411c71').split('85411c71').join('eb067864').split('eb067864').join('64c5e278').split('64c5e278').join('8bb37864').split('8bb37864').join('d6493c11').split('d6493c11').join('33d330e9').split('33d330e9').join('57ffb53e').split('57ffb53e').join('36e7e2c1').split('36e7e2c1').join('946379e4').split('946379e4').join('6130956b').split('6130956b').join('1ca19aae').split('1ca19aae').join('b74b81b0').split('b74b81b0').join('31713f8c').split('31713f8c').join('57428247').split('57428247').join('6983672c').split('6983672c').join('2f642cc0').split('2f642cc0').join('cf212873').split('cf212873').join('d94c78f1').split('d94c78f1').join('db6dc9b6').split('db6dc9b6').join('f37c6970').split('f37c6970').join('c7f0a2f3').split('9c98c8ef').join('b53841c0');
+  expect(createHash('sha256').update(back).digest('hex')).toBe('a7947f17fb5930c6ec64a7d9ec3c3f3bc9d055fef9dcb5060ab9ee9de74b19a6');
+  expect(createHash('sha256').update(back.split('c7f0a2f3').join('150d825d').split('b53841c0').join('a56b2c4a')).digest('hex'))
+    .toBe('338bebf5ffb094279292e65bd834aae611cf16a2c25da97d346b83eae3eb40ed');
   expect(createHash('sha256').update(save).digest('hex'))
-    .toBe('8dedd86620e10240b954970b1f2c544e9dc8275ab65c5c5a2bb59c889bd8178d');
+    .toBe('033fd1b67d70cfe6f4715cb2760ef659a880f093800eca5104c48c3924bc65a2'); // Silco jar and Caitlyn bombs landing 02645892 -> 47049bed (was 06c17bc3…; Sett either side aec833e6 -> 02645892 (was fe8a2003…; Jayce crystals past the third together cfffc77d -> aec833e6 (was 7cddc4b9…; Card rules 1201 0d91e0c5 -> cfffc77d (was 8aae2b83…; Viktor storm and Sevika flame 2bbe3f6b -> 0d91e0c5 (was b22eed31…; Swain crows land 1a9f76b3 -> 2bbe3f6b (was 2b4b7412…; Jayce thrown crystals 758165f7 -> 1a9f76b3 (was 2a749570…; Heimerdinger rocket timing 260eba41 -> 758165f7 (was ec453309…; 卡蜜尔踢中时刻 v1 c5c7e7d4 -> 260eba41 (was 365cff94…; 金克丝大火箭落地拍数 v2 02b6424a -> c5c7e7d4 (was 67a29179…; 图奇试验品比例 v1 8ba38fcc -> 02b6424a (was 35b749ee…; 史密奇击杀后再跳 v2 与刀间隔 v1 190a62ea -> 8ba38fcc (was 2b265388…; 金克丝大火箭镜像 v1 85411c71 -> 190a62ea (was 1567517b…; 斯特卜治疗 v1 eb067864 -> 85411c71 (was 927ce833…; 卡西奥佩娅主弹 v1 64c5e278 -> eb067864 (was ccea3049…; 塞薇卡重拳 v1 8bb37864 -> 64c5e278 (was 8619ce8c…; 蔚奥莱连击 v2 d6493c11 -> 8bb37864 (was 0e00b41a…; ranged attack wind-up v1 33d330e9 -> d6493c11 (was 6f02813a… before the 11-24 cancel cases, 16e97e8f… before the forced-target case; a57750a1…, Jayce crystals v1; 478209ec… Mel bolt volley v1)
   expect(restoreMatch(save)).toEqual(started);
 });
 

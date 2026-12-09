@@ -21,6 +21,17 @@ import type { Point } from "./rig";
 export type MissileMovement =
   | { readonly kind: "fixedSpeed"; readonly speed: number }
   | { readonly kind: "fixedTime"; readonly travelTime: number }
+  /**
+   * Ours, not the engine's: a straight flight at a steady pace that reaches the target `arriveShare` of the way through
+   * `travelTime` and stays there until it runs out (a rocket that flies in and waits for its landing).
+   */
+  | { readonly kind: "fixedTimeThenHold"; readonly travelTime: number; readonly arriveShare: number }
+  /**
+   * Ours, not the engine's: a fixed-time flight that keeps to a lane beside the straight line to the target, `offset`
+   * engine units to its right (negative: left). It eases out onto the lane over the first `out` share of the flight, flies it
+   * level with the line, and eases back over the last `back` share, so it still lands on the target (cards thrown side by side).
+   */
+  | { readonly kind: "fixedTimeLane"; readonly travelTime: number; readonly lane: MissileLane }
   | ({ readonly kind: "accelerating" } & Acceleration)
   | ({ readonly kind: "decelToLocation" } & Acceleration)
   | { readonly kind: "fixedSpeedSpline"; readonly speed: number; readonly spline: MissileSpline }
@@ -58,6 +69,13 @@ export interface Acceleration {
   readonly acceleration: number;
   readonly minSpeed: number;
   readonly maxSpeed: number;
+}
+
+/** A lane beside a flight's straight line (MissileMovement "fixedTimeLane"): its offset in engine units, and the shares of the flight it takes to ease onto the lane and back. */
+export interface MissileLane {
+  readonly offset: number;
+  readonly out: number;
+  readonly back: number;
 }
 
 /** A `HermiteSplineInfo`, in the frame whose `Z` faces the target and whose `Y` is up. */

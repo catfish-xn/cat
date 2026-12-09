@@ -1,0 +1,4911 @@
+{
+  "note": "v26-neutrals-1424 public commands recorded in the independent v26-neutrals-1424 epoch; no identity normalization or historical trajectory replacement.",
+  "routes": {
+    "cannon": {
+      "versions": {
+        "schemaVersion": 12,
+        "rulesVersion": "s13-g2-3-v26-neutrals-1424",
+        "contentVersion": "s13-14.24b-g2-3-v26-neutrals-1424",
+        "contentDigest": "fnv1a32-utf16:47049bed",
+        "commandProtocolVersion": 7,
+        "rngAlgorithm": "lcg32-v1",
+        "tickMs": 50
+      },
+      "seed": 42,
+      "commands": [
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 1
+        },
+        {
+          "type": "deploy",
+          "id": "unit-2",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 1,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 2
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 3
+        },
+        {
+          "type": "sell",
+          "id": "unit-3"
+        },
+        {
+          "type": "sell",
+          "id": "unit-4"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-1",
+            "item-2"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-3",
+          "unitId": "unit-2",
+          "slot": 0
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 3
+        },
+        {
+          "type": "select",
+          "choiceId": "round:2-1:augment",
+          "generation": 0,
+          "definitionId": "visionary-crest"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 4
+        },
+        {
+          "type": "sell",
+          "id": "unit-10"
+        },
+        {
+          "type": "sell",
+          "id": "unit-9"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-6",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 4
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 5
+        },
+        {
+          "type": "lock",
+          "locked": true,
+          "generation": 5
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 5
+        },
+        {
+          "type": "lock",
+          "locked": false,
+          "generation": 5
+        },
+        {
+          "type": "deploy",
+          "id": "unit-11",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 5,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 6
+        },
+        {
+          "type": "select",
+          "choiceId": "round:2-4:supply",
+          "generation": 0,
+          "definitionId": "sword"
+        },
+        {
+          "type": "continue",
+          "round": 7
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 8
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 8
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 9
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 10
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 10
+        },
+        {
+          "type": "sell",
+          "id": "unit-15"
+        },
+        {
+          "type": "sell",
+          "id": "unit-16"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-5",
+            "item-7"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-9",
+          "unitId": "unit-11",
+          "slot": 0
+        },
+        {
+          "type": "deploy",
+          "id": "unit-14",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 11
+        },
+        {
+          "type": "select",
+          "choiceId": "round:3-2:augment",
+          "generation": 0,
+          "definitionId": "climb-the-ladder-ii"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 12
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 12
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 12
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 14
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 17
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 21
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 22
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 23
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 26
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 28
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 29
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 30
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-11",
+          "target": {
+            "kind": "bench",
+            "slot": 2
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-14",
+          "target": {
+            "kind": "bench",
+            "slot": 4
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-18",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-21",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 5,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-23",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 5,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 13
+        },
+        {
+          "type": "select",
+          "choiceId": "round:3-4:supply",
+          "generation": 0,
+          "definitionId": "sword"
+        },
+        {
+          "type": "continue",
+          "round": 14
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 38
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 40
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-10",
+            "item-8"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-11",
+          "unitId": "unit-21",
+          "slot": 0
+        },
+        {
+          "type": "deploy",
+          "id": "unit-6",
+          "target": {
+            "kind": "bench",
+            "slot": 1
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-29",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 0,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 15
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 16
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 17
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "sell",
+          "id": "unit-31"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-15",
+            "item-6"
+          ]
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-14",
+            "item-13"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-16",
+          "unitId": "unit-21",
+          "slot": 1
+        },
+        {
+          "type": "equip",
+          "itemId": "item-17",
+          "unitId": "unit-21",
+          "slot": 2
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 18
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-2:augment",
+          "generation": 0,
+          "definitionId": "sentinel-crest"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 55
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "sell",
+          "id": "unit-11"
+        },
+        {
+          "type": "equip",
+          "itemId": "item-9",
+          "unitId": "unit-34",
+          "slot": 0
+        },
+        {
+          "type": "deploy",
+          "id": "unit-34",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 19
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 20
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-4:supply",
+          "generation": 0,
+          "definitionId": "sword"
+        },
+        {
+          "type": "continue",
+          "round": 21
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 22
+        },
+        {
+          "type": "target",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 0,
+          "unitId": "unit-34"
+        },
+        {
+          "type": "anomalyReroll",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 1
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 2,
+          "definitionId": "share-your-energy"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-6",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 0,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 23
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 71
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "sell",
+          "id": "unit-36"
+        },
+        {
+          "type": "select",
+          "choiceId": "[\"anvil\",\"unit-36\"]",
+          "generation": 0,
+          "definitionId": "cloak"
+        },
+        {
+          "type": "continue",
+          "round": 24
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 82
+        },
+        {
+          "type": "sell",
+          "id": "unit-37"
+        },
+        {
+          "type": "sell",
+          "id": "unit-39"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-19",
+            "item-20"
+          ]
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-21",
+            "item-12"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-23",
+          "unitId": "unit-34",
+          "slot": 1
+        },
+        {
+          "type": "equip",
+          "itemId": "item-24",
+          "unitId": "unit-34",
+          "slot": 2
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 25
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 26
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 27
+        },
+        {
+          "type": "select",
+          "choiceId": "round:5-4:supply",
+          "generation": 0,
+          "definitionId": "rod"
+        },
+        {
+          "type": "continue",
+          "round": 28
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-25",
+            "item-22"
+          ]
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 29
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 30
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "sell",
+          "id": "unit-41"
+        },
+        {
+          "type": "select",
+          "choiceId": "[\"anvil\",\"unit-41\"]",
+          "generation": 0,
+          "definitionId": "giant-slayer"
+        },
+        {
+          "type": "continue",
+          "round": 31
+        },
+        {
+          "type": "sell",
+          "id": "unit-42"
+        },
+        {
+          "type": "sell",
+          "id": "unit-43"
+        },
+        {
+          "type": "sell",
+          "id": "unit-44"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 32
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 33
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 34
+        },
+        {
+          "type": "select",
+          "choiceId": "round:6-4:supply",
+          "generation": 0,
+          "definitionId": "belt"
+        },
+        {
+          "type": "continue",
+          "round": 35
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 36
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 37
+        },
+        {
+          "type": "start"
+        }
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "stateHash": "4b7fdca70f0281aeef225c35c4913cb7a72f8d99579d86c69a7c6532dd1eda9e",
+          "eventsHash": "efaaf26165fa68ff9fba9e518cd6fcb07918b3addda00e6d4110f880d4951729"
+        },
+        {
+          "round": 2,
+          "stateHash": "c9e3fd4f8fe37f29f4a60f7ed90b450cfdce0306563057bc73c6dbfdae1fa2a3",
+          "eventsHash": "fde4fc12607921c956eeb641193a9eeb21273ef8cc9e9db9bc5244e50412a1dc"
+        },
+        {
+          "round": 3,
+          "stateHash": "450a39232cc5f7180f2b96cd57311a30455a8148fcef23bdc5955677c6e4fb69",
+          "eventsHash": "fad6541a924e8fe4cc0b2f1a25c1610bcafef46a370b27460cad70be2d11a721"
+        },
+        {
+          "round": 4,
+          "stateHash": "08746b1737b0ae5284275ef6ffa5de0814db1c9947d9bba9b8c0b75e208d12d5",
+          "eventsHash": "5783bc9af9cef2e1269d6f49d22a8f591bdbd657a989545e7366053a9dab801c"
+        },
+        {
+          "round": 5,
+          "stateHash": "5b39512f236542a5a30d7dd597eadf6a847581a563203fefabd60dd5f2ebc7a2",
+          "eventsHash": "6502b9f08558a4b73fb0d927451f339cd539376f8217b25bec85d6c254cb711b"
+        },
+        {
+          "round": 6,
+          "stateHash": "3d7ebda83ac2587b795cc6e6daacddbe0fb1739f2af17020dd06c64bd1be984a",
+          "eventsHash": "a4a74d64611720649b90a71e6ad14903efc65b4c54f3aba1527d5806bd358592"
+        },
+        {
+          "round": 8,
+          "stateHash": "1444c714896e7fb98a7f244a718da9e5aa85352dffa02299baae3ff069fb5985",
+          "eventsHash": "3766bb3e76b1d0bf5edbbfbb0c349559aa11eef227681bfe0317b6ec3da53f56"
+        },
+        {
+          "round": 9,
+          "stateHash": "69d63b470c77553714ef9a05466519952ee64dccb6d762e6530e9b4c1aa7415a",
+          "eventsHash": "81496ff9f9d83f5d61b3f8c668f754a6762903ecf06ae81ce70d7abf15e7d2ef"
+        },
+        {
+          "round": 10,
+          "stateHash": "a9f522310d5d5b17be49bbe9ca02d50e0169cc63c12f92a26ece778dc0dcdf01",
+          "eventsHash": "d2ba2296de3a4446b530a41374e5b35a8f41ff08824cbd6df073eb5f930284b5"
+        },
+        {
+          "round": 11,
+          "stateHash": "34b2b7d06185ad59578abd326eadbf386b0f17f5045122f0dc2f647aca0a08cd",
+          "eventsHash": "8f90c00883d12391de89e267ececb5e72dda63a7a5067e36318e354e57b4646d"
+        },
+        {
+          "round": 12,
+          "stateHash": "ec6cac785676fd2bf9ade163da0cd72dd7f1e398e2c37c339bd9baf62355ed55",
+          "eventsHash": "8d18ee1003d4c07de8994fe4e49fb7eb2df75996fc0064ccb616c485824a4fa8"
+        },
+        {
+          "round": 13,
+          "stateHash": "ab26c733f623a6c956bca57c57078cb282c9e958f0760255ddb22eef8448290b",
+          "eventsHash": "b694b57bd73176daf064b3cc889f3056fa63de7600759275ded08b1db1f23e06"
+        },
+        {
+          "round": 15,
+          "stateHash": "75c712669f7942e3413987ecf5a463e06ad0f8b09f339f7a8a75154872c80028",
+          "eventsHash": "716b2bed1a6149f6323c4ec033476db487bf097ccce44a44bf2f537a797f04e0"
+        },
+        {
+          "round": 16,
+          "stateHash": "759e178d758580b13bcda836053db92ac7caaf3d7907b1c8896ce2fc07871842",
+          "eventsHash": "3b89113fa5dcafa525d656a0d98f2262fa2b8dd89b7c9361615f43575d9cf360"
+        },
+        {
+          "round": 17,
+          "stateHash": "c07ea70e949c54564daefa69f2d72bb7c86435b44a8d7b083291b47fb63959f6",
+          "eventsHash": "ea92ef679fb53de9a120c058862071e6987455c825ad31d5b68cacb192174575"
+        },
+        {
+          "round": 18,
+          "stateHash": "ef10a486160e78bf16db66943f97674dc9a15d213dad6ad3a9f893dc530f8aba",
+          "eventsHash": "3f97aff854c67d8ddcaed7930c993fac31f0ce12fc21c954600c2d6c0cc21b47"
+        },
+        {
+          "round": 19,
+          "stateHash": "4307c7a6b27915f50c81abf0d75b9d20dcb770682e717b7516d5d27c6504b195",
+          "eventsHash": "e80a8c3ea265b91b2cb714513552d018183215303a940cce03377029bafb2a96"
+        },
+        {
+          "round": 20,
+          "stateHash": "74020b69b13a7820d96e2fe23980be8cac9d6e30448009ff297b7fb7c3b59caf",
+          "eventsHash": "abff6cac7fcfe4c8cf79547fda6650718f095931390c7de64b5bed32340e036e"
+        },
+        {
+          "round": 22,
+          "stateHash": "92655a14ba7c62c69ab80898c36ed341353f60b5c75cfff94875a3012590118a",
+          "eventsHash": "8c784885715005227faa9d44bea48b864596010f79be8d740dd4e05a555ea5ed"
+        },
+        {
+          "round": 23,
+          "stateHash": "3ca36a22e17a228a4a550347929674c5a05835fe965e27fc49e391c9dc503d50",
+          "eventsHash": "078725f7920bc3ecfda7aad1062f5b81a4c0af2b877e05b098a324c97875c1e5"
+        },
+        {
+          "round": 24,
+          "stateHash": "6b47802b593626da902ed36b028a0efab1ddfea0a0a2416862389fa033a2cad1",
+          "eventsHash": "7c02bafb28fd06e9119ab79a4d5b1449ad3628c35488f31169e996c4d21ad8a2"
+        },
+        {
+          "round": 25,
+          "stateHash": "b6b48afc4f057fb0e76dbfd7aca31674e6d40c1d6e947b2e1ac6985afe6a2dfc",
+          "eventsHash": "1d10278435ea9c39662e613b0e850193c2e62e0c9d554a50cdbdb4cb1b66685f"
+        },
+        {
+          "round": 26,
+          "stateHash": "4da31b3108ed65abda0303f8890fd04d14385fe1eaec018a0b7a714cc547e475",
+          "eventsHash": "fa145fa15087e8f0834c881b70208dbd06fd22f6739df757d6f49b9e89df353c"
+        },
+        {
+          "round": 27,
+          "stateHash": "63096680070d757e3a407f90ed4ca7008ee6205a5cf4f813afafe1e5e20fa27a",
+          "eventsHash": "1fdf51ef209281c11ae8f0a7b97411afcf20ce1ad9927d6697b4c41a0c015d93"
+        },
+        {
+          "round": 29,
+          "stateHash": "e54b2b4ec5b2764f38c0fc2c8c486c203fd857c6628a1a20fdb44c5a9bf08a4d",
+          "eventsHash": "1de1c73d79351456a48fc2ad6a4e169661242252a3f5f3642fe90e09f310f7e2"
+        },
+        {
+          "round": 30,
+          "stateHash": "2c21d343167b2d8947350c17be5d0965ed655e4819c2a2d8e357e289c5264243",
+          "eventsHash": "9479f9982b812e7814d6b7762c5b5cd7d8b5ebe5fc2ae52fa470fc13c4b715eb"
+        },
+        {
+          "round": 31,
+          "stateHash": "9ec0241b6ce5d57cbee7467c94f3c8ccf1104a46634e36b020846c4b104e62f2",
+          "eventsHash": "0ddfb2748d8786b5b36aecc9eec6dd69976b2ec33f897350a4f01e8c2e0575b5"
+        },
+        {
+          "round": 32,
+          "stateHash": "d3064c2061b25b366584d8d0bf416d64cca0a152d22512142c0caf3a43b9b361",
+          "eventsHash": "8800548dde6aed7c8404d8b5c23309da3f09ed71b62c0c008b188eb49e141893"
+        },
+        {
+          "round": 33,
+          "stateHash": "d11048a6bf4d64b888f07b8b7754619b4df295993f16d7f212b60494074622e7",
+          "eventsHash": "1ef5d605d97fead8b3cb396871b076bd7a751b19afe4529c63e2d438459dcc9f"
+        },
+        {
+          "round": 34,
+          "stateHash": "270889fc2308a13db6bdee7b4cb16e994ab5cbde4e4b0161f1afc8d6b79fe874",
+          "eventsHash": "f89f6c43cbc6cb33641712faa2cfc0430b716b081a5f1bddf68a975a432e890d"
+        },
+        {
+          "round": 36,
+          "stateHash": "38d48e8c4ca7faa5e8b1e49082a9131dcb0d955f39dd610d197392aeba4ee08f",
+          "eventsHash": "f7abd80e93e1354dc0d87e116b5999e2e57f93f1bca9439b77e8c4067f1744e7"
+        },
+        {
+          "round": 37,
+          "stateHash": "df25286d8c4222f8844e2a000a84f8106380839692399a43d2cd9fc227e4e5ea",
+          "eventsHash": "c9ae53467a30cd4f72688365458019b160884cc69b604914ddfc12e6936f34f1"
+        },
+        {
+          "round": 38,
+          "stateHash": "a7aa945171ee56acbe1c70ed4bfd35713bf9b7eb8aeb9f5c1ac9830879861061",
+          "eventsHash": "609dc7acc140636b9147f2f5b4b41947bd3734a47b240a30d213ff4e95394dda"
+        }
+      ]
+    },
+    "sniper": {
+      "versions": {
+        "schemaVersion": 12,
+        "rulesVersion": "s13-g2-3-v26-neutrals-1424",
+        "contentVersion": "s13-14.24b-g2-3-v26-neutrals-1424",
+        "contentDigest": "fnv1a32-utf16:47049bed",
+        "commandProtocolVersion": 7,
+        "rngAlgorithm": "lcg32-v1",
+        "tickMs": 50
+      },
+      "seed": 42,
+      "commands": [
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 1
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 2
+        },
+        {
+          "type": "sell",
+          "id": "unit-2"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-3",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 2
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 3
+        },
+        {
+          "type": "sell",
+          "id": "unit-4"
+        },
+        {
+          "type": "sell",
+          "id": "unit-5"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-1",
+            "item-2"
+          ]
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 3
+        },
+        {
+          "type": "select",
+          "choiceId": "round:2-1:augment",
+          "generation": 0,
+          "definitionId": "visionary-crest"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 4
+        },
+        {
+          "type": "sell",
+          "id": "unit-11"
+        },
+        {
+          "type": "sell",
+          "id": "unit-7"
+        },
+        {
+          "type": "sell",
+          "id": "unit-8"
+        },
+        {
+          "type": "sell",
+          "id": "unit-9"
+        },
+        {
+          "type": "equip",
+          "itemId": "item-3",
+          "unitId": "unit-12",
+          "slot": 0
+        },
+        {
+          "type": "deploy",
+          "id": "unit-10",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 5,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 4
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 5
+        },
+        {
+          "type": "deploy",
+          "id": "unit-3",
+          "target": {
+            "kind": "bench",
+            "slot": 1
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-13",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "lock",
+          "locked": true,
+          "generation": 5
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 5
+        },
+        {
+          "type": "lock",
+          "locked": false,
+          "generation": 5
+        },
+        {
+          "type": "deploy",
+          "id": "unit-12",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 1,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 6
+        },
+        {
+          "type": "select",
+          "choiceId": "round:2-4:supply",
+          "generation": 0,
+          "definitionId": "bow"
+        },
+        {
+          "type": "continue",
+          "round": 7
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 7
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 8
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 8
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 8
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-14",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 9
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 10
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 10
+        },
+        {
+          "type": "sell",
+          "id": "unit-17"
+        },
+        {
+          "type": "sell",
+          "id": "unit-18"
+        },
+        {
+          "type": "sell",
+          "id": "unit-19"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-7",
+            "item-8"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-9",
+          "unitId": "unit-1",
+          "slot": 0
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 11
+        },
+        {
+          "type": "select",
+          "choiceId": "round:3-2:augment",
+          "generation": 0,
+          "definitionId": "enforce"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 11
+        },
+        {
+          "type": "sell",
+          "id": "unit-21"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 12
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 12
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 14
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 17
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 18
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 26
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 26
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 30
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "sell",
+          "id": "unit-14"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-25",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-26",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 0,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 13
+        },
+        {
+          "type": "select",
+          "choiceId": "round:3-4:supply",
+          "generation": 0,
+          "definitionId": "rod"
+        },
+        {
+          "type": "continue",
+          "round": 14
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 36
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 41
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "sell",
+          "id": "unit-23"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-5",
+            "item-10"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-11",
+          "unitId": "unit-25",
+          "slot": 0
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 15
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 49
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 16
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 17
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "sell",
+          "id": "unit-34"
+        },
+        {
+          "type": "sell",
+          "id": "unit-35"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-15",
+            "item-6"
+          ]
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-14",
+            "item-13"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-16",
+          "unitId": "unit-1",
+          "slot": 1
+        },
+        {
+          "type": "equip",
+          "itemId": "item-17",
+          "unitId": "unit-1",
+          "slot": 2
+        },
+        {
+          "type": "deploy",
+          "id": "unit-28",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 6,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 18
+        },
+        {
+          "type": "rerollAugment",
+          "choiceId": "round:4-2:augment",
+          "generation": 0,
+          "optionIndex": 0
+        },
+        {
+          "type": "rerollAugment",
+          "choiceId": "round:4-2:augment",
+          "generation": 1,
+          "optionIndex": 1
+        },
+        {
+          "type": "rerollAugment",
+          "choiceId": "round:4-2:augment",
+          "generation": 2,
+          "optionIndex": 2
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-2:augment",
+          "generation": 3,
+          "definitionId": "sentinel-crest"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 58
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "sell",
+          "id": "unit-36"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 19
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 20
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-4:supply",
+          "generation": 0,
+          "definitionId": "rod"
+        },
+        {
+          "type": "continue",
+          "round": 21
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-19",
+            "item-12"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-20",
+          "unitId": "unit-25",
+          "slot": 1
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 22
+        },
+        {
+          "type": "target",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 0,
+          "unitId": "unit-25"
+        },
+        {
+          "type": "anomalyReroll",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 1
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 2,
+          "definitionId": "protective-shielding"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 23
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "sell",
+          "id": "unit-38"
+        },
+        {
+          "type": "select",
+          "choiceId": "[\"anvil\",\"unit-38\"]",
+          "generation": 0,
+          "definitionId": "cloak"
+        },
+        {
+          "type": "continue",
+          "round": 24
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 89
+        },
+        {
+          "type": "sell",
+          "id": "unit-39"
+        },
+        {
+          "type": "sell",
+          "id": "unit-40"
+        },
+        {
+          "type": "sell",
+          "id": "unit-41"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-21",
+            "item-22"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-24",
+          "unitId": "unit-25",
+          "slot": 2
+        },
+        {
+          "type": "deploy",
+          "id": "unit-42",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 2,
+              "row": 5
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 25
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 26
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 98
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 27
+        },
+        {
+          "type": "select",
+          "choiceId": "round:5-4:supply",
+          "generation": 0,
+          "definitionId": "rod"
+        },
+        {
+          "type": "continue",
+          "round": 28
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 113
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-25",
+            "item-23"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-26",
+          "unitId": "unit-42",
+          "slot": 0
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 29
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 30
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "sell",
+          "id": "unit-45"
+        },
+        {
+          "type": "select",
+          "choiceId": "[\"anvil\",\"unit-45\"]",
+          "generation": 0,
+          "definitionId": "giant-slayer"
+        },
+        {
+          "type": "continue",
+          "round": 31
+        },
+        {
+          "type": "sell",
+          "id": "unit-46"
+        },
+        {
+          "type": "sell",
+          "id": "unit-47"
+        },
+        {
+          "type": "sell",
+          "id": "unit-48"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 32
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 33
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 34
+        },
+        {
+          "type": "select",
+          "choiceId": "round:6-4:supply",
+          "generation": 0,
+          "definitionId": "belt"
+        },
+        {
+          "type": "continue",
+          "round": 35
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 36
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 37
+        },
+        {
+          "type": "start"
+        }
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "stateHash": "4b7fdca70f0281aeef225c35c4913cb7a72f8d99579d86c69a7c6532dd1eda9e",
+          "eventsHash": "efaaf26165fa68ff9fba9e518cd6fcb07918b3addda00e6d4110f880d4951729"
+        },
+        {
+          "round": 2,
+          "stateHash": "d393902206a40763260934860b48dfeadc6d155722d4cbc364f978f30b2d05e5",
+          "eventsHash": "f9dde0d8577a61f9859a1b91018b7d00b2dc26e1345e28c3ef02f3fb2696ea8f"
+        },
+        {
+          "round": 3,
+          "stateHash": "828b6feb115aed3e4919e847885ab282e642e627747bd9479315f0069774ff9b",
+          "eventsHash": "ef738a9a0e26e9f456dbee33193767f3818d533f67b2554eb0490aca7bf6cc5e"
+        },
+        {
+          "round": 4,
+          "stateHash": "3fe8375a4cfdb96bb4e6f1a0a912d0f51ada220948eb3045f881fb85ab0c44ca",
+          "eventsHash": "2000a31872b235f09cddf727ad1038bc85bb2268382596e6f71c94a66b904f2c"
+        },
+        {
+          "round": 5,
+          "stateHash": "81897809bc2fc6af4bd885db7259699b4b76255131746a75f5e646603e447cec",
+          "eventsHash": "e914c6a058492ef8837df4b91f7ab376335911ec0b2a814a198b7e6f9b444431"
+        },
+        {
+          "round": 6,
+          "stateHash": "4c95f0c18232f2b308c9dbbe206ef2dc81bba24e86836b5d66b59401afbf3459",
+          "eventsHash": "5c201ea8e3abdb4f1d26cfd4096d6c15beea2429d8cfcb7275bcf51c519c1e74"
+        },
+        {
+          "round": 8,
+          "stateHash": "1e021a0f5b9670f4f44c9512c8542cdaae581678176bc40d3736df8d0c9a0664",
+          "eventsHash": "be3681c9ceab3b7c7b100a4c01ef2e36e09d2da347b4eb424e8b82bbf356469f"
+        },
+        {
+          "round": 9,
+          "stateHash": "c176cdf021f90f6054ea031a9f68ac7604851ebb411064b5fc5bdb3084ae046d",
+          "eventsHash": "369e3116b69fe4eb1f4d786b533f3e0d4b94bd89b71dc7f3735a06421458af38"
+        },
+        {
+          "round": 10,
+          "stateHash": "c9672b348afd893c112b08a4e3380a22791d258af0862a120be660de4e407b8e",
+          "eventsHash": "fc019acf34e61731763b6015766c00d1a638e649bc88e4dfaf6f3717ade79909"
+        },
+        {
+          "round": 11,
+          "stateHash": "77d2279de65841aa4c0f0cb4c29dae45df832e0404025ab1af2d49cb9524116f",
+          "eventsHash": "1fa8d5ff4fd70589020da0e1c1a029077db7e271f707d8a0d48e3c5016e7ba85"
+        },
+        {
+          "round": 12,
+          "stateHash": "6e49476eec07ea569a35f77dc6ab8378402f22d8ffc3fec50eb96be0b95fd83c",
+          "eventsHash": "ce246930fb4eadc77d7624073c75698265e216bdd261a0ab67afa2016b2d7d49"
+        },
+        {
+          "round": 13,
+          "stateHash": "a6f6d70e85019b93367d190a802ffa49b107004b60b8c52e6966e98fa4c7af2c",
+          "eventsHash": "63a3ad723333aa91a112f6926a43f2387e7072e3e076d9a06fc834db0fdbffdc"
+        },
+        {
+          "round": 15,
+          "stateHash": "c47c834458fc9f83d3d0c46a32e9f51efd5e7df114a5fa373fdb42946779102e",
+          "eventsHash": "e0032235d51c36c7b009b75a1c0dacdebd7e04afcbd116f5b88058971ea3093b"
+        },
+        {
+          "round": 16,
+          "stateHash": "dbb0bf19d44d8f41187fe3e762e4155d601ad0e098ff5615fa7631882211c7a7",
+          "eventsHash": "b0346296a3c9c20c710907c5c9009e040b036302a28ac9fb46f0e75cbb4483c2"
+        },
+        {
+          "round": 17,
+          "stateHash": "9fafa70b87b132081773817963d15c669e4932f0f65aa9b876c76c401276d67a",
+          "eventsHash": "7a5b95abec96038d37b6d18b06b3fa88b57dee36392b70ccbf58e847458e7216"
+        },
+        {
+          "round": 18,
+          "stateHash": "34d7d9c1b7ba338b3c503e1b3907519e8a549f65240d37b79232ac84e9b185d6",
+          "eventsHash": "20ea568f581fe395c9acbff09031d70856b9a0e34349d0c869a20d1e6a9bb03a"
+        },
+        {
+          "round": 19,
+          "stateHash": "90ee7f4e6f268d19d53700163b2badffee4d834019d8f580bb13b9e9cc899684",
+          "eventsHash": "3a197261e89ac14448181c12c29e26f63edbdfa045ff4616d465fc9269fb3fe9"
+        },
+        {
+          "round": 20,
+          "stateHash": "b26b005746287e26478c72c8f1d875b36c8b2597111935f90d2a8cc8279353cc",
+          "eventsHash": "b774b1a57c7d32b68946aceeb9571eb314ddaa6c18d7e84321bc9044504a782b"
+        },
+        {
+          "round": 22,
+          "stateHash": "2299d975ff6be0603394481ed6041578af7bb93a40ac2a77febe23bd51da34bc",
+          "eventsHash": "dbcac20eb6c10d7b5bc9847447a6a1ace8760d14ccf8bfad38f073c40f061442"
+        },
+        {
+          "round": 23,
+          "stateHash": "9b94449d479cc5381c9b0e7bc3d68439b556254cc5b3aa3c9c4e4a8279e8f7ec",
+          "eventsHash": "026ff7b49c0c4b6143011c9e2914ce4385b2f90476a9b503c0a5bb4c2ecf8d56"
+        },
+        {
+          "round": 24,
+          "stateHash": "e161afc06cfca491fc90df13d4549ad138e448edf9c6d216f177d340e6182ae8",
+          "eventsHash": "237b5cb22d11b149847949224db4331460124cc1bbd76ae5143e2c668362b513"
+        },
+        {
+          "round": 25,
+          "stateHash": "990955b38b46cf9f0f6475c4c81a67d089dcf69abc32639d7ba1ef975462b835",
+          "eventsHash": "ff6f9f7326df94ba7d1783bb12be7099f1b66654aaaa953ef5739eaa62e87b10"
+        },
+        {
+          "round": 26,
+          "stateHash": "9fa271020c561c745792aad2cc1c50d4564a7633f61894e064d405ee16fd5dc7",
+          "eventsHash": "24472fa7b49630a9df071be9e0bfb9e81179d62b8fee4770bca64df1c0649afc"
+        },
+        {
+          "round": 27,
+          "stateHash": "03e5166f0e2d1d56cdf101cdb118b5e3c787bf6b43128a1a562e5af19f2e96c1",
+          "eventsHash": "dd4ee24e1b380430fa8ebb153fbe4ce138e88d543744d0b9946177a74b07756f"
+        },
+        {
+          "round": 29,
+          "stateHash": "644d7ffa42d1957770675591a9e23a25efb837bc89ed328d432e56ea769d76b6",
+          "eventsHash": "8942cc0ea41f384b2cc53896c316c6d9946436f5c3745685e40af8440bd7879d"
+        },
+        {
+          "round": 30,
+          "stateHash": "1a83820524931ce6e7d59b60d1ac420aaa532485b881e50c81f7ec64b91ec621",
+          "eventsHash": "742f381a063817285a08aa923b1ec8c3035513ed1fb3925fd3f9be99e0dbec20"
+        },
+        {
+          "round": 31,
+          "stateHash": "6d7fdc844e7c494c64efb639c37494c54bf0affa5e83eb118ebdabaf94e59323",
+          "eventsHash": "4cfc9a9108876d0f6930bde9c673399a4a652a72ddfe198eee9cc003312ace93"
+        },
+        {
+          "round": 32,
+          "stateHash": "759307a00dd29dc30d4f6ef32e776dd18474bbbdc3f32221267b83fdf32cda68",
+          "eventsHash": "ff3bb15d9dd035c7d13bd794a049a0f76c9ef4cd97492f211aa109318a3f1e99"
+        },
+        {
+          "round": 33,
+          "stateHash": "8a6e53ff95584764748e23d91e52ff0a68a795031a113496de53e1a44d902b01",
+          "eventsHash": "6ef29f160ea4cdaebde21c8ea9d21badecde84b0b9558bf4513361d057a3dac2"
+        },
+        {
+          "round": 34,
+          "stateHash": "81f7ade7d1cc2b4f7936525cbe32feed2185b2ee5a0af9bf0a7383bdee04b4c8",
+          "eventsHash": "fa1d47d58077ca8a11d9eac6f1e9370ea9a5d3202df1ba1530afc8f42cc8f0ae"
+        },
+        {
+          "round": 36,
+          "stateHash": "17992d7e7851982684029c540fb1b2e335f5754eab308eade92aecd0e3b948bf",
+          "eventsHash": "a41a02b80bca35cc9242fee2f1a1559c90712e2d03b72a93871251fd23f9cb1b"
+        },
+        {
+          "round": 37,
+          "stateHash": "30d3c49523c278b8833136d672fc03f2acb80b62798fcd906ee65d486c4897fc",
+          "eventsHash": "fee9cf37b0bc055c0be7cbd711236a3439f50c29d91f43ebf41230b3dbc80fc7"
+        },
+        {
+          "round": 38,
+          "stateHash": "6ad2efe71ede197ba8d6e76f6b7cd46ba52ec7435b9b1c3c3b6355abc8814e3b",
+          "eventsHash": "b9eb10a688537344a5010d58f61f10815d40b5e18eb09856f7477b4dfaf44b89"
+        }
+      ]
+    },
+    "mage": {
+      "versions": {
+        "schemaVersion": 12,
+        "rulesVersion": "s13-g2-3-v26-neutrals-1424",
+        "contentVersion": "s13-14.24b-g2-3-v26-neutrals-1424",
+        "contentDigest": "fnv1a32-utf16:47049bed",
+        "commandProtocolVersion": 7,
+        "rngAlgorithm": "lcg32-v1",
+        "tickMs": 50
+      },
+      "seed": 42,
+      "commands": [
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 1
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 2
+        },
+        {
+          "type": "sell",
+          "id": "unit-2"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-3",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 1,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 2
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 3
+        },
+        {
+          "type": "sell",
+          "id": "unit-4"
+        },
+        {
+          "type": "sell",
+          "id": "unit-5"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-1",
+            "item-2"
+          ]
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 3
+        },
+        {
+          "type": "select",
+          "choiceId": "round:2-1:augment",
+          "generation": 0,
+          "definitionId": "visionary-crest"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 4
+        },
+        {
+          "type": "sell",
+          "id": "unit-10"
+        },
+        {
+          "type": "sell",
+          "id": "unit-11"
+        },
+        {
+          "type": "sell",
+          "id": "unit-7"
+        },
+        {
+          "type": "sell",
+          "id": "unit-8"
+        },
+        {
+          "type": "sell",
+          "id": "unit-9"
+        },
+        {
+          "type": "equip",
+          "itemId": "item-3",
+          "unitId": "unit-12",
+          "slot": 0
+        },
+        {
+          "type": "deploy",
+          "id": "unit-12",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 4
+        },
+        {
+          "type": "lock",
+          "locked": true,
+          "generation": 5
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 5
+        },
+        {
+          "type": "lock",
+          "locked": false,
+          "generation": 5
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 6
+        },
+        {
+          "type": "select",
+          "choiceId": "round:2-4:supply",
+          "generation": 0,
+          "definitionId": "sword"
+        },
+        {
+          "type": "continue",
+          "round": 7
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 7
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 7
+        },
+        {
+          "type": "deploy",
+          "id": "unit-3",
+          "target": {
+            "kind": "bench",
+            "slot": 3
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-13",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 1,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-14",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 5,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 8
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 8
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 9
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 10
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 10
+        },
+        {
+          "type": "sell",
+          "id": "unit-16"
+        },
+        {
+          "type": "sell",
+          "id": "unit-17"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-5",
+            "item-6"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-7",
+          "unitId": "unit-12",
+          "slot": 1
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 11
+        },
+        {
+          "type": "select",
+          "choiceId": "round:3-2:augment",
+          "generation": 0,
+          "definitionId": "sorcerer-crest"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 11
+        },
+        {
+          "type": "sell",
+          "id": "unit-19"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 12
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 12
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 12
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 14
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 16
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 16
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 16
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 17
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 21
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 21
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 26
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 28
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 29
+        },
+        {
+          "type": "sell",
+          "id": "unit-12"
+        },
+        {
+          "type": "equip",
+          "itemId": "item-7",
+          "unitId": "unit-26",
+          "slot": 0
+        },
+        {
+          "type": "equip",
+          "itemId": "item-3",
+          "unitId": "unit-26",
+          "slot": 1
+        },
+        {
+          "type": "deploy",
+          "id": "unit-26",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-21",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-24",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 0,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 13
+        },
+        {
+          "type": "select",
+          "choiceId": "round:3-4:supply",
+          "generation": 0,
+          "definitionId": "rod"
+        },
+        {
+          "type": "continue",
+          "round": 14
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 34
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 36
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 38
+        },
+        {
+          "type": "deploy",
+          "id": "unit-24",
+          "target": {
+            "kind": "bench",
+            "slot": 3
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-30",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 5,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 15
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 40
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-14",
+          "target": {
+            "kind": "bench",
+            "slot": 1
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-33",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 0,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 16
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 17
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "sell",
+          "id": "unit-37"
+        },
+        {
+          "type": "sell",
+          "id": "unit-38"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-11",
+            "item-15"
+          ]
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-13",
+            "item-14"
+          ]
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-9",
+            "item-12"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-16",
+          "unitId": "unit-30",
+          "slot": 0
+        },
+        {
+          "type": "equip",
+          "itemId": "item-17",
+          "unitId": "unit-30",
+          "slot": 1
+        },
+        {
+          "type": "equip",
+          "itemId": "item-18",
+          "unitId": "unit-30",
+          "slot": 2
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 18
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-2:augment",
+          "generation": 0,
+          "definitionId": "sentinel-crest"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 48
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-14",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 5,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 19
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 55
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 20
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-4:supply",
+          "generation": 0,
+          "definitionId": "rod"
+        },
+        {
+          "type": "continue",
+          "round": 21
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 22
+        },
+        {
+          "type": "target",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 0,
+          "unitId": "unit-26"
+        },
+        {
+          "type": "anomalyReroll",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 1
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 2,
+          "definitionId": "share-your-energy"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-24",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 0,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 23
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "sell",
+          "id": "unit-43"
+        },
+        {
+          "type": "select",
+          "choiceId": "[\"anvil\",\"unit-43\"]",
+          "generation": 0,
+          "definitionId": "cloak"
+        },
+        {
+          "type": "continue",
+          "round": 24
+        },
+        {
+          "type": "sell",
+          "id": "unit-44"
+        },
+        {
+          "type": "sell",
+          "id": "unit-45"
+        },
+        {
+          "type": "sell",
+          "id": "unit-46"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-21",
+            "item-20"
+          ]
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-22",
+            "item-10"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-24",
+          "unitId": "unit-26",
+          "slot": 2
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 25
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 26
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 27
+        },
+        {
+          "type": "select",
+          "choiceId": "round:5-4:supply",
+          "generation": 0,
+          "definitionId": "rod"
+        },
+        {
+          "type": "continue",
+          "round": 28
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-26",
+            "item-23"
+          ]
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 29
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 30
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "sell",
+          "id": "unit-47"
+        },
+        {
+          "type": "select",
+          "choiceId": "[\"anvil\",\"unit-47\"]",
+          "generation": 0,
+          "definitionId": "giant-slayer"
+        },
+        {
+          "type": "continue",
+          "round": 31
+        },
+        {
+          "type": "sell",
+          "id": "unit-48"
+        },
+        {
+          "type": "sell",
+          "id": "unit-49"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 32
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 33
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 34
+        },
+        {
+          "type": "select",
+          "choiceId": "round:6-4:supply",
+          "generation": 0,
+          "definitionId": "belt"
+        },
+        {
+          "type": "continue",
+          "round": 35
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 36
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 37
+        },
+        {
+          "type": "start"
+        }
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "stateHash": "4b7fdca70f0281aeef225c35c4913cb7a72f8d99579d86c69a7c6532dd1eda9e",
+          "eventsHash": "efaaf26165fa68ff9fba9e518cd6fcb07918b3addda00e6d4110f880d4951729"
+        },
+        {
+          "round": 2,
+          "stateHash": "f1351d08821061074cde1a1c92fbb80dc68c242c239a64c0222d20e9772c2a53",
+          "eventsHash": "a2a083e156fefe9449e0fd2f3232feb6384ff581558f423e988b121f26f61513"
+        },
+        {
+          "round": 3,
+          "stateHash": "a12d08f149a22e28b47b866ae26aa04441998425ac4eeb5aaf952a25791aca37",
+          "eventsHash": "52c7a99f2078e391fe0e40a2953302f74b6f4ae28655e2fbb010fa21c0c09445"
+        },
+        {
+          "round": 4,
+          "stateHash": "e157497a38b7576b7e23c0c4d9f9b8aa7979e1a3cdab0247d4b5047e4ff220e0",
+          "eventsHash": "32cd85ab4ec2ef79674881370ff114567dfa23781c92edd370a65975bf3beb98"
+        },
+        {
+          "round": 5,
+          "stateHash": "0a4673e2c123ff11b5850be3a635ff1dfa3872f5f0b42e207e9891a6eb671ef2",
+          "eventsHash": "0ec25938ea1a2bcfc9afc2767b879e340ad4e42fdef6d4424cac9a4dffad35cc"
+        },
+        {
+          "round": 6,
+          "stateHash": "d3e296c20f330568ce68b5085b49e02a804f4b156fbcb5d32254bc39212ff6f6",
+          "eventsHash": "e926cdbbf868180c42e1b98576e24ff3f06fac1d0255dc24826b59f45fb9e6bf"
+        },
+        {
+          "round": 8,
+          "stateHash": "8b70d425e1ef9459c35e02a63980750bb60c2ad521f868c5786f335689f5a31e",
+          "eventsHash": "e580c9122136f4fbd818c51e129973b618d25d8930f88811cc3ba4f7332719d5"
+        },
+        {
+          "round": 9,
+          "stateHash": "4808ab948c4e396fa417ea2049b54cb2307a035d8226f9620707300c7da8a26a",
+          "eventsHash": "9edb26cf192db8743a9a51c63679f784aff5ff068f49ebaab29da1a986c87c27"
+        },
+        {
+          "round": 10,
+          "stateHash": "d0c9ba8950519655cadbb5658c9275319b73741800b820e863b961e61d221be9",
+          "eventsHash": "f5f849931342745f1abbd42214b4473ad46050193cb9b4e43d258ea0b6c7dc2f"
+        },
+        {
+          "round": 11,
+          "stateHash": "ac4b1e53d2c45879d4b4e68a642e9cd0fda36cf7f615536e22954219239bf8fb",
+          "eventsHash": "b6c8d1871d2bd6b49133e7a7cfffe2dad3d9c8f8c2ac9bedcb95943f5b16682f"
+        },
+        {
+          "round": 12,
+          "stateHash": "28911478b7f094ae36a450ff0bdcc7143ec27737689ee44ed0b51fa51b639683",
+          "eventsHash": "a55b80ba4c829fce9518efd4024a3008e4b81e4882041f8b5d3de77f9917096f"
+        },
+        {
+          "round": 13,
+          "stateHash": "a5c17111bdf0c07c59d32e9f73b48ed833241cc4470a38d07b24a3750c3d0ba6",
+          "eventsHash": "f01d0a8b9766366a2e554e298f0e28d6815d31130af81abd82d0b5bc9f605862"
+        },
+        {
+          "round": 15,
+          "stateHash": "9465df04bbf46c90c3263eeeb532efa10c3e07e454789e2d7420c8b12c60afd7",
+          "eventsHash": "253f95b2a2b16eac0d8a295a910b5c279dc167ef531f3a718f6b7c025976d509"
+        },
+        {
+          "round": 16,
+          "stateHash": "4dc9bbfa3b17fddb76c700d151326c94852f797dae9ed32e70a5c3a86f538f71",
+          "eventsHash": "7a1e298b4b8257ff3dd8c01d280974887233e4f187ffb42f945d380989986efd"
+        },
+        {
+          "round": 17,
+          "stateHash": "812a963939f747f49e77a4eb34517a84f0904edd4dc4c2a79e4bb8189a33e404",
+          "eventsHash": "ce715b3ff0434893586209adf6a239d58b1ace487da95d22d7ed52305c4c1251"
+        },
+        {
+          "round": 18,
+          "stateHash": "5675611b433fab9836aa5f2605bc22b4627bd2a49f4ad3a511136ad604fdeff4",
+          "eventsHash": "fd83d2fc53d6fc694f700156c3e2ac4fd62b098109cc9413f0955bc3fdbedc7d"
+        },
+        {
+          "round": 19,
+          "stateHash": "b30c0c58a66434ba90683dbb33892db518870cbdac9f5ce9cf88581249d62195",
+          "eventsHash": "2c7063124591e5dc1362d7b3edfa36342ba24e9ad50b1efa75888eae2946d969"
+        },
+        {
+          "round": 20,
+          "stateHash": "daa8952377d8416029b2e55b9942b078b982f6e316cd77d52432f475edae809f",
+          "eventsHash": "0289613696a93c72426cc544f96baf119013a596d24061d5929af8e3cbb3a593"
+        },
+        {
+          "round": 22,
+          "stateHash": "f8049fa0f2803e54646dc9f099d725e3087ba6eaa2e84cba011d21289d7f295e",
+          "eventsHash": "07fd2d224151c3ba9dc88aefd1ebd595f8e05f9295d715a337dceaae03a35620"
+        },
+        {
+          "round": 23,
+          "stateHash": "897ab7f0eb088037299f8b12cbb74512a1e4fa0932603a6164072620f872fa77",
+          "eventsHash": "fe8586a3e13d62bb6bb098100c690c02e520cd6c6bcc55b5971d857a687da7f6"
+        },
+        {
+          "round": 24,
+          "stateHash": "32acbfe6ee588cfa609c3e630abf3cf05d18cdddac7b700b12d16b071798d7b2",
+          "eventsHash": "7f38ae1ddd333ad9649b5a18e9876ab846b85a585b7a2cdc7af7aeb52aa33718"
+        },
+        {
+          "round": 25,
+          "stateHash": "b5f4bf02d0261997c8736ca3bd31b4054788ec799f365f4e1fcd8d01d2056161",
+          "eventsHash": "c55be06ffd76d493c7226a7a6e9048eedecc7cb0f3e1795a1db67fa7ff781d9e"
+        },
+        {
+          "round": 26,
+          "stateHash": "b560187a257df9f28f069d5dea194a13206880ba685438c4de38f01ef3b0b460",
+          "eventsHash": "0e9ad00326ea48eefcd8492a430b75b37b8791275b4fa718104ff96ace03effd"
+        },
+        {
+          "round": 27,
+          "stateHash": "590f162a847fe1078265ba1e3e3b0b6e26070dcf5cc925ceaa6f9e61e5273e0f",
+          "eventsHash": "f946ea66ef2d2669d5115119d0a4c36fcfeb2d3c8c7775ac600543abe6c68538"
+        },
+        {
+          "round": 29,
+          "stateHash": "e60f2a5b348eb4e5e417444614e1b978ab20b2d58f6d2dd30c557a689f6ff2db",
+          "eventsHash": "72407085cfa499949b5ea03fec13d90064564ea4224e42ff737e90f08a80b1a0"
+        },
+        {
+          "round": 30,
+          "stateHash": "6f9a59617c5befd7a51ced399391867435f62418b3ac6fd818fc37fec91f7a69",
+          "eventsHash": "0130a8421e25bb3bb01e02a52b975226c09598bd9b4eb82a6e0d94c330601ebe"
+        },
+        {
+          "round": 31,
+          "stateHash": "d264eab06db361f77b0572ec3e48fb905af2df89a11a6656c98ea1c982b43659",
+          "eventsHash": "8dc16185ef8c40f296eb8f1cd4264091de6d191666ca84b19149649b7451aca1"
+        },
+        {
+          "round": 32,
+          "stateHash": "023266c02db10ab72010dc17d73e2b918ffb5394a20aaaf759b33884296b51fd",
+          "eventsHash": "57f3eb44be67092aadd0c32d51c87c509bd66ba0894e1f1cfb5d1778829bfd84"
+        },
+        {
+          "round": 33,
+          "stateHash": "b0821ff05d79fd87d2a189ba9e62c2d006651177056791e27fdca20e8ed54759",
+          "eventsHash": "7c7538a519f9ce5d9af968affa4b873d7735f768723b4321777c5faea901e758"
+        },
+        {
+          "round": 34,
+          "stateHash": "dbe2c1ad125bea739dbbfbf4e7b4e202d4a4d220cf5b09ab2e1d9cb5e208066f",
+          "eventsHash": "de1ac4a38d5bf500ff5ae8066992393c5ccd644d6dc5871aedefb3068f4ea940"
+        },
+        {
+          "round": 36,
+          "stateHash": "c1e5c036a7c532bc30fe818e309e8e45334f2e0a74863c688b0d96b882d83fbe",
+          "eventsHash": "606aaa3de38e5ce01e4f145a5bc8fc9287531616cbac72e8033a361077b04dc3"
+        },
+        {
+          "round": 37,
+          "stateHash": "02d68eb6a1f9209470cde5660647d4502f0635b8c867b4677af53f25534fa462",
+          "eventsHash": "f35d4e744721b358f87b13987242190dd5b1cf9933d33a016abd6c65ab481cd4"
+        },
+        {
+          "round": 38,
+          "stateHash": "993038028254cebbecd9385b40df3b0ac8e3300d5b93b0a69550ad569409b032",
+          "eventsHash": "e3c033b26bc8603942a96448bed63797bbc0051bfc270bb9836d75842f1510fe"
+        }
+      ]
+    },
+    "sniper-caitlyn": {
+      "versions": {
+        "schemaVersion": 12,
+        "rulesVersion": "s13-g2-3-v26-neutrals-1424",
+        "contentVersion": "s13-14.24b-g2-3-v26-neutrals-1424",
+        "contentDigest": "fnv1a32-utf16:47049bed",
+        "commandProtocolVersion": 7,
+        "rngAlgorithm": "lcg32-v1",
+        "tickMs": 50
+      },
+      "seed": 42,
+      "commands": [
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 1
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 2
+        },
+        {
+          "type": "sell",
+          "id": "unit-2"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-3",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 2
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 3
+        },
+        {
+          "type": "sell",
+          "id": "unit-4"
+        },
+        {
+          "type": "sell",
+          "id": "unit-5"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-1",
+            "item-2"
+          ]
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 3
+        },
+        {
+          "type": "select",
+          "choiceId": "round:2-1:augment",
+          "generation": 0,
+          "definitionId": "visionary-crest"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 4
+        },
+        {
+          "type": "sell",
+          "id": "unit-11"
+        },
+        {
+          "type": "sell",
+          "id": "unit-7"
+        },
+        {
+          "type": "sell",
+          "id": "unit-8"
+        },
+        {
+          "type": "sell",
+          "id": "unit-9"
+        },
+        {
+          "type": "equip",
+          "itemId": "item-3",
+          "unitId": "unit-12",
+          "slot": 0
+        },
+        {
+          "type": "deploy",
+          "id": "unit-10",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 5,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 4
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 5
+        },
+        {
+          "type": "deploy",
+          "id": "unit-3",
+          "target": {
+            "kind": "bench",
+            "slot": 1
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-13",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "lock",
+          "locked": true,
+          "generation": 5
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 5
+        },
+        {
+          "type": "lock",
+          "locked": false,
+          "generation": 5
+        },
+        {
+          "type": "deploy",
+          "id": "unit-12",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 1,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 6
+        },
+        {
+          "type": "select",
+          "choiceId": "round:2-4:supply",
+          "generation": 0,
+          "definitionId": "bow"
+        },
+        {
+          "type": "continue",
+          "round": 7
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 7
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 8
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 8
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 8
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-14",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 9
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 10
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 10
+        },
+        {
+          "type": "sell",
+          "id": "unit-17"
+        },
+        {
+          "type": "sell",
+          "id": "unit-18"
+        },
+        {
+          "type": "sell",
+          "id": "unit-19"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-7",
+            "item-8"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-9",
+          "unitId": "unit-1",
+          "slot": 0
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 11
+        },
+        {
+          "type": "select",
+          "choiceId": "round:3-2:augment",
+          "generation": 0,
+          "definitionId": "enforce"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 11
+        },
+        {
+          "type": "sell",
+          "id": "unit-21"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 12
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 12
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 2,
+          "generation": 14
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 17
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 18
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 26
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 26
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 30
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "sell",
+          "id": "unit-14"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-25",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 3,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-26",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 0,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 13
+        },
+        {
+          "type": "select",
+          "choiceId": "round:3-4:supply",
+          "generation": 0,
+          "definitionId": "rod"
+        },
+        {
+          "type": "continue",
+          "round": 14
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 36
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 41
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "sell",
+          "id": "unit-23"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-5",
+            "item-10"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-11",
+          "unitId": "unit-25",
+          "slot": 0
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 15
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 49
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 16
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 17
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "sell",
+          "id": "unit-34"
+        },
+        {
+          "type": "sell",
+          "id": "unit-35"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-15",
+            "item-6"
+          ]
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-14",
+            "item-13"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-16",
+          "unitId": "unit-1",
+          "slot": 1
+        },
+        {
+          "type": "equip",
+          "itemId": "item-17",
+          "unitId": "unit-1",
+          "slot": 2
+        },
+        {
+          "type": "deploy",
+          "id": "unit-28",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 6,
+              "row": 4
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 18
+        },
+        {
+          "type": "rerollAugment",
+          "choiceId": "round:4-2:augment",
+          "generation": 0,
+          "optionIndex": 0
+        },
+        {
+          "type": "rerollAugment",
+          "choiceId": "round:4-2:augment",
+          "generation": 1,
+          "optionIndex": 1
+        },
+        {
+          "type": "rerollAugment",
+          "choiceId": "round:4-2:augment",
+          "generation": 2,
+          "optionIndex": 2
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-2:augment",
+          "generation": 3,
+          "definitionId": "sentinel-crest"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 3,
+          "generation": 58
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "sell",
+          "id": "unit-36"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 19
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 20
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-4:supply",
+          "generation": 0,
+          "definitionId": "rod"
+        },
+        {
+          "type": "continue",
+          "round": 21
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-19",
+            "item-12"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-20",
+          "unitId": "unit-25",
+          "slot": 1
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 22
+        },
+        {
+          "type": "target",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 0,
+          "unitId": "unit-25"
+        },
+        {
+          "type": "anomalyReroll",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 1
+        },
+        {
+          "type": "select",
+          "choiceId": "round:4-6:anomaly",
+          "generation": 2,
+          "definitionId": "protective-shielding"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 23
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "sell",
+          "id": "unit-38"
+        },
+        {
+          "type": "select",
+          "choiceId": "[\"anvil\",\"unit-38\"]",
+          "generation": 0,
+          "definitionId": "cloak"
+        },
+        {
+          "type": "continue",
+          "round": 24
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "sell",
+          "id": "unit-39"
+        },
+        {
+          "type": "sell",
+          "id": "unit-40"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-21",
+            "item-22"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-24",
+          "unitId": "unit-25",
+          "slot": 2
+        },
+        {
+          "type": "deploy",
+          "id": "unit-41",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 5,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 25
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 26
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "buyXp"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 27
+        },
+        {
+          "type": "select",
+          "choiceId": "round:5-4:supply",
+          "generation": 0,
+          "definitionId": "rod"
+        },
+        {
+          "type": "continue",
+          "round": 28
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 89
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "combine",
+          "ids": [
+            "item-25",
+            "item-23"
+          ]
+        },
+        {
+          "type": "equip",
+          "itemId": "item-26",
+          "unitId": "unit-42",
+          "slot": 0
+        },
+        {
+          "type": "deploy",
+          "id": "unit-42",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 2,
+              "row": 5
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 29
+        },
+        {
+          "type": "buy",
+          "slot": 4,
+          "generation": 94
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "sell",
+          "id": "unit-41"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 30
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "sell",
+          "id": "unit-44"
+        },
+        {
+          "type": "select",
+          "choiceId": "[\"anvil\",\"unit-44\"]",
+          "generation": 0,
+          "definitionId": "giant-slayer"
+        },
+        {
+          "type": "continue",
+          "round": 31
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 0,
+          "generation": 106
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "sell",
+          "id": "unit-45"
+        },
+        {
+          "type": "sell",
+          "id": "unit-46"
+        },
+        {
+          "type": "sell",
+          "id": "unit-47"
+        },
+        {
+          "type": "deploy",
+          "id": "unit-12",
+          "target": {
+            "kind": "bench",
+            "slot": 2
+          }
+        },
+        {
+          "type": "deploy",
+          "id": "unit-48",
+          "target": {
+            "kind": "board",
+            "cell": {
+              "col": 1,
+              "row": 7
+            }
+          }
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 32
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "reroll"
+        },
+        {
+          "type": "buy",
+          "slot": 1,
+          "generation": 112
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 33
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 34
+        },
+        {
+          "type": "select",
+          "choiceId": "round:6-4:supply",
+          "generation": 0,
+          "definitionId": "belt"
+        },
+        {
+          "type": "continue",
+          "round": 35
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 36
+        },
+        {
+          "type": "start"
+        },
+        {
+          "type": "continue",
+          "round": 37
+        },
+        {
+          "type": "start"
+        }
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "stateHash": "4b7fdca70f0281aeef225c35c4913cb7a72f8d99579d86c69a7c6532dd1eda9e",
+          "eventsHash": "efaaf26165fa68ff9fba9e518cd6fcb07918b3addda00e6d4110f880d4951729"
+        },
+        {
+          "round": 2,
+          "stateHash": "d393902206a40763260934860b48dfeadc6d155722d4cbc364f978f30b2d05e5",
+          "eventsHash": "f9dde0d8577a61f9859a1b91018b7d00b2dc26e1345e28c3ef02f3fb2696ea8f"
+        },
+        {
+          "round": 3,
+          "stateHash": "828b6feb115aed3e4919e847885ab282e642e627747bd9479315f0069774ff9b",
+          "eventsHash": "ef738a9a0e26e9f456dbee33193767f3818d533f67b2554eb0490aca7bf6cc5e"
+        },
+        {
+          "round": 4,
+          "stateHash": "3fe8375a4cfdb96bb4e6f1a0a912d0f51ada220948eb3045f881fb85ab0c44ca",
+          "eventsHash": "2000a31872b235f09cddf727ad1038bc85bb2268382596e6f71c94a66b904f2c"
+        },
+        {
+          "round": 5,
+          "stateHash": "81897809bc2fc6af4bd885db7259699b4b76255131746a75f5e646603e447cec",
+          "eventsHash": "e914c6a058492ef8837df4b91f7ab376335911ec0b2a814a198b7e6f9b444431"
+        },
+        {
+          "round": 6,
+          "stateHash": "4c95f0c18232f2b308c9dbbe206ef2dc81bba24e86836b5d66b59401afbf3459",
+          "eventsHash": "5c201ea8e3abdb4f1d26cfd4096d6c15beea2429d8cfcb7275bcf51c519c1e74"
+        },
+        {
+          "round": 8,
+          "stateHash": "1e021a0f5b9670f4f44c9512c8542cdaae581678176bc40d3736df8d0c9a0664",
+          "eventsHash": "be3681c9ceab3b7c7b100a4c01ef2e36e09d2da347b4eb424e8b82bbf356469f"
+        },
+        {
+          "round": 9,
+          "stateHash": "c176cdf021f90f6054ea031a9f68ac7604851ebb411064b5fc5bdb3084ae046d",
+          "eventsHash": "369e3116b69fe4eb1f4d786b533f3e0d4b94bd89b71dc7f3735a06421458af38"
+        },
+        {
+          "round": 10,
+          "stateHash": "c9672b348afd893c112b08a4e3380a22791d258af0862a120be660de4e407b8e",
+          "eventsHash": "fc019acf34e61731763b6015766c00d1a638e649bc88e4dfaf6f3717ade79909"
+        },
+        {
+          "round": 11,
+          "stateHash": "77d2279de65841aa4c0f0cb4c29dae45df832e0404025ab1af2d49cb9524116f",
+          "eventsHash": "1fa8d5ff4fd70589020da0e1c1a029077db7e271f707d8a0d48e3c5016e7ba85"
+        },
+        {
+          "round": 12,
+          "stateHash": "6e49476eec07ea569a35f77dc6ab8378402f22d8ffc3fec50eb96be0b95fd83c",
+          "eventsHash": "ce246930fb4eadc77d7624073c75698265e216bdd261a0ab67afa2016b2d7d49"
+        },
+        {
+          "round": 13,
+          "stateHash": "a6f6d70e85019b93367d190a802ffa49b107004b60b8c52e6966e98fa4c7af2c",
+          "eventsHash": "63a3ad723333aa91a112f6926a43f2387e7072e3e076d9a06fc834db0fdbffdc"
+        },
+        {
+          "round": 15,
+          "stateHash": "c47c834458fc9f83d3d0c46a32e9f51efd5e7df114a5fa373fdb42946779102e",
+          "eventsHash": "e0032235d51c36c7b009b75a1c0dacdebd7e04afcbd116f5b88058971ea3093b"
+        },
+        {
+          "round": 16,
+          "stateHash": "dbb0bf19d44d8f41187fe3e762e4155d601ad0e098ff5615fa7631882211c7a7",
+          "eventsHash": "b0346296a3c9c20c710907c5c9009e040b036302a28ac9fb46f0e75cbb4483c2"
+        },
+        {
+          "round": 17,
+          "stateHash": "9fafa70b87b132081773817963d15c669e4932f0f65aa9b876c76c401276d67a",
+          "eventsHash": "7a5b95abec96038d37b6d18b06b3fa88b57dee36392b70ccbf58e847458e7216"
+        },
+        {
+          "round": 18,
+          "stateHash": "34d7d9c1b7ba338b3c503e1b3907519e8a549f65240d37b79232ac84e9b185d6",
+          "eventsHash": "20ea568f581fe395c9acbff09031d70856b9a0e34349d0c869a20d1e6a9bb03a"
+        },
+        {
+          "round": 19,
+          "stateHash": "90ee7f4e6f268d19d53700163b2badffee4d834019d8f580bb13b9e9cc899684",
+          "eventsHash": "3a197261e89ac14448181c12c29e26f63edbdfa045ff4616d465fc9269fb3fe9"
+        },
+        {
+          "round": 20,
+          "stateHash": "b26b005746287e26478c72c8f1d875b36c8b2597111935f90d2a8cc8279353cc",
+          "eventsHash": "b774b1a57c7d32b68946aceeb9571eb314ddaa6c18d7e84321bc9044504a782b"
+        },
+        {
+          "round": 22,
+          "stateHash": "2299d975ff6be0603394481ed6041578af7bb93a40ac2a77febe23bd51da34bc",
+          "eventsHash": "dbcac20eb6c10d7b5bc9847447a6a1ace8760d14ccf8bfad38f073c40f061442"
+        },
+        {
+          "round": 23,
+          "stateHash": "9b94449d479cc5381c9b0e7bc3d68439b556254cc5b3aa3c9c4e4a8279e8f7ec",
+          "eventsHash": "026ff7b49c0c4b6143011c9e2914ce4385b2f90476a9b503c0a5bb4c2ecf8d56"
+        },
+        {
+          "round": 24,
+          "stateHash": "e161afc06cfca491fc90df13d4549ad138e448edf9c6d216f177d340e6182ae8",
+          "eventsHash": "237b5cb22d11b149847949224db4331460124cc1bbd76ae5143e2c668362b513"
+        },
+        {
+          "round": 25,
+          "stateHash": "4cfd69cd5eca8e09fe36ff275d65a541a468edb282e2ae7bad95cbc0b0e09d6b",
+          "eventsHash": "732820059ce28c15018c23bdaff715fc13c1a4e32609b4510770182e5cfc4472"
+        },
+        {
+          "round": 26,
+          "stateHash": "1cdc0da2c64ed8885c1514c8f5aefea18154dd5a79a6a9fbc2e8dd45665e2c77",
+          "eventsHash": "ce132053363e067c316721fd143e1d47e3242280210a51e99ec044b605b8a515"
+        },
+        {
+          "round": 27,
+          "stateHash": "262db3c6b311d659926ebe652b3c2e5232aaeebfe46320e239c4dc950798e163",
+          "eventsHash": "d30c91da659e97a1574e847ceb58aa0810dafd86f7f324a50a3a93f31419b4fc"
+        },
+        {
+          "round": 29,
+          "stateHash": "77c98116b371fe5aab8a827e88a0a8547092063bee29cecbce070c2bded6299c",
+          "eventsHash": "05cec6ee166fa03b481518727279fa50562f4cc0374327fe51f01ebb6f07bf15"
+        },
+        {
+          "round": 30,
+          "stateHash": "cc841b7554ca80bcff9a58c122875e8cf8f31b487658bc8a7a0aede316f22dad",
+          "eventsHash": "f52b509edf7af2739f026d4c4cc72c25c67fcb8159b14d50106fab16c8295bab"
+        },
+        {
+          "round": 31,
+          "stateHash": "38848fcdab54321342119faa13f22f50e8ffafed57c24564d325e882d123539c",
+          "eventsHash": "79aed413f912752322baed5d9caa9a52547f83a07c8dba201dda1082a92f4807"
+        },
+        {
+          "round": 32,
+          "stateHash": "2c6a74e6b2791310fc9216cac7333fb7dd806e1173d21597e52a2084c9090a82",
+          "eventsHash": "fbd77bc302741f436557948bb3c64df9aea424405b02d6aaff708c850e41447a"
+        },
+        {
+          "round": 33,
+          "stateHash": "90642d0f7d6bc86968dbd118b0ae631c14c939c59e118d128f3c7dbbe06d86d8",
+          "eventsHash": "dfa164c24c12a770a99f73b7ca930979f0235e58b69158521f6212cdc91e3210"
+        },
+        {
+          "round": 34,
+          "stateHash": "8efdd3d1650c2b08f7e634f5456a8fa5f5bb31ccfd4257e35af4820063596eca",
+          "eventsHash": "0ab0f3143b488ce7958e857813c80b00fd4a9cc60e4179eba3d0eb51afb19502"
+        },
+        {
+          "round": 36,
+          "stateHash": "e0fa6dba122de35fa69235db2c9d8627260e8fbc772cc60d0e6339391a752f99",
+          "eventsHash": "e4d2b617493fc660eed5150c0bc38df505ced15f7e7f4cdf57b86b7433343745"
+        },
+        {
+          "round": 37,
+          "stateHash": "ff0e3fab397fb0e1de701e821c866716fa86677ce5b87f4eecdb1b3bbb0789eb",
+          "eventsHash": "44ec52cd47679f7c319897fb449cf91efc7aafd6a74600a970f14b9323be4dcd"
+        },
+        {
+          "round": 38,
+          "stateHash": "f5844cc9b68a3e520867c9980ce1edeea96805f93a00630c5213fb0a3e474d5a",
+          "eventsHash": "0c76972ab2c367bb9d035e1206828120ddc9b9de8189e8de67a99479bd13e840"
+        }
+      ]
+    }
+  }
+}

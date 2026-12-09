@@ -4,7 +4,8 @@ import type { BoardControls, BoardFeedListener, BoardFrame, BoardPiece } from '.
 import type { DisplayCombatEvent } from '../src/presentation/combat-display';
 import type { Renderer3d } from '../src/rendering/three-mode/contract';
 import type { ModelLease } from '../src/rendering3d';
-import { CAST_LUNGE, lungeReach } from '../src/rendering/three-mode/cast-lunge';
+import { AKALI_DASH_HIT_TICKS, CAST_LUNGE, CAST_RETREAT, lungeReach, retreatOffset, retreatReach } from '../src/rendering/three-mode/cast-lunge';
+import { CUE_OVERRIDES } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { planActionEffects, type EffectPlayback } from '../src/rendering/three-mode/action-effect-plan';
 
 describe('10-22 reviewed action staging', () => {
@@ -24,6 +25,40 @@ describe('10-22 reviewed action staging', () => {
       const spec: EffectPlayback = { anchor: 'target', delay: 0.2, maxDuration: 0.5 };
       expect(planActionEffects(unit, action, [{ id: 'custom' }], { custom: spec })).toEqual([{ id: 'custom', playback: spec }]);
     }
+  });
+});
+
+describe('12-01 Akali dashes away and back (presentation only)', () => {
+  const spec = CAST_RETREAT.akali!;
+  it('leaves after the throw, holds away, comes back faster and stands on her cell at her second strike', () => {
+    expect(spec.arrive).toBeCloseTo(AKALI_DASH_HIT_TICKS / 20, 12);
+    expect(retreatReach(0, spec)).toBe(0); expect(retreatReach(spec.leave, spec)).toBe(0);
+    expect(retreatReach((spec.leave + spec.away) / 2, spec)).toBeGreaterThan(0.5);
+    expect(retreatReach(spec.away, spec)).toBe(1); expect(retreatReach((spec.away + spec.back) / 2, spec)).toBe(1);
+    expect(retreatReach(spec.arrive - 0.01, spec)).toBeLessThan(0.15); expect(retreatReach(spec.arrive, spec)).toBe(0);
+    // The way back takes as long as the footage's (from about 0.70 s to her strike), at an even pace: seen on the way.
+    expect(spec.back).toBeCloseTo(0.7, 6);
+    expect(retreatReach(spec.back + (spec.arrive - spec.back) / 2, spec)).toBeCloseTo(0.5, 6);
+    expect(retreatReach(spec.back + (spec.arrive - spec.back) / 4, spec)).toBeCloseTo(0.75, 6);
+  });
+  it('her dash dust as she starts back and her second hit as she lands it share the dash\'s times', () => {
+    const cue = (system: string) => CUE_OVERRIDES.akali!.find(c => c.system === system)!;
+    expect(cue('1edf4c0e').delay).toBe(spec.back);
+    expect(cue('d7cede72').delay).toBe(spec.arrive);
+  });
+  it('goes straight away from her target, or turns to the first spot clear of other units', () => {
+    const step = 60, me = { x: 0, z: 0 }, target = { x: 60, z: 0 };
+    const straight = retreatOffset(me, target, [], 1.5, step)!;
+    expect(straight.x).toBeCloseTo(-90, 6); expect(straight.z).toBeCloseTo(0, 6);
+    // A unit standing where she would land: the spot turns by 30° (first try one side).
+    const turned = retreatOffset(me, target, [{ x: -90, z: 0 }], 1.5, step)!;
+    expect(Math.hypot(turned.x, turned.z)).toBeCloseTo(90, 6);
+    expect(Math.hypot(turned.x + 90, turned.z) / step).toBeGreaterThanOrEqual(0.6);
+    expect(Math.atan2(turned.z, turned.x) * 180 / Math.PI).toBeCloseTo(-150, 6);
+    // Every spot taken: the one farthest from everyone.
+    const crowd = [0, 30, -30, 60, -60, 90, -90].map(t => ({ x: Math.cos((180 + t) * Math.PI / 180) * 90, z: Math.sin((180 + t) * Math.PI / 180) * 90 }));
+    expect(retreatOffset(me, target, crowd, 1.5, step)).not.toBeNull();
+    expect(retreatOffset(me, me, [], 1.5, step)).toBeNull();
   });
 });
 
@@ -134,6 +169,33 @@ describe('10-23 Ambessa cast lunge (presentation only)', () => {
   const cast = (sourceId: string, targetId: string, tick = 1) =>
     listener.events([{ type: 'cast', tick, eventSeq: tick, sourceId, targetIds: [targetId] } as unknown as DisplayCombatEvent]);
 
+  it('retains one shared fallback icon material through 40 rounds of summon churn and releases it once', async () => {
+    const renderer = await import('../src/rendering/three-mode/placeholder-renderer');
+    const texture = new three.Texture();
+    vi.spyOn(three.TextureLoader.prototype, 'loadAsync').mockResolvedValue(texture);
+    renderer.useChampionIcon(id => id === 'g23-test' ? 'synthetic-icon.png' : null);
+    try {
+      const anchor = piece({ id: 'anchor', definitionId: 'renata' });
+      await publish([anchor], false);
+      const scene = bodies.get('renata')!.parent!.parent!;
+      const retained = new Set<import('three').SpriteMaterial>();
+      for (let round = 0; round < 40; round++) {
+        listener.frame(frame([anchor, piece({ id: `summon-${round}`, definitionId: 'g23-test' })], true));
+        const pawn = scene.getObjectByName('render3d-fallback-g23-test')!;
+        const badge = pawn.children.find(child => child instanceof three.Sprite) as import('three').Sprite;
+        retained.add(badge.material);
+        await publish([anchor], false);
+      }
+      expect(retained.size).toBe(1);
+      const material = [...retained][0], disposed = vi.spyOn(material, 'dispose'), textureDisposed = vi.spyOn(texture, 'dispose');
+      expect(material.map).toBe(texture);
+      expect(three.TextureLoader.prototype.loadAsync).toHaveBeenCalledTimes(1);
+      mounted!.dispose(); mounted = undefined;
+      expect(disposed).toHaveBeenCalledTimes(1); expect(textureDisposed).toHaveBeenCalledTimes(1);
+      expect(callbacks.size).toBe(0);
+    } finally { renderer.useChampionIcon(() => null); }
+  });
+
   it('plays Renata ground impact without assets, shows only receipted shields and clears combat effects at a phase change', async () => {
     loadFx.mockRejectedValue(new Error('missing-test-effect'));
     const me = piece({ id: 'me', definitionId: 'renata' }), ally = piece({ id: 'ally', definitionId: 'sett' });
@@ -220,6 +282,29 @@ describe('10-23 Ambessa cast lunge (presentation only)', () => {
     expect(Math.hypot(back.x, back.z)).toBeLessThan(1e-6);
   });
 
+  it('dashes Akali\'s model away from her target and back by her second strike, leaving the root on its cell', async () => {
+    const me = piece({ id: 'me', definitionId: 'akali', x: 150, y: 200 });
+    const foe = piece({ id: 'foe', definitionId: 'garen', team: 'enemy', x: 250, y: 200 });
+    await publish([me, foe]);
+    const rest = offsetOf('akali'), spec = CAST_RETREAT.akali!, cell = Math.sqrt(3) * 34;
+    expect(Math.hypot(rest.x, rest.z)).toBeLessThan(1e-6);
+    cast('me', 'foe');
+    advance(50); // before she leaves
+    expect(Math.hypot(offsetOf('akali').x, offsetOf('akali').z)).toBeLessThan(1e-6);
+    advance(Math.round((spec.away + spec.back) / 2 * 1000) - 50); // holding away
+    const away = offsetOf('akali');
+    expect(away.x).toBeCloseTo(-spec.cells * cell, 0); // straight away from the foe, who stands to her +x
+    expect(Math.abs(away.z)).toBeLessThan(1);
+    expect(away.root.x).toBeCloseTo(rest.root.x, 6); expect(away.root.z).toBeCloseTo(rest.root.z, 6);
+    // Her contact shadow goes with her body, not left on her cell.
+    const scene = bodies.get('akali')!.parent!.parent!;
+    const contact = scene.getObjectByName('render3d-contact-shadows')!.children.find(c => Math.abs(c.position.z - away.root.z) < 1 && Math.abs(c.position.x - (away.root.x + away.x)) < 1);
+    expect(contact).toBeDefined();
+    advance(Math.round(spec.arrive * 1000) - Math.round((spec.away + spec.back) / 2 * 1000) + 20); // past her second strike
+    const back = offsetOf('akali');
+    expect(Math.hypot(back.x, back.z)).toBeLessThan(1e-6);
+  });
+
   it('snaps back at once on a real movement event or a new battle phase', async () => {
     const me = piece({ id: 'me', definitionId: 'ambessa', x: 150, y: 200 });
     const foe = piece({ id: 'foe', definitionId: 'garen', team: 'enemy', x: 250, y: 200 });
@@ -236,4 +321,30 @@ describe('10-23 Ambessa cast lunge (presentation only)', () => {
     advance(600);
     expect(Math.hypot(offsetOf('ambessa').x, offsetOf('ambessa').z)).toBeLessThan(1e-6);
   });
+  it('routes explicit merges into flying models and changes the real star row at impact across settlement', async () => {
+    const a = piece({ id: 'a', definitionId: 'renata', x: 200, y: 200 });
+    await publish([a, piece({ id: 'b', definitionId: 'renata', x: 0, y: 200 }), piece({ id: 'c', definitionId: 'renata', x: 100, y: 200 })]);
+    const scene = bodies.get('renata')!.parent!.parent!;
+    const isRow = (object: import('three').Object3D) => object.children.length === 1
+      && object.children[0] instanceof three.Mesh && object.children[0].geometry instanceof three.ShapeGeometry;
+    const row = scene.children.filter(object => object.position.x === 200)
+      .map(o => [o, ...o.children].find(isRow)).find(Boolean)!;
+    expect(row.children).toHaveLength(1);
+    listener.merges!([{ definitionId: 'renata', fromStar: 1, toStar: 2, to: { id: 'a', x: 200, y: 200 },
+      from: [{ id: 'b', x: 0, y: 200 }, { id: 'c', x: 100, y: 200 }] }]);
+    // The authoritative roster is already merged; the renderer's settlement transition must keep the visual alive.
+    await publish([{ ...a, starLevel: 2 }], false);
+    expect(scene.getObjectByName('render3d-star-up')).toBeDefined();
+    expect(row.children).toHaveLength(1);
+    advance(150);
+    const copies = scene.getObjectByName('render3d-star-up')!.children.filter(object => object instanceof three.Group);
+    expect(copies).toHaveLength(2); expect(copies.every(object => object.visible && object.position.x > 0)).toBe(true);
+    advance(160); expect(row.children).toHaveLength(2);
+    expect(scene.getObjectByName('merge-flash')?.visible).toBe(true);
+    advance(400); expect(scene.getObjectByName('render3d-star-up')).toBeUndefined(); expect(row.children).toHaveLength(2);
+    // A state refresh with no event is static: it cannot invent/replay another animation.
+    await publish([{ ...a, starLevel: 2 }], false);
+    expect(scene.getObjectByName('render3d-star-up')).toBeUndefined();
+  });
+
 });

@@ -196,7 +196,9 @@ it('Pit Fighter heals the integer total over exactly 40 ticks, with no instant h
   let c=combat(tierArmy('pit-fighter',8));const id=c.units.find(u=>u.team==='player')!.id;
   c={...c,units:c.units.map(u=>({...u,hp:u.id===id?Math.floor(u.maxHp*.45):u.hp,cooldownTicks:1000,moveCooldownTicks:1000}))};
   // Enemy attacks exactly once to cross the post-damage survival barrier.
-  c={...c,units:c.units.map(u=>u.id==='enemy'?{...u,cooldownTicks:0,cell:{col:0,row:3}}:u.id===id?{...u,cell:{col:0,row:4}}:u)};
+  // targeting-p1 (8106acee): the holder is no longer the enemy's only nearest candidate; an equal-distance tie now draws
+  // the combat stream and can pick another Pit Fighter. Aim the single attack at the holder, as the ally case above does.
+  c={...c,units:c.units.map(u=>u.id==='enemy'?{...u,targetId:id,cooldownTicks:0,cell:{col:0,row:3}}:u.id===id?{...u,cell:{col:0,row:4}}:u)};
   c=stepCombat(c).state;
   const holder=c.units.find(u=>u.id===id)!,hp=holder.hp,total=Math.floor(holder.maxHp*8000/10000);
   expect(holder.tasks!.filter(t=>t.kind==='g24Heal')).toHaveLength(40);
@@ -244,7 +246,8 @@ it('Sorcerer 8 weakens every enemy hit by one multi-target spell',()=>{
   let c=combat(tierArmy('sorcerer',8),true);
   c={...c,units:c.units.map(u=>({...u,cooldownTicks:1000,moveCooldownTicks:1000,
     ...(u.id==='nami'?{mana:u.maxMana,cell:{col:0,row:4}}:{}),...(u.id==='enemy2'?{cell:{col:1,row:3}}:{})}))};
-  for(let i=0;i<8;i++)c=stepCombat(c).state;
+  // 12-01: Nami's wave lands on each enemy in turn (NAMI_WAVE), so the window runs to its last landing (was 8 ticks).
+  for(let i=0;i<30;i++)c=stepCombat(c).state;
   for(const id of ['enemy','enemy2']){
     const u=c.units.find(u=>u.id===id)!;
     expect(u.mechanismState!.statuses.flatMap(g=>g.contributions).some(d=>d.source.ownerId==='nami'&&d.source.definitionId==='sorcerer'&&d.application.magnitudeBps===2500)).toBe(true);

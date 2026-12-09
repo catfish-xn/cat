@@ -551,7 +551,8 @@ export interface OrbitalFieldModel {
  *
  * The effects quality culls an `importance` by its mask. The default palette culls a
  * colourblind-only emitter, and `never` is a `colorblindVisibility` no palette shows. A
- * preview is no spectator, and a HUD-layer system drops its simple emitters. `noRate` is an
+ * preview is no spectator and supplies no skin keyword, and a HUD-layer system drops its
+ * simple emitters. `noRate` is an
  * emitter that can never emit, which the engine drops as it prepares the definition.
  */
 export type EmitterCull =
@@ -559,6 +560,7 @@ export type EmitterCull =
   | "colorblind"
   | "never"
   | "spectator"
+  | "keywords"
   | "hudLayer"
   | "noRate";
 
@@ -599,6 +601,11 @@ export interface EmitterModel {
   readonly name: string;
   /** The emitter is not instantiated: its `disabled` flag is set, or a gate in `culled` removed it. */
   readonly disabled: boolean;
+  /**
+   * Display code only, never parsed from an asset (cue-overrides.ts EMITTER_AGES_HELD): its particles stop ageing at this many
+   * seconds until the run stops, then age on and fade as authored. Omitted: they age as authored.
+   */
+  readonly holdAgeAt?: number;
   /** The instantiation gate that removed the emitter from the preview, and null for none. */
   readonly culled: EmitterCull | null;
 
@@ -880,6 +887,11 @@ export interface EmitterModel {
   readonly primitiveName: string | null;
   /** The geometry a mesh primitive draws, and null for every other kind. */
   readonly mesh: MeshModel | null;
+  /**
+   * An attached-mesh primitive's part filter (`mSubmeshesToDraw`, `mSubmeshesToDrawAlways`, as hashes), null for the
+   * whole body or any other kind. Optional so hand-built models in tests may leave it out.
+   */
+  readonly attachedSubmeshes?: { readonly draw: readonly string[]; readonly always: readonly string[] } | null;
   /** The ribbon a trail primitive strings its particles along, and null for every other kind. */
   readonly trail: TrailModel | null;
   /** The ribbon a beam primitive reaches the target with, and null for every other kind. */

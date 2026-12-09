@@ -68,6 +68,10 @@ describe('R2 all19 old-code targeting evidence; no new M8 selector implementatio
     expect(path(DEFAULT_BOARD, { col: 3, row: 4 }, { col: 4, row: 3 })).toEqual([{ col: 4, row: 4 }, { col: 4, row: 3 }]);
     const shot = fixture('maddie'); planS13Cast(shot.ctx, shot.caster, shot.primary, 1);
     executeTask(shot.ctx, shot.caster, shot.caster.tasks[0]);
+    // Landing batch (11-20): the shot leaves for the first enemy on the path and settles where it lands.
+    const flight = shot.caster.tasks.find(t => t.shot?.arrivalTick !== undefined)!;
+    expect(flight.targetId).toBe('B');
+    shot.ctx.tick = flight.executeAtTick; executeTask(shot.ctx, shot.caster, flight);
     expect(shot.ctx.packets.map(p => p.targetId)).toEqual(['B']);
     expect(abilityPlans.rell.operations[1]).toMatchObject({ targeting: { pathOrder: 'E-SE-SW-W-NW-NE', hitOrder: 'id' } });
   });
@@ -87,6 +91,13 @@ describe('R2 all19 old-code targeting evidence; no new M8 selector implementatio
   it('Caitlyn modulo center reads ID order, area emits ID order before extra center', () => {
     const { caster, ctx, primary } = fixture('caitlyn'); planS13Cast(ctx, caster, primary, 1);
     executeTask(ctx, caster, caster.tasks[0]);
+    // Landing (12-08): at its moment in the raid the bomb is committed, the centre is chosen when it is fired, and the
+    // area settles when it lands.
+    const fire = caster.tasks.find(t => t.kind === 'caitlyn' && !t.cancellable && t.cell === undefined)!;
+    ctx.tick = fire.executeAtTick; executeTask(ctx, caster, fire);
+    expect(ctx.packets).toEqual([]);
+    const landing = caster.tasks.find(t => t.kind === 'caitlyn' && t.cell !== undefined)!;
+    ctx.tick = landing.executeAtTick; executeTask(ctx, caster, landing);
     expect(ctx.packets.map(p => p.targetId)).toEqual(['A', 'B', 'A']);
     expect(caster.tasks[0].targetId).toBeNull();
   });

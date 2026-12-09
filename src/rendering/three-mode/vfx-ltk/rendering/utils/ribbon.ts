@@ -15,11 +15,12 @@ import { BufferAttribute, BufferGeometry, DynamicDrawUsage } from "three";
 
 import { AXIS_SIGN } from "../../space";
 
-import { TRAIL_SMOOTHING } from "../../engine/model/enums";
+import { ADDRESS_MODE, TRAIL_SMOOTHING } from "../../engine/model/enums";
 import type { BeamModel, UvLayer } from "../../engine/model/model";
 import type { Point } from "../../engine/model/rig";
 import type { Source } from "../../engine/simulation/particleRead";
 import { turnInto } from "../../engine/utils/basis";
+import { cueScale, scaleAxes } from "../../engine/simulation/systemScale";
 import { sampleCurve } from "../../engine/utils/sampleCurve";
 import { written } from "./buffers";
 import type { UvDraw } from "./uvTransform";
@@ -98,8 +99,11 @@ export interface TrailBuild {
   readonly layers: RibbonLayers;
 }
 
-/** The centre a layer's transform acts about, and the axes it mirrors after it. */
-export type RibbonLayer = Pick<UvLayer, "center" | "flipU" | "flipV">;
+/**
+ * The centre a layer's transform acts about, the axes it mirrors after it, and how it fetches
+ * outside one repeat where the writer needs to know (a beam's multiply layer).
+ */
+export type RibbonLayer = Pick<UvLayer, "center" | "flipU" | "flipV"> & Partial<Pick<UvLayer, "addressMode">>;
 
 /** What of each layer the uv writer reads, `textureMult`'s null for an emitter carrying none. */
 export interface RibbonLayers {
@@ -397,11 +401,14 @@ export function beamEndsInto(
   from: [number, number, number],
   to: [number, number, number],
 ): void {
+  const cue = cueScale(source.scale);
   OFFSET.set(beam.sourceOffset);
+  if (cue !== 1) scaleAxes(OFFSET, 0, cue);
   turnInto(source.orientation, OFFSET, 0);
   for (let axis = 0; axis < 3; axis += 1) from[axis] = source.origin[axis] + OFFSET[axis];
 
   OFFSET.set(beam.targetOffset);
+  if (cue !== 1) scaleAxes(OFFSET, 0, cue);
   turnInto(source.orientation, OFFSET, 0);
   for (let axis = 0; axis < 3; axis += 1) to[axis] = source.target[axis] + OFFSET[axis];
 }
@@ -442,14 +449,33 @@ export interface BeamParticle {
   readonly uvAt: number;
   /** `textureMult`'s transform for the particle, [`UV_STRIDE`] numbers, read only where the emitter carries one. */
   readonly multUv: Float32Array;
+  /**
+   * The particle's birth offsets, the part of each layer's offset that does not scroll: base u, base v, multiply u,
+   * multiply v. Read only under BEAM_UV `texture-scale` (the default); absent reads as none.
+   */
+  readonly birthOffsets?: Float32Array;
   /** Two: where the particle reads the colour ramp. */
   readonly lookup: Float32Array;
   /** The erosion drive, the map value the particle's alpha is cut below. */
   erode: number;
 }
 
+/**
+ * Which axes a plain beam layer's own texture transform acts on (12-02, compared side by side with the original):
+ * - `texture-scale` (the default): its scale and its birth offset act on the texture's own axes, the second one along the
+ *   beam, so a texture authored to repeat along its length does so along the beam; its scroll and its turn act as under
+ *   `beam`, so a layer that scrolls still flows along the beam;
+ * - `beam`: the whole transform acts on the beam's length and width, its first axis along the beam (decision 2.34; the
+ *   rule before, kept as a switch).
+ * Segment beams and trails are not affected.
+ */
+export type BeamTextureAxes = 'beam' | 'texture-scale';
+export const BEAM_UV: { axes: BeamTextureAxes } = { axes: 'texture-scale' };
+
 /** Scratch the beam write reuses. */
 const DELTA = new Float32Array(3);
+const SWAPPED = new Float32Array(UV_STRIDE);
+const SWAPPED_MULT = new Float32Array(UV_STRIDE);
 const TO_EYE = new Float32Array(3);
 const WIDE = new Float32Array(3);
 const CORNER = new Float32Array(3);
@@ -464,7 +490,10 @@ const CORNER = new Float32Array(3);
  * narrows and the particle's position leaks into the width. The texture's `u` spans the
  * width over `mBirthTilingSize.x` and its `v` the whole length over `.y`, a component at
  * or below zero spanning one, and the particle's transform scrolls its `u` along the
- * length, decision 2.34 of docs/plans/vfx-particle-renderer.md.
+ * length, decision 2.34 of docs/plans/vfx-particle-renderer.md. A multiply texture that is
+ * clamped (or takes its border colour) outside one repeat is not tiled: it spans the quad once
+ * each way before its own transform, so it covers the whole beam, as the game shows it. A
+ * multiply texture that repeats keeps the base texture's tiling.
  */
 export function writeBeam(
   ends: BeamEnds,
@@ -501,6 +530,9 @@ export function writeBeam(
   const tilingV = particle.tiling[particle.tilingAt + 1];
   const across = tilingU > 0 ? width / tilingU : 1;
   const along = tilingV > 0 ? length / tilingV : 1;
+  const multOnce = spansOnce(layers.mult);
+  const multAcross = multOnce ? 1 : across;
+  const multAlong = multOnce ? 1 : along;
 
   const vertex = cursor.vertex;
   cornerInto(
@@ -511,6 +543,8 @@ export function writeBeam(
     -fromTarget,
     WIDE,
     -width / 2,
+    0,
+    0,
     0,
     0,
     particle,
@@ -526,6 +560,8 @@ export function writeBeam(
     width / 2,
     across,
     0,
+    multAcross,
+    0,
     particle,
     layers,
   );
@@ -539,6 +575,8 @@ export function writeBeam(
     width / 2,
     across,
     along,
+    multAcross,
+    multAlong,
     particle,
     layers,
   );
@@ -552,6 +590,8 @@ export function writeBeam(
     -width / 2,
     0,
     along,
+    0,
+    multAlong,
     particle,
     layers,
   );
@@ -567,8 +607,15 @@ export function writeBeam(
   cursor.index += 6;
 }
 
+/** Whether a beam's multiply layer spans the beam once rather than repeating with the base texture. */
+function spansOnce(layer: RibbonLayer | null): boolean {
+  return layer !== null && (layer.addressMode === ADDRESS_MODE.clamp || layer.addressMode === ADDRESS_MODE.border);
+}
+
 /**
  * One corner of a beam: `end + delta * share + wide * half`, mirrored, with its uvs and tint.
+ * `across` and `along` place the corner in repeats of the base texture, and `multAcross` and
+ * `multAlong` in repeats of the multiply texture.
  *
  * Each layer's transform runs on the corner's place along the beam and then across it, and
  * the result lands transposed, so the texture's `v` runs along the beam as `u` scrolls it.
@@ -583,6 +630,8 @@ function cornerInto(
   half: number,
   across: number,
   along: number,
+  multAcross: number,
+  multAlong: number,
   particle: BeamParticle,
   layers: RibbonLayers,
 ): void {
@@ -590,11 +639,14 @@ function cornerInto(
     CORNER[axis] = end[axis] + delta[axis] * share + wide[axis] * half;
     out.position[vertex * 3 + axis] = CORNER[axis] * AXIS_SIGN[axis];
   }
-  uvInto(out, vertex, along, across, particle.uv, particle.uvAt, layers.base);
+  const swap = BEAM_UV.axes === 'texture-scale';
+  const base = swap ? swappedInto(SWAPPED, particle.uv, particle.uvAt, particle.birthOffsets, 0) : particle.uv;
+  uvInto(out, vertex, along, across, base, swap ? 0 : particle.uvAt, layers.base);
   transposeInto(out.uv, vertex);
   transposeInto(out.alphaUv, vertex);
   if (layers.mult !== null) {
-    placedInto(out.multUv, out.multCell, vertex, along, across, particle.multUv, 0, layers.mult);
+    const mult = swap ? swappedInto(SWAPPED_MULT, particle.multUv, 0, particle.birthOffsets, 2) : particle.multUv;
+    placedInto(out.multUv, out.multCell, vertex, multAlong, multAcross, mult, 0, layers.mult);
     transposeInto(out.multUv, vertex);
   }
   for (let channel = 0; channel < 4; channel += 1) {
@@ -731,6 +783,20 @@ function ribInto(
   out.lookup[vertex * 2] = held.lookup[at * 2];
   out.lookup[vertex * 2 + 1] = held.lookup[at * 2 + 1];
   out.erode[vertex] = 0;
+}
+
+/**
+ * `transform` (from `at`) into `out` with its scale and its birth offset (`births` from `pair`) moved to the other axis
+ * (BEAM_UV `texture-scale`): the beam's transform runs along the beam first, so the texture's own second axis is its first.
+ */
+function swappedInto(out: Float32Array, transform: Float32Array, at: number, births: Float32Array | undefined, pair: number): Float32Array {
+  for (let k = 0; k < UV_STRIDE; k += 1) out[k] = transform[at + k];
+  out[1] = transform[at + 2];
+  out[2] = transform[at + 1];
+  const bu = births?.[pair] ?? 0, bv = births?.[pair + 1] ?? 0;
+  out[3] = transform[at + 3] - bu + bv;
+  out[4] = transform[at + 4] - bv + bu;
+  return out;
 }
 
 /** The two components of one vertex's pair swapped in place. */

@@ -14,7 +14,7 @@ import { battle, unit, freeze } from './combat-helpers';
 import { source } from './fixtures/m8-contract-cases';
 import { packets } from './helpers/replay2-views';
 
-const fixture = () => JSON.parse(readFileSync(new URL('./fixtures/v25-online-rules-c19-seed-9-minimal.json', import.meta.url), 'utf8'));
+const fixture = () => JSON.parse(readFileSync(new URL('./fixtures/v26-neutrals-1424-c19-seed-9-minimal.json', import.meta.url), 'utf8'));
 const id = (seat: string, unitId: string) => JSON.stringify(['t2', seat, 'unit', unitId]);
 function advance(state: CombatState, through: number) {
   const events: CombatEvent[] = [];
@@ -53,26 +53,35 @@ function isolated(holderId: string, mode: 'new-group' | 'new-source' | 'refresh'
 describe('SR-C19-01 same-tick burn attachment', () => {
   it('reduced seed-9 compiled input finishes with one pulse per live 20-tick interval', () => {
     const input = freeze(fixture()), result = resolveTwoSidedBattle(input, 5000);
-    expect(result.terminal).toMatchObject({ status: 'finished', tick: 346, result: 'enemyWin' });
+    // #791 (ranged attack wind-up): the fight ends at 350 (was 344); same winner.
+    // Silco jar and Caitlyn bombs landing (12-08): Caitlyn's bombs land later; the fight ends at 329 (was 350), same winner.
+    expect(result.terminal).toMatchObject({ status: 'finished', tick: 329, result: 'enemyWin' });
     const pulses = burnPackets(result.events);
-    // Both first applications are at 40. v22 (AD star factor, mana): Ezreal dies at 164: 60..160 = 6.
-    // Garen dies at 346: 60..340 = 15, despite a new source joining at 200.
-    for (const [unitId, deathTick, count] of [['unit-42', 164, 6], ['unit-48', 346, 15]] as const) {
+    // Both first applications are at 40. v26 (targeting-p1): the recorder re-picks Ezreal's cell (4,7)->(4,5)
+    // to keep that obligation (docs/evidence/v26-neutrals-1424/input-fixture-audit.json c19.placementSearch).
+    // Ezreal dies at 161: 60..160 = 6 (#739: ranged basic attacks settle on landing, so the fight runs differently from the
+    // first ranged attack on and Caitlyn's ability kill lands one tick later; was 160; burn pulses unchanged).
+    // Garen dies at 344: 60..340 = 15, despite a new source joining at 200.
+    // #791: Ezreal now dies at 169 (was 161; 60..160 = 6 still), Garen at 350 (was 344; 60..340 = 15 still).
+    // 12-08 landing: no cell keeps 6 and 15 any more; the recorder takes the nearest cell to the archived one that keeps
+    // one pulse per live interval, (4,5) again (was 5,5). Ezreal dies at 195 (60..180 = 7), Garen at 329 (60..320 = 14).
+    for (const [unitId, deathTick, count] of [['unit-42', 195, 7], ['unit-48', 329, 14]] as const) {
       const target = id('s3', unitId);
       expect(result.events.find(e => e.type === 'death' && e.unitId === target)?.tick).toBe(deathTick);
       const paid = pulses.filter(e => e.unitId === target);
       expect(paid.map(e => e.tick)).toEqual(Array.from({ length: count }, (_, i) => 60 + i * 20));
       expect(paid).toHaveLength(Math.floor((deathTick - 40) / 20));
     }
-    expect(pulses.filter(e => e.unitId === id('s3', 'unit-48')).reduce((sum, e) => sum + e.raw, 0)).toBe(302); // Garen Emissary adds 12% HP: 2016 × 1% = 20.16 per pulse; 15 pulses, each burn group carries its 0.16 remainder
+    expect(pulses.filter(e => e.unitId === id('s3', 'unit-48')).reduce((sum, e) => sum + e.raw, 0)).toBe(281); // 12-08: 14 pulses; only item-21's 7th (180) pays 21, item-12's 7th (380, from 260) is after his death (was 302). Garen Emissary adds 12% HP: 2016 × 1% = 20.16 per pulse; 15 pulses, each burn group carries its 0.16 remainder
     // so the 7th pulse of each group pays 21 (180 for item-21, 340 for item-12 from 220): 15 × 20 + 2
     // v22: the second Sunfire source reaches Garen at 200 (was 160) and keeps the group phase.
-    const at200 = advance(startTwoSidedCombatWithEvents(input).state, 200).state;
-    const target = at200.units.find(u => u.id === id('s3', 'unit-48'))!;
+    // 12-08 landing: it now reaches him at 240 (was 200), same phase.
+    const joined = advance(startTwoSidedCombatWithEvents(input).state, 240).state;
+    const target = joined.units.find(u => u.id === id('s3', 'unit-48'))!;
     expect(target.mechanismState!.periodicTasks.find(t => t.source.ownerId === id('s4', 'unit-15')))
-      .toMatchObject({ nextPulseAtTick: 220, pulseOrdinal: 0, periodTicks: 20, endsAtTick: 400 });
-    expect(target.mechanismState!.statuses.find(g => g.kind === 'burn')!.nextPulseAtTick).toBe(220);
-    expect(advance(startTwoSidedCombatWithEvents(input).state, 199).state.units.find(u => u.id === id('s3', 'unit-48'))!
+      .toMatchObject({ nextPulseAtTick: 260, pulseOrdinal: 0, periodTicks: 20, endsAtTick: 440 });
+    expect(target.mechanismState!.statuses.find(g => g.kind === 'burn')!.nextPulseAtTick).toBe(260);
+    expect(advance(startTwoSidedCombatWithEvents(input).state, 239).state.units.find(u => u.id === id('s3', 'unit-48'))!
       .mechanismState!.periodicTasks.some(t => t.source.ownerId === id('s4', 'unit-15'))).toBe(false);
   });
 

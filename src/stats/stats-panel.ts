@@ -49,7 +49,7 @@ export function eventText(event: LedgerCombatEvent, combat: CombatState): string
       const text = m8EventText(event, name, origin => sourceName(combat, origin)); return text && `${prefix}${text}`;
     }
     case 'targetChanged': return `${prefix}${name(event.unitId)} 目标由 ${name(event.before)} 变为 ${name(event.after)}`;
-    case 'growth': return `${prefix}${name(event.unitId)} 永久攻击力增加 ${event.amountBps / 100}%（累计 ${event.totalBps / 100}%）`;
+    case 'growth': return event.amountBps === 0 ? null : `${prefix}${name(event.unitId)} 永久攻击力增加 ${event.amountBps / 100}%（累计 ${event.totalBps / 100}%）`; // a zero-amount growth (Tristana's carried total at the start) is not a log line
     case 'kill': return `${prefix}${sourceName(combat, event.source)} 击败 ${name(event.unitId)}`;
     case 'unitRevived': return `${prefix}${sourceName(combat, event.source)} 复活 ${name(event.unitId)}，生命 ${event.hp}`;
     case 'death': return `${prefix}${name(event.unitId)} 阵亡`;
@@ -74,7 +74,7 @@ export function viewEventText(event: DisplayCombatEvent, combat: CombatViewState
     case 'statChanged': return `${prefix}${name(event.unitId)} ${event.stat} ${event.before} → ${event.after}`;
     case 'maxHpChanged': return `${prefix}${name(event.unitId)} 最大生命 ${event.beforeMax} → ${event.afterMax}`;
     case 'targetChanged': return `${prefix}${name(event.unitId)} 目标由 ${name(event.before)} 变为 ${name(event.after)}`;
-    case 'growth': return `${prefix}${name(event.unitId)} 永久攻击力增加 ${event.amountBps / 100}%（累计 ${event.totalBps / 100}%）`;
+    case 'growth': return event.amountBps === 0 ? null : `${prefix}${name(event.unitId)} 永久攻击力增加 ${event.amountBps / 100}%（累计 ${event.totalBps / 100}%）`; // a zero-amount growth (Tristana's carried total at the start) is not a log line
     case 'kill': return `${prefix}${name(event.sourceId)} 击败 ${name(event.unitId)}`;
     case 'unitRevived': return `${prefix}${name(event.sourceId)} 复活 ${name(event.unitId)}，生命 ${event.hp}`;
     case 'death': return `${prefix}${name(event.unitId)} 阵亡`;
@@ -93,6 +93,12 @@ function viewIncludesUnit(event: DisplayCombatEvent, id: string): boolean {
     case 'combatFinished': return false;
     case 'effectTriggered': return event.ownerId === id || event.targetId === id;
     case 'unitEntered': return event.unit.id === id;
+    case 'carryChanged': return event.holderId === id || event.targetId === id;
+    case 'attackLaunched': case 'attackLanded': case 'attackWindup': case 'attackWindupCancelled': return event.attackerId === id || event.targetId === id;
+    case 'jayceCrystal': return event.unitId === id;
+    case 'swainAscensionExtended': return event.unitId === id || event.victimId === id;
+    case 'abilityProjectileLaunched': case 'abilityProjectileLanded': return event.sourceId === id || event.targetId === id;
+    case 'caitlynShotFired': return event.sourceId === id || event.centreId === id;
     default: return event.unitId === id;
   }
 }
