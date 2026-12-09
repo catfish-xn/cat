@@ -47,7 +47,6 @@ import { borrowRibbonBuffers, releaseRibbonBuffers } from "../utils/drawBufferPo
 import { type LayerDraws, layersOf } from "../utils/uniforms";
 import { uvDraw, uvTransformInto } from "../utils/uvTransform";
 import { clipUnderPlay, clipsUnderPlay } from '../utils/playSurface';
-import { inDrawnUnits } from "../../engine/simulation/systemScale";
 import { type Pool, UV as POOL_UV, uvAt } from "../../engine/simulation/pool";
 
 /** The particle's birth offsets, base then multiply, u then v (BeamParticle.birthOffsets). */
@@ -220,11 +219,7 @@ export function createBeams({ emitter, sources, samplers, rank, hidden }: BeamsP
         for (let axis = 0; axis < 3; axis += 1) {
           LOCAL[axis] = PLACED.place[axis] - origin[axis];
         }
-        // The tiling is authored in the system's own units; the beam is as long as it draws, at the cue's scale (as a
-        // trail's tiling, systemScale.ts inDrawnUnits).
-        const tilingU = pool.tiling[at * 2], tilingV = pool.tiling[at * 2 + 1];
-        PARTICLE.tiling[0] = tilingU > 0 ? inDrawnUnits(tilingU, frame.scale) : tilingU;
-        PARTICLE.tiling[1] = tilingV > 0 ? inDrawnUnits(tilingV, frame.scale) : tilingV;
+        PARTICLE.tiling.set(pool.tiling.subarray(at * 2, at * 2 + 2));
 
         const age = time - pool.birthTime[at];
         const through = age01(pool, at, time);
