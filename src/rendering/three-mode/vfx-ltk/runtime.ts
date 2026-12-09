@@ -1306,8 +1306,13 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           beginEnding(run);
         }
         // Playing out, it holds only what it still has live: its reserve follows its live particles down, and back up
-        // (a child may still emit through its own short life after the stop), never above what it held at its end.
-        if (run.ending) {
+        // (a child may still emit through its own short life after the stop), never above what it held at its end. So does
+        // a row whose lives are held (TimelineCue.letGo), standing and then running out, never above what it was admitted
+        // with: bookkeeping only, what it draws is unchanged (12-09: Jayce's twenty standing gates each reserved the
+        // smallest reserve, about twice what one holds, and kept his own blast out at a full board).
+        const held = run.heldRest !== undefined;
+        if (held) run.heldAtEnd ??= run.reserved;
+        if (run.ending || held) {
           const live = Math.min(run.heldAtEnd ?? run.reserved, run.fx.driver.pool.count + (run.fx.children ? run.fx.driver.childRoom().particles : 0));
           if (live !== run.reserved) { if (options.budget) options.budget.live += live - run.reserved; run.reserved = live; }
         }

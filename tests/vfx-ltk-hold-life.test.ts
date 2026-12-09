@@ -100,14 +100,15 @@ describe("Jayce's ring holds its gates up until it lets them go (loader, timelin
           'jayce-back': [{ system: JAYCE_RING_GATE, event: 'hit', primary: true, delay: 0, duration: 1, stopAfter: .3, fadeOut: true }] } }
       : layer(PARENT!), readTexture: async () => new Texture() });
     const units = new Map([['jy', { root: new Group(), body: null, alive: true, disposed: false }], ['e0', { root: new Group(), body: null, alive: true, disposed: false }]]);
-    const runtime = createLtkRuntime(library, new Scene(), id => units.get(id) as never);
+    const budget = { live: 0, max: 100000 };
+    const runtime = createLtkRuntime(library, new Scene(), id => units.get(id) as never, { budget });
     for (const skill of [JAYCE_RING_SKILL, 'jayce-back']) await runtime.warm(skill);
     const camera = new Camera();
     let clock = 0;
     const to = (seconds: number) => { while (clock < seconds - 1e-9) { runtime.update(1 / 60, camera); clock += 1 / 60; } };
     const gates = () => built.filter(f => f.object.userData.ltkSystem === JAYCE_RING_GATE);
     const cells = (n: number) => Array.from({ length: n }, (_, k) => [BOARD.origin.x + 59 * (k % 7), 0, BOARD.origin.y + 51 * (3 + k % 3)] as [number, number, number]);
-    return { runtime, to, gates, cells, at: () => clock, clockOf: () => clock };
+    return { runtime, to, gates, cells, budget, at: () => clock, clockOf: () => clock };
   }
   it('every gate stands past its own life until its let-go, then plays its end; a new fight carries none of it', async () => {
     const { runtime, to, gates, cells, clockOf } = await setup();
@@ -140,6 +141,30 @@ describe("Jayce's ring holds its gates up until it lets them go (loader, timelin
     to(restart + 0.05);
     expect(live()).toHaveLength(4);
     for (const fx of live()) for (let k = 0; k < fx.driver.pool.count; k++) { expect(fx.driver.pool.heldFor[k]).toBe(0); expect(age01(fx.driver.pool, k, fx.driver.time)).toBeLessThan(0.1); }
+    runtime.dispose();
+  });
+  it('a standing gate holds in the particle budget what it has live, not its whole reserve; a row not held keeps its reserve', async () => {
+    const { runtime, to, gates, cells, budget, clockOf } = await setup();
+    const liveOf = (fx: (typeof built)[number]) => fx.driver.pool.count + (fx.children ? fx.driver.childRoom().particles : 0);
+    const plan = jayceRingPlan(BOARD, cells(4), () => 0.55, [200, 0, 400], 1.0);
+    expect(runtime.play('jayce', 'jy', ['e0'], 'cast', { skill: JAYCE_RING_SKILL, board: [200, 0, 250], strikePlan: plan })).toBe(true);
+    to(0.2);
+    const admitted = budget.live;
+    to(LIFE + 0.2); // standing, held
+    const standing = gates().filter(fx => fx.object.parent);
+    expect(standing).toHaveLength(4);
+    const held = standing.reduce((sum, fx) => sum + liveOf(fx), 0);
+    expect(held).toBeGreaterThan(0);
+    expect(budget.live).toBe(held);
+    expect(budget.live).toBeLessThan(admitted);
+    runtime.clear();
+    expect(budget.live).toBe(0);
+    // A row of his not held (no let-go) reserves as before.
+    expect(runtime.play('jayce', 'jy', ['e0'], 'cast', { skill: 'jayce-back' })).toBe(true);
+    to(clockOf() + 0.25);
+    const one = built.filter(fx => fx.object.parent);
+    expect(one).toHaveLength(1);
+    expect(budget.live).toBeGreaterThan(liveOf(one[0]!));
     runtime.dispose();
   });
   it('a new ring\'s first gate opening lets the last ring\'s standing gates go at once, each playing its end', async () => {
