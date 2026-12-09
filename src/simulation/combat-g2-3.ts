@@ -3,7 +3,7 @@ import { scheduleShot } from './ability-projectile';
 import { splitTotal } from './m8/periodic';
 import { recordAerialMovement } from './augment-pool-batch5-g3-combat';
 import { SMEECH_RELEAP_AFTER_KILL_TICKS, SMEECH_RELEAP_FLIGHT_TICKS } from './cast-windup';
-import { CAST_WINDUP_TICKS, DRMUNDO_BLAST_AFTER_PULSE_TICKS, JAYCE_MAIN_HIT_TICKS, jayceCrystalBlastTick, jayceCrystalChainPlace, jayceCrystalLandTick, NUNU_SECOND_AFTER_PULSE_TICKS, RENNI_LIFT_TICKS, RENNI_SLAM_AFTER_STUN_TICKS, SMEECH_STAB_TICKS } from './cast-windup';
+import { CAST_WINDUP_TICKS, DRMUNDO_BLAST_AFTER_PULSE_TICKS, JAYCE_MAIN_HIT_TICKS, jayceCrystalChainPlace, jayceCrystalGoesOffTick, jayceCrystalLandTick, NUNU_SECOND_AFTER_PULSE_TICKS, RENNI_LIFT_TICKS, RENNI_SLAM_AFTER_STUN_TICKS, SMEECH_STAB_TICKS } from './cast-windup';
 import { teamup } from './combat-v20-traits';
 import { occupiesCell } from './anomalies/availability';
 import { isAttackProxy } from './anomalies/availability';
@@ -259,7 +259,7 @@ export function planG23Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):s
         // Crystals in chain order, so "first explosion" follows the order they go off.
         for(const i of Array.from({length:count},(_,k)=>k).sort((a,b)=>jayceCrystalChainPlace(a,count)-jayceCrystalChainPlace(b,count))){
           const aim=targets[i%targets.length]!,cell={...aim.cell};
-          const at=jayceCrystalBlastTick(jayceCrystalChainPlace(i,count));
+          const at=jayceCrystalGoesOffTick(i,count);
           for(const [kind,when] of [['g23CrystalLand',jayceCrystalLandTick(i)],['g23CrystalBlast',at]] as const)
             u.tasks.push({key:JSON.stringify([u.id,seq,kind,i]),kind,source:origin(u),executeAtTick:ctx.tick+when,targetId:aim.id,amount:0,actionSeq:seq,ordinal:i,total:count,cancellable:false,cell});
           for(const x of foes().filter(x=>hexDistance(cell,x.cell)<=1&&!(x.id===nearest.id&&aim.id===nearest.id)).sort((a,b)=>compareText(a.id,b.id))){
