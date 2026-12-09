@@ -169,6 +169,8 @@ export const LTK_RUN_STATS = { peakRunning: 0,
    * from `dropped`: such a cue never takes room another run needs (Fable 11-21, as #812's tails give way).
    */
   gaveWay: {} as Record<string, number>,
+  /** Rec-only probe (not for merge): who holds the particle budget when a watched system is dropped. */
+  dropDump: [] as unknown[],
   /**
    * Attack plays split by the rules' landing (LtkPlayOptions.landing) that had no cue in their phase although every cue of the
    * attack was ready, by `${champion} ${phase}`: a wind-up for an attack whose timeline is only its shot (projectile and hit) is
@@ -797,6 +799,24 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
   const reserveOf = (peak: number, children: number | boolean, margin = 1.25) => Math.min(slots, Math.max(MIN_RESERVE, Math.ceil(peak * margin)
     + (children === true ? CHILD_PARTICLES : children === false ? 0 : Math.ceil(children * margin))));
   const reserveFor = (system: string) => needs.get(system) ?? slots;
+  // Rec-only probe (not for merge): at a drop of a watched system, every run's reserve against what it has live, by system
+  // and source, with the budget and the waiting line.
+  const DROP_WATCH = new Set(['1ae6ef1d']);
+  const dumpDrop = (system: string) => {
+    if (!DROP_WATCH.has(system) || LTK_RUN_STATS.dropDump.length >= 40) return;
+    const by = new Map<string, { system: string; source: string; runs: number; reserved: number; live: number; letGo: number }>();
+    for (const run of running) {
+      const key = `${run.system} ${run.source}`, row = by.get(key) ?? { system: run.system, source: run.source, runs: 0, reserved: 0, live: 0, letGo: 0 };
+      row.runs++; row.reserved += run.reserved;
+      row.live += run.fx.driver.pool.count + (run.fx.children ? run.fx.driver.childRoom().particles : 0);
+      if (run.heldRest !== undefined) row.letGo++;
+      by.set(key, row);
+    }
+    const rows = [...by.values()].sort((a, b) => b.reserved - a.reserved);
+    LTK_RUN_STATS.dropDump.push({ system, clock: +clock.toFixed(3), frame: LTK_RUN_STATS.renderFrames, budget: options.budget ? { live: options.budget.live, max: options.budget.max } : null,
+      reservedNow: reservedNow(), waiting: waiting.length, waitingSystems: [...new Set(waiting.map(w => w.spawn.system))].slice(0, 20), rows: rows.slice(0, 30),
+      need: Object.fromEntries([...new Set(rows.map(r => r.system))].map(id => [id, needs.get(id) ?? null])) });
+  };
   const reservedNow = () => { let sum = 0; for (const run of running) sum += run.reserved; return sum; };
   /**
    * A run playing out that gives way to a newcomer lacking room. A listed projectile marked `hold` (cue-overrides.ts
@@ -1345,7 +1365,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         // so a spare group never takes a living row with it when it gives way or is dropped.
         const atPlace = placeRow(row) && (!row.together || (waiting.every(other => other.together !== row.together || placeRow(other))
           && [...running].every(run => run.together !== row.together || run.atPlace)));
-        const countMiss = atPlace ? countPlaceDrop : countDrop;
+        const countMiss = (system: string) => { (atPlace ? countPlaceDrop : countDrop)(system); dumpDrop(system); };
         // A layer that comes back (SUSTAIN_READMIT) waits for free room through its whole time; past it, it is over.
         const readmit = row.readmit ?? SUSTAIN_READMIT.has(spawn.system);
         if (readmit && clock - when >= spawn.duration) continue;
