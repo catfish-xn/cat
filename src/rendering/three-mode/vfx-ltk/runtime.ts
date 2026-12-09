@@ -1,13 +1,14 @@
+import type { SystemModel } from './engine/model/model';
 import { Object3D, Vector3, type Camera, type Material, type Scene, type WebGLRenderer } from 'three';
 import { applyStencil, stencilStates, type StencilClaim } from './rendering/utils/stencil';
 import { BOARD_CELL, cueSize } from './fx-size';
-import { createLtkParticles, measurePeak, measureChildren, childRoomOf, pointAnchor, rootRoomOf, unitAnchor, unitJoints, FX_SCALE, ROOT_PARTICLES, ROOT_PARTICLES_ATTACK_MOST, ROOT_PARTICLES_MOST, CHILD_PARTICLES, type ChildRoom, type LtkParticles } from './particles';
+import { createLtkParticles, measurePeak, measureChildren, childRoomOf, pointAnchor, rootRoomOf, type CameraView, unitAnchor, unitJoints, FX_SCALE, ROOT_PARTICLES, ROOT_PARTICLES_ATTACK_MOST, ROOT_PARTICLES_MOST, CHILD_PARTICLES, type ChildRoom, type LtkParticles } from './particles';
 import type { Anchor } from './engine/model/rig';
 import { AXIS_SIGN } from './space';
-import { CRIT_ATTACK_HIT, ROOT_ROOM_MOST, SUSTAIN_CAPS, SUSTAIN_READMIT, UNPINNED_BEAM_SYSTEMS } from './cue-overrides';
+import { CRIT_ATTACK_HIT, RESERVE_MARGIN, ROOT_ROOM_MOST, SUSTAIN_CAPS, SUSTAIN_READMIT, UNPINNED_BEAM_SYSTEMS } from './cue-overrides';
 import { peak } from './engine/model/systemModel';
 import type { PreparedVfx, VfxLibrary } from './loader';
-import { DEFAULT_ATTACK_FLIGHT_SECONDS, mapSkillTimeline, selectTimeline, type TimelineAction, type TimelineCue, type TimelineVariant, type TimelineSpawn, type WorldPoint } from './timeline';
+import { DEFAULT_ATTACK_FLIGHT_SECONDS, mapSkillTimeline, selectTimeline, type StrikePlan, type TimelineAction, type TimelineCue, type TimelineVariant, type TimelineSpawn, type WorldPoint } from './timeline';
 import { createVfxPasses } from './rendering/passes';
 import { flushDrawBufferPool } from './rendering/utils/drawBufferPool';
 import { flushFrameTargetPool } from './rendering/utils/frame';
@@ -19,6 +20,8 @@ function needsLivingSource(spawn: TimelineSpawn): boolean {
   if (spawn.event === 'hit') return false;
   // A projectile from its play's primary target (TimelineCue.fromPrimary) does not leave the caster.
   if (spawn.fromId !== undefined) return false;
+  // A projectile from a plan's point (a gate) does not leave the caster either.
+  if (spawn.fromPoint) return false;
   return !(spawn.point && spawn.event !== 'projectile');
 }
 
@@ -298,6 +301,11 @@ export interface LtkPlayOptions {
   /** Its projectile cues reach their target this share of the way through their flight and wait there (TimelineCue.arriveShare). */
   arriveShare?: number;
   /**
+   * Its projectile and hit cues drawn this many times their own size (0.2–3), its other cues as listed: Tristana's skill
+   * cannonball and its blast growing with her stacks.
+   */
+  projectileScale?: number;
+  /**
    * Every cue of the play ends `until` seconds after the play starts (the cue's own delay counted, `delay` not), fading out
    * over its last `fade` seconds; its one-shot particles live longer (lifeTo) so that they last to the new end,
    * streams and their particle counts unchanged. A cue that would end before its fade is left as it is. Malzahar's 3-star
@@ -306,6 +314,8 @@ export interface LtkPlayOptions {
   hold?: { readonly until: number; readonly fade: number };
   /** Its cast-start cues on the caster face this board point instead of the cast's primary target (TimelineSpawn.aimPoint). */
   aimPoint?: WorldPoint;
+  /** Where and when each strike of a perStrike cue with a plan plays (TimelineCue.perStrike.plan): Jayce's 3-star gate ring. */
+  strikePlan?: readonly StrikePlan[];
 }
 interface Waiting { at: number; spawn: TimelineSpawn; library: VfxLibrary; snapshot?: WorldPoint; persistent?: boolean; group?: string; withSource?: boolean;
   /** Its projectile flies on without its caster (LtkPlayOptions.outlivesSource). */
@@ -535,15 +545,20 @@ export function releaseCueDelay(cue: Pick<TimelineCue, 'delay' | 'event'>, relea
   const tail = cue.event === 'projectile' || cue.event === 'hit' ? 1 : release.tailSpeed;
   return releaseDelay(cue.delay, release.atSeconds, release.clipSeconds, tail);
 }
-/** A loaded system with the named top-level emitters, and everything under them, left out of the draw; one per list. */
+/**
+ * A loaded system with the named top-level emitters, and everything under them, left out of the draw; one per list.
+ * `silent` (TimelineCue.hideSilent) also turns those emitters off, so they neither emit nor hold particle room.
+ */
 const HIDDEN = new WeakMap<PreparedVfx, Map<string, PreparedVfx>>();
-function withHidden(prepared: PreparedVfx, names: readonly string[]): PreparedVfx {
-  const key = names.join(','); let views = HIDDEN.get(prepared);
+function withHidden(prepared: PreparedVfx, names: readonly string[], silent = false): PreparedVfx {
+  const key = `${silent ? 'silent:' : ''}${names.join(',')}`; let views = HIDDEN.get(prepared);
   if (!views) { views = new Map(); HIDDEN.set(prepared, views); }
   let view = views.get(key);
   if (!view) {
     const roots = new Set(prepared.model.emitters.filter(e => names.includes(e.name)).map(e => e.index));
-    view = { ...prepared, drawn: prepared.drawn.filter(d => !roots.has(d.root)) }; views.set(key, view);
+    view = { ...prepared, drawn: prepared.drawn.filter(d => !roots.has(d.root)),
+      ...(silent ? { model: { ...prepared.model, emitters: prepared.model.emitters.map(e => roots.has(e.index) && !e.disabled ? { ...e, disabled: true } : e) } } : {}) };
+    views.set(key, view);
   }
   return view;
 }
@@ -589,9 +604,36 @@ export function withLifeTo(prepared: PreparedVfx, to: number | undefined): Prepa
   }
   return view;
 }
+/**
+ * A loaded system whose named emitters, at any depth, emit `thin[name]` times as many particles (TimelineCue.thin); one
+ * view per list. Only the rate scale of those layers changes, as `density` does for a whole system.
+ */
+const THIN = new WeakMap<PreparedVfx, Map<string, PreparedVfx>>();
+export function thinKey(thin: Readonly<Record<string, number>> | undefined): string {
+  return thin ? Object.keys(thin).sort().map(name => `${name}*${thin[name]}`).join(',') : '';
+}
+export function withThin(prepared: PreparedVfx, thin: Readonly<Record<string, number>> | undefined): PreparedVfx {
+  const key = thinKey(thin);
+  if (!key) return prepared;
+  let views = THIN.get(prepared);
+  if (!views) { views = new Map(); THIN.set(prepared, views); }
+  let view = views.get(key);
+  if (!view) {
+    const system = (model: SystemModel): SystemModel => ({ ...model, emitters: model.emitters.map(e => {
+      const k = e.name !== null && Object.hasOwn(thin!, e.name) ? thin![e.name]! : 1;
+      const childSet = e.childSet ? { ...e.childSet, children: e.childSet.children.map(child => child && system(child)) } : e.childSet;
+      return { ...e, rateScale: e.rateScale * k, childSet };
+    }) });
+    view = { ...prepared, model: system(prepared.model) };
+    views.set(key, view);
+  }
+  return view;
+}
 /** What a cue's runs are measured and reserved by: its system, apart per density (a thinner run reserves less). */
-export function needKey(cue: { readonly system: string; readonly density?: number }): string {
-  return cue.density !== undefined && cue.density < 1 ? `${cue.system}@${cue.density}` : cue.system;
+export function needKey(cue: { readonly system: string; readonly density?: number; readonly hide?: readonly string[]; readonly hideSilent?: true; readonly thin?: Readonly<Record<string, number>> }): string {
+  const dense = cue.density !== undefined && cue.density < 1 ? `${cue.system}@${cue.density}` : cue.system;
+  const thinner = cue.thin ? `${dense}~${thinKey(cue.thin)}` : dense;
+  return cue.hideSilent && cue.hide?.length ? `${thinner}-${cue.hide.join(',')}` : thinner;
 }
 /**
  * A projectile system's beams apart from its flight: `beam` keeps only the top-level beam emitters (VfxPrimitiveBeam,
@@ -731,6 +773,14 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
    * dropped whatever came seventh (Vi's row shockwave, 11-12).
    */
   const needs = new Map<string, number>();
+  /** The camera of the latest update, which a cue's camera pitch (TimelineCue.cameraPitch) follows every frame. */
+  let viewCamera: Camera | null = null;
+  const viewPosition = new Vector3(), viewForward = new Vector3();
+  const cameraView = (): CameraView | null => {
+    if (!viewCamera) return null;
+    viewCamera.getWorldPosition(viewPosition); viewCamera.getWorldDirection(viewForward);
+    return { position: [viewPosition.x, viewPosition.y, viewPosition.z], forward: [viewForward.x, viewForward.y, viewForward.z] };
+  };
   /**
    * Each system's child room, measured when its champion warms (measureChildren): a run gets what its system's children
    * take rather than one flat CHILD_PARTICLES, bounded by CHILD_ROOM_CAP and CHILD_COUNT_CAP. The shared budget still
@@ -740,8 +790,8 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
   /** Root places of each system that measures more than ROOT_PARTICLES (rootRoomOf); absent means ROOT_PARTICLES. */
   const roots = new Map<string, number>();
   /** `children`: the child particles the system holds at most, or true for a system with children never measured. */
-  const reserveOf = (peak: number, children: number | boolean) => Math.min(slots, Math.max(MIN_RESERVE, Math.ceil(peak * 1.25)
-    + (children === true ? CHILD_PARTICLES : children === false ? 0 : Math.ceil(children * 1.25))));
+  const reserveOf = (peak: number, children: number | boolean, margin = 1.25) => Math.min(slots, Math.max(MIN_RESERVE, Math.ceil(peak * margin)
+    + (children === true ? CHILD_PARTICLES : children === false ? 0 : Math.ceil(children * margin))));
   const reserveFor = (system: string) => needs.get(system) ?? slots;
   const reservedNow = () => { let sum = 0; for (const run of running) sum += run.reserved; return sum; };
   /**
@@ -820,7 +870,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       const key = run.need ?? run.system;
       const kids = run.fx.children ? Math.max(childLive.get(key) ?? 0, run.fx.childPeak) : 0;
       if (run.fx.children) childLive.set(key, kids);
-      needs.set(key, Math.max(needs.get(key) ?? 0, reserveOf(run.fx.peak, run.fx.children && !rooms.has(key) ? true : kids)));
+      needs.set(key, Math.max(needs.get(key) ?? 0, reserveOf(run.fx.peak, run.fx.children && !rooms.has(key) ? true : kids, RESERVE_MARGIN[run.system])));
     }
     if (retire) { run.fx.dispose(); return; }
     // Least recently parked goes first: a full pool keeps the newest finished systems.
@@ -862,7 +912,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         await new Promise(resolve => setTimeout(resolve, 0));
         const own = cues.filter(cue => needKey(cue) === key), id = own[0]!.system, loaded = catalog.get(id);
         if (closed || needs.has(key) || !loaded || loaded.empty) continue;
-        const prepared = withDensity(loaded, own[0]!.density);
+        const prepared = withThin(withDensity(own[0]!.hideSilent && own[0]!.hide?.length ? withHidden(loaded, own[0]!.hide, true) : loaded, own[0]!.density), own[0]!.thin);
         const longest = own.map(cue => withOwnLife(cue, prepared)).reduce((best, cue) => cue.duration > best.duration ? cue : best);
         const stopAt = longest.fadeOut ? undefined : longest.stopAfter;
         // A missile stops emitting where it lands, so its children are measured stopped at its flight.
@@ -880,7 +930,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         if (wide > ROOT_PARTICLES) roots.set(key, wide);
         // A room at or past what it measured holds that measure again; only a room the limit cut short is measured anew.
         const peak = wide >= unlimited ? unlimited : measurePeak(prepared, seconds, stopAt, wide, travel, scale);
-        needs.set(key, reserveOf(peak, kids ? kids.particles : prepared.drawn.some(definition => !!definition.path)));
+        needs.set(key, reserveOf(peak, kids ? kids.particles : prepared.drawn.some(definition => !!definition.path), RESERVE_MARGIN[id]));
       }
     }).catch(() => { /* No replacement until every system of the action is usable. */ });
     LTK_WARMING.pending++; void pending.finally(() => { LTK_WARMING.pending--; });
@@ -1023,6 +1073,11 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       if (context.critFlash && critFlashesOut() >= CRIT_FLASH_MAX) return false;
       // A crit plays its attack as critAttack does; its crit flash only while fewer than CRIT_FLASH_MAX of them are out.
       if (context.crit && action === 'attack' && selected) selected = critAttack(champion, selected, critFlashesOut() < CRIT_FLASH_MAX, id => !!catalog.get(id));
+      if (context.projectileScale !== undefined) {
+        if (!Number.isFinite(context.projectileScale) || context.projectileScale < 0.2 || context.projectileScale > 3) return false;
+        const by = context.projectileScale;
+        selected = selected?.map(cue => cue.event === 'projectile' || cue.event === 'hit' ? { ...cue, scale: (cue.scale ?? 1) * by } : cue);
+      }
       if (context.delay !== undefined) {
         if (!Number.isFinite(context.delay) || context.delay < 0 || context.delay > 2) return false;
         const shift = context.delay;
@@ -1042,7 +1097,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         }
         return refuse('not-ready');
       }
-      const mapped = mapSkillTimeline(cues, sourceId, targetIds, context.board);
+      const mapped = mapSkillTimeline(cues, sourceId, targetIds, context.board, context.strikePlan);
       const facing = context.boardFacing;
       // A board cue with boardShift plays that many board cells along the row (world X) from the play's board point.
       const geometry = mapped.spawns.some(spawn => spawn.boardShift) ? options.board?.() ?? null : null;
@@ -1095,11 +1150,12 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       // One cue on several targets (a row each, two targets or more) is a fan-out: its rows after the first take no system slot
       // (OFF_SLOT_MAX). A perStrike cue's rows count one per strike, so strikes on one target fan out too.
       const fanned = new Map<string, Set<string>>();
-      for (const { spawn, together } of rows) if (spawn.targetId !== undefined && !together && !spawn.together) {
-        let targets = fanned.get(spawn.system); if (!targets) fanned.set(spawn.system, targets = new Set()); targets.add(spawn.strike !== undefined ? `${spawn.targetId}#${spawn.strike}` : spawn.targetId); }
+      // A plan's board rows (a gate each) have no target: they fan out by strike.
+      for (const { spawn, together } of rows) if ((spawn.targetId !== undefined || spawn.strike !== undefined) && !together && !spawn.together) {
+        let targets = fanned.get(spawn.system); if (!targets) fanned.set(spawn.system, targets = new Set()); targets.add(spawn.strike !== undefined ? `${spawn.targetId ?? ''}#${spawn.strike}` : spawn.targetId!); }
       for (const { spawn: cued, snapshot: taken, place, atPlace, part, together } of rows) {
         let spawn = cued;
-        const fan = spawn.targetId !== undefined && !together && !spawn.together && (fanned.get(spawn.system)?.size ?? 0) > 1 ? `${play}:${spawn.system}` : undefined;
+        const fan = (spawn.targetId !== undefined || spawn.strike !== undefined) && !together && !spawn.together && (fanned.get(spawn.system)?.size ?? 0) > 1 ? `${play}:${spawn.system}` : undefined;
         let snapshot = taken;
         if (!snapshot && spawn.lineCells && spawn.targetId) {
           // A ground line is cast at a place (TimelineCue.lineCells): where its target stands when the cast comes, kept,
@@ -1110,7 +1166,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         // A projectile from the primary target's place (TimelineCue.fromPrimary) takes that place now: the main bomb that lands
         // there may kill it first. Without that unit it does not play.
         const fromUnit = spawn.fromId !== undefined ? findUnit(spawn.fromId) : undefined;
-        const from = spawn.event === 'projectile' && context.fromPoint ? context.fromPoint : fromUnit && !fromUnit.disposed ? spawn.fromBone ? bonePoint(fromUnit.root, fromUnit.body, spawn.fromBone) : standingPoint(fromUnit.root) : undefined;
+        const from = spawn.fromPoint ?? (spawn.event === 'projectile' && context.fromPoint ? context.fromPoint : fromUnit && !fromUnit.disposed ? spawn.fromBone ? bonePoint(fromUnit.root, fromUnit.body, spawn.fromBone) : standingPoint(fromUnit.root) : undefined);
         if (spawn.fromId !== undefined && !from) continue;
         // A flight the rule timed (LtkPlayOptions.flightSeconds), else one by distance (TimelineCue.flightTicks), from where
         // caster and target stand now.
@@ -1177,6 +1233,14 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       for (const run of running) if (run.source === sourceId && run.action === action && !run.stopped) { run.fx.fade(seconds); run.fading = true; run.until = Math.min(run.until, clock + seconds); }
     },
     /** True while a cue of this action from the source is queued or running; a stopped or fading run does not count. */
+    /**
+     * Seconds from an attack's start to its impact in its effects: its first flying shot's departure, else its first hit;
+     * undefined when the champion's attack has neither (or its list is not loaded).
+     */
+    attackImpactSeconds(champion: string, variant?: TimelineVariant): number | undefined {
+      const cues = (catalogs.get(champion) ?? library).index?.skills[champion]?.filter(cue => cue.action === 'attack' && cue.variant === variant);
+      return (cues?.find(cue => cue.event === 'projectile' && !cue.stationary) ?? cues?.find(cue => cue.event === 'hit'))?.delay;
+    },
     playing(sourceId: string, action: TimelineAction = 'cast'): boolean {
       for (const row of waiting) if (row.spawn.sourceId === sourceId && (row.spawn.action ?? 'cast') === action) return true;
       for (const run of running) if (run.source === sourceId && run.action === action && !run.stopped && !run.fading && !run.ending) return true;
@@ -1217,6 +1281,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
     update(seconds: number, camera: Camera) {
       if (closed || !Number.isFinite(seconds) || seconds < 0) return;
       clock += seconds;
+      viewCamera = camera;
       // Finish last frame's systems before reserving capacity for new ones.
       for (const run of running) {
         run.fx.update(seconds, camera);
@@ -1278,7 +1343,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         const lands = !!row.place && !snapshot && spawn.event === 'projectile' && !spawn.rowSide && !spawn.fromAbove && !row.from && row.part !== 'beam';
         const loaded = catalog.get(spawn.system); if (!loaded) continue;
         if (loaded.empty) { LTK_RUN_STATS.emptySkipped[spawn.system] = (LTK_RUN_STATS.emptySkipped[spawn.system] ?? 0) + 1; continue; }
-        const thinned = withDensity(spawn.hide ? withHidden(loaded, spawn.hide) : loaded, spawn.density);
+        const thinned = withThin(withDensity(spawn.hide ? withHidden(loaded, spawn.hide, !!spawn.hideSilent) : loaded, spawn.density), spawn.thin);
         const hidden = withLifeTo(thinned, spawn.lifeTo), split = row.part ? beamSplit(hidden) : null;
         const prepared = split ? (row.part === 'beam' ? split.beam : split.flight ?? hidden) : hidden;
         // A refreshing buff replaces its own earlier run from the same caster instead of drawing a second layer over it,
@@ -1440,7 +1505,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           : spawn.event === 'cast-start' && (spawn.action ?? 'cast') === 'cast' && options.foe ? () => options.foe!(spawn.sourceId) : undefined;
         // A row's ends, else a ground line's: either runs between two fixed board points, on no unit.
         const rowEnds = rowStart ? rowPath(rowStart, spawn.rowSide!, rowCells, board ? Math.sqrt(3) * board.radius : BOARD_CELL) : lineEnds;
-        const anchor = rowEnds ? pointAnchor(rowEnds[0]) : dropFrom ? pointAnchor(dropFrom) : fixed && spawn.event !== 'projectile' ? pointAnchor(fixed, snapshot ? undefined : spawn.facing) : unitAnchor(host!.root, host!.body, spawn.bone, aim, () => host!.overheadAt, spawn.lift);
+        const anchor = rowEnds ? pointAnchor(rowEnds[0]) : dropFrom ? pointAnchor(dropFrom) : fixed && spawn.event !== 'projectile' ? pointAnchor(fixed, snapshot ? undefined : spawn.facing, spawn.cameraPitch ? cameraView : undefined) : unitAnchor(host!.root, host!.body, spawn.bone, aim, () => host!.overheadAt, spawn.lift);
         const attachment = rowEnds || dropFrom || (fixed && spawn.event !== 'projectile') ? undefined : host;
         // Systems draw at the arena's own unit scale, weapon-held ones at the body's (fx-size.ts); a cue scale multiplies that.
         const scale = (spawn.scale ?? 1) * cueSize(spawn);
@@ -1468,6 +1533,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           arc: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.arc : undefined,
           curve: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.curve : undefined,
           arriveShare: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.arriveShare : undefined,
+          lane: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.lane : undefined,
           brightness: spawn.brightness, trailBrightness: spawn.trailBrightness,
           stopAfter: spawn.stopAfter, fadeOut: spawn.fadeOut, fadeFrom, seed: runSeed, scale, childRoom: room, rootRoom,
           // A cue (not a projectile) that plays out past its end still fades, as a plain cue would, the emitters whose
@@ -1476,7 +1542,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         // The body is part of the key: after a model swap or star-up an attached system must rebuild for the new mesh.
         // Scale is part of it too: a parked system must not be replayed at another size.
         // So is the child room: a system parked before its champion's warm measured it keeps the room it was built with.
-        const poolKey = `${spawn.system}${row.part ? `:${row.part}` : ''}\n${spawn.hide?.join(',') ?? ''}\n${attachment?.root.uuid ?? ''}\n${attachment?.body?.uuid ?? ''}\n${scale}${room ? `\n${room.budget}` : ''}${rootRoom ? `\nroot ${rootRoom}` : ''}`;
+        const poolKey = `${spawn.system}${row.part ? `:${row.part}` : ''}\n${spawn.hide?.join(',') ?? ''}${spawn.thin ? `~${thinKey(spawn.thin)}` : ''}\n${attachment?.root.uuid ?? ''}\n${attachment?.body?.uuid ?? ''}\n${scale}${room ? `\n${room.budget}` : ''}${rootRoom ? `\nroot ${rootRoom}` : ''}`;
         const spared = spareFx.findIndex(item => item.object.userData.poolKey === poolKey);
         let fx: LtkParticles | undefined = spared >= 0 ? spareFx.splice(spared, 1)[0] : undefined;
         try {

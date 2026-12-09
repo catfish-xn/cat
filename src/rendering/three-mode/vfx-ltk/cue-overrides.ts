@@ -10,13 +10,15 @@
  * measured against footage at the older 0.44 base, drawn as it was: a range in cells (ground rings, blasts, swipes).
  * `hugged(x)` is such a size that wraps or hugs a body (shields, binds, per-target splashes): it shrinks with the body.
  */
-import { strikeOffsetTicks, type TimelineCue } from './timeline';
+import { NAMI_WAVE } from './nami-bounce';
+import { strikeOffsetTicks, type TimelineCue, type TimelineLane } from './timeline';
 import { MALZAHAR_WAVE } from './malzahar-waves';
 import { measuredAtFxScale as kept, measuredOnBody as hugged } from './fx-size';
+import { CAST_RETREAT } from '../cast-lunge';
 import { BLEND_MODE, type BlendMode } from './engine/model/enums';
 import { BATCH1_TIMELINES } from './batch1-timelines';
 import { JINX_EVENT_SKILLS, jinxSkills } from './champions/jinx';
-import { JAYCE_EVENT_SKILLS, jayceSkills } from './champions/jayce';
+import { JAYCE_EVENT_SKILLS, JAYCE_RING_SKILL, jayceSkills } from './champions/jayce';
 import { MEL_EVENT_SKILLS, melSkills } from './champions/mel';
 import { SEVIKA_PUNCH_LAND_TICKS, SEVIKA_SLOT_SECONDS, sevikaSkills } from './champions/sevika';
 import { viktorSkills } from './champions/viktor';
@@ -25,6 +27,9 @@ import { S13_TIMELINES, VI_LANDING } from './s13-timelines';
 import { elise as eliseBatch3 } from './batch3/elise';
 import { swain as swainBatch3 } from './batch3/swain';
 import { rell as rellBatch3 } from './batch3/rell';
+import { silco as silcoBatch3 } from './batch3/silco';
+/** The target bone Silco's jar hit hangs from: the body centre locator (CUE_OVERRIDES.silco). */
+export const SILCO_JAR_HIT_BONE = 'C_Buffbone_Glb_Center_Loc';
 
 const chest = 'C_BUFFBONE_GLB_CHEST_LOC';
 /** Seconds after Zeri's main-target spark that her bounces' sparks and arcs go off (fitted, not original data). */
@@ -61,13 +66,22 @@ const MALZAHAR_WAVE_MISSILES: readonly TimelineCue[] = ([[1, 0], [-1, MALZAHAR_W
   system: '7d0f4b1e', action: 'cast', event: 'projectile', location: 'board', delay: MALZAHAR_WAVE.waveLead, duration: 0.8, travelSeconds: 0.8,
   stopAfter: 0.55, fadeOut: true, rowSide, rowCells: 3.5, scale: 0.95, density: MALZAHAR_WAVE_DENSITY.missile, trailBrightness: MALZAHAR_WAVE_TRAIL_BRIGHTNESS, playOut: MALZAHAR_WAVE_PLAY_OUT, together: 'wave', ...(boardShift ? { boardShift } : {}) }));
 /**
- * The crystals at both edges of a row (the gate system), a together group of their own ranked decorative: short of room they
- * give way before any wave does (coordinator 12-01), so a wave never goes missing for a wall. Drawn larger so that every
- * other row's crystals close up into one wall along each edge, standing about 1.1 s as in the footage (fitted).
+ * The layers of the gate system the walls leave out (MALZAHAR_WALL_SILENT), turned off outright (hideSilent): its blue smoke
+ * dome and glow over the crystals, and the lightning, ray, ring and sparks rising from them. The live-server footage of the
+ * 3-star walls shows the crystals alone (12-02); off, they hold no particle room either, which the walls need now that they
+ * stand to the end.
+ */
+export const MALZAHAR_WALL_SILENT = ['UpAlphaBurst', 'UpAddBurst', 'Add_UpWave', 'Alpha_Glow', 'Alpha_Glow1', 'Add_Glow',
+  'LightningUp', 'Ray_UpperSmoke1', 'Add_RingUp', 'sparks_shoot_up'] as const;
+/**
+ * The crystals at both edges of a row (the gate system), a together group of their own. They take the default rank and never
+ * give way (12-02: ranked decorative, in a full 8-against-8 board both whole columns went at once when the budget filled), so
+ * the walls stand until they end; their left-out layers (MALZAHAR_WALL_SILENT) make the room for it. Drawn larger so that
+ * every other row's crystals close up into one wall along each edge, standing about 1.1 s as in the footage (fitted).
  */
 const MALZAHAR_WAVE_WALLS: readonly TimelineCue[] = [0, MALZAHAR_WAVE.span].map(boardShift => ({
-  system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: 0, duration: 1.1, rank: 'decorative', scale: 1.4,
-  density: MALZAHAR_WAVE_DENSITY.wall, together: 'wall', ...(boardShift ? { boardShift } : {}) }));
+  system: '10e4e326', action: 'cast', event: 'cast-start', location: 'board', delay: 0, duration: 1.1, scale: 1.4,
+  density: MALZAHAR_WAVE_DENSITY.wall, together: 'wall', hide: MALZAHAR_WALL_SILENT, hideSilent: true, ...(boardShift ? { boardShift } : {}) }));
 /**
  * Seconds after Ambessa's chain cast that her chain swipe (3b4c15e0) starts. Fitted, measured on live-server 3-star footage,
  * not original data: neither her character data nor her animation graph times it, and the export's estimate drew it
@@ -108,6 +122,15 @@ export const GAREN_BURST_PLAY_OUT = 1;
  */
 export const ROOT_ROOM_MOST: Readonly<Record<string, number>> = {
   '5bbccb8c': 640,
+};
+/**
+ * Systems whose runs reserve particle room nearer what they hold at most than the usual margin (a run reserves its measured
+ * peak times 1.25 for the particle budget; this is bookkeeping only: what a run draws is unchanged). Heimerdinger's rocket in
+ * flight (12-08): many fly at once and each held about a fifth less than it reserved, so a volley kept other units' attacks out
+ * for room it never used. The margin left covers its longest flights. Our own value (自定，非原版), measured on the asset.
+ */
+export const RESERVE_MARGIN: Readonly<Record<string, number>> = {
+  c8d6ee2e: 1.05,
 };
 /** Vi's landing group (s13-timelines.ts): played when the rules' slam lands (CUE_EXTRA_SKILLS 'vi-slam', batch2-bridge.ts). */
 export const VI_SLAM_SYSTEMS: readonly string[] = ['18e22631', 'd27b3044', '66c600e8', '84b969e0'];
@@ -179,18 +202,27 @@ export const IRELIA_STANCE_FALLBACK_SECONDS = 4;
  * code pulled it into the render3d chunk and made the 2D entry load that chunk eagerly (rendering3d-isolation). The test
  * vfx-ltk-windup-hits checks the two stay equal.
  */
-export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 6, tristana: 12, renata: 17 } as const);
+export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 6, tristana: 12, renata: 17, ekko: 16 } as const);
+/** Seconds from Ekko's cast to its damage: the rules' wind-up. */
+export const EKKO_STRIKE_SECONDS = CAST_WINDUP_TICKS.ekko / 20;
+/**
+ * Seconds from Sett's cast to his slam, where his collision hits play and the enemies he drags meet (placeholder-renderer.ts
+ * startYank). The index's timing today; it follows the rules' wind-up once they settle his damage there.
+ */
+export const SETT_SLAM_SECONDS = 0.6;
 /**
  * Heimerdinger's rockets, one a rule strike (combat-g2-2.ts strikes once per rocket, all on the cast tick today): the k-th of
  * n leaves HEIMER_ROCKETS.launchTicks plus its stagger after the mana bar empties and lands flightTicks later, so it lands at
  * cast tick + heimerRocketLandTick(k, n). The stagger is 2.5 ticks a rocket (rounded), the whole volley squeezed into
  * 10 ticks (0.5 s) when it has more than 5 rockets; launch, stagger and flight were fitted to one official-server sample on
- * 12-01 (the rules' HEIMER_ROCKET_TIMING, not original data). A cast draws at most `shown` rockets (its later strikes play only their hits, on the same stagger),
- * and every Heimerdinger together queues at most `tickCap` rockets on one rule tick, so several casting at once do not crowd
- * other effects out (11-19 Windows hrB). So a 3-star cast, and the extra rocket each later cast adds, look like a 2-star first
- * cast's five: a known difference. The strikes past `shown` play neither rocket nor hit (their damage numbers still show).
+ * 12-01 (the rules' HEIMER_ROCKET_TIMING, not original data). A cast draws every rocket the rules fire, each flying to its own
+ * target (12-01: the earlier cap of five drawn a cast hid the extra rocket each later cast adds), and every Heimerdinger
+ * together queues at most `tickCap` rockets on one rule tick, so several casting at once do not crowd other effects out
+ * (11-19 Windows hrB).
  * Hits: decorative rank, so they never take a slot from a skill or basic-attack visual; at most hitTickCap queued on one rule
  * tick across casters; a strike's hit is merged away when the same cast hit the same target under hitMergeTicks before.
+ * They also only give way (giveWay, 12-08): a hit short of room is not started (a volley's later hits are the first to go),
+ * and a running one ends for any newcomer short of room, so a volley's hits never cost another unit's attack its missile.
  * A perStrike cast's rows past its first take no system slot (runtime slotsNow), so one cast holds two slots (rocket, hit);
  * every row still needs particle room. Each rocket draws at rocketScale and rocketBrightness, thicker and brighter than the
  * exported system (Fable 11-19 picked this over the as-exported look side by side). All designed display values (Fable
@@ -199,8 +231,15 @@ export const CAST_WINDUP_TICKS = Object.freeze({ drmundo: 10, trundle: 4, zyra: 
  * (Fable 11-19 (b), L2), the rules side gets a copy in src/simulation/cast-windup.ts beside CAST_WINDUP_TICKS, and a test
  * checks the two stay equal (as vfx-ltk-windup-hits does for CAST_WINDUP_TICKS) so neither side changes alone.
  */
-export const HEIMER_ROCKETS = Object.freeze({ launchTicks: 2, flightTicks: 17, staggerTicks: 2.5, spreadTicks: 10, shown: 5, tickCap: 8, rocketScale: 1.5, rocketBrightness: 2,
+export const HEIMER_ROCKETS = Object.freeze({ launchTicks: 2, flightTicks: 17, staggerTicks: 2.5, spreadTicks: 10, tickCap: 8, rocketScale: 1.5, rocketBrightness: 2,
   hitTickCap: 8, hitMergeTicks: 3 } as const);
+/**
+ * How Heimerdinger's rockets fan out (timeline.ts strikeCurve): each leaves sideways and a little back, alternately left and
+ * right, at its own height, then curves in onto its own target, so a volley of seven or eight reads as that many rockets
+ * rather than one stream (12-01). Self-chosen display values (自定，非原版), after the look of live footage (the rockets loop
+ * out near him, then curve in); no value read from the original. Before: { side: 0.9, lift: 0.6 }, default forward and climbs.
+ */
+export const HEIMER_ROCKET_FAN = Object.freeze({ side: 2.4, lift: 1.2, forward: -0.2, vary: 0.9 } as const);
 /** The rule tick, counted from the cast, on which Heimerdinger's k-th of n rockets lands (HEIMER_ROCKETS). */
 export function heimerRocketLandTick(k: number, n: number): number {
   return HEIMER_ROCKETS.launchTicks + HEIMER_ROCKETS.flightTicks + strikeOffsetTicks(k, n, HEIMER_ROCKETS.staggerTicks, HEIMER_ROCKETS.spreadTicks);
@@ -214,25 +253,21 @@ export const DRMUNDO_BLAST_AFTER_PULSE_TICKS = 5;
  * official-server footage, not original data. It played at the storm's end before.
  */
 export const VIKTOR_FIELD_DELAY = 1.05;
-/**
- * When his storm ends and strikes, in seconds after his cast, by star: the rules' forming lead (VIKTOR_STORM_FORM_TICKS, 12-01)
- * plus how long it holds the enemies up (the rules' StunSeconds, unchanged); combat-six-cost.ts. Mirrored as CAST_WINDUP_TICKS is
- * (tests/vfx-ltk-batch2.test.ts checks it against the rules): the field is ended at this time at the latest, even when no strike
- * comes (every enemy fell first). Was { 1: 2, 2: 3, 3: 30 } before the forming lead.
- */
-export const VIKTOR_STORM_SECONDS: Readonly<Record<1 | 2 | 3, number>> = { 1: 2.65, 2: 3.65, 3: 30.65 };
 /** The shorter field's own length (its cut, as approved 11-08): it is never taken off before this. */
 export const VIKTOR_FIELD_OWN_SECONDS = 2.1;
 /**
- * When the field ends, in seconds after his cast: its own length, or the storm's end when that is later (it never leaves the
- * board empty before the strike), and never later than the storm's scheduled end beyond its own length.
+ * The 3-star field's longest run, a fallback ceiling only (自定，非原版): the field is taken off on the rules' end of the knock-up
+ * his storm gives (read from the knock-ups it took, placeholder-renderer.ts / viktor-storm.ts), or by the storm's strike
+ * (CUE_RULE_STOPS viktorSlamLanded), whichever comes first; this only bounds a field neither reaches.
  */
-export const viktorFieldEnd = (stormSeconds: number) => Math.max(VIKTOR_FIELD_DELAY + VIKTOR_FIELD_OWN_SECONDS, stormSeconds);
-/** The 3-star field runs at most to his 3-star storm's scheduled end (the strike ends it first: CUE_RULE_STOPS). */
-export const VIKTOR_FIELD_3STAR_SECONDS = VIKTOR_STORM_SECONDS[3] - VIKTOR_FIELD_DELAY;
+export const VIKTOR_FIELD_3STAR_SECONDS = 30;
+/** His storm field's board systems (1 and 2 stars, 3 stars): taken off on the storm's end (Batch2VfxBridge.endViktorField). */
+export const VIKTOR_FIELD_SYSTEMS = Object.freeze(['c4ef93f3', 'efdd9461'] as const);
 /** The rules' jab count of Violet's cast (src/simulation/cast-windup.ts VIOLET_JAB_TICKS.length), mirrored as CAST_WINDUP_TICKS
  * is (tests/vfx-ltk-violet-jab.test.ts checks it): her cast's first damage packets are its jabs, the next its uppercut. */
 export const VIOLET_JABS = 2;
+/** The target bone Violet's uppercut hits hang from: the body centre locator (CUE_EXTRA_SKILLS violet-uppercut). */
+export const VIOLET_UPPERCUT_HIT_BONE = 'C_Buffbone_Glb_Center_Loc';
 /** The rules' CAMILLE_KICK_TICKS (src/simulation/combat-g2-2.ts), mirrored as CAST_WINDUP_TICKS is (tests/sustain-stops.test.ts checks it). */
 export const CAMILLE_KICK_TICKS = 3;
 /**
@@ -269,8 +304,36 @@ export const CAST_STRIKE: Readonly<Record<string, { readonly bone: string; reado
 export const CAST_FINISH: Readonly<Record<string, { readonly after: string; readonly strike: string; readonly settle?: string; readonly waitSeconds: number }>> = Object.freeze({
   irelia: { after: 'tft13_irelia_spell', strike: 'tft13_irelia_spellaction_attack', settle: 'tft13_irelia_spellaction_toidle', waitSeconds: IRELIA_STANCE_FALLBACK_SECONDS },
 });
+/**
+ * The rules' MORDEKAISER_CLAW_TICKS (src/simulation/cast-windup.ts), mirrored as CAST_WINDUP_TICKS is (tests/vfx-ltk-windup-hits
+ * checks the two stay equal): his claw appears `appear` ticks after his cast and comes down on `land`.
+ */
+export const MORDEKAISER_CLAW_TICKS = Object.freeze({ 1: { appear: 2, land: 26 }, 2: { appear: 4, land: 27 }, 3: { appear: 4, land: 27 } } as const);
+/**
+ * Seconds of a cast that hold off the unit's next swing (rendering3d ActionPlayback.protectSeconds), by model id and star:
+ * Mordekaiser's cast clip runs past the tick his claw comes down, and the rules let him attack soon after; his first
+ * empowered slams fell inside his cast and never showed (12-02 recording). His cast owns the screen until the claw lands.
+ */
+export const CAST_PROTECT_SECONDS: Readonly<Record<string, (star: number) => number>> = Object.freeze({
+  mordekaiser: (star: number) => MORDEKAISER_CLAW_TICKS[(Math.min(3, Math.max(1, Math.round(star))) as 1 | 2 | 3)].land / 20,
+});
+/**
+ * Attacks played with their own clip while empowered (rendering3d AttackSwing), by model id: the clip and the bone whose
+ * downstroke is the hit (user 12-01: after his pull Mordekaiser's attacks slam the mace down instead of swinging it
+ * sideways). The downstroke lands on the rules' hit: the launch of the rules' wind-up (placeholder-renderer.ts), so no beat
+ * is kept here. A model without the clip plays its usual attack.
+ */
+export const EMPOWERED_ATTACK_SWING: Readonly<Record<string, { readonly clip: string; readonly bone: string }>> = Object.freeze({
+  mordekaiser: { clip: 'empowered_attack_new', bone: 'Buffbone_Glb_Mace_Loc' },
+});
 /** Tristana's shell flight in seconds (fitted, not original data). */
 const TRISTANA_SHELL_TRAVEL = 0.4;
+/**
+ * Seconds her ricochet's cannonball flies from the enemy it killed to the next: our own choice (自定，非原版). The rules settle
+ * the ricochet on the kill's tick and time no flight, so it is drawn as a quick short shot, its blast close enough after the
+ * damage number to read as one moment (the number still shows a little before the shell lands).
+ */
+export const TRISTANA_RICOCHET_FLIGHT = 0.15;
 /**
  * Display branches the export never had, by `<champion>-<branch>` key, played through LtkPlayOptions.skill. Each is added
  * to a loaded index that has the champion's own list and every system the branch names (withCueOverrides).
@@ -289,6 +352,23 @@ export const RUMBLE_MISSILE = { step: 0.05, fall: 0.05, from: [0, 3, 0] as const
 /** Zyra's vines on the targets they root (CUE_EXTRA_SKILLS zyra-vines): sizes fitted to a live-server 2-star cast, not original data. */
 export const ZYRA_VINE_SIZE = { vines: 0.2, roots: 0.6, spikes: 0.5 } as const;
 export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Nami (nami-bounce.ts, batch1-events.ts): one bounce of her wave, from the enemy it just hit (the play's first target) to
+  // the next, flying the rules' bounce, and its splash there when it lands, on the bounce's damage tick. Her own cast's wave
+  // and splash, from that enemy's chest.
+  'nami-bounce': [{ system: 'a64f66ee', action: 'passive', event: 'projectile', everyReceipt: true, fromPrimary: true, fromBone: chest, targetBone: chest,
+    delay: 0, duration: NAMI_WAVE.bounceTicks / 20, travelSeconds: NAMI_WAVE.bounceTicks / 20, playOut: PLAY_OUT_AT_DEADLINE },
+  { system: '95bbab3d', action: 'passive', event: 'hit', everyReceipt: true, delay: NAMI_WAVE.bounceTicks / 20, duration: 1.5 },
+  { system: '03b4d6ac', action: 'passive', event: 'hit', everyReceipt: true, delay: NAMI_WAVE.bounceTicks / 20, duration: 1.5 }],
+  // Zoe's star (batch1-events.ts, the rules' 'zoe-star' launches, user 12-01: it bounces back and forth): each hop flies the
+  // rules' flight, the first from her hand, each later one from the enemy the last hop struck to the next; its hit plays on
+  // the enemy it lands on, on the rules' arrival tick. It flies on if she dies (the rules resolve it).
+  'zoe-star-first': [{ system: '9ea5538e', action: 'passive', event: 'projectile', delay: 0, duration: 1, travelSeconds: 1, bone: 'R_Buffbone_Glb_Hand_Loc', flightOutlivesSource: true }],
+  'zoe-star-hop': [{ system: '9ea5538e', action: 'passive', event: 'projectile', delay: 0, duration: 1, travelSeconds: 1, others: true, fromPrimary: true, flightOutlivesSource: true }],
+  'zoe-star-hit': [{ system: '0d265d98', action: 'passive', event: 'hit', delay: 0, duration: 1 }],
+  // Vander's strike hit, on the rules' hit of the attack they make his strike (its launch; placeholder-renderer.ts, vander-brace.ts).
+  'vander-strike': [{ system: '3ecf22e8', action: 'cast', event: 'hit', delay: 0, duration: 1 }],
+  // Ekko (ekko-afterimages.ts): the hit flash where each afterimage lands, his attack's own hit spark (自定 use).
+  'ekko-afterimage-hit': [{ system: '0f2af66b', action: 'passive', event: 'hit', bone: chest, delay: 0, duration: 0.6 }],
   // Swain's back-row crows (rules 'swain-crow' / 'swain-crow-onward'; batch2-bridge.ts): the whole crow system 3d2697ac (its
   // smoke and red flash, with the trail 9ad716c2 it carries, Fable 11-21). On the rules' launch at his target, a flock: one
   // crow on each curved flight the game's own data gives his crows (assetCurves; straight, once, where the loaded index has
@@ -353,6 +433,14 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // Trundle's bite and Zyra's vines (batch1-events.ts): their hits play when the damage lands, CAST_WINDUP_TICKS after the cast,
   // on every enemy hit that tick (Zyra's first is her primary target). Cues as in their cast lists before.
   'trundle-bite': [{ system: '8bb9f6ab', action: 'passive', event: 'hit', delay: 0, duration: 1 }],
+  // Tristana (batch1-events.ts): her ricochet, her skill's cannonball again from the enemy it killed to the next, a quick shot
+  // (TRISTANA_RICOCHET_FLIGHT), and its blast there as it lands. Her level-up pulse is not played: in the 12-02 Windows render it showed as a faint
+  // patch at her feet that flashed three more times on its own, more like a looping status effect than a stack-up (its use
+  // in the original is not known).
+  'tristana-ricochet': [{ system: '98c2c347', action: 'passive', event: 'projectile', everyReceipt: true, fromPrimary: true, targetBone: chest,
+    delay: 0, duration: TRISTANA_RICOCHET_FLIGHT + 0.2, travelSeconds: TRISTANA_RICOCHET_FLIGHT },
+  { system: '5930ca7b', action: 'passive', event: 'hit', everyReceipt: true, bone: chest, delay: TRISTANA_RICOCHET_FLIGHT, duration: 0.8 },
+  { system: 'fb4ea008', action: 'passive', event: 'hit', everyReceipt: true, bone: ground, delay: TRISTANA_RICOCHET_FLIGHT, duration: 0.7 }],
   // Sizes fitted to a live-server 2-star cast (量自正式服画面，非原版数据; 12-01 same-star compare): there the root mass on the
   // rooted target is about 1.1 cells wide and the spikes about 0.6 cells high, where ours drew about 3 and 1.2.
   'zyra-vines': [
@@ -396,20 +484,23 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
     { system: '9d35c42d', action: 'passive', event: 'link', delay: 0, duration: 0.28, bone: chest, targetBone: chest },
     { system: '065c16b8', action: 'passive', event: 'hit', delay: 0, duration: 0.4, bone: chest },
   ],
-  // Viktor (batch2-bridge.ts): his storm field, VIKTOR_FIELD_DELAY after his cast, on the board (the 3-star one its own).
-  'viktor-field': viktorSkills['viktor-slam'].filter(cue => cue.system === 'c4ef93f3').map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY })),
+  // Viktor (batch2-bridge.ts viktorField): his storm field on the board (the 3-star one its own). The renderer plays it
+  // VIKTOR_FIELD_DELAY after his cast, once it knows from his knock-ups when the storm ends, so the cue itself starts at once.
+  'viktor-field': viktorSkills['viktor-slam'].filter(cue => cue.system === 'c4ef93f3').map(cue => ({ ...cue, delay: 0 })),
   // The 3-star field's own layers live as long as his 3-star storm holds the enemies up, so it plays at its own length and is
-  // taken off when the storm ends (CUE_RULE_STOPS viktorSlamLanded), not cut like the shorter field.
+  // taken off when the storm ends (its knock-ups' end, or CUE_RULE_STOPS viktorSlamLanded), not cut like the shorter field.
   'viktor-field-3star': viktorSkills['viktor-slam-3star'].filter(cue => cue.system === 'efdd9461')
-    .map(cue => ({ ...cue, delay: VIKTOR_FIELD_DELAY, duration: VIKTOR_FIELD_3STAR_SECONDS, stopAfter: undefined })),
+    .map(cue => ({ ...cue, delay: 0, duration: VIKTOR_FIELD_3STAR_SECONDS, stopAfter: undefined })),
   // Violet: the pink hit on her target as each jab of her cast lands (batch2-bridge.ts, the rules' jab packets). Her cast's
   // export plays this hit only with the uppercut; the original's footage flashes it on each jab as well.
   'violet-jab': [{ system: '31193cf8', action: 'cast', event: 'hit', bone: chest, delay: 0, duration: 1.5 }],
   // Her uppercut's two hits, on her target as the rules' uppercut lands (batch2-bridge.ts, her cast's packet after its jabs),
   // no longer at the export's fixed time after the cast (Fable 12-01: the rules' time was approved, this one had not followed).
+  // Both hang from the middle of the target's body (12-05): on the target's feet part of the uppercut's burst drew under
+  // the board.
   'violet-uppercut': [
-    { system: '31193cf8', action: 'cast', event: 'hit', delay: 0, duration: 1.5 },
-    { system: '1bcbe1b7', action: 'cast', event: 'hit', delay: 0, duration: 1.5 },
+    { system: '31193cf8', action: 'cast', event: 'hit', bone: VIOLET_UPPERCUT_HIT_BONE, delay: 0, duration: 1.5 },
+    { system: '1bcbe1b7', action: 'cast', event: 'hit', bone: VIOLET_UPPERCUT_HIT_BONE, delay: 0, duration: 1.5 },
   ],
   // Vi: her landing group (her landing's light column, burst, hit and row shockwave) when the rules' slam lands
   // (batch2-bridge.ts), each at its own offset from the export's landing frame (none lands before it).
@@ -419,6 +510,9 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
   // plays once, on the cell her monkey arrives at ('powder-arrive', placeholder-renderer.ts powder-monkey-arrived).
   // Jayce (champions/jayce.ts, placeholder-renderer.ts): his crystals land and explode on the rules' events, on their cells.
   ...Object.fromEntries(JAYCE_EVENT_SKILLS.map(skill => [skill, jayceSkills[skill]!])),
+  // His 3-star back-row cast with the gate ring (jayce-ring.ts, batch2-bridge.ts): a repository list the asset index lacks,
+  // so it joins as a display branch (an override only replaces a list the index already has).
+  [JAYCE_RING_SKILL]: jayceSkills[JAYCE_RING_SKILL]!,
   // Jinx (champions/jinx.ts, batch2-bridge.ts): her rocket follows the rules' events, not fixed times.
   ...Object.fromEntries(JINX_EVENT_SKILLS.map(skill => [skill, jinxSkills[skill]!])),
   // Mel (champions/mel.ts, batch2-bridge.ts): her dash, bolts and hits follow the rules' events, not fixed times.
@@ -526,6 +620,13 @@ export const AKALI_EXPOSURE = Object.freeze({ fromTick: 1, ticks: 80, ticksPerSe
  */
 export const AKALI_MARK_SECONDS = (AKALI_EXPOSURE.fromTick + AKALI_EXPOSURE.ticks) / AKALI_EXPOSURE.ticksPerSecond - AKALI_MARK_DELAY;
 export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
+  // Zoe: her cast keeps its hand flash; her star and its hits play hop by hop from the rules' launches (CUE_EXTRA_SKILLS
+  // zoe-star-*), not as one flight from her cast.
+  zoe: [
+    { system: '52da669c', action: 'attack', event: 'projectile', delay: 0.3, duration: 1.5, travelSeconds: 0.3, targetBone: 'C_buffbone_Glb_Center_Loc' },
+    { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_buffbone_Glb_Center_Loc', delay: 0.6, duration: 1.5 },
+    { system: '8de271f2', action: 'cast', event: 'cast-start', delay: 0, duration: 0.7, bone: 'R_Buffbone_Glb_Hand_Loc' },
+  ],
   // Elise's front-row cast as exported (batch3/elise.ts, baked into the asset index), with the Cocoon hit 6d6525e8 playing to its
   // system's own end instead of the default: no rule event ends it (11-15).
   'elise-front': eliseBatch3['elise-front']!.map(cue => cue.system === '6d6525e8' ? { ...cue, duration: 2.1 } : cue),
@@ -535,6 +636,13 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   // Rell's list as exported (her defence-steal hit 5fe3dc8a plays once per hit, as the asset does: a resistance cut shows
   // nothing more in the original, 11-25), her basic-attack hit on the target's chest like every attack hit named here (#627).
   rell: rellBatch3.rell!.map(cue => cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest } : cue),
+  // Silco's jar hit: on the target's feet its pink flash and mist drew under the board and only its ground layers showed
+  // (12-05). It hangs from each target's body centre, as that model carries it, and the jar flies there. A row here replaces
+  // his whole list, so his attack's hit and missile name the target's chest as every other attack cue must (Rell's row too).
+  silco: silcoBatch3.silco!.map(cue => cue.system === '2276fa35' ? { ...cue, bone: SILCO_JAR_HIT_BONE }
+    : cue.system === '2b0232bc' ? { ...cue, targetBone: SILCO_JAR_HIT_BONE }
+    : cue.action === 'attack' && cue.event === 'hit' ? { ...cue, bone: chest }
+    : cue.action === 'attack' && cue.event === 'projectile' ? { ...cue, targetBone: chest } : cue),
   // Steb's cast keeps its strike on the enemy only; his heal missile and heal ring play from his heal events
   // (CUE_EXTRA_SKILLS 'steb-share' / 'steb-heal'), never on the cast's enemy target.
   steb: [
@@ -628,8 +736,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'Spine', delay: 0.26666666666666666, duration: 1.5 },
     { system: '006b32b1', action: 'cast', event: 'cast-start', delay: 0, duration: 0.5, bone: 'C_Buffbone_Glb_Center_Loc' },
     { system: '5af49b76', action: 'cast', event: 'hit', delay: 0, duration: 0.5 },
-    { system: '970252f2', action: 'cast', event: 'hit', delay: 0.6, duration: 1.57 },
-    { system: 'dda9e01c', action: 'cast', event: 'hit', delay: 0.6, duration: 1 },
+    // His big green burst on the enemies hit lands with the rules' damage, his cast's wind-up (CAST_WINDUP_TICKS) after the
+    // cast, when his last afterimage strikes (ekko-afterimages.ts), so it does not cover them before.
+    { system: '970252f2', action: 'cast', event: 'hit', delay: EKKO_STRIKE_SECONDS, duration: 1.57 },
+    { system: 'dda9e01c', action: 'cast', event: 'hit', delay: EKKO_STRIKE_SECONDS, duration: 1 },
   ],
   // Q: the grenade keeps emitting after it arrives, so the lightning sits on each target. Crystal travel is smoke, not the yellow arc. Straight flight only.
   scar: [
@@ -661,11 +771,11 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '04ae533c', action: 'attack', variant: 'empowered', event: 'cast-start', delay: 0, duration: 0.7, bone: 'Buffbone_Glb_Mace_Loc', rank: 'decorative' },
     // An empowered attack plays only the empowered cues (a play selects by variant), so it carries its own copy of the attack
     // hit: without it his empowered attacks would show no hit at all. One hit per attack, not two.
-    { system: '0f2af66b', action: 'attack', variant: 'empowered', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.6, duration: 1.5 },
+    { system: '0f2af66b', action: 'attack', variant: 'empowered', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0, duration: 1.5 },
     // His slam's red ground burst: once on each empowered attack's hit, on the ground at its main target, for the asset's own
     // time (ownLife); nothing held between hits (Fable 11-20, from the original's slams). The enemies the slam splashes get no
     // burst of their own. Its dark ground glow stays held off (DISABLED_EMITTERS).
-    { system: '938c104f', action: 'attack', variant: 'empowered', event: 'hit', bone: 'BUFFBONE_GLB_GROUND_LOC', delay: 0.6, duration: 1.5, ownLife: true, primary: true },
+    { system: '938c104f', action: 'attack', variant: 'empowered', event: 'hit', bone: 'BUFFBONE_GLB_GROUND_LOC', delay: 0, duration: 1.5, ownLife: true, primary: true },
   ],
   // The index list without Q_tar: her hit plays at her kick's damage event instead, by damage type (CUE_EXTRA_SKILLS camille-q-*).
   camille: [
@@ -758,10 +868,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
   sett: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BUFFBONE_GLB_CENTER_LOC', delay: 0.2990000089009603, duration: 1.5 },
     { system: 'f7d4d344', action: 'cast', event: 'cast-start', delay: 0, duration: 0.6, bone: 'Buffbone_Glb_Ground_Loc' },
-    { system: '5c1a47f1', action: 'cast', event: 'hit', delay: 0.6, duration: 1 },
-    { system: 'c6d42f70', action: 'cast', event: 'hit', delay: 0.6, duration: 1 },
+    { system: '5c1a47f1', action: 'cast', event: 'hit', delay: SETT_SLAM_SECONDS, duration: 1 },
+    { system: 'c6d42f70', action: 'cast', event: 'hit', delay: SETT_SLAM_SECONDS, duration: 1 },
     { system: 'f7d4d344', action: 'cast', variant: 'single', event: 'cast-start', delay: 0, duration: 0.6, bone: 'Buffbone_Glb_Ground_Loc' },
-    { system: '2794d903', action: 'cast', variant: 'single', event: 'hit', delay: 0.6, duration: 1 },
+    { system: '2794d903', action: 'cast', variant: 'single', event: 'hit', delay: SETT_SLAM_SECONDS, duration: 1 },
   ],
   // Draven: his index list, plus his other hand's axe for every second empowered attack (variant empowered-alt, chosen in
   // batch1-events.ts), from his left hand, with the same hit.
@@ -832,7 +942,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '714bd6e8', action: 'attack', event: 'projectile', bone: 'L_Hand', delay: 0.31666666666666665, duration: 1.5, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.6166666666666667, duration: 1.5 },
   ],
-  // E: run/dash dust on self, fast shuriken, gold hit ~0.3s, mark on primary, blue dash hit ~1.1s (no back-dash motion in harness).
+  // E: run dust on self as she dashes away, fast shuriken, gold hit ~0.3s, mark on primary; her dash dust as she starts back and
+  // her second strike's hit as she lands it beside her target, on the rules' second hit (cast-lunge.ts CAST_RETREAT akali).
   akali: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BuffBone_Glb_Center_Loc', delay: 0.32000001271565753, duration: 1.5 },
     { system: 'd900f5b3', action: 'cast', event: 'cast-start', delay: 0, duration: 0.5, bone: 'Buffbone_Glb_Ground_Loc' },
@@ -840,8 +951,8 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '838f31e4', action: 'cast', event: 'hit', delay: 0.28, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     // Her mark on the primary target, held until the rules' exposure on it ends (SUSTAIN_CAPS: AKALI_MARK_SECONDS).
     { system: 'bc4a9e0d', action: 'cast', event: 'hit', delay: AKALI_MARK_DELAY, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC', primary: true },
-    { system: '1edf4c0e', action: 'cast', event: 'cast-start', delay: 0.85, duration: 0.6, bone: 'Buffbone_Glb_Ground_Loc' },
-    { system: 'd7cede72', action: 'cast', event: 'hit', delay: 1.1, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC', primary: true },
+    { system: '1edf4c0e', action: 'cast', event: 'cast-start', delay: CAST_RETREAT.akali!.back, duration: 0.6, bone: 'Buffbone_Glb_Ground_Loc' },
+    { system: 'd7cede72', action: 'cast', event: 'hit', delay: CAST_RETREAT.akali!.arrive, duration: 1, bone: 'C_BUFFBONE_GLB_CHEST_LOC', primary: true },
   ],
   // The gate (11-21): its portal (10e4e326) opens at the two ends of the line of cells the rules' cast names
   // (CastReceipt.area), facing each other, from the renderer (placeholder-renderer.ts, CUE_EXTRA_SKILLS malzahar-gate);
@@ -1002,10 +1113,13 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '952026ec', action: 'attack', event: 'projectile', bone: 'L_Buffbone_Glb_Hand_Loc', delay: 0.2833333333333333, duration: 1.5, targetBone: 'C_BUFFBONE_GLB_CHEST_LOC' },
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: 'C_BUFFBONE_GLB_CHEST_LOC', delay: 0.5833333333333333, duration: 1.5 },
     { system: 'e4b6f1a3', action: 'cast', event: 'cast-start', delay: 0, duration: 0.8, bone: 'Weapon' },
-    // At its end it plays out (PLAY_OUT_AT_DEADLINE) instead of being cut while still thick (11-19 evidence).
-    { system: 'a64f66ee', action: 'cast', event: 'projectile', delay: 0.3, duration: 1, bone: 'L_Buffbone_Glb_Hand_Loc', travelSeconds: 1, playOut: PLAY_OUT_AT_DEADLINE },
-    { system: '95bbab3d', action: 'cast', event: 'hit', delay: 0.8, duration: 1.5 },
-    { system: '03b4d6ac', action: 'cast', event: 'hit', delay: 0.8, duration: 1.5 },
+    // At its end it plays out (PLAY_OUT_AT_DEADLINE) instead of being cut while still thick (11-19 evidence). It leaves and
+    // lands on the rules' ticks (nami-bounce.ts); its splash is on her target only, each bounce after it lands on its own
+    // ('nami-bounce').
+    { system: 'a64f66ee', action: 'cast', event: 'projectile', delay: NAMI_WAVE.releaseTicks / 20, duration: (NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks) / 20,
+      bone: 'L_Buffbone_Glb_Hand_Loc', travelSeconds: (NAMI_WAVE.firstHitTicks - NAMI_WAVE.releaseTicks) / 20, playOut: PLAY_OUT_AT_DEADLINE },
+    { system: '95bbab3d', action: 'cast', event: 'hit', delay: NAMI_WAVE.firstHitTicks / 20, duration: 1.5, primary: true },
+    { system: '03b4d6ac', action: 'cast', event: 'hit', delay: NAMI_WAVE.firstHitTicks / 20, duration: 1.5, primary: true },
   ],
   // The asset root's exported list is S13_TIMELINES.vi as of 10-27 plus its attack hit (copied unchanged from the
   // export); this replaces it so the landing play-out (s13-timelines.ts) reaches the live board without an asset rebuild.
@@ -1053,11 +1167,13 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
       // A rocket that has left lands even if he dies (the rules' skill shot): it flies on; one not launched yet goes with him.
       flightOutlivesSource: true,
       brightness: HEIMER_ROCKETS.rocketBrightness,
-      perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks, fan: { side: 0.9, lift: 0.6 },
-        shown: HEIMER_ROCKETS.shown, tickCap: HEIMER_ROCKETS.tickCap } },
+      perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks, fan: HEIMER_ROCKET_FAN,
+        tickCap: HEIMER_ROCKETS.tickCap } },
+    // Its hits only give way (TimelineCue.giveWay, Fable 12-08): short of room a later hit of the volley does not start, and
+    // any newcomer short of room ends running ones, so drawing every rocket never takes another unit's attack missile.
     { system: '07c9833a', action: 'cast', event: 'hit', delay: (HEIMER_ROCKETS.launchTicks + HEIMER_ROCKETS.flightTicks) * 0.05, duration: 1,
-      rank: 'decorative', perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks,
-        shown: HEIMER_ROCKETS.shown, tickCap: HEIMER_ROCKETS.hitTickCap }, mergeTicks: HEIMER_ROCKETS.hitMergeTicks },
+      rank: 'decorative', giveWay: true, perStrike: { staggerTicks: HEIMER_ROCKETS.staggerTicks, spreadTicks: HEIMER_ROCKETS.spreadTicks,
+        tickCap: HEIMER_ROCKETS.hitTickCap }, mergeTicks: HEIMER_ROCKETS.hitMergeTicks },
   ],
   // Exported to the asset index; repeated here so the R heal plays its own life (up to the index cap) and ends
   // with the heal (CUE_END_STOPS).
@@ -1067,10 +1183,10 @@ export const CUE_OVERRIDES: Readonly<Record<string, readonly TimelineCue[]>> = {
     { system: '4caada37', action: 'cast', event: 'cast-start', delay: 0.3, duration: 10, bone: 'C_Buffbone_Glb_Center_Loc' },
   ],
   // Exported to the asset index; repeated here so the Q brace plays its own life and ends with the brace (CUE_END_STOPS).
+  // The strike's hit is not part of the cast: it plays on the attack that is the strike (CUE_EXTRA_SKILLS vander-strike).
   vander: [
     { system: '0f2af66b', action: 'attack', event: 'hit', bone: chest, delay: 0.3, duration: 1.5 },
     { system: '68e8ca37', action: 'cast', event: 'cast-start', delay: 0, duration: 4.12, bone: 'C_Buffbone_Glb_Center_Loc' },
-    { system: '3ecf22e8', action: 'cast', event: 'hit', delay: 0.4, duration: 1 },
   ],
 };
 
@@ -1121,6 +1237,17 @@ function noteOverride(key: string, missing: readonly string[]): void {
 }
 
 /**
+ * Twisted Fate's side cards (TimelineCue.lane): each spreads out to a lane half a board cell beside the red card's line,
+ * flies level with it and closes back onto the target near the end. Half a cell apart, side by side, as the original
+ * footage shows them (measured off the picture, not original data); the shares of the flight are our fit.
+ */
+export const TF_CARD_LANES: readonly [TimelineLane, TimelineLane] = [
+  { cells: -0.5, out: 0.25, back: 0.3 },
+  { cells: 0.5, out: 0.25, back: 0.3 },
+];
+/** The blue card leaves this much sooner (and lands with the others), so it flies a little ahead, as in the original footage (our fit). */
+export const TF_BLUE_LEAD_SECONDS = 0.05;
+/**
  * Cues added to a champion's list (exported or replaced above), each only when its system is in the loaded index.
  * For a layer the export never cued, where copying the champion's whole list into CUE_OVERRIDES would freeze the rest.
  * Times count from the mana bar emptying (0); each is a fitted display time, not original data.
@@ -1143,6 +1270,14 @@ export const CUE_ADDITIONS: Readonly<Record<string, readonly TimelineCue[]>> = {
   // empower, so it refreshes the layer rather than stacking a second (refresh).
   mordekaiser: [
     { system: '3292fe09', action: 'cast', event: 'cast-start', delay: 0, duration: 10, stopAfter: 9.5, fadeOut: true, bone: chest, refresh: true },
+  ],
+  // Twisted Fate: his cast throws three cards (the rules settle a blue, a red and a yellow card on it), and the original shows
+  // three cards with long trails flying side by side into the enemies; the export cues only the red one. The yellow and blue
+  // flights land with it, each in its own lane beside it (TF_CARD_LANES); the blue one leaves a little sooner and leads.
+  twistedfate: [
+    { system: 'c1ee471b', action: 'cast', event: 'projectile', delay: 0.2, duration: 0.4, travelSeconds: 0.4, bone: 'R_Hand', targetBone: chest, lane: TF_CARD_LANES[0] },
+    { system: 'e49f834b', action: 'cast', event: 'projectile', delay: 0.2 - TF_BLUE_LEAD_SECONDS, duration: 0.4 + TF_BLUE_LEAD_SECONDS,
+      travelSeconds: 0.4 + TF_BLUE_LEAD_SECONDS, bone: 'R_Hand', targetBone: chest, lane: TF_CARD_LANES[1] },
   ],
 };
 export function cueAdditions(champion: string, systems: Readonly<Record<string, string>>): readonly TimelineCue[] {
@@ -1268,7 +1403,7 @@ export const LINGER_PLAY_OUT: ReadonlySet<string> = new Set([
   '809dc7ac', '80ab2d1b', '84b969e0', '85788d2c', '857fe049', '87913524', '8b59c09d', '92bbeaf7',
   '92ff3d2c', '93fe62de', '952026ec', '98c2c347', '9ad0dd7c', '9ad2672c', '9bd80364', '9ea5538e',
   '9f19f946', 'a0484f04', 'a664114c', 'a6bde11c', 'b5077b11', 'b9318ef6', 'ba5fe1c0', 'bb62fca2',
-  'bdceb760', 'bef025dc', 'c173eb0c', 'c8d6ee2e', 'cbd8e1cc', 'd7fee2d8', 'dcebd22f', 'e0afe94c',
+  'bdceb760', 'bef025dc', 'c173eb0c', 'c1ee471b', 'c8d6ee2e', 'cbd8e1cc', 'd7fee2d8', 'dcebd22f', 'e0afe94c', 'e49f834b',
   'ec4a03aa', 'ec6aaee6', 'ed157b4e', 'ee2e840c', 'ee7fccd1', 'f0aa0d95', 'f16dfc56', 'f2b3f090',
   'f2d605de', 'f4e3e1bc', 'faf1aeac', 'fe407ac6', 'ffa688fa',
 ]);
@@ -1405,6 +1540,25 @@ export const EMITTER_BLEND: Readonly<Record<string, Readonly<Record<string, Blen
  */
 export const EMITTERS_HELD_ON: Readonly<Record<string, readonly string[]>> = {
   '4caada37': ['Avatar2'],
+  // Viktor's storm field: its star background keeps twinkling until the field's run stops at the storm's end (its other
+  // steady layers: EMITTER_AGES_HELD). Self-chosen (自定，非原版).
+  c4ef93f3: ['STARS_BACKGROUND_1'],
+  efdd9461: ['STARS_BACKGROUND_1'],
+};
+
+/**
+ * Emitters whose particles stop ageing at the given seconds until their run stops (EmitterModel.holdAgeAt), then age on and fade
+ * as authored: a steady layer held at its full strength for as long as a rule state lasts, its opening untouched. Self-chosen
+ * display values (自定，非原版).
+ * Viktor's storm field (both systems): its board darkening, mask and cloud layers, held from 1 s of age (by then fully in)
+ * until the field's run stops at the storm's end; its burst layers play as authored.
+ */
+const VIKTOR_FIELD_HELD = Object.fromEntries(['MAP_DISC_HIGH_WRITE', 'Temp_Mesh4', 'STENCIL_MASK_WRITE3', 'STENCIL_MASK_WRITE4', 'STENCIL_MASK_WRITE5',
+  'STENCIL_MASK_WRITE6', 'STENCIL_MASK_WRITE7', 'STENCIL_MASK_WRITE8', 'moyun4', 'moyun5', 'moyun8', 'moyun10', 'moyun11', 'Add_CenterGlow', 'fireWave1']
+  .map(name => [name, 1]));
+export const EMITTER_AGES_HELD: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  c4ef93f3: VIKTOR_FIELD_HELD,
+  efdd9461: VIKTOR_FIELD_HELD,
 };
 
 /** Systems a unit's timed form (timed-form-events.ts) ends when it turns off: the form's look ends with it. */

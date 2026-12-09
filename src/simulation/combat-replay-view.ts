@@ -23,13 +23,17 @@ export interface CombatViewStatus {
   readonly harmful: boolean;
   /** Stun only: at least one stun in effect is a knock-up (击飞). */
   readonly knockup?: true;
+  /** Display only (12-02, authorization ①): with knockup, the latest expiry tick among the knock-ups in effect (the first tick
+   * it no longer holds), so a streaming client can keep the body up for the rules' length. Nothing in the rules reads it. */
+  readonly knockupEndsTick?: number;
 }
 function statusView(state: CombatState, unitId: string): { readonly statuses?: readonly CombatViewStatus[] } {
   const statuses = new Map<string, CombatViewStatus>();
   for (const row of readUnitStatusRows(state, unitId)) {
     if (row.state === 'pending' || row.state === 'suppressed') continue;
-    const key = JSON.stringify([row.kind, row.harmful]), knockup = row.knockup || statuses.get(key)?.knockup;
-    statuses.set(key, { kind: row.kind, harmful: row.harmful, ...(knockup ? { knockup: true as const } : {}) });
+    const key = JSON.stringify([row.kind, row.harmful]), before = statuses.get(key), knockup = row.knockup || before?.knockup;
+    const ends = Math.max(before?.knockupEndsTick ?? -1, row.knockup && row.expiresAtTick !== null && row.expiresAtTick !== undefined ? row.expiresAtTick : -1);
+    statuses.set(key, { kind: row.kind, harmful: row.harmful, ...(knockup ? { knockup: true as const } : {}), ...(knockup && ends >= 0 ? { knockupEndsTick: ends } : {}) });
   }
   // ASCII kind order, then beneficial (false) before harmful (true); no locale dependence.
   // Always emit [], including when the last status ends, so unitUpdated clears old icons.
@@ -163,7 +167,7 @@ function animationEvent(event: LedgerCombatEvent) {
     case 'attackLanded': return { ...envelope, ...pick(event, ['type', 'attackerId', 'targetId', 'hit']) };
     case 'jayceCrystal': return { ...envelope, ...pick(event, ['type', 'unitId', 'phase', 'crystal', 'count', 'cell']) };
     case 'swainAscensionExtended': return { ...envelope, ...pick(event, ['type', 'unitId', 'victimId', 'beforeUntilTick', 'untilTick']) };
-    case 'abilityProjectileLaunched': return { ...envelope, ...pick(event, ['type', 'sourceId', 'targetId', 'arrivalTick', 'skill', 'ordinal', 'actionSeq', 'count']), ...(event.fromCell ? { fromCell: cellView(event.fromCell) } : {}) };
+    case 'abilityProjectileLaunched': return { ...envelope, ...pick(event, ['type', 'sourceId', 'targetId', 'arrivalTick', 'skill', 'ordinal', 'actionSeq', 'count']), ...(event.fromCell ? { fromCell: cellView(event.fromCell) } : {}), ...(event.fromId ? { fromId: event.fromId } : {}) };
     case 'abilityProjectileLanded': return { ...envelope, ...pick(event, ['type', 'sourceId', 'targetId', 'skill', 'ordinal', 'actionSeq', 'count', 'hit']) };
     case 'abilityEffectEnded': return { ...envelope, ...pick(event, ['type', 'unitId', 'effect']), targetIds: [...event.targetIds] };
   }

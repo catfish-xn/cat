@@ -56,12 +56,12 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     vi.spyOn(console, 'info').mockImplementation(() => {});
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { callbacks.set(++nextId, callback); return nextId; });
     vi.stubGlobal('cancelAnimationFrame', (id: number) => callbacks.delete(id));
-    const manifest = { schemaVersion: 1, models: { ...Object.fromEntries(['toy', 'vander', 'mordekaiser', 'renata', 'singed', 'ambessa', 'jumper', 'leblanc', ...RULE_END_CHAMPIONS, ...Object.keys(SUSTAIN_INDEX), ...SUSTAIN_OVERRIDDEN, ...Object.keys(BATCH1_TIMELINES)].map(id => [id, { path: `${id}.glb` }])),
+    const manifest = { schemaVersion: 1, models: { ...Object.fromEntries(['toy', 'vander', 'selfcast', 'mordekaiser', 'renata', 'singed', 'ambessa', 'jumper', 'leblanc', ...RULE_END_CHAMPIONS, ...Object.keys(SUSTAIN_INDEX), ...SUSTAIN_OVERRIDDEN, ...Object.keys(BATCH1_TIMELINES)].map(id => [id, { path: `${id}.glb` }])),
       // Listed cast clips (overhead-follow.ts CAST_TRAVEL_CLIPS): Ambessa's chain strike, Smeech's leap on the jumper's skeleton.
       ambessa: { path: 'ambessa.glb', animations: { idle: 'idle', attack: 'attack', cast: 'tft13_ambessa_spellchain_strike', death: 'death' } },
       smeech: { path: 'smeech.glb', animations: { idle: 'idle', attack: 'attack', cast: 'spell', death: 'death' } } },
       effects: { flash: { path: 'flash.json' }, [SINGED_BUFF]: { path: 'buff.json' } },
-      actionEffects: { ...Object.fromEntries(['toy', 'vander', 'kogmaw'].map(id => [id, { attack: ['flash'], cast: ['flash'] }])), singed: { attack: ['flash'], cast: [SINGED_BUFF] } } };
+      actionEffects: { ...Object.fromEntries(['toy', 'vander', 'selfcast', 'kogmaw'].map(id => [id, { attack: ['flash'], cast: ['flash'] }])), singed: { attack: ['flash'], cast: [SINGED_BUFF] } } };
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url.endsWith('manifest.json')) return Response.json(manifest);
       if (url.endsWith('precache.json')) return Response.json({ schemaVersion: 1, files: [] });
@@ -81,7 +81,7 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
       // The systems a rule's end stops, LeBlanc's and the status champions' (their cues come from cue-overrides.ts, which wins over this index).
       ...Object.fromEntries([...Object.values(CUE_END_STOPS).flat(), ...['leblanc', ...RULE_END_CHAMPIONS, ...SUSTAIN_OVERRIDDEN].flatMap(id => CUE_OVERRIDES[id]!.map(cue => cue.system)),
         ...Object.values(SUSTAIN_INDEX).flat().map(cue => cue.system)].map(system => [system, system + '.json'])), start: 'start.json', hit: 'hit.json', flight: 'flight.json' },
-      assets: { 'synthetic.tex': 'texture.png' }, skills: { ...BATCH1_TIMELINES, vander: [start, hit], kogmaw: [start, flight, hit], leblanc: [start], ...Object.fromEntries(RULE_END_CHAMPIONS.map(id => [id, [start]])), ...SUSTAIN_INDEX, ...Object.fromEntries(SUSTAIN_OVERRIDDEN.map(id => [id, [start]])) } };
+      assets: { 'synthetic.tex': 'texture.png' }, skills: { ...BATCH1_TIMELINES, selfcast: [start, hit], kogmaw: [start, flight, hit], leblanc: [start], ...Object.fromEntries(RULE_END_CHAMPIONS.map(id => [id, [start]])), ...SUSTAIN_INDEX, ...Object.fromEntries(SUSTAIN_OVERRIDDEN.map(id => [id, [start]])) } };
     vi.doMock('../src/rendering/three-mode/asset-reader', () => ({ createAssetReader: () => ({
       readJson: async (url: string) => url.includes('/vfx-ltk/') ? url.endsWith('/index.json') ? ltkIndex : syntheticSystem()
         : ({ schemaVersion: 2, limits: { maxParticles: 5, maxDuration: 1 }, emitters: [{ kind: 'quad', texture: 'shared.png', emission: { mode: 'burst', count: 1 }, lifetime: 1 }] }),
@@ -350,6 +350,27 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     expect(stop).toHaveBeenCalledExactlyOnceWith('a', ['68e8ca37']);
   });
 
+  it('vander: his strike\'s hit plays on his first attack after his cast, not with the cast, and only once', async () => {
+    const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'vander' }, { ...frame.pieces[0], id: 'b', team: 'enemy', x: 250 }] };
+    listener.frame({ ...board, fighting: false }); await debug().ltk.warm('vander'); await flush(); listener.frame(board);
+    const play = vi.spyOn(debug().ltk, 'play');
+    const strikes = () => play.mock.calls.filter(call => (call[4] as { skill?: string } | undefined)?.skill === 'vander-strike');
+    const attack = (tick: number) => ({ type: 'attack', tick, eventSeq: tick, attackerId: 'a', targetId: 'b' }) as unknown as DisplayCombatEvent;
+    listener.events([{ ...cast(1), targetIds: ['a'] } as DisplayCombatEvent]);
+    expect(strikes()).toEqual([]);
+    listener.events([{ type: 'abilityEffectEnded', tick: 51, eventSeq: 2, unitId: 'a', effect: 'vander-brace', targetIds: [] } as unknown as DisplayCombatEvent]);
+    listener.events([attack(52)]);
+    expect(strikes()).toEqual([['vander', 'a', ['b'], 'cast', { skill: 'vander-strike' }]]);
+    listener.events([attack(80)]);
+    expect(strikes()).toHaveLength(1);
+    // A wound-up strike: nothing on its wind-up, its hit on the launch.
+    listener.events([{ ...cast(90), targetIds: ['a'] } as DisplayCombatEvent]);
+    listener.events([{ type: 'attackWindup', tick: 140, eventSeq: 140, attackerId: 'a', targetId: 'b', launchTick: 151 } as unknown as DisplayCombatEvent]);
+    expect(strikes()).toHaveLength(1);
+    listener.events([attack(151)]);
+    expect(strikes()).toHaveLength(2);
+  });
+
   it.each([false, true])('batch 1: Lux self/ally shield uses one form and no self projectile (self=%s)', async self => {
     const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'lux' },
       { ...frame.pieces[0], id: 'b', x: 250 }] };
@@ -385,7 +406,8 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
       const previous = piece.state.output.state;
       listener.events!(tick.events);
       await advance(50);
-      if (tick.tick === 38) expect(piece.state.output.state).toBe('cast');
+      // His cast holds off his swings only until his claw lands (CAST_PROTECT_SECONDS): the attack 1.85 s after it swings.
+      if (tick.tick === 38) expect(piece.state.output.state).toBe('attack');
       if (tick.tick === 75) {
         expect(piece.state.output.playback?.clips).toEqual(['attack']);
         expect(piece.state.output.playback!.durationSeconds).toBeLessThan(1.85);
@@ -401,8 +423,8 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
   // Fable 11-13: a cue the timeline cannot map is played without, not the whole cast (before, the last two fell back whole):
   // with no target only the start plays; a flight from the caster to itself is left out and its landing hit plays at launch.
   it.each([
-    { champion: 'vander', targets: ['a'], converted: true, shown: ['start', 'hit'] },
-    { champion: 'vander', targets: [], converted: true, shown: ['start'] },
+    { champion: 'selfcast', targets: ['a'], converted: true, shown: ['start', 'hit'] },
+    { champion: 'selfcast', targets: [], converted: true, shown: ['start'] },
     { champion: 'kogmaw', targets: ['a'], converted: true, shown: ['start', 'hit'] },
   ])('online replay keeps self targets and plays what it can map: $champion / $targets', async ({ champion, targets, converted, shown }) => {
     // Synthetic legacy IDs have no champion-specific skill-feel trimming entries.
@@ -525,6 +547,94 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     // The rules end it: by the next tick the body is down (without the length it would only start falling now).
     listener.frame(frame); await advance(50);
     expect(over('a').overhead.object.position.distanceTo(spot)).toBeLessThan(1);
+  });
+
+  it.each([1, 2])('viktor %i-star: his storm\'s knock-ups fly lower, and his field goes up a moment after the cast, held to their end', async star => {
+    const { VIKTOR_FIELD_DELAY, VIKTOR_FIELD_OWN_SECONDS } = await import('../src/rendering/three-mode/vfx-ltk/cue-overrides');
+    const { VIKTOR_STORM_FLIGHT } = await import('../src/rendering/three-mode/unit-control');
+    const viktor = { ...frame.pieces[0], definitionId: 'viktor', starLevel: star }, enemy = { ...frame.pieces[0], id: 'b', team: 'enemy' as const, x: 250 };
+    const board: BoardFrame = { ...frame, pieces: [viktor, enemy] };
+    listener.frame({ ...board, fighting: false }); await flush(); listener.frame(board); await flush();
+    const play = vi.spyOn(debug().ltk, 'play');
+    const lift = () => (debug().pieces.get('b') as unknown as { control: { lift: number } }).control.lift;
+    // A knock-up the rules keep on from 0.65 s to `settle` (fed with its seconds left each 50 ms tick, as BoardScene does).
+    const formAt = .65, settle = formAt + star + 1; // 2 s and 3 s in the air, as his storms hold
+    const flyTo = async (to: number) => {
+      let peak = 0;
+      for (let t = 0; t < to - 1e-9; t += .05) {
+        const up = t >= formAt - 1e-9 && t < settle - 1e-9;
+        listener.frame({ ...board, pieces: [viktor, up ? { ...enemy, control: 'airborne', controlSeconds: settle - t } : enemy] });
+        await advance(50); peak = Math.max(peak, lift());
+      }
+      return peak;
+    };
+    // The same knock-up with no storm: its full height.
+    const normal = await flyTo(settle + .3);
+    for (let i = 0; i < 10; i++) { listener.frame(board); await advance(50); }
+    listener.events([{ ...cast(200), targetIds: ['b'] } as DisplayCombatEvent]);
+    expect(play.mock.calls.some(call => call[4] && (call[4] as { skill?: string }).skill === 'viktor-field')).toBe(false); // not on the cast
+    let fieldAt: number | undefined, held: unknown, elapsed = 0;
+    const clockNow = () => elapsed;
+    play.mockImplementation((...args) => { const options = args[4] as { skill?: string; channelSeconds?: number } | undefined;
+      if (options?.skill === 'viktor-field' && fieldAt === undefined) { fieldAt = clockNow(); held = options.channelSeconds; } return true; });
+    let peak = 0; const lifts: [number, number][] = [];
+    for (let t = 0; t < settle + .3 - 1e-9; t += .05) {
+      const up = t >= formAt - 1e-9 && t < settle - 1e-9;
+      listener.frame({ ...board, pieces: [viktor, up ? { ...enemy, control: 'airborne', controlSeconds: settle - t } : enemy] });
+      elapsed = t + .05; await advance(50); peak = Math.max(peak, lift()); lifts.push([elapsed, lift()]);
+    }
+    // It rises slowly (VIKTOR_STORM_FLIGHT.riseSeconds): half a second after it leaves the floor it is still short of the top.
+    const left = lifts.find(([, l]) => l > 0)![0];
+    expect(lifts.find(([at]) => at >= left + .3 - 1e-9)![1]).toBeLessThan(.8 * peak);
+    expect(lifts.find(([at]) => at >= left + 1 - 1e-9)![1]).toBeGreaterThan(.97 * peak);
+    expect(normal).toBeGreaterThan(.9);
+    expect(peak / normal).toBeCloseTo(VIKTOR_STORM_FLIGHT.peakShare, 1);
+    expect(lift()).toBe(0); // landed on the storm's end
+    expect(fieldAt).toBeGreaterThanOrEqual(VIKTOR_FIELD_DELAY - 1e-9); expect(fieldAt).toBeLessThan(VIKTOR_FIELD_DELAY + .06);
+    const endsIn = settle - fieldAt!;
+    if (endsIn > VIKTOR_FIELD_OWN_SECONDS) expect(held).toBeCloseTo(endsIn, 1); else expect(held).toBeUndefined();
+  });
+
+  it('viktor 3-star: with no strike (his enemy died in the air), his field comes off on the knock-up\'s end it read', async () => {
+    const { VIKTOR_FIELD_DELAY, VIKTOR_FIELD_SYSTEMS } = await import('../src/rendering/three-mode/vfx-ltk/cue-overrides');
+    const viktor = { ...frame.pieces[0], definitionId: 'viktor', starLevel: 3 }, enemy = { ...frame.pieces[0], id: 'b', team: 'enemy' as const, x: 250 };
+    const board: BoardFrame = { ...frame, pieces: [viktor, enemy] };
+    listener.frame({ ...board, fighting: false }); await flush(); listener.frame(board); await flush();
+    const ltk = debug().ltk;
+    let elapsed = 0; const fields: number[] = [], stops: [number, string, readonly string[]][] = [];
+    vi.spyOn(ltk, 'play').mockImplementation((...args) => { if ((args[4] as { skill?: string } | undefined)?.skill === 'viktor-field-3star') fields.push(elapsed); return true; });
+    vi.spyOn(ltk, 'stopSystems').mockImplementation((source, systems) => { stops.push([elapsed, source, systems]); });
+    listener.events([{ ...cast(300), targetIds: ['b'] } as DisplayCombatEvent]);
+    // Knocked up from 0.65 s until 6 s by the rules; it dies in the air at 2 s, so no strike ever comes.
+    const formAt = .65, end = 6, diesAt = 2;
+    for (let t = 0; t < end + .5 - 1e-9; t += .05) {
+      const dead = t >= diesAt - 1e-9, up = !dead && t >= formAt - 1e-9 && t < end - 1e-9;
+      listener.frame({ ...board, pieces: [viktor, dead ? { ...enemy, alive: false } : up ? { ...enemy, control: 'airborne', controlSeconds: end - t } : enemy] });
+      elapsed = t + .05; await advance(50);
+    }
+    expect(fields).toHaveLength(1); expect(fields[0]).toBeGreaterThanOrEqual(VIKTOR_FIELD_DELAY - 1e-9);
+    const off = stops.filter(([, source, systems]) => source === 'a' && systems === VIKTOR_FIELD_SYSTEMS);
+    expect(off).toHaveLength(1);
+    expect(off[0]![0]).toBeGreaterThanOrEqual(end - 1e-9); expect(off[0]![0]).toBeLessThan(end + .11);
+  });
+
+  it('viktor: a new combat clears his storms, so no field plays and a later knock-up on his old target flies at full height', async () => {
+    const viktor = { ...frame.pieces[0], definitionId: 'viktor', starLevel: 2 }, enemy = { ...frame.pieces[0], id: 'b', team: 'enemy' as const, x: 250 };
+    const board: BoardFrame = { ...frame, pieces: [viktor, enemy] };
+    listener.frame({ ...board, fighting: false }); await flush(); listener.frame(board); await flush();
+    const play = vi.spyOn(debug().ltk, 'play').mockImplementation(() => true);
+    const lift = () => (debug().pieces.get('b') as unknown as { control: { lift: number } }).control.lift;
+    listener.events([{ ...cast(300), targetIds: ['b'] } as DisplayCombatEvent]);
+    await advance(300);
+    listener.frame({ ...board, fighting: false }); await advance(50); listener.frame(board); await advance(50);
+    // The next combat: someone else knocks 'b' up for 2 s before Viktor casts again.
+    let peak = 0;
+    for (let t = 0; t < 2.3 - 1e-9; t += .05) {
+      listener.frame({ ...board, pieces: [viktor, t < 2 - 1e-9 ? { ...enemy, control: 'airborne', controlSeconds: 2 - t } : enemy] });
+      await advance(50); peak = Math.max(peak, lift());
+    }
+    expect(play.mock.calls.some(call => (call[4] as { skill?: string } | undefined)?.skill === 'viktor-field')).toBe(false);
+    expect(peak).toBeGreaterThan(.95); // not his storm's lower flight
   });
 
   it('a cast begun after 1.2 seconds hidden starts at its own time on the first visible frame', async () => {
