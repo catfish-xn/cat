@@ -94,7 +94,14 @@ it('a melee-only battle replays byte-for-byte as before ranged attack landing', 
   // (was 3c864002…, recorded on e9f33376 before ranged attack landing). Vi's slam at the original's time (11-21) changes it again
   // (was 457d404d…). The replay view now carries a killing packet's overkill (display only) (was 934b2cb1…), and attacks carry
   // the display-only critical (11-21), which moves the bytes again (was d65ce6bf…, overkill only; 5090fcc9…, critical only).
-  expect(sha(toCombatReplay(resolveTwoSidedBattle(source, 901)))).toBe('40fa6b50c740e9ee8d7d299562173fe4f050e27996fc2813d6b94159e16a39ee');
+  // 12-01: Akali's dash-back strike and Vander's strike landing after their wind-ups move it again (was 40fa6b50…, critical and overkill).
+  // 12-02 (display only): knock-ups carry their end tick in the replay view, which moves the bytes (was 420a572d…); with that one
+  // field taken out the replay is byte-identical to before, so nothing else changed.
+  // 12-09: Sett grabs one enemy on either side and his slam's damage lands when the two meet, which moves both hashes
+  // (was 29816c14…, and 420a572d… without the knock-up end tick).
+  const replay = toCombatReplay(resolveTwoSidedBattle(source, 901));
+  expect(sha(replay)).toBe('cd6f746fe642fb293870ac3dba0bb3391f8d90514fd02e9cd250bf975d08d4c3');
+  expect(sha(JSON.parse(JSON.stringify(replay, (key, value) => key === 'knockupEndsTick' ? undefined : value)))).toBe('7296cf7af1bd04e3bd0cb168f842a79b7e0fe6cd8211ddd8659ff1be24c071ec');
 });
 
 it('ranged synchronous / 1- and 7-tick slices / replay preserve complete bytes', () => {

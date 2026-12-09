@@ -18,8 +18,8 @@ function dummy(id: string, col: number): CombatUnit {
     cooldownTicks: 1000, moveCooldownTicks: 1000, runtime: { ...EMPTY_RUNTIME }, statuses: [], shieldLayers: [], tasks: [] });
 }
 /** Per stunned unit: whether the stun the cast applied is marked as a knock-up. */
-function stunsOf(name: string) {
-  const { state, events } = stepCombat(battle([hero(name), dummy('e', 2), dummy('f', 3)], { rngState: 42 }));
+function stunsOf(name: string, cols: readonly [number, number] = [2, 3]) {
+  const { state, events } = stepCombat(battle([hero(name), dummy('e', cols[0]), dummy('f', cols[1])], { rngState: 42 }));
   const applied = events.filter((e): e is Extract<CombatEvent, { type: 'statusChanged' }> => e.type === 'statusChanged' && e.reason === 'applied' && e.group.kind === 'stun');
   return { state, marks: Object.fromEntries(applied.map(e => [e.group.targetId, e.group.contributions.some(c => c.application.knockup === true)])) };
 }
@@ -55,7 +55,8 @@ describe('knock-up stuns carry the rules mark', () => {
   it('杰斯锤形态 knocks its target into the gate', () => expect(stunsOf('jayce').marks).toEqual({ e: true }));
   // 12-01: the knock-up starts when the storm forms, VIKTOR_STORM_FORM_TICKS after the cast (was on the cast, stunsOf('viktor')).
   it('维克托 knocks up every enemy when his storm forms', () => { expect(stunsOf('viktor').marks).toEqual({}); expect(viktorStorm()).toEqual({ e: true, f: true }); });
-  it('瑟提 stuns without a knock-up', () => expect(Object.values(stunsOf('sett').marks)).toEqual([false, false]));
+  // 12-08 scene: Sett now grabs one enemy on either side, so one dummy stands on his left (was cols 2 and 3, both on his right).
+  it('瑟提 stuns without a knock-up', () => expect(Object.values(stunsOf('sett', [0, 2]).marks)).toEqual([false, false]));
 
   it('a knock-up stun reads 击飞 and a plain one 眩晕 (local ledger); the wire event stays 眩晕 (the word only, no board float)', () => {
     const { applied } = viSlam();
@@ -71,8 +72,11 @@ describe('knock-up stuns carry the rules mark', () => {
     const view = (id: string) => state.units.find(u => u.id === id)!;
     expect([unitControl(state, view('e')), unitControl(state, view('f')), unitControl(state, view('p'))]).toEqual(['stun', 'airborne', null]);
     const online = toCombatViewState(state).units;
-    expect(online.find(u => u.id === 'f')!.statuses).toContainEqual({ kind: 'stun', harmful: true, knockup: true });
+    // 12-02 (display only): a knock-up also carries the tick it ends on, the latest expiry among the knock-ups in effect.
+    const fKnockup = readUnitStatusRows(state, 'f').filter(row => row.kind === 'stun' && row.knockup).map(row => row.expiresAtTick as number);
+    expect(online.find(u => u.id === 'f')!.statuses).toContainEqual({ kind: 'stun', harmful: true, knockup: true, knockupEndsTick: Math.max(...fKnockup) });
     expect(online.find(u => u.id === 'e')!.statuses).toContainEqual({ kind: 'stun', harmful: true });
+    expect(online.find(u => u.id === 'e')!.statuses!.some(x => 'knockupEndsTick' in x)).toBe(false);
     expect(Object.fromEntries(online.map(u => [u.id, unitControl(null, u)]))).toEqual({ e: 'stun', f: 'airborne', p: null });
   });
 

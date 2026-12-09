@@ -141,8 +141,11 @@ describe('production representation preserves runtime semantics', () => {
     // Jayce thrown crystals (2026-12-01): 758165f7 → 1a9f76b3 (S13_COMBAT_RULES.jayceCrystals).
     // Swain crows land (2026-12-01): 1a9f76b3 → 2bbe3f6b (S13_COMBAT_RULES.swainCrowLanding).
     // Viktor storm and Sevika flame (2026-12-01): 2bbe3f6b → 0d91e0c5 (S13_COMBAT_RULES.sevikaFlameFirst).
-    // Silco jar and Caitlyn bombs landing (2026-12-08): 0d91e0c5 → 4a9208d8 (S13_COMBAT_RULES.silcoJarLanding, caitlynBombLanding).
-    expect(parsed.content).toBe('fnv1a32-utf16:4a9208d8');
+    // Card rules 1201 (2026-12-01): 0d91e0c5 → cfffc77d (S13_COMBAT_RULES.meleeStrikeWindup).
+    // Jayce's crystals going off together (2026-12-09): cfffc77d → aec833e6 (S13_COMBAT_RULES.jayceCrystals).
+    // Sett either side (2026-12-09): aec833e6 → 02645892 (S13_COMBAT_RULES.settEitherSide).
+    // Silco jar and Caitlyn bombs landing (2026-12-09): 02645892 → 47049bed (S13_COMBAT_RULES.silcoJarLanding, caitlynBombLanding).
+    expect(parsed.content).toBe('fnv1a32-utf16:47049bed');
     expect(parsed.loot).toBe('fnv1a32-utf16:9c98c8ef');
     for (const route of parsed.routes) expect(route.restored).toBe(route.serialized);
   }, 120_000);
