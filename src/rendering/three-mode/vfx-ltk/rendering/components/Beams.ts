@@ -47,6 +47,16 @@ import { borrowRibbonBuffers, releaseRibbonBuffers } from "../utils/drawBufferPo
 import { type LayerDraws, layersOf } from "../utils/uniforms";
 import { uvDraw, uvTransformInto } from "../utils/uvTransform";
 import { clipUnderPlay, clipsUnderPlay } from '../utils/playSurface';
+import { type Pool, UV as POOL_UV, uvAt } from "../../engine/simulation/pool";
+
+/** The particle's birth offsets, base then multiply, u then v (BeamParticle.birthOffsets). */
+function birthOffsetsInto(pool: Pool, at: number, out: Float32Array): void {
+  for (const layer of [0, 1]) {
+    const slot = uvAt(at, layer);
+    out[layer * 2] = pool.uv[slot + POOL_UV.birthOffsetX];
+    out[layer * 2 + 1] = pool.uv[slot + POOL_UV.birthOffsetY];
+  }
+}
 
 /** How many beams one emitter draws across every source, which caps its share of the pools. */
 const BEAMS_PER_EMITTER = 256;
@@ -78,6 +88,7 @@ const PARTICLE: BeamParticle = {
   uv: new Float32Array(UV_STRIDE),
   uvAt: 0,
   multUv: new Float32Array(UV_STRIDE),
+  birthOffsets: new Float32Array(4),
   lookup: new Float32Array(2),
   erode: 1,
 };
@@ -214,6 +225,7 @@ export function createBeams({ emitter, sources, samplers, rank, hidden }: BeamsP
         const through = age01(pool, at, time);
         uvTransformInto(pool, at, emitter.uv, 0, age, through, time, UV_DRAWN);
         packUv(UV_DRAWN, PARTICLE.uv, 0);
+        birthOffsetsInto(pool, at, PARTICLE.birthOffsets!);
         if (emitter.multUv !== null) {
           uvTransformInto(pool, at, emitter.multUv, 1, age, through, time, UV_DRAWN);
           packUv(UV_DRAWN, PARTICLE.multUv, 0);

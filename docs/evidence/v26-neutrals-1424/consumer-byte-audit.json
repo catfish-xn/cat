@@ -5028,9 +5028,9 @@
     "tests/vfx-ltk-beam-mult-once.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 3849,
+      "currentBytes": 4172,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "e495f53fcdb9e61dd1e63a45c36fd86743e48f3ee4f332688200e78eb86a35cd",
+      "currentSha256": "d12d1fef5eff0f28f9ccfe3d4e9bb7161694e16cb881305a260ed9cad17392b3",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-beam-trim.test.ts": {
@@ -5039,6 +5039,22 @@
       "currentBytes": 2870,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "3a872679362bdaaace0ba9296ef2848927324d76977fa4a622aeef9493a8071e",
+      "firstDifferentByte": 0
+    },
+    "tests/vfx-ltk-beam-uv-axes-drawn.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 5392,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "4af5c3343680dc712c98be735ff2f61828cd8468d4f20aeada78f7d9ce9a6787",
+      "firstDifferentByte": 0
+    },
+    "tests/vfx-ltk-beam-uv-axes.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 3656,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "ca4df5684bd3d595c7fa08595d593c5d8de759cb47da2f1ae5be38429b4995c8",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-blitz-shock.test.ts": {
