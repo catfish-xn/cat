@@ -2,7 +2,7 @@
 import { warwickSkills } from '../src/rendering/three-mode/vfx-ltk/champions/warwick';
 import { Camera, Group, Scene, Texture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createVfxLibrary } from '../src/rendering/three-mode/vfx-ltk/loader';
+import { createVfxLibrary, parseIndex } from '../src/rendering/three-mode/vfx-ltk/loader';
 import type { TimelineCue } from '../src/rendering/three-mode/vfx-ltk/timeline';
 import { createLtkRuntime, swingSpeed, SWING_SPEED_RANGE, type VfxUnit } from '../src/rendering/three-mode/vfx-ltk/runtime';
 import * as particles from '../src/rendering/three-mode/vfx-ltk/particles';
@@ -60,6 +60,31 @@ describe('a play\'s swing speed (LtkPlayOptions.speed) on cues marked swingSpeed
     // From its start, each 0.05 s at 2x moves its particles as 0.1 s at 1x does.
     for (let k = 0; k < 8; k++) expect(fast[3 + k], `${k}`).toEqual(slow[1 + k]);
     expect(fast[12]).toMatch(/^1:/); expect(fast[13]).toMatch(/^0:/); // off at 0.7 s: started at 0.2 s, half its 1 s life
+  });
+
+  it('a marked cue that starts late in a long frame catches up its particles at its swing speed', async () => {
+    const run = async (cue: TimelineCue, speed: number) => {
+      vi.restoreAllMocks();
+      const firsts: number[] = [], create = particles.createLtkParticles;
+      vi.spyOn(particles, 'createLtkParticles').mockImplementation((...args) => {
+        const fx = create(...args), update = fx.update.bind(fx); let seen = false;
+        fx.update = (seconds, camera) => { if (!seen) { seen = true; firsts.push(seconds); } return update(seconds, camera); };
+        return fx;
+      });
+      const { runtime } = await setup(cue);
+      expect(runtime.play('swinger', 'self', ['foe'], 'attack', { speed })).toBe(true);
+      runtime.update(0.5, new Camera()); // due at 0.2 s, started 0.3 s late in one long frame
+      return firsts[0];
+    };
+    expect(await run(marked, 2)).toBeCloseTo(0.6, 6); // 0.3 s late at twice the speed
+    expect(await run(plain, 2)).toBeCloseTo(0.3, 6); // an unmarked cue catches up at its own pace
+  });
+
+  it('the index takes swingSpeed only as true or false, and only on an attack cue', async () => {
+    const index = (cue: Record<string, unknown>) => ({ version: 1, systems: { slash: 'slash.json' }, assets: {}, skills: { swinger: [{ system: 'slash', event: 'hit', delay: 0, duration: 1, ...cue }] } });
+    expect(() => parseIndex(index({ action: 'attack', swingSpeed: true }))).not.toThrow();
+    expect(() => parseIndex(index({ action: 'attack', swingSpeed: 'yes' }))).toThrow();
+    expect(() => parseIndex(index({ action: 'cast', swingSpeed: true }))).toThrow();
   });
 
   it('both of Warwick\'s frenzied claw-mark hits keep pace with his swing, and nothing else of his does', () => {
