@@ -5018,12 +5018,20 @@
       "currentSha256": "3a872679362bdaaace0ba9296ef2848927324d76977fa4a622aeef9493a8071e",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-beam-uv-axes-drawn.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 5392,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "4af5c3343680dc712c98be735ff2f61828cd8468d4f20aeada78f7d9ce9a6787",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-beam-uv-axes.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 2922,
+      "currentBytes": 3656,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "f88005606cbb6b47dab44814de7ac841d6682739b2042b34dc7ee8d2f7027ac1",
+      "currentSha256": "ca4df5684bd3d595c7fa08595d593c5d8de759cb47da2f1ae5be38429b4995c8",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-blitz-shock.test.ts": {
