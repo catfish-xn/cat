@@ -41,6 +41,11 @@ describe('class-2 stop timings checked against the original (3b-1)', () => {
     expect(cue(swain['swain-back'], '2a51ddb9')).toMatchObject({ delay: 0, duration: 1.8 });
   });
 
+  it('starts Nocturne\'s shadow disc on the rules\' hit, the frame his damage shows (12-09)', () => {
+    // His attack is melee with no wind-up: the attack event comes on the hit tick, and its cues count from there.
+    expect(CUE_OVERRIDES.nocturne!.find(entry => entry.system === '3e224f4a')!.delay).toBe(0);
+  });
+
   it('plays Nocturne\'s shadow disc to its own end (C71) and keeps Irelia\'s stance to its end (3b-2)', () => {
     const nocturne = CUE_OVERRIDES.nocturne?.filter(entry => entry.system === '3e224f4a') ?? [];
     // 11-15: the disc left his cast (the original's cast shows none); it stays on each empowered swing.

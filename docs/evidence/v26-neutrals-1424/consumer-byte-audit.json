@@ -5084,9 +5084,9 @@
     "tests/vfx-ltk-class2-stops.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 5574,
+      "currentBytes": 5893,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "1991eec2b61df1e95ea7cb90ae4e482317abd2124878087b3b5d27a2dfb8611d",
+      "currentSha256": "a37fd285d6852322502bcb5967de9e4265897843b5c96040323b17c189102059",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-converted-events.test.ts": {
