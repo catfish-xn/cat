@@ -171,6 +171,7 @@ function animationEvent(event: LedgerCombatEvent) {
     case 'abilityProjectileLaunched': return { ...envelope, ...pick(event, ['type', 'sourceId', 'targetId', 'arrivalTick', 'skill', 'ordinal', 'actionSeq', 'count']), ...(event.fromCell ? { fromCell: cellView(event.fromCell) } : {}), ...(event.fromId ? { fromId: event.fromId } : {}) };
     case 'abilityProjectileLanded': return { ...envelope, ...pick(event, ['type', 'sourceId', 'targetId', 'skill', 'ordinal', 'actionSeq', 'count', 'hit']) };
     case 'abilityEffectEnded': return { ...envelope, ...pick(event, ['type', 'unitId', 'effect']), targetIds: [...event.targetIds] };
+    case 'junkerUpgrade': return { ...envelope, ...pick(event, ['type', 'unitId', 'phase', 'actionSeq']), upgrades: [...event.upgrades], targetIds: [...event.targetIds] };
   }
 }
 type PacketOrigin = {

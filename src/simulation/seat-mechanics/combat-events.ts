@@ -58,6 +58,13 @@ export type G23CombatEventData =
    * from 0) at centreId, who stands on centreCell; it lands there on landTick, where its damage settles.
    */
   | { readonly type: 'caitlynShotFired'; readonly tick: number; readonly sourceId: string; readonly centreId: string; readonly centreCell: HexCell; readonly landTick: number; readonly shot: number }
+  /**
+   * Display only, no rule effect (Junker King): Rumble's upgrades, named by the g23Junker mechanic's value keys (flame, rod,
+   * repair, death, tank, titan). phase 'held': on the first tick, every upgrade he fights with (no targets). phase 'fired': one
+   * upgrade goes off on this tick at targetIds; actionSeq is its damage's (-1 for 'held' and for repair's heal). The rod's burn settles in
+   * later ticks of that actionSeq; death (self-destruct) goes off when he dies.
+   */
+  | { readonly type: 'junkerUpgrade'; readonly tick: number; readonly unitId: string; readonly phase: 'held' | 'fired'; readonly upgrades: readonly string[]; readonly targetIds: readonly string[]; readonly actionSeq: number }
   | { readonly type: 'swainAscensionExtended'; readonly tick: number; readonly unitId: string; readonly victimId: string; readonly beforeUntilTick: number; readonly untilTick: number }
   /**
    * Display only, no rule effect (landing batch, 11-20): one projectile of a skill (skill names it; ordinal of count in the

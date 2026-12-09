@@ -92,11 +92,11 @@ R1逐条复核原71个“其他模式”标签：70条误标涉及45名英雄，
 | 14.24 | `TFT13_Malzahar` / `stats.mana` | 基础一星 | 95 | 95；最大法力 | 已包含 |
 | 14.24 | `TFT13_Gremlin` / `stats.damage` | 基础一星 | 70 | 70；一星AD | 已包含 |
 | 14.24 | `TFT13_Corki` / `stats.damage` | 基础一星 | 65 | 65；一星AD | 已包含 |
-| 14.24 | `TFT13_Rumble` / `ability.Flamethrower_Damage_Level1` | [1,2,3] | [30,30,30] | [30,30,30]；升级Level字段；非英雄星级 | 已包含 |
-| 14.24 | `TFT13_Rumble` / `ability.Flamethrower_Damage_Level2` | [1,2,3] | [45,45,45] | [45,45,45]；升级Level字段；非英雄星级 | 已包含 |
-| 14.24 | `TFT13_Rumble` / `ability.Flamethrower_Damage_Level3` | [1,2,3] | [600,600,600] | [600,600,600]；升级Level字段；非英雄星级 | 已包含 |
-| 14.24 | `TFT13_Rumble` / `ability.SelfDestruct_ResistDamage_Level1` | [1,2,3] | [1.6,1.6,1.6] | [1.6,1.6,1.6]；升级Level字段；非英雄星级 | 已包含 |
-| 14.24 | `TFT13_Rumble` / `ability.SelfDestruct_ResistDamage_Level2` | [1,2,3] | [2.4,2.4,2.4] | [2.4,2.4,2.4]；升级Level字段；非英雄星级 | 已包含 |
+| 14.24 | `TFT13_Rumble` / `ability.Flamethrower_Damage_Level1` | [1,2,3] | [30,30,30] | [30,30,30]；LevelN 档用于 N 星兰博（与描述一致） | 已包含 |
+| 14.24 | `TFT13_Rumble` / `ability.Flamethrower_Damage_Level2` | [1,2,3] | [45,45,45] | [45,45,45]；LevelN 档用于 N 星兰博（与描述一致） | 已包含 |
+| 14.24 | `TFT13_Rumble` / `ability.Flamethrower_Damage_Level3` | [1,2,3] | [600,600,600] | [600,600,600]；LevelN 档用于 N 星兰博（与描述一致） | 已包含 |
+| 14.24 | `TFT13_Rumble` / `ability.SelfDestruct_ResistDamage_Level1` | [1,2,3] | [1.6,1.6,1.6] | [1.6,1.6,1.6]；LevelN 档用于 N 星兰博（与描述一致） | 已包含 |
+| 14.24 | `TFT13_Rumble` / `ability.SelfDestruct_ResistDamage_Level2` | [1,2,3] | [2.4,2.4,2.4] | [2.4,2.4,2.4]；LevelN 档用于 N 星兰博（与描述一致） | 已包含 |
 | 14.24 | `TFT13_Academy` / `effects.variables.PercentIncreaseSponsored` | [3,4,5,6] | [0.02,0.03,0.05,0.09] | [0.02,0.03,0.05,0.09]；最大HP/增伤比例 | 已包含 |
 | 14.24 | `TFT13_Ambusher` / `effects.variables.CritDamage` | [2,3,4,5] | [0.1,0.2,0.25,0.25] | [0.1,0.2,0.25,0.25]；额外暴击倍率比例 | 已包含 |
 | 14.24 | `TFT13_Ambusher` / `effects.variables.CritChance` | [2,3,4,5] | [0.25,0.35,0.45,0.55] | [0.25,0.35,0.45,0.55]；额外暴击概率比例 | 已包含 |
@@ -1692,7 +1692,7 @@ R1逐条复核原71个“其他模式”标签：70条误标涉及45名英雄，
 
 #### 兰博关联改造证据与同源冲突（本轮只补证，不选值）
 
-以下三件都来自§1的同一固定归档，并列于标准`TFTSet13_Evolved`的items成员集合；不是其他模式。英雄变量和物品effects在B1优先级中同属14.24客户端来源，现有优先级不能自动裁决谁覆盖谁。改造等级Level1/2/3不是英雄星级；周期有证据不等于改造购买/最强兰博归属、首次执行、重叠和生命周期政策已确定（Q12）。
+以下三件都来自§1的同一固定归档，并列于标准`TFTSet13_Evolved`的items成员集合；不是其他模式。英雄变量和物品effects在B1优先级中同属14.24客户端来源，现有优先级不能自动裁决谁覆盖谁。改造等级Level1/2/3按兰博星级取用（1/2/3 星，与描述一致；2026-12-09 更正）；周期有证据不等于改造购买/最强兰博归属、首次执行、重叠和生命周期政策已确定（Q12）。
 
 | 改造物品原始apiName | 原件pointer / 标准成员pointer | 完整对象SHA-256 | 正文字段绑定与已知周期 |
 | --- | --- | --- | --- |

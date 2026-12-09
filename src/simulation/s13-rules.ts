@@ -126,4 +126,6 @@ export const S13_COMBAT_RULES = Object.freeze({
   caitlynBombLanding: 'caitlyn-bombs-fire-late-settle-on-landing-cell-v1',
   // Silco's jar (12-08, timing only): it settles where it breaks, SILCO_JAR_LAND_TICKS after the cast; no monstrosity strikes before.
   silcoJarLanding: 'silco-jar-settles-on-landing-v1',
+  // Junker King (12-09, display only, authorization 1): Rumble's upgrades held at the start and each one going off, as events; results unchanged.
+  junkerKingDisplay: 'junker-king-display-v1',
 });
