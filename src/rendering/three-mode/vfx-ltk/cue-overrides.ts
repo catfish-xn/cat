@@ -181,6 +181,29 @@ export const CAITLYN_COMET = {
 } as const;
 
 /**
+ * One Air Raid shot drawn from the moment it is fired (the rules pick its centre then) to the moment it lands (its damage):
+ * the aim line turns to the shot's centre and stays lit, a bullet runs along it, a pillar flashes on the centre, the comet
+ * slants down and bursts there (CUE_EXTRA_SKILLS caitlyn-shot-line, caitlyn-shot-land). The rules' fire event says when it
+ * lands (landTick). The leads below are seconds before that landing (暂定, not original data): the showcase's leads
+ * (bullet 0.5, pillar 0.3, comet 0.23; Fable 12-05) scaled into the rules' flight, so the bullet leaves with the line.
+ */
+export const CAITLYN_SHOT = {
+  /**
+   * Seconds from fire to landing: the rules' CAITLYN_SHOT_FLIGHT_TICKS (cast-windup.ts), mirrored here as
+   * CAST_WINDUP_TICKS is; tests/vfx-ltk-caitlyn-shots.test.ts checks the two stay equal. The line is lit only this long.
+   */
+  flight: 0.35,
+  /** The bullet leaves her rifle this long before the landing (with the line), and reaches the centre when the pillar flashes. */
+  bullet: 0.35,
+  /** The pillar on the centre flashes this long before the landing. */
+  pillar: 0.21,
+  /** The comet starts its fall this long before the landing, and lands with the shot. */
+  comet: 0.16,
+} as const;
+/** Where her aim line and bullet leave from: her rifle's barrel, as her cast's muzzle flash. */
+const CAITLYN_BARREL = 'Buffbone_Cstm_Rifle_Barrel_Loc';
+
+/**
  * Cells Gangplank's ground-fire line runs from his feet through the target. A FIT, not the original's value: its scorch
  * strand emits for only part of the flight, so the line runs this far for the scorch it leaves to reach about as far past
  * the target as it does in footage (11-13).
@@ -546,6 +569,26 @@ export const CUE_EXTRA_SKILLS: Readonly<Record<string, readonly TimelineCue[]>> 
     { system: '92bbeaf7', action: 'passive', event: 'projectile', targetBone: ground, delay: 0, duration: CAITLYN_COMET.fall + CAITLYN_COMET.linger,
       travelSeconds: CAITLYN_COMET.fall, stopAfter: CAITLYN_COMET.fall, fadeOut: true, fromAbove: CAITLYN_COMET.from },
     { system: '8d6e1c2e', action: 'passive', event: 'hit', delay: CAITLYN_COMET.fall, duration: 1.5 },
+  ],
+  // One Air Raid shot from its fire to its landing (CAITLYN_SHOT; batch1-events.ts caitlynShots), at the shot's centre as it
+  // stood when the shot was fired. The aim line goes up with the fire, from her rifle to the centre, and is lit until the
+  // shot lands: its nominal span here is stretched to the shot's own flight when it plays (flightSeconds).
+  'caitlyn-shot-line': [
+    { system: '07ddb05a', action: 'passive', event: 'projectile', stationary: true, bone: CAITLYN_BARREL, targetBone: chest, delay: 0,
+      duration: CAITLYN_SHOT.flight, travelSeconds: CAITLYN_SHOT.flight },
+  ],
+  // Its last moments, from the bullet leaving her rifle to the landing: played that long before the shot lands (delay).
+  'caitlyn-shot-land': [
+    // The bullet along the line, reaching the centre as the pillar flashes there.
+    { system: '480f2392', action: 'passive', event: 'projectile', bone: CAITLYN_BARREL, targetBone: chest, delay: 0,
+      duration: CAITLYN_SHOT.bullet - CAITLYN_SHOT.pillar + 0.1, travelSeconds: CAITLYN_SHOT.bullet - CAITLYN_SHOT.pillar,
+      stopAfter: CAITLYN_SHOT.bullet - CAITLYN_SHOT.pillar, fadeOut: true },
+    { system: '247720fe', action: 'passive', event: 'hit', delay: CAITLYN_SHOT.bullet - CAITLYN_SHOT.pillar, duration: 1 },
+    // The comet, slanting down from the upper left as before, and its burst when it lands.
+    { system: '92bbeaf7', action: 'passive', event: 'projectile', targetBone: ground, delay: CAITLYN_SHOT.bullet - CAITLYN_SHOT.comet,
+      duration: CAITLYN_SHOT.comet + CAITLYN_COMET.linger, travelSeconds: CAITLYN_SHOT.comet, stopAfter: CAITLYN_SHOT.comet, fadeOut: true,
+      fromAbove: CAITLYN_COMET.from },
+    { system: '8d6e1c2e', action: 'passive', event: 'hit', delay: CAITLYN_SHOT.bullet, duration: 1.5 },
   ],
   // 3 stars (twenty shots): every shot bursts, shorter; every other shot also shows its comet.
   'caitlyn-shot-3': [

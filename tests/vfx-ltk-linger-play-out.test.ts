@@ -120,6 +120,12 @@ describe('a lingering tail gives way to any newcomer on a full board', () => {
 // With the assets (VFX_LTK_ROOT = an asset root's vfx-ltk folder), the set must be exactly the rule applied to them: every
 // system the lists fire as a projectile (no PLAY_OUT_SYSTEMS entry, no cue playOut) whose drawn emitters author a linger.
 const root = process.env.VFX_LTK_ROOT;
+// Lingering projectiles deliberately left out of LINGER_PLAY_OUT, each with its reason (decided one by one).
+const LINGER_EXEMPT: Readonly<Record<string, string>> = {
+  // Caitlyn's Air Raid bullet (12-09 review): once it reaches the centre its trail is not visible, and letting it finish only
+  // held a slot for over half a second longer and changed whether the target's health bar drew over the landing burst.
+  '480f2392': "Caitlyn's Air Raid bullet: nothing visible after it reaches the centre",
+};
 describe.skipIf(!root)('LINGER_PLAY_OUT is the rule applied to the assets (VFX_LTK_ROOT)', () => {
   it('every lingering projectile, and nothing else', () => {
     const read = (path: string) => JSON.parse(readFileSync(join(root!, path), 'utf8'));
@@ -131,7 +137,7 @@ describe.skipIf(!root)('LINGER_PLAY_OUT is the rule applied to the assets (VFX_L
     const lists = (withCueOverrides({ version: 1, systems, assets: {}, skills } as never) as unknown as { skills: Record<string, TimelineCue[]> }).skills;
     const fired = new Map<string, boolean>();
     for (const cues of Object.values(lists)) for (const cue of cues ?? []) if (cue.event === 'projectile') fired.set(cue.system, (fired.get(cue.system) ?? false) || cue.playOut !== undefined);
-    const expected: string[] = [];
+    const expected: string[] = [], exempt: string[] = [];
     for (const [id, ownPlayOut] of fired) {
       if (ownPlayOut || Object.hasOwn(PLAY_OUT_SYSTEMS, id) || !files[id]) continue;
       const parsed = readVfxSystem(read(files[id]!)) as any, off = DISABLED_EMITTERS[id] ?? [];
@@ -139,8 +145,10 @@ describe.skipIf(!root)('LINGER_PLAY_OUT is the rule applied to the assets (VFX_L
       const muted = [...(MUTED_EMITTERS[id] ?? []), ...(ATTACHED_HELD_BACK[id] ?? [])];
       const drawn = drawnEmitters(model, true).map(({ emitter }: any) => emitter).filter((e: any) => !e.disabled && !(e.quadType === QUAD_TYPE.mesh && e.mesh === null && !e.childSet)
         && !muted.includes(e.name ?? '') && !attachedMeshOfItsOwn(e));
-      if (drawn.some((e: any) => (e.particleLinger ?? 0) > 0)) expected.push(id);
+      if (drawn.some((e: any) => (e.particleLinger ?? 0) > 0)) (Object.hasOwn(LINGER_EXEMPT, id) ? exempt : expected).push(id);
     }
     expect([...LINGER_PLAY_OUT].sort()).toEqual(expected.sort());
+    // Each exemption is still a lingering projectile the lists fire (none stale).
+    expect(exempt.sort()).toEqual(Object.keys(LINGER_EXEMPT).sort());
   });
 });

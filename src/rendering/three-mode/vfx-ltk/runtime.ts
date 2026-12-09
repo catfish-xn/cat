@@ -18,6 +18,8 @@ import { ATTACHED_SLOTS, ATTACHED_STATS, type AttachedDraw } from './rendering/c
 /** Bone cues and projectiles follow the caster. A board point or a target hit does not. */
 function needsLivingSource(spawn: TimelineSpawn): boolean {
   if (spawn.event === 'hit') return false;
+  // A falling projectile of a play that may outlive its caster (LtkPlayOptions.afterCaster) starts above its target, not on her.
+  if (spawn.sourceFree) return false;
   // A projectile from its play's primary target (TimelineCue.fromPrimary) does not leave the caster.
   if (spawn.fromId !== undefined) return false;
   // A projectile from a plan's point (a gate) does not leave the caster either.
@@ -180,7 +182,7 @@ const countGaveWay = (system: string) => { LTK_RUN_STATS.gaveWay[system] = (LTK_
  * was dead and the cue does not keep a dead target's place (a plain attack, a link, a state the target carries), or its
  * target's unit was gone.
  */
-export type LtkSkipReason = 'missing-target' | 'self-projectile' | 'missing-point' | 'target-dead' | 'target-gone';
+export type LtkSkipReason = 'missing-target' | 'self-projectile' | 'missing-point' | 'target-dead' | 'target-gone' | 'caster-dead';
 const countSkips = (skipped: readonly { system: string; reason: LtkSkipReason }[]) => {
   for (const { system, reason } of skipped) LTK_RUN_STATS.skipped[`${system} ${reason}`] = (LTK_RUN_STATS.skipped[`${system} ${reason}`] ?? 0) + 1;
 };
@@ -234,6 +236,13 @@ export interface VfxUnit {
   overheadAt?: { readonly x: number; readonly y: number; readonly z: number };
 }
 export interface LtkPlayOptions {
+  /**
+   * The play may come after its caster fell (Caitlyn's shots: the rules fire a committed shot even once she is dead; 指挥线
+   * 12-09). Its falling projectiles (TimelineCue.fromAbove) do not ride on the caster, and with the caster already dead only
+   * the rows that ride on her (line, bullet) are left out (skipped 'caster-dead'); the rest plays. Without it such a play is
+   * refused whole.
+   */
+  afterCaster?: boolean;
   /** Exact display branch in this champion's catalogue; each branch retains the 12-cue limit. */
   skill?: string;
   board?: WorldPoint;
@@ -1107,19 +1116,26 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       const shiftCell = geometry ? Math.sqrt(3) * geometry.radius : BOARD_CELL;
       const shifted = mapped.spawns.map(spawn => spawn.point && spawn.boardShift
         ? { ...spawn, point: [spawn.point[0] + spawn.boardShift * shiftCell, spawn.point[1], spawn.point[2]] as WorldPoint } : spawn);
-      const faced = facing ? shifted.map(spawn => spawn.point && spawn.location === 'board' ? { ...spawn, facing } : spawn) : shifted;
+      const facedAll = facing ? shifted.map(spawn => spawn.point && spawn.location === 'board' ? { ...spawn, facing } : spawn) : shifted;
+      const faced = context.afterCaster ? facedAll.map(spawn => spawn.event === 'projectile' && spawn.fromAbove ? { ...spawn, sourceFree: true } : spawn) : facedAll;
       // A cue the timeline cannot map (timeline.ts unsupported) is played without; the rest of the cast plays (Fable 11-13:
       // one such cue sent the whole cast back to the host's own effect).
       const skipped = mapped.unsupported.map(({ cue, reason }) => ({ system: cue.system, reason: reason as LtkSkipReason }));
       // Targets: a living one is followed, a dead one whose unit is still there gets the cast's hits and projectiles at its
       // place, a gone one loses its rows (placeTargets). The cast is refused only when none of its targets is usable, or
       // nothing is left of it, or its caster is dead and it rides on the caster.
-      const spawns = placeTargets(faced, !!context.snapshotTargets, skipped);
-      if (!spawns) return refuse('no-target');
-      if (!spawns.length) return refuse('nothing-left');
-      const independent = spawns.every(({ spawn: s }) => s.point && s.event !== 'projectile');
+      const placed = placeTargets(faced, !!context.snapshotTargets, skipped);
+      if (!placed) return refuse('no-target');
+      if (!placed.length) return refuse('nothing-left');
       // A dead caster drops only cues anchored on that caster. Target hits and board points still enqueue.
-      if (spawns.some(({ spawn }) => needsLivingSource(spawn)) && (!source?.alive || source.disposed)) return refuse('caster-dead');
+      let spawns = placed;
+      if (placed.some(({ spawn }) => needsLivingSource(spawn)) && (!source?.alive || source.disposed)) {
+        if (!context.afterCaster) return refuse('caster-dead');
+        spawns = placed.filter(({ spawn }) => !needsLivingSource(spawn));
+        for (const { spawn } of placed) if (needsLivingSource(spawn)) skipped.push({ system: spawn.system, reason: 'caster-dead' });
+        if (!spawns.length) { countSkips(skipped); return refuse('caster-dead'); }
+      }
+      const independent = spawns.every(({ spawn: s }) => s.point && s.event !== 'projectile');
       // A flying projectile whose system draws beams plays as two rows (beamSplit): the flight as cued, the beams pinned
       // to the caster for their own life. They start together or not at all. Both rows keep their spawn's place
       // (placeTargets), so a dead target's flight and beam are both at its place, and both spare (Waiting.atPlace).

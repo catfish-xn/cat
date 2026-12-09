@@ -1176,9 +1176,9 @@
     "tests/fixtures/cue-dropped-systems.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4467,
+      "currentBytes": 4443,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "ed29d5a2b2f0fc53af91d19b55a5e8401532be69152eeefab7c750d455648ed3",
+      "currentSha256": "5a47957c04de3b3a6dc4f635ccb9f727e33963daa2c345e2d1efe4cae9d51bab",
       "firstDifferentByte": 0
     },
     "tests/fixtures/cue-index-systems.json": {
@@ -5065,12 +5065,20 @@
       "currentSha256": "fe44179a6a7a38141a71d7e06e6325ab3bf6ccc9fdf6fdf6ef35ef1982296b23",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-caitlyn-after-death.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 5669,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "14e6688dc1ec9e4abb39bb5071b612dad3e0ec18a1c783f21f18d237d06c39bf",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-caitlyn-shots.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 9582,
+      "currentBytes": 19746,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "16782e9c998f0b0a30fc1c669efc169041f878657396485132b4010aebd56d18",
+      "currentSha256": "19331ed65655bc5f8e46e9213ffa11ac04c1d5a88f04cb4607cabab1b1a3a603",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-camille-hit.test.ts": {
@@ -5496,9 +5504,9 @@
     "tests/vfx-ltk-linger-play-out.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 10430,
+      "currentBytes": 11158,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "113780b68b79f66ef97ba564b70c3e3e0f906c46eb127367d0498d150e3c7b8a",
+      "currentSha256": "d104a09b94294f997dae6663a22cec07015d0d80f227e106d8b856de64aa14e4",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-long-background.test.ts": {
