@@ -1176,9 +1176,9 @@
     "tests/fixtures/cue-dropped-systems.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 4467,
+      "currentBytes": 4443,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "ed29d5a2b2f0fc53af91d19b55a5e8401532be69152eeefab7c750d455648ed3",
+      "currentSha256": "5a47957c04de3b3a6dc4f635ccb9f727e33963daa2c345e2d1efe4cae9d51bab",
       "firstDifferentByte": 0
     },
     "tests/fixtures/cue-index-systems.json": {
