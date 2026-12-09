@@ -46,6 +46,20 @@ export function jayceCrystalLandTick(i: number): number {
   const list = JAYCE_CRYSTAL_LANDS;
   return i < list.length ? list[i]! : list[list.length - 1]! + (i - list.length + 1) * (list[list.length - 1]! - list[list.length - 2]!);
 }
+/**
+ * The rules' crystal explosions (src/simulation/cast-windup.ts JAYCE_CRYSTAL_BLASTS, jayceCrystalChainPlace and
+ * jayceCrystalGoesOffTick), mirrored like JAYCE_CRYSTAL_LANDS; tests/vfx-ltk-jayce-ring.test.ts keeps them equal.
+ */
+export const JAYCE_CRYSTAL_BLASTS: readonly number[] = Object.freeze([35, 37, 40]);
+/** Rule ticks after his cast that the last of `count` crystals goes off (never before the tick after it lands). */
+export function jayceLastGoesOffTick(count: number): number {
+  let last = 0;
+  for (let i = 0; i < count; i++) {
+    const place = i === 0 ? 0 : count - i, listed = JAYCE_CRYSTAL_BLASTS[Math.min(place, JAYCE_CRYSTAL_BLASTS.length - 1)]!;
+    last = Math.max(last, listed, jayceCrystalLandTick(i) + 1);
+  }
+  return last;
+}
 /** His 3-star back-row cast: its own cues without the hammer's crystals, which the gate ring throws instead (jayce-ring.ts). */
 export const JAYCE_RING_SKILL = 'jayce-back-ring';
 const CRYSTAL = 'ee2e840c', GATE = 'f7fa1af5';

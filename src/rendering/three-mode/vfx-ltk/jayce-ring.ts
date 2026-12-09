@@ -17,7 +17,12 @@ export const JAYCE_RING_STAR = 3;
  * `openBefore` is measured off the live footage (量自正式服画面, Fable 12-08): with 0.2 s our gates started standing about
  * 0.2 s after the original's. The gates are no rule tick; the crystals' landings are.
  */
-export const JAYCE_RING_TIMING = Object.freeze({ flight: 0.3, openBefore: 0.4, closeAfterLast: 1.0 } as const);
+export const JAYCE_RING_TIMING = Object.freeze({ flight: 0.3, openBefore: 0.4, closeAfterLast: 1.0, closeAfterBlast: 0.8 } as const);
+/*
+ * With the round's last explosion known (jayceRingPlan's `lastBlastSeconds`), the gates close one by one instead, starting
+ * `closeAfterBlast` past it and in the rhythm they opened in, the first opened first: measured off the live footage
+ * (量自正式服画面, Fable 12-09: the original's gates start closing about 0.8 s after the round goes off together).
+ */
 /** Gates stand this far outside the outermost hex centres (in hex widths), and their centre this high (in hex widths). */
 const GATE_MARGIN_HEXES = 1.1, GATE_HEIGHT_HEXES = 0.55;
 
@@ -62,11 +67,15 @@ export function gateRing(board: RingBoard, count: number, from?: WorldPoint): { 
  * `openBefore` before it leaves, it flies `flight` and lands on `landSeconds(k)` after the cast (never leaving before the
  * cast), and its gate stands until every gate closes together, `closeAfterLast` past the last crystal's landing.
  */
-export function jayceRingPlan(board: RingBoard, cells: readonly WorldPoint[], landSeconds: (k: number) => number, from?: WorldPoint): StrikePlan[] {
-  const { flight, openBefore, closeAfterLast } = JAYCE_RING_TIMING;
-  const lands = cells.map((_, k) => landSeconds(k)), close = Math.max(...lands) + closeAfterLast;
+export function jayceRingPlan(board: RingBoard, cells: readonly WorldPoint[], landSeconds: (k: number) => number, from?: WorldPoint,
+  lastBlastSeconds?: number): StrikePlan[] {
+  const { flight, openBefore, closeAfterLast, closeAfterBlast } = JAYCE_RING_TIMING;
+  const lands = cells.map((_, k) => landSeconds(k)), together = Math.max(...lands) + closeAfterLast;
+  const opens = lands.map(land => Math.max(0, Math.max(0, land - flight) - openBefore)), firstOpen = Math.min(...opens);
+  // Each gate's close: all together past the last landing, or one by one past the round's last explosion (see above).
+  const closeOf = (k: number) => lastBlastSeconds === undefined ? together : lastBlastSeconds + closeAfterBlast + (opens[k]! - firstOpen);
   return gateRing(board, cells.length, from).map((gate, k) => {
-    const land = lands[k]!, launch = Math.max(0, land - flight), open = Math.max(0, launch - openBefore);
-    return { ...gate, to: cells[k]!, open, gate: close - open, launch, flight: land - launch };
+    const land = lands[k]!, launch = Math.max(0, land - flight), open = opens[k]!;
+    return { ...gate, to: cells[k]!, open, gate: Math.max(closeOf(k), land) - open, launch, flight: land - launch };
   });
 }
