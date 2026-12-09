@@ -108,6 +108,25 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     vi.doUnmock('three'); vi.doUnmock('../src/rendering/three-mode/asset-reader'); vi.resetModules();
   });
 
+  it('a melee swing sped up to fit its attack interval hands the runtime its sped-up cue times; a ranged attack the rules land keeps its own (12-09)', async () => {
+    const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'selfcast' }, { ...frame.pieces[0], id: 'b', team: 'enemy', x: 250 }] };
+    listener.frame(board); await flush(); await advance();
+    const plays = vi.spyOn(debug().ltk, 'play');
+    const attackOptions = () => plays.mock.calls.filter(call => call[3] === 'attack').map(call => call[4] as { release?: { atSeconds: number; clipSeconds: number; tailSpeed: number; paced?: true } } | undefined);
+    // Attacks 0.5 s apart: the 1 s synthetic swing plays in 0.9 of that, so its cues come 0.45 / 1 as early.
+    for (const tick of [10, 20, 30]) { listener.events([{ type: 'attack', tick, eventSeq: tick, attackerId: 'a', targetId: 'b' }]); await advance(500); }
+    const melee = attackOptions().at(-1)?.release;
+    expect(melee).toMatchObject({ clipSeconds: 1, paced: true });
+    expect(melee!.atSeconds).toBeCloseTo(0.45, 6); expect(melee!.tailSpeed).toBeCloseTo(1 / 0.45, 6);
+    // The same swing with the rules' landing (a ranged hero's attackLaunched): no sped-up times, its landing times it.
+    plays.mockClear();
+    listener.events([{ type: 'attack', tick: 40, eventSeq: 40, attackerId: 'a', targetId: 'b' },
+      { type: 'attackLaunched', tick: 40, eventSeq: 41, attackerId: 'a', targetId: 'b', arrivalTick: 44, projectile: 'flight', critical: false } as unknown as CombatViewEvent]);
+    await advance(500);
+    const ranged = attackOptions().at(-1) as { release?: unknown; landing?: unknown } | undefined;
+    expect(ranged?.landing).toBeDefined(); expect(ranged?.release).toBeUndefined();
+  });
+
   it('batch 1: catches up Zeri attack forms, plays only her third-attack beam and resets at the round boundary', async () => {
     const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'zeri' },
       { ...frame.pieces[0], id: 'b', team: 'enemy', x: 250 }] };

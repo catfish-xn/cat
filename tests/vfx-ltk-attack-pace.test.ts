@@ -19,12 +19,13 @@ describe('attack cues follow a swing sped up to fit the interval (pacedAttackRel
     expect(releaseCueDelay({ event: 'hit', delay: 2.5 }, release)).toBeCloseTo(1.5, 9);
     expect(releaseCueDelay({ event: 'cast-start', delay: 2.5 }, release)).toBeCloseTo(1.25, 9);
   });
-  it('leaves alone a swing at 1×, one the rules land (ranged), one the mixer retimed itself, a sequence, and an unknown clip', () => {
+  it('leaves alone a swing at 1×, one the rules land (ranged), one the mixer retimed itself or holds, a sequence, and an unknown clip', () => {
     expect(pacedAttackRelease({ clips: ['short'], durationSeconds: 0.9 }, seconds, undefined)).toBeUndefined();
     expect(pacedAttackRelease({ clips: ['swing'], durationSeconds: 1.2 }, seconds, { seconds: 0.3 })).toBeUndefined();
     expect(pacedAttackRelease({ clips: ['swing'], durationSeconds: 1.2, release: { atSeconds: 0.3, headSpeed: 1, tailSpeed: 2 } }, seconds, undefined)).toBeUndefined();
     expect(pacedAttackRelease({ clips: ['swing'], durationSeconds: 1.2, startSeconds: 0.2 }, seconds, undefined)).toBeUndefined();
     expect(pacedAttackRelease({ clips: ['swing', 'short'], durationSeconds: 1.2 }, seconds, undefined)).toBeUndefined();
+    expect(pacedAttackRelease({ clips: ['swing'], durationSeconds: 1.2, holdSeconds: 1 }, seconds, undefined)).toBeUndefined();
     expect(pacedAttackRelease({ clips: ['other'], durationSeconds: 1.2 }, seconds, undefined)).toBeUndefined();
     expect(pacedAttackRelease(undefined, seconds, undefined)).toBeUndefined();
   });
