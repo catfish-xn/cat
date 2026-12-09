@@ -163,7 +163,7 @@
     "src/simulation/carousel-types.ts": "055372e4fa7e86b9321c354902ffb4e3a789999e3914b913abca960572e8ebae",
     "src/simulation/carousel-units.ts": "543124b87b5274a7b78431b014281b7f41db8b35fcc78940bde868ffcad7e845",
     "src/simulation/carousel.ts": "173001302eacd2630bed172a71734a66371112498dacd576e873120a2f2eec7e",
-    "src/simulation/cast-windup.ts": "a5e3a2284f61579f1550560401ce9a1dd27cf417eeb13231cabd75758ba5a36c",
+    "src/simulation/cast-windup.ts": "42c4692e2d4340bcdfff48e53c490758e20d99fcdd9348426ccf37ca0ae02f75",
     "src/simulation/choice-acquisition.ts": "0cadd1023ff0425aa00da94847237339fc21d10645aea64d5160f1901744c57b",
     "src/simulation/choices.ts": "f78264b8e97c450c8a7407c89d4cdc0758e36ea13e5dc422e38e26f660288961",
     "src/simulation/combat-abilities.ts": "2a485296e0ca8425f19afe9211f47630af196604efa30ae26dbf98ea8efd7dae",
@@ -174,13 +174,13 @@
     "src/simulation/combat-effects.ts": "a90aa6949eb007e5f3433f980a9ed2b4266ae9764e88a15aac5f7d482996ba88",
     "src/simulation/combat-experiment-clone.ts": "56381b803d0bc57f9b58fb00b058a18f792c0a3df8fefd45e6a4ce1aead815b4",
     "src/simulation/combat-family-reunion.ts": "1e5ab0c14f86d583d9b83cfc6b6ddc9fba293710c1fefc1c29c248c9bfb1c6ae",
-    "src/simulation/combat-g2-2.ts": "271ef2a28765ff165260575dc97472d68383a5220c03fc37fd5d810941624d9b",
+    "src/simulation/combat-g2-2.ts": "dac3626509973046ca1cf196e4de92b05936e68e5609d1addb1ec3c65b03f0af",
     "src/simulation/combat-g2-3-junker.ts": "09e21c43eafa52219e0c1022ab15e8dfe92a2b8d8fd524ffbd8020578bc97241",
     "src/simulation/combat-g2-3-summons.ts": "674da09bfb74f3cf835acf4a53837c22ca753993d840595fdaea60039d4af57d",
     "src/simulation/combat-g2-3.ts": "9801cb5754e6cd01d420728afd650eed2e342fd9d56030018b14ec79bd8a27db",
     "src/simulation/combat-g2-4b-trench.ts": "88b303a594cac374d5fb9ed10f20adcddad7e632006933cf0b63c812b007d659",
     "src/simulation/combat-g2-4b.ts": "dd3028d2977f1d31ab0a4064740ffde11cf51bbbeedb33bf24a20d0b66dc32b7",
-    "src/simulation/combat-g2.ts": "34e819d723cd7c17a8bc7087c8b5c245582b322b39a599e229231d4c4ebe2982",
+    "src/simulation/combat-g2.ts": "54850568c1ce669cfa20f8b49eda1bf175a335560e95601a8c25e51b7098a45b",
     "src/simulation/combat-initialization.ts": "335003b45209b6aeb93266abe7e988f7a3c5f7a45687281146372a6bdfca0a9f",
     "src/simulation/combat-input.ts": "4f8dfe2eb7a7c75f07d1c66377591dda13c1580b353c371fdfe592fc1f52ad51",
     "src/simulation/combat-ledger.ts": "71a2e894d3abe537bfc55b43464fb6cd356c1ac649503ea7de45e8c8b4f90d74",
@@ -308,7 +308,7 @@
     "src/simulation/content/g2-traits.ts": "c201f87f21a57f0d9d42137aca95341e040b67c71fe3769b5dbac4dffabd6f1b",
     "src/simulation/content/g2-units.ts": "6816656cf1a55347e9d1dcc7cd83483e036013de2cd8aaf15cf1ffc08ed7dc54",
     "src/simulation/content/gloves-off.ts": "af4a4997518fc0a188663ea81094aebb4cf3993395a1cab4bcf8f828e3c8da54",
-    "src/simulation/content/identity-constants.ts": "38d9b526f0fbf731a82a844547f8c62febacc8dfc73f2f9982d75e73c5084b86",
+    "src/simulation/content/identity-constants.ts": "62fa25f9935b38b56b26656fb7d3f1c46df52ae8b9be3e0f994a8c2c09da6534",
     "src/simulation/content/index.ts": "e3757680ec002ca4e64bf747279df57e0a6fa5a77c5675691137259651fd9ccf",
     "src/simulation/content/item-programs.ts": "d07fa79d4f5281373c344ca558d87348ac654461723f900cfdfcfce3daea0f64",
     "src/simulation/content/items-belt.ts": "56079211a8d570d6aaea5e02f7c4d411b215203d70162424f86609e7e88dd342",
@@ -586,7 +586,7 @@
     "src/simulation/s13-augments-p2-strategy.ts": "a38577954f2a3a53617df55963ca01c1db1a8b2ddd4d0c64478c3d0304c68eeb",
     "src/simulation/s13-p3-combat.ts": "9796af159ea92ceb29f22d28261cc916aa8308769f99ac882eec24ac5ed2044a",
     "src/simulation/s13-p3-programs.ts": "5368142348225dfe8d63b5913481192c4bf49d8fc7028b534d93e2e28c467769",
-    "src/simulation/s13-rules.ts": "4cce005a2edff6c0706a7c554df3c42f2aec9078ff47c606a555f31552562031",
+    "src/simulation/s13-rules.ts": "323d5f920c8a69c24c7ccf4166557941bf128dde9a24b9cf7de65c5276693534",
     "src/simulation/seat-mechanics/choices.ts": "f68964fa36561844dc5524632ef78fb4c86cc22f305579d62fcc08c5ba7d2c60",
     "src/simulation/seat-mechanics/combat-events.ts": "70dc13e80a3d5b5e2aa421ac7c65e6157b7f3c58df2e216f2892df62a044601c",
     "src/simulation/seat-mechanics/forms.ts": "4d6e378e85e942d5922cfb75d2c09a5d4e242f97af26728aba51b7f69eb2b90a",
@@ -663,12 +663,12 @@
     "tests/fixtures/record-v26-neutrals-1424-herald.cjs": "62fcd9f162fe2ed8a0589afe61af5c2a97f48745888c599f6c22d76d68de9241",
     "tests/fixtures/v26-neutrals-1424-herald-support/generate.ts": "5c7eb340c3f59a1aed2c399a9663a44f6f64416f14d1c3b795b21c0e05f53a04"
   },
-  "contentDigest": "fnv1a32-utf16:aec833e6",
+  "contentDigest": "fnv1a32-utf16:02645892",
   "route": "mage",
   "seed": 15972,
   "partialSeed": 54239,
   "roundId": "4-7",
-  "prefixHash": "2b42b1976116dcd6a6a065eb898123ebcdf2b398edf69f63753247307dd67aad",
+  "prefixHash": "140dfdcdbc4645ccd8c9c5c490f77574d4e7073d267d5e3dd10f99c59500db4e",
   "previousAssertions": {
     "simultaneous": [
       {
@@ -953,7 +953,7 @@
       "result": "playerWin",
       "phase": "settlement",
       "eventHash": "64d2bd18f643b80643aa754a05fa1a1f5bd1987a81e2e25eff21c312d6f7c083",
-      "terminalHash": "b9501f097c5e19fee709f17c1ae35e8626db9d9f68400909bfaf86fc50a4d60f",
+      "terminalHash": "733d4744f0da3f408f60f49eb0bc752e46f95628fde9a8a7af41f8c53825c01f",
       "receipts": 9,
       "unitSerialDelta": 5,
       "itemSerialDelta": 2
@@ -1127,7 +1127,7 @@
       "result": "playerWin",
       "phase": "settlement",
       "eventHash": "0266b5202a30cbad2bcd57dc1e8d2add03cd140065346905e39bcc1270289c10",
-      "terminalHash": "dcf0c3a0fe652107a01fdaeb46fa9ad6dc17adc31c6377105419ed38b709f829",
+      "terminalHash": "cdb7424947e7c66dc82164c1a604e8ee0f41c6cf7e79a9bcd4f50488f713af75",
       "receipts": 9,
       "unitSerialDelta": 5,
       "itemSerialDelta": 2
@@ -1301,7 +1301,7 @@
       "result": "playerWin",
       "phase": "settlement",
       "eventHash": "342b4f2a8dbf770a66d19a63d5daec46e58fad457bf9b4bf84292d371682746e",
-      "terminalHash": "5e0ff3d5030eade1d7a11070e1d1b1dd29f59102fef6b9ccf00fd2c7ba4e6118",
+      "terminalHash": "0afbf4d65c9735bfdb365423c99284b7cec297b3486d929dc2a4d29ab32b69ff",
       "receipts": 9,
       "unitSerialDelta": 5,
       "itemSerialDelta": 2
@@ -1362,7 +1362,7 @@
       "result": "enemyWin",
       "phase": "settlement",
       "eventHash": "af61b560918b20dc5c5af906d4e3de0b848811f88051fe372da3b3264f7265ff",
-      "terminalHash": "a8beacc2016f1209e0a2cb392a263fa0d7e650cb79000eef0d8eadf2b6edb0ec",
+      "terminalHash": "088f3071da85aee033d310c0861502aa2726463117698db319b60f8f6d490bb6",
       "receipts": 2,
       "unitSerialDelta": 1,
       "itemSerialDelta": 0,
@@ -1371,7 +1371,7 @@
         "col": 6,
         "row": 7
       },
-      "prefixHash": "7dfa4699b16bc5f99966ab7948c175ef209adc598f19e613f8787d324bf0f5d3"
+      "prefixHash": "dd85984b0298374cde0cf2b60322a818fe03c4f3aac8ad7aedcdec269c9143f5"
     },
     "loris-r01": {
       "deaths": [
@@ -1420,7 +1420,7 @@
       "result": "enemyWin",
       "phase": "settlement",
       "eventHash": "0abaf7aa85e9275f0ba25cbc4e66af5065fd6ff053f8c13b8331c74a30dd1d5f",
-      "terminalHash": "b73c212965a73fd4583a711f72c5ce6148f0f6ae5fdb3f650e62f9b124691224",
+      "terminalHash": "ca5ab6f31a1e8d4ad63baa98d47f7af69de3cf79398885a287343e5c7f508323",
       "receipts": 1,
       "unitSerialDelta": 0,
       "itemSerialDelta": 1,
@@ -1429,7 +1429,7 @@
         "col": 0,
         "row": 6
       },
-      "prefixHash": "7dfa4699b16bc5f99966ab7948c175ef209adc598f19e613f8787d324bf0f5d3"
+      "prefixHash": "dd85984b0298374cde0cf2b60322a818fe03c4f3aac8ad7aedcdec269c9143f5"
     },
     "unloadedCarrier": {
       "roundId": "1-4",
