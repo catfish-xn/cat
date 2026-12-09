@@ -1562,6 +1562,17 @@ export const EMITTER_AGES_HELD: Readonly<Record<string, Readonly<Record<string, 
   efdd9461: VIKTOR_FIELD_HELD,
 };
 
+/**
+ * Systems whose listed layers (their child systems' too) have their lives stand still until their run stops
+ * (EmitterModel.holdLifeAt), then end as authored: a layer held up for as long as the display needs it, its opening and
+ * its end untouched, and what turns or scrolls on it still moving. The loader reads the age they stand at off the layers
+ * themselves (loader.ts lifeHoldAge). Off for every system not listed.
+ * Jayce's 3-star gate (jayce-ring.ts): its gates stand until the ring closes them, past their own life (Fable 12-09).
+ */
+export const LIFE_HELD_LAYERS: Readonly<Record<string, readonly string[]>> = {
+  f7fa1af5: ['Portal', 'Big_Portal_Ticks', 'Big_Portal_Ticks1', 'Big_Portal_Ticks2', 'Portal_Add', 'vortex_cap', 'vortex', 'vortex_lines', 'PortalStencil_Add'],
+};
+
 /** Systems a unit's timed form (timed-form-events.ts) ends when it turns off: the form's look ends with it. */
 export const TIMED_FORM_STOPS: Readonly<Record<string, readonly string[]>> = {
   drmundo: ['5443cd9f', '4caada37'],

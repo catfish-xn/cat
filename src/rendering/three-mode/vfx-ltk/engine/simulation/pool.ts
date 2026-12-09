@@ -33,6 +33,11 @@ export interface Pool {
   /** The particle was born during the step being run, which the integrator moves by no time. */
   readonly fresh: Uint8Array;
   readonly birthTime: Float32Array;
+  /**
+   * Seconds its life has stood still (EmitterModel.holdLifeAt): its over-life curves and its end are read that much
+   * younger, while what runs on its age in seconds (a spin, a scroll) goes on. Zero for every other particle.
+   */
+  readonly heldFor: Float32Array;
   /** Seconds the particle lives, and infinity for one that never expires. */
   readonly lifetime: Float32Array;
   /**
@@ -181,6 +186,7 @@ export function createPool(
     ordinal: new Uint32Array(capacity),
     fresh: new Uint8Array(capacity),
     birthTime: new Float32Array(capacity),
+    heldFor: new Float32Array(capacity),
     lifetime: new Float32Array(capacity),
     position: new Float32Array(capacity * 3),
     velocity: new Float32Array(capacity * 3),
@@ -291,6 +297,7 @@ export function spawn(
   pool.ordinal[at] = 0;
   pool.fresh[at] = 1;
   pool.birthTime[at] = birthTime;
+  pool.heldFor[at] = 0;
   pool.lifetime[at] = lifetime;
   pool.roll[at] = roll;
   pool.lingerFrom[at] = NOT_LINGERING;
@@ -337,6 +344,7 @@ export function retire(pool: Pool, index: number): void {
     pool.ordinal[index] = pool.ordinal[last];
     pool.fresh[index] = pool.fresh[last];
     pool.birthTime[index] = pool.birthTime[last];
+    pool.heldFor[index] = pool.heldFor[last];
     pool.lifetime[index] = pool.lifetime[last];
     pool.roll[index] = pool.roll[last];
     pool.lingerFrom[index] = pool.lingerFrom[last];

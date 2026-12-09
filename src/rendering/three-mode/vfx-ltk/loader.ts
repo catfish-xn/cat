@@ -10,7 +10,7 @@ import { readConvertedMesh, type ConvertedMesh } from './assets/mesh';
 import type { Pose } from './assets/pose';
 import { reflectionCube } from './assets/reflectionCube';
 import { ATTACK_HIT_SECONDS, ATTACK_HIT_SYSTEM, CAST_START_RANKS } from './cue-ranks';
-import { ATTACHED_HELD_BACK, ATTACHED_OWN_MESH_DRAWN, ATTACHED_WHOLE_BODY, CRIT_SKILL_HIT, CUE_EXTRA_SKILLS, SUSTAIN_CAPS, SUSTAIN_RANKS, SUSTAIN_REFRESH, SUSTAIN_SKILL_CAPS, cueAdditions, cueOverride, DISABLED_EMITTERS, EMITTER_ALPHA, EMITTER_WIDTH, EMITTERS_HELD_ON, EMITTER_AGES_HELD, EMITTER_BLEND, WORLD_ACCELERATION_OFF, MUTED_EMITTERS, PLAY_OUT_SYSTEMS, TRAIL_END_FADE, withCueBranches, type PlayOut, LINGER_PLAY_OUT } from './cue-overrides';
+import { ATTACHED_HELD_BACK, ATTACHED_OWN_MESH_DRAWN, ATTACHED_WHOLE_BODY, CRIT_SKILL_HIT, CUE_EXTRA_SKILLS, SUSTAIN_CAPS, SUSTAIN_RANKS, SUSTAIN_REFRESH, SUSTAIN_SKILL_CAPS, cueAdditions, cueOverride, DISABLED_EMITTERS, EMITTER_ALPHA, LIFE_HELD_LAYERS, EMITTER_WIDTH, EMITTERS_HELD_ON, EMITTER_AGES_HELD, EMITTER_BLEND, WORLD_ACCELERATION_OFF, MUTED_EMITTERS, PLAY_OUT_SYSTEMS, TRAIL_END_FADE, withCueBranches, type PlayOut, LINGER_PLAY_OUT } from './cue-overrides';
 import { convertedTimelines } from './s13-timelines';
 import { QUAD_TYPE, RENDER_PHASE, type BlendMode } from './engine/model/enums';
 import { readEmissionMesh } from './assets/emissionMesh';
@@ -22,6 +22,76 @@ import type { EmissionSampler, EmissionSurfaces, EmitterSurfaces } from './engin
 function reblended<T extends { readonly name?: string | null; readonly blendMode: BlendMode }>(e: T, blended: Readonly<Record<string, BlendMode>> | undefined): T {
   const mode = blended?.[e.name ?? ''];
   return mode === undefined ? e : { ...e, blendMode: mode };
+}
+type ModelEmitter = ReturnType<typeof readVfxSystem>['emitters'][number];
+type CurveOf = ModelEmitter['scale0'];
+/** Every emitter of `emitters` and of the child systems they spawn, at any depth. */
+function* everyEmitter(emitters: readonly ModelEmitter[]): Generator<ModelEmitter> {
+  for (const e of emitters) {
+    yield e;
+    for (const child of e.childSet?.children ?? []) if (child) yield* everyEmitter(child.emitters);
+  }
+}
+/**
+ * Where over its life (0 to 1) a curve's last stretch begins when that stretch takes the layer away: some size channel or
+ * the alpha (`alpha`, a colour's fourth channel) reaching nothing at its end from something before it; else undefined.
+ */
+function vanishStart(curve: CurveOf, alpha: boolean): number | undefined {
+  const keys = [...curve.keys].sort((a, b) => a.time - b.time);
+  if (keys.length < 2) return undefined;
+  const last = keys[keys.length - 1]!, before = keys[keys.length - 2]!;
+  const channels = alpha ? [3] : last.values.map((_, at) => at);
+  return channels.some(at => last.values[at] === 0 && (before.values[at] ?? 0) !== 0) ? before.time : undefined;
+}
+/**
+ * The age the listed layers' lives stand still at (LIFE_HELD_LAYERS), read off the layers themselves: the earliest age at
+ * which any of them that lives a set life starts to go (vanishStart of its size or its colour), so up to it every frame is
+ * as authored and from it, once let go, each layer ends as authored. Undefined when none of them goes away on its own.
+ */
+export function lifeHoldAge(model: { readonly emitters: readonly ModelEmitter[] }, names: readonly string[]): number | undefined {
+  let age: number | undefined;
+  for (const e of everyEmitter(model.emitters)) {
+    if (!names.includes(e.name ?? '')) continue;
+    const life = e.particleLifetime;
+    if (life.keys.length || life.tables.length || !(Number.isFinite(life.constant[0]) && life.constant[0]! > 0)) continue;
+    for (const start of [vanishStart(e.scale0, false), vanishStart(e.color, true)]) {
+      if (start !== undefined) age = Math.min(age ?? Infinity, start * life.constant[0]!);
+    }
+  }
+  return age;
+}
+/** Seconds the listed layers that live a set life take past `age` to end: the longest of them; undefined for none. */
+export function lifeHoldRest(model: { readonly emitters: readonly ModelEmitter[] }, names: readonly string[], age: number): number | undefined {
+  let rest: number | undefined;
+  for (const e of everyEmitter(model.emitters)) {
+    const life = e.particleLifetime;
+    if (!names.includes(e.name ?? '') || life.keys.length || life.tables.length || !(life.constant[0]! > age)) continue;
+    rest = Math.max(rest ?? 0, life.constant[0]! - age);
+  }
+  return rest;
+}
+/**
+ * Seconds past `age` until every listed layer that lives a set life and goes away on its own is on its way out (the latest
+ * vanishStart of them): a gate let go shows its closing from there, so a let-go meant to show at a time is that much
+ * sooner (PreparedVfx.lifeHeldLead). Zero when none starts going past the hold.
+ */
+export function lifeHoldLead(model: { readonly emitters: readonly ModelEmitter[] }, names: readonly string[], age: number): number {
+  let lead = 0;
+  for (const e of everyEmitter(model.emitters)) {
+    const life = e.particleLifetime;
+    if (!names.includes(e.name ?? '') || life.keys.length || life.tables.length || !(Number.isFinite(life.constant[0]) && life.constant[0]! > 0)) continue;
+    for (const start of [vanishStart(e.scale0, false), vanishStart(e.color, true)]) {
+      if (start !== undefined) lead = Math.max(lead, start * life.constant[0]! - age);
+    }
+  }
+  return lead;
+}
+/** The listed layers, at any depth, with their lives held at `age` (EmitterModel.holdLifeAt). */
+function withLifeHeld(emitters: readonly ModelEmitter[], names: readonly string[], age: number): ModelEmitter[] {
+  return emitters.map(e => {
+    const childSet = e.childSet ? { ...e.childSet, children: e.childSet.children.map(child => child && { ...child, emitters: withLifeHeld(child.emitters, names, age) }) } : e.childSet;
+    return { ...e, ...(names.includes(e.name ?? '') ? { holdLifeAt: age } : {}), childSet };
+  });
 }
 /** An emitter's colour modulation with its alpha scaled (cue-overrides.ts EMITTER_ALPHA). */
 function fainter(modulation: readonly [number, number, number, number], factor: number): readonly [number, number, number, number] {
@@ -118,6 +188,16 @@ export interface PreparedVfx {
   playOut?: PlayOut;
   /** A projectile whose lingering particles finish on their own when it lands (cue-overrides.ts LINGER_PLAY_OUT). */
   lingerPlayOut?: true;
+  /**
+   * Seconds its held lives (cue-overrides.ts LIFE_HELD_LAYERS) take to run out once let go: the longest of the listed
+   * layers' lives past the hold (lifeHoldRest). Omitted for a system holding none.
+   */
+  lifeHeldRest?: number;
+  /**
+   * Seconds from let-go until every held layer is on its way out (lifeHoldLead): a row let go (TimelineCue.letGo) is let
+   * go that much before its time, so its closing shows from then. Omitted for a system holding none.
+   */
+  lifeHeldLead?: number;
 }
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const finite = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
@@ -433,6 +513,11 @@ export function createVfxLibrary(root: string, reader: VfxReader, options: VfxLi
       // Steady layers held at an age until their run stops (cue-overrides.ts EMITTER_AGES_HELD, EmitterModel.holdAgeAt).
       const aged = EMITTER_AGES_HELD[id];
       if (aged) (model as { emitters: unknown }).emitters = model.emitters.map(e => Object.hasOwn(aged, e.name ?? '') ? { ...e, holdAgeAt: aged[e.name!]! } : e);
+      // Layers whose life stands still until their run stops (cue-overrides.ts LIFE_HELD_LAYERS, EmitterModel.holdLifeAt).
+      const lifeHeld = LIFE_HELD_LAYERS[id], heldAge = lifeHeld && lifeHoldAge(model, lifeHeld);
+      const lifeHeldRest = lifeHeld && heldAge !== undefined ? lifeHoldRest(model, lifeHeld, heldAge) : undefined;
+      const lifeHeldLead = lifeHeld && heldAge !== undefined ? lifeHoldLead(model, lifeHeld, heldAge) : undefined;
+      if (lifeHeld && heldAge !== undefined) (model as { emitters: unknown }).emitters = withLifeHeld(model.emitters, lifeHeld, heldAge);
       const listed = drawnEmitters(model, true);
       // A mesh primitive that names no mesh draws nothing in the game either (Darius's Q_Heal FunnelTop1, 11-06).
       // After the phase checks below, it is left undrawn instead of failing the whole system back to the legacy ring.
@@ -538,7 +623,7 @@ export function createVfxLibrary(root: string, reader: VfxReader, options: VfxLi
         system.set(e.index, { mesh: sampler, surface: system.get(e.index)?.surface ?? null });
       }
       if (notes.length) console.warn(`vfx-ltk:${id}:${notes.join(',')}`);
-      const result = { model, drawn, samplers, meshes: geometry, poses, surfaces, empty, ...(notes.length ? { notes } : {}), ...(TRAIL_END_FADE[id] ? { endFade: new Set(TRAIL_END_FADE[id]) } : {}), ...(PLAY_OUT_SYSTEMS[id] ? { playOut: PLAY_OUT_SYSTEMS[id] } : {}), ...(LINGER_PLAY_OUT.has(id) ? { lingerPlayOut: true as const } : {}) }; prepared.set(id, result); return result;
+      const result = { model, drawn, samplers, meshes: geometry, poses, surfaces, empty, ...(notes.length ? { notes } : {}), ...(TRAIL_END_FADE[id] ? { endFade: new Set(TRAIL_END_FADE[id]) } : {}), ...(PLAY_OUT_SYSTEMS[id] ? { playOut: PLAY_OUT_SYSTEMS[id] } : {}), ...(LINGER_PLAY_OUT.has(id) ? { lingerPlayOut: true as const } : {}), ...(lifeHeldRest !== undefined ? { lifeHeldRest } : {}), ...(lifeHeldLead !== undefined ? { lifeHeldLead } : {}) }; prepared.set(id, result); return result;
     })().catch(error => {
       if (error instanceof VfxLoadError) throw error;
       throw new VfxLoadError('missing', error instanceof Error ? error.message : String(error));

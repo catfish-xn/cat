@@ -4,7 +4,7 @@ import type { BoardFrame } from '../../board-feed';
 import type { LtkPlayOptions } from './runtime';
 import type { TimelineVariant, WorldPoint } from './timeline';
 import { CUE_RULE_STOPS, VI_HAND_TRAIL, VIKTOR_FIELD_OWN_SECONDS, VIKTOR_FIELD_SYSTEMS, VIOLET_JABS } from './cue-overrides';
-import { JAYCE_RING_SKILL, jayceCrystalLandTick, jayceSkill } from './champions/jayce';
+import { JAYCE_RING_GATE, JAYCE_RING_SKILL, jayceCrystalLandTick, jayceSkill, jayceTogetherBlastTick } from './champions/jayce';
 import { JAYCE_RING_STAR, jayceRingPlan } from './jayce-ring';
 import { JINX_ROCKET_DRAWN, JINX_ROCKET_FACING, JINX_ROCKET_LAUNCH_TICKS, jinxRocketTimes } from './champions/jinx';
 import { SEVIKA_SLOT_SECONDS, sevikaSkill, sevikaSlotSkills } from './champions/sevika';
@@ -21,6 +21,8 @@ interface Host {
   play(champion: string, source: string, targets: readonly string[], action: 'cast' | 'attack' | 'passive', context: LtkPlayOptions): boolean;
   /** Ends the source's runs of these systems (cue-overrides.ts CUE_RULE_STOPS); absent where nothing runs them. */
   stopSystems?(source: string, systems: readonly string[]): void;
+  /** Lets this unit's runs of these systems run out on screen now (runtime.ts letGoSystems). */
+  letGoSystems?(source: string, systems: readonly string[]): void;
   /**
    * Turns the unit (smoothly, as any turn) to look at a board point for at most `seconds`, or back to its target with null;
    * with `afterSeconds`, it keeps looking at its target that long first (the `seconds` count from now); with `turnSeconds`, the
@@ -169,7 +171,11 @@ export function createBatch2VfxBridge(host: Host) {
         const frame = host.board(), at = host.unit(source)?.root?.position;
         const thrown = action === 'cast' && cast ? jayceThrown(consequences.get(`${source}:${cast.actionSeq}`) ?? [], source) : [];
         const ring = unit.form === 'back' && unit.starLevel >= JAYCE_RING_STAR && frame && thrown.length
-          ? jayceRingPlan(frame, thrown.map(cell => batch2CellPoint(frame, cell)!), k => jayceCrystalLandTick(k) * 0.05, at ? [at.x, at.y, at.z] : undefined) : undefined;
+          ? jayceRingPlan(frame, thrown.map(cell => batch2CellPoint(frame, cell)!), k => jayceCrystalLandTick(k) * 0.05, at ? [at.x, at.y, at.z] : undefined,
+            jayceTogetherBlastTick(thrown.length) * 0.05) : undefined;
+        // A new ring lets the last one's gates still standing go as its own first gate opens (at once: jayce-ring.ts), each
+        // playing its closing, so no two stand on one spot.
+        if (ring) host.letGoSystems?.(source, [JAYCE_RING_GATE]);
         const handled = ring
           ? host.play(champion, source, cast!.targetIds, action, { skill: JAYCE_RING_SKILL, board: batch2BoardPoint(frame), strikePlan: ring })
           : play(champion, source, targets, jayceSkill(unit.form), action);

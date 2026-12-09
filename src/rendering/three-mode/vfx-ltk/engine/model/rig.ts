@@ -41,6 +41,11 @@ export interface RigModel {
    * `kMaxLifetimeAfterEmitterDies` and `kFixedLifetimeAfterEmitterDies` waits on.
    */
   readonly stopAt?: number | null;
+  /**
+   * Display code only: seconds into the run its held lives (EmitterModel.holdLifeAt) are let go to run out as authored,
+   * the run going on (no stop: a stop takes away at once every layer without a linger). None: they are let go at the stop.
+   */
+  readonly letGoAt?: number | null;
   /** The skeleton a set's `boneToSpawnAt` resolves on, and none for a rig carrying no character. */
   readonly joints?: Joints | null;
 }

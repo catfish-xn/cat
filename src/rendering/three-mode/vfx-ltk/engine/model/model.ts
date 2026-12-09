@@ -606,6 +606,13 @@ export interface EmitterModel {
    * seconds until the run stops, then age on and fade as authored. Omitted: they age as authored.
    */
   readonly holdAgeAt?: number;
+  /**
+   * Display code only, never parsed from an asset (cue-overrides.ts LIFE_HELD_LAYERS): its particles' life stands still at
+   * this many seconds (every over-life curve and its end hold) while what runs on their age in seconds (a spin, a scroll)
+   * goes on, until the run's own stop (the root's, for a child system too); then their life runs on and ends as authored.
+   * Omitted: they live as authored.
+   */
+  readonly holdLifeAt?: number;
   /** The instantiation gate that removed the emitter from the preview, and null for none. */
   readonly culled: EmitterCull | null;
 
