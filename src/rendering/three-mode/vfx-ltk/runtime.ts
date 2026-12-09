@@ -303,6 +303,11 @@ export interface LtkPlayOptions {
   /** Its projectile cues reach their target this share of the way through their flight and wait there (TimelineCue.arriveShare). */
   arriveShare?: number;
   /**
+   * Its projectile and hit cues drawn this many times their own size (0.2–3), its other cues as listed: Tristana's skill
+   * cannonball and its blast growing with her stacks.
+   */
+  projectileScale?: number;
+  /**
    * Every cue of the play ends `until` seconds after the play starts (the cue's own delay counted, `delay` not), fading out
    * over its last `fade` seconds; its one-shot particles live longer (lifeTo) so that they last to the new end,
    * streams and their particle counts unchanged. A cue that would end before its fade is left as it is. Malzahar's 3-star
@@ -1090,6 +1095,11 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       if (context.critFlash && critFlashesOut() >= CRIT_FLASH_MAX) return false;
       // A crit plays its attack as critAttack does; its crit flash only while fewer than CRIT_FLASH_MAX of them are out.
       if (context.crit && action === 'attack' && selected) selected = critAttack(champion, selected, critFlashesOut() < CRIT_FLASH_MAX, id => !!catalog.get(id));
+      if (context.projectileScale !== undefined) {
+        if (!Number.isFinite(context.projectileScale) || context.projectileScale < 0.2 || context.projectileScale > 3) return false;
+        const by = context.projectileScale;
+        selected = selected?.map(cue => cue.event === 'projectile' || cue.event === 'hit' ? { ...cue, scale: (cue.scale ?? 1) * by } : cue);
+      }
       if (context.delay !== undefined) {
         if (!Number.isFinite(context.delay) || context.delay < 0 || context.delay > 2) return false;
         const shift = context.delay - pull;
