@@ -127,6 +127,8 @@ export interface Lineage {
   pinned: number | null;
   /** Cue scale shared by the opened system and every child it spawns. */
   scale: number;
+  /** The root run has stopped (SystemStep.released): its children let go of held lives with it. */
+  released: boolean;
 }
 
 /** A lineage with no children in it, seeded off the viewport's own seed, riding no skeleton. */
@@ -143,6 +145,7 @@ export function createLineage(seed: number, budget = CHILD_BUDGET, maxChildren =
     joints: null,
     pinned: null,
     scale: 1,
+    released: false,
     surfaces: new Map(),
     meshJoints: new Map(),
     flex: new Float32Array(FLEX_CHANNELS),
@@ -648,6 +651,7 @@ function advance(child: Child, dt: number, now: number, lineage: Lineage): void 
     yaw: child.yaw,
     world: child.world,
     stopped: child.stopped,
+    released: child.stopped || lineage.released,
     pinned: lineage.pinned,
     surfaces: lineage.surfaces.get(child.path),
     scale: lineage.scale,

@@ -345,6 +345,7 @@ export function createDriver(
       /* A path stands in for a missile's own game object, whose travel is its local `Y`,
          where a unit's system is the look-at yaw of question 11. */
       orientInto(reached);
+      const stopped = (rig.stopAt != null && reached >= rig.stopAt) || landed(rig.motion, reached, rig.height);
       const placed: SystemStep = {
         dt: step.dt,
         now: step.now,
@@ -352,14 +353,15 @@ export function createDriver(
         moved: displacement(origin, now),
         yaw,
         world,
-        stopped:
-          (rig.stopAt != null && reached >= rig.stopAt) || landed(rig.motion, reached, rig.height),
+        stopped,
         stopAge: rig.stopAt != null ? rig.stopAt + system.buildUpTime : null,
+        released: stopped || (rig.letGoAt != null && reached >= rig.letGoAt),
         pinned: lineage.pinned,
         surfaces: lineage.surfaces.get(""),
         scale: lineage.scale,
       };
 
+      lineage.released = placed.released ?? placed.stopped;
       stepEmitters(pool, system, placed, rng, states);
       origin = now;
       /* shortcut: a child steps on its parent's steps, where the client steps each child
@@ -473,6 +475,7 @@ export function createDriver(
         surfaces: lineage.surfaces.get(""),
         scale: lineage.scale,
       };
+      lineage.released = false;
       stepEmitters(pool, system, placed, rng, states);
       children.step(driver, system, SEEK_STEP, now);
     }

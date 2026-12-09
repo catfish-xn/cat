@@ -47,22 +47,22 @@ export function jayceCrystalLandTick(i: number): number {
   return i < list.length ? list[i]! : list[list.length - 1]! + (i - list.length + 1) * (list[list.length - 1]! - list[list.length - 2]!);
 }
 /**
- * The rules' crystal explosions (src/simulation/cast-windup.ts JAYCE_CRYSTAL_BLASTS, jayceCrystalChainPlace and
- * jayceCrystalGoesOffTick), mirrored like JAYCE_CRYSTAL_LANDS; tests/vfx-ltk-jayce-ring.test.ts keeps them equal.
+ * The rules' crystal explosions (src/simulation/cast-windup.ts JAYCE_CRYSTAL_BLASTS), mirrored like JAYCE_CRYSTAL_LANDS;
+ * tests/vfx-ltk-jayce-ring.test.ts keeps them equal.
  */
 export const JAYCE_CRYSTAL_BLASTS: readonly number[] = Object.freeze([35, 37, 40]);
-/** Rule ticks after his cast that the last of `count` crystals goes off (never before the tick after it lands). */
-export function jayceLastGoesOffTick(count: number): number {
-  let last = 0;
-  for (let i = 0; i < count; i++) {
-    const place = i === 0 ? 0 : count - i, listed = JAYCE_CRYSTAL_BLASTS[Math.min(place, JAYCE_CRYSTAL_BLASTS.length - 1)]!;
-    last = Math.max(last, listed, jayceCrystalLandTick(i) + 1);
-  }
-  return last;
+/**
+ * Rule ticks after his cast that his round goes off together: the third crystal's explosion, which every crystal past it
+ * joins (cast-windup.ts jayceCrystalGoesOffTick); with fewer crystals, the last one's.
+ */
+export function jayceTogetherBlastTick(count: number): number {
+  return JAYCE_CRYSTAL_BLASTS[Math.min(Math.max(count, 1), JAYCE_CRYSTAL_BLASTS.length) - 1]!;
 }
 /** His 3-star back-row cast: its own cues without the hammer's crystals, which the gate ring throws instead (jayce-ring.ts). */
 export const JAYCE_RING_SKILL = 'jayce-back-ring';
 const CRYSTAL = 'ee2e840c', GATE = 'f7fa1af5';
+/** The gate system of his ring (jayce-ring.ts): a new ring lets the last one's standing gates go (batch2-bridge.ts). */
+export const JAYCE_RING_GATE = GATE;
 jayceSkills[JAYCE_RING_SKILL] = [
   ...jayceSkills['jayce-back']!.filter(cue => (cue.action ?? 'cast') === 'cast' && cue.system !== CRYSTAL),
   // A gate a crystal at its ring point, facing the board (the portal stands its child up), and the crystal from it.

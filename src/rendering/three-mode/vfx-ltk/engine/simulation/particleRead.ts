@@ -202,7 +202,7 @@ export function appearance(
  */
 export function age01(pool: Pool, index: number, now: number): number {
   const lifetime = pool.lifetime[index];
-  return lifetime > 0 ? clamp01((now - pool.birthTime[index]) / lifetime) : 1;
+  return lifetime > 0 ? clamp01((now - pool.birthTime[index] - pool.heldFor[index]) / lifetime) : 1;
 }
 
 /** Scratch `worldAcceleration`'s offset is read into. */

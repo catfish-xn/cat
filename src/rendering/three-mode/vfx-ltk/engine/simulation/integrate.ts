@@ -67,6 +67,11 @@ export interface SystemStep extends Step {
   /** The rig has soft-stopped the system, as the engine does. */
   readonly stopped: boolean;
   /**
+   * The run's own stop has come: the root's stop, for a child system too (a child rides its parent's particle and stops
+   * only when that dies). Lets go of held lives (EmitterModel.holdLifeAt). Omitted means `stopped`.
+   */
+  readonly released?: boolean;
+  /**
    * The system age the rig's stop falls at (its stop plus the build-up), null or omitted without one. An emitter whose
    * first emission is due by then is owed that emission even when the first step to reach it lies past the stop.
    */
@@ -347,7 +352,7 @@ function settle(
     if (pool.lingerFrom[at] === NOT_LINGERING) pool.lingerFrom[at] = state.finishedAt;
     pool.lifetime[at] = capped
       ? Math.min(pool.lifetime[at], seconds)
-      : step.now - pool.birthTime[at] + seconds;
+      : step.now - pool.birthTime[at] - pool.heldFor[at] + seconds;
   }
 }
 
@@ -411,8 +416,13 @@ function integrate(
     // A held emitter's particles (EmitterModel.holdAgeAt) stay at that age until the run stops.
     const holdAt = system.emitters[pool.emitter[at]]?.holdAgeAt;
     if (holdAt !== undefined && !step.stopped && step.now - pool.birthTime[at] > holdAt) pool.birthTime[at] = step.now - holdAt;
+    // A held life (EmitterModel.holdLifeAt) stands at that age until the run's own stop; its age in seconds runs on.
+    const lifeAt = system.emitters[pool.emitter[at]]?.holdLifeAt;
+    if (lifeAt !== undefined && !(step.released ?? step.stopped) && step.now - pool.birthTime[at] - pool.heldFor[at] > lifeAt) {
+      pool.heldFor[at] = step.now - pool.birthTime[at] - lifeAt;
+    }
     const age = step.now - pool.birthTime[at];
-    if (age >= pool.lifetime[at]) {
+    if (age - pool.heldFor[at] >= pool.lifetime[at]) {
       retire(pool, at);
       continue;
     }

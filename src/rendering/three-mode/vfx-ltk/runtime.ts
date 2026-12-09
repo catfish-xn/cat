@@ -131,6 +131,8 @@ export const ATTACHED_LAYER_STATS = { layers: 0, draws: 0, peakDraws: 0, peakLay
  * Champion warms still in flight (files loading, systems being measured), over every runtime. Dev tools wait for 0 before a
  * recorded cast, so its systems run with their measured room (castcmp v-capture), not the default one a first play takes.
  */
+/** A frame past the end of held lives let go (TimelineCue.letGo), so their last frame is drawn before the run ends. */
+const LET_GO_SLACK = 1 / 30;
 export const LTK_WARMING = { pending: 0 };
 /**
  * Admission counters across every runtime, for the dev load harness (dev/castcmp/board-load.cjs), which resets them after
@@ -362,6 +364,8 @@ interface Running { reserved: number; system: string; stopped?: boolean;
   playOutEnd?: PreparedVfx['playOut'];
   /** Its end came and it is playing out. */
   ending?: boolean;
+  /** Seconds its held lives take to run out once let go (PreparedVfx.lifeHeldRest), for a row let go (TimelineCue.letGo). */
+  heldRest?: number;
   /** What it held when its end came: playing out, its reserve follows what it has live, never above this. */
   heldAtEnd?: number;
   /** It plays at a dead target's place (Waiting.atPlace): it gives way to any row that lacks room, before anything else. */
@@ -1201,6 +1205,17 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       for (let at = waiting.length - 1; at >= 0; at--) if (waiting[at].spawn.sourceId === sourceId && systems.includes(waiting[at].spawn.system)) waiting.splice(at, 1);
       for (const run of running) if (run.source === sourceId && systems.includes(run.system) && !run.stopped) { run.fx.fade(seconds); run.fading = true; }
     },
+    /**
+     * Lets the held lives (cue-overrides.ts LIFE_HELD_LAYERS) of this unit's runs of these systems go now: each runs out as
+     * authored, on screen, and the run ends once they have (a run with none ends half a second on, as a stop's does). Runs
+     * not started yet are dropped.
+     */
+    letGoSystems(sourceId: string, systems: readonly string[]) {
+      for (let at = waiting.length - 1; at >= 0; at--) if (waiting[at].spawn.sourceId === sourceId && systems.includes(waiting[at].spawn.system)) waiting.splice(at, 1);
+      for (const run of running) if (run.source === sourceId && systems.includes(run.system)) {
+        run.fx.letGo?.(); run.until = Math.min(run.until, clock + (run.heldRest !== undefined ? run.heldRest + LET_GO_SLACK : .5));
+      }
+    },
     /** As stopSystems, for the runs of these systems on one unit (whoever cast them): the rule's effect on that unit ended. */
     stopSystemsOn(targetId: string, systems: readonly string[]) {
       for (let at = waiting.length - 1; at >= 0; at--) if (waiting[at].spawn.targetId === targetId && systems.includes(waiting[at].spawn.system)) waiting.splice(at, 1);
@@ -1374,7 +1389,11 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
             return toward ? groundLine(standingPoint(source.root), toward, spawn.lineCells!, spawn.lineBack ?? 0) : null; })() : null;
         if (spawn.event === 'projectile' && spawn.lineCells && !lineEnds) continue;
         const flight = rowStart && spawn.rowSpeed ? rowCells / spawn.rowSpeed : spawn.travelSeconds;
-        const runFor = rowStart && spawn.rowSpeed ? flight! + spawn.duration - (spawn.travelSeconds ?? 0) : spawn.duration;
+        // A row let go (TimelineCue.letGo) runs until its held lives have run out (PreparedVfx.lifeHeldRest), no longer, and
+        // ends on their own curves, without the plain tail fade.
+        const heldRest = spawn.letGo !== undefined ? loaded.lifeHeldRest : undefined;
+        const runFor = heldRest !== undefined ? spawn.letGo! + heldRest + LET_GO_SLACK
+          : rowStart && spawn.rowSpeed ? flight! + spawn.duration - (spawn.travelSeconds ?? 0) : spawn.duration;
         // Fallback particles spawn one at a time up to the shared cap, so they fill whatever is free and a whole system
         // (250 slots at once) never finds room again (11-06 field: 537 drops, all on the budget, live 1499–1500 with 4 running).
         // A skill system is all-or-nothing while fallback particles shed one by one, so a skill only has to fit beside the
@@ -1513,7 +1532,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
         // A hand-set stop near the end is a deliberate cut (Viktor's slam board, 2.1 s of 2.2): the tail fade never starts
         // before it, so the cue stays at full strength up to its stop.
         // A cue that plays out at its end (TimelineCue.playOut) keeps full strength to it: its particles then finish on their own.
-        const fadeFrom = spawn.fadeOut ? spawn.stopAfter : (!persistent && !spawn.playOut && spawn.event !== 'projectile' && !(spawn.action === 'attack' && !spawn.variant))
+        const fadeFrom = heldRest !== undefined ? undefined : spawn.fadeOut ? spawn.stopAfter : (!persistent && !spawn.playOut && spawn.event !== 'projectile' && !(spawn.action === 'attack' && !spawn.variant))
           ? Math.max(runFor - tail, spawn.stopAfter ?? 0) : undefined;
         const room = rooms.get(needKey(spawn));
         const rootRoom = roots.get(needKey(spawn));
@@ -1534,6 +1553,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           curve: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.curve : undefined,
           arriveShare: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.arriveShare : undefined,
           lane: spawn.event === 'projectile' && !spawn.stationary && row.part !== 'beam' ? spawn.lane : undefined,
+          letGo: spawn.letGo,
           brightness: spawn.brightness, trailBrightness: spawn.trailBrightness,
           stopAfter: spawn.stopAfter, fadeOut: spawn.fadeOut, fadeFrom, seed: runSeed, scale, childRoom: room, rootRoom,
           // A cue (not a projectile) that plays out past its end still fades, as a plain cue would, the emitters whose
@@ -1554,7 +1574,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
           fx.object.userData.poolUnit = attachment ? (spawn.event === 'hit' ? spawn.targetId : spawn.sourceId) : undefined;
           scene.add(fx.object); fx.update(clock - when, camera);
           if (options.budget) options.budget.live += own;
-          running.add({ reserved: own, system: spawn.system, ...(needKey(spawn) !== spawn.system ? { need: needKey(spawn) } : {}), event: spawn.event, ...(spawn.giveWay ? { giveWay: true } : {}), ranked: spawn.rank === 'decorative', source: spawn.sourceId, target: snapshot ? undefined : spawn.targetId, action: spawn.action ?? 'cast', until: when + runFor, started: clock, span: runFor, fx, persistent, boundToSource: needsLivingSource(spawn) && !row.outlives && !(spawn.event === 'projectile' && spawn.flightOutlivesSource), group, importance, playOut: !!rowStart || (spawn.event === 'projectile' && (!!loaded.playOut || !!loaded.lingerPlayOut)) || !!spawn.playOut || undefined, lingerTail: (spawn.event === 'projectile' && !rowStart && !loaded.playOut && !spawn.playOut && !!loaded.lingerPlayOut) || undefined,
+          running.add({ reserved: own, system: spawn.system, ...(needKey(spawn) !== spawn.system ? { need: needKey(spawn) } : {}), event: spawn.event, ...(spawn.giveWay ? { giveWay: true } : {}), ranked: spawn.rank === 'decorative', source: spawn.sourceId, target: snapshot ? undefined : spawn.targetId, action: spawn.action ?? 'cast', until: when + runFor, started: clock, span: runFor, fx, persistent, ...(heldRest !== undefined ? { heldRest } : {}), boundToSource: needsLivingSource(spawn) && !row.outlives && !(spawn.event === 'projectile' && spawn.flightOutlivesSource), group, importance, playOut: !!rowStart || (spawn.event === 'projectile' && (!!loaded.playOut || !!loaded.lingerPlayOut)) || !!spawn.playOut || undefined, lingerTail: (spawn.event === 'projectile' && !rowStart && !loaded.playOut && !spawn.playOut && !!loaded.lingerPlayOut) || undefined,
             playOutEnd: spawn.playOut ? { seconds: spawn.playOut, fade: spawn.playOut } : spawn.event === 'projectile' && !rowStart ? loaded.playOut : undefined, together: row.together, fan: row.fan, ...(row.fan && spawn.perStrike ? { strike: true as const } : {}), ...(held ? { holdTarget: held.hold } : {}), ...(atPlace ? { atPlace } : {}),
             ...(readmit ? { again: row } : {}) }); starts++;
           if (atPlace) LTK_RUN_STATS.placeStarted[spawn.system] = (LTK_RUN_STATS.placeStarted[spawn.system] ?? 0) + 1;

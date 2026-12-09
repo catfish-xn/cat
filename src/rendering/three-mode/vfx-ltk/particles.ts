@@ -312,6 +312,8 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
   brightness?: number;
   /** The same, on top of `brightness`, for the system's trails only: emitters whose emission follows its travel (TimelineCue.trailBrightness). */
   trailBrightness?: number;
+  /** Seconds in that its held lives are let go, the run going on (RigModel.letGoAt; TimelineCue.letGo). */
+  letGo?: number;
   /** After `stopAfter`, ease every particle's alpha to nothing by `duration` (see `fadeAt`). */
   fadeOut?: boolean;
   /** Seconds from cue start when alpha begins easing to nothing by `duration` (see `fadeAt`). */
@@ -336,7 +338,7 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
     const from = spec.anchor.originAt(0), to = spec.target?.originAt(0) ?? from;
     const distance = Math.hypot(...from.map((value, index) => value - to[index]));
     // Emitters without particleLinger vanish on a rig stop, so fadeOut keeps emitting and only fades alpha past stopAfter.
-    return { life: 'once', height: 0, joints: spec.joints, stopAt: spec.fadeOut ? undefined : spec.stopAfter,
+    return { life: 'once', height: 0, joints: spec.joints, stopAt: spec.fadeOut ? undefined : spec.stopAfter, letGoAt: spec.letGo,
       // The engine's missile speed is horizontal (a straight line at a constant ground speed), so a speed from the 3D
       // distance lands a flight early by its drop's share of the path, and the landing stops the emitters there (11-12:
       // Caitlyn's comet, mostly a drop, arrived at a third of its travelSeconds). A falling projectile (fixedTime) flies a
@@ -426,7 +428,7 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
     reuse(next: typeof options) {
       if (closed) return;
       spec.anchor = next.anchor; spec.target = next.target; spec.joints = next.joints; spec.attachment = next.attachment;
-      spec.projectileSeconds = next.projectileSeconds; spec.fixedTime = next.fixedTime; spec.arc = next.arc; spec.curve = next.curve; spec.arriveShare = next.arriveShare; spec.lane = next.lane; spec.brightness = next.brightness; spec.trailBrightness = next.trailBrightness; spec.duration = next.duration; spec.stopAfter = next.stopAfter; spec.seed = next.seed; spec.fadeOut = next.fadeOut; spec.fadeFrom = resolveFadeFrom(next); spec.tailFade = next.tailFade;
+      spec.projectileSeconds = next.projectileSeconds; spec.fixedTime = next.fixedTime; spec.arc = next.arc; spec.curve = next.curve; spec.arriveShare = next.arriveShare; spec.lane = next.lane; spec.letGo = next.letGo; spec.brightness = next.brightness; spec.trailBrightness = next.trailBrightness; spec.duration = next.duration; spec.stopAfter = next.stopAfter; spec.seed = next.seed; spec.fadeOut = next.fadeOut; spec.fadeFrom = resolveFadeFrom(next); spec.tailFade = next.tailFade;
       spec.scale = next.scale ?? 1; driver.setScale(spec.scale);
       elapsed = 0; peak = 0; childPeak = 0; ending = null; driver.reseed(next.seed); rig = rigFor(); driver.steer(rig);
     },
@@ -434,6 +436,8 @@ export function createLtkParticles(prepared: PreparedVfx, options: {
     /** Nothing left to draw: no root particle and no live child. A stopped run plays out to this. */
     get playedOut() { return closed || (driver.pool.count === 0 && driver.liveChildren() === 0); },
     stop() { if (!closed) { rig = { ...rig, stopAt: driver.time }; driver.steer(rig); } },
+    /** Let its held lives go now (RigModel.letGoAt), sooner than planned: they run out as authored while the run goes on. */
+    letGo() { if (!closed && !(rig.letGoAt != null && rig.letGoAt <= driver.time)) { rig = { ...rig, letGoAt: driver.time }; driver.steer(rig); } },
     /** Ease every particle's alpha to nothing over `seconds` from now and finish then; emitters keep running meanwhile. */
     fade(seconds: number) {
       if (closed || !(seconds > 0)) return;

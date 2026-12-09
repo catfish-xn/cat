@@ -222,6 +222,11 @@ export interface TimelineCue {
    */
   readonly lifeTo?: number;
   /**
+   * Seconds after it starts that its held lives (cue-overrides.ts LIFE_HELD_LAYERS) are let go to run out as authored, the
+   * cue running on (no stop). Set by a strike plan's `release` (Jayce's ring), not a cue list.
+   */
+  readonly letGo?: number;
+  /**
    * Named emitters, at any depth (a child system's too), emit this many times as many particles, 0.05–1 each: only the
    * layers named thin out (a one-shot keeps its one particle), the rest of the system is untouched. Measured and reserved
    * apart (runtime needKey). For a run drawn many times at once (Jayce's 3-star gate ring, Fable 12-01). Omitted: none.
@@ -313,6 +318,8 @@ export interface StrikePlan {
   /** The board point its projectile lands on (a place the rules named, not a unit: it does not follow anyone). */
   readonly to: WorldPoint;
   readonly open: number; readonly gate: number; readonly launch: number; readonly flight: number;
+  /** Seconds after it opens that its board row's held lives are let go (TimelineCue.letGo), before its end (`gate`). */
+  readonly release?: number;
 }
 /** How far a perStrike projectile's curve swings: `side` at most to either side and `lift` up, as shares of its flight. */
 export interface StrikeFan { readonly side: number; readonly lift: number;
@@ -372,7 +379,8 @@ export function mapSkillTimeline(cues: readonly TimelineCue[], sourceId: string,
       const { shown } = cue.perStrike;
       plan.forEach((entry, k) => {
         if (shown !== undefined && k >= shown) return;
-        if (cue.location === 'board') spawns.push({ ...cue, sourceId, point: entry.point, facing: entry.facing, strike: k, delay: cue.delay + entry.open, duration: entry.gate });
+        if (cue.location === 'board') spawns.push({ ...cue, sourceId, point: entry.point, facing: entry.facing, strike: k, delay: cue.delay + entry.open, duration: entry.gate,
+          ...(entry.release !== undefined ? { letGo: entry.release } : {}) });
         else if (cue.event === 'projectile')
           spawns.push({ ...cue, sourceId, point: entry.to, strike: k, fromPoint: entry.point, delay: cue.delay + entry.launch, travelSeconds: entry.flight, duration: entry.flight });
       });

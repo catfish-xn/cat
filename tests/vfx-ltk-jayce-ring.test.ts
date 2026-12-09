@@ -14,11 +14,11 @@ import { createVfxLibrary } from '../src/rendering/three-mode/vfx-ltk/loader';
 import { createLtkRuntime, LTK_RUN_STATS, MAX_LTK_SYSTEMS } from '../src/rendering/three-mode/vfx-ltk/runtime';
 import { cameraPitchAt, pointAnchor, type CameraView } from '../src/rendering/three-mode/vfx-ltk/particles';
 import { createBatch2VfxBridge } from '../src/rendering/three-mode/vfx-ltk/batch2-bridge';
-import { JAYCE_RING_SKILL, jayceCrystalLandTick as renderLandTick, jayceLastGoesOffTick, jayceSkills } from '../src/rendering/three-mode/vfx-ltk/champions/jayce';
+import { JAYCE_RING_SKILL, JAYCE_RING_GATE, jayceCrystalLandTick as renderLandTick, jayceSkills, jayceTogetherBlastTick } from '../src/rendering/three-mode/vfx-ltk/champions/jayce';
 import { JAYCE_RING_TIMING, gateRing, jayceRingPlan } from '../src/rendering/three-mode/vfx-ltk/jayce-ring';
 import { CUE_EXTRA_SKILLS } from '../src/rendering/three-mode/vfx-ltk/cue-overrides';
 import { withCueOverrides } from '../src/rendering/three-mode/vfx-ltk/loader';
-import { jayceCrystalGoesOffTick, jayceCrystalLandTick } from '../src/simulation/cast-windup';
+import { jayceCrystalBlastTick, jayceCrystalChainPlace, jayceCrystalLandTick } from '../src/simulation/cast-windup';
 import { syntheticSystem } from './vfx-ltk-synthetic';
 
 // Synthetic boards, units and systems (made-up places and ids), not any original data.
@@ -59,21 +59,45 @@ describe("Jayce's 3-star gate ring", () => {
     });
   });
 
-  it("mirrors the rules' explosions: the last of n crystals goes off when the rules set it off", () => {
+  it("mirrors the rules' explosions: the round goes off together when the rules' last listed explosion does", () => {
     for (const count of [1, 2, 3, 5, 20, 40]) {
-      expect(jayceLastGoesOffTick(count), String(count)).toBe(Math.max(...Array.from({ length: count }, (_, i) => jayceCrystalGoesOffTick(i, count))));
+      expect(jayceTogetherBlastTick(count), String(count)).toBe(Math.max(...Array.from({ length: count }, (_, i) => jayceCrystalBlastTick(jayceCrystalChainPlace(i, count)))));
     }
   });
-  it('given the round\'s last explosion, the gates close one by one from a measured while past it, never before their crystal lands', () => {
-    const plan = jayceRingPlan(BOARD, cells(20), land, undefined, 2.0);
-    const firstOpen = Math.min(...plan.map(e => e.open));
+  it('given when the round goes off together, the gates are let go from the near side\'s middle out along both sides, never before their crystal lands', () => {
+    const blast = 2.0, { closeAfterBlast, closeSweep, letGo } = JAYCE_RING_TIMING;
+    expect([closeAfterBlast, closeSweep]).toEqual([0.8, 1.2]);
+    const from: [number, number, number] = [200, 0, 600];
+    const plan = jayceRingPlan(BOARD, cells(20), land, from, blast), ring = gateRing(BOARD, 20, from);
+    plan.forEach((entry, k) => {
+      expect(entry.open + entry.release!).toBeCloseTo(Math.max(blast + closeAfterBlast + ring[k]!.share * closeSweep, land(k)), 9);
+      expect(entry.gate).toBeCloseTo(entry.release! + letGo, 9);
+    });
+    // The near side's middle first (largest z: the camera's side), the far side's middle last, both sides together.
+    const at = (entry: StrikePlan) => entry.open + entry.release!;
+    const sorted = [...plan].sort((a, b) => at(a) - at(b)), cx = (sorted[0]!.point[0] + sorted[sorted.length - 1]!.point[0]) / 2;
+    expect(sorted[0]!.point[2]).toBe(Math.max(...plan.map(e => e.point[2])));
+    expect(sorted[sorted.length - 1]!.point[2]).toBe(Math.min(...plan.map(e => e.point[2])));
+    expect(at(sorted[0]!)).toBeCloseTo(blast + closeAfterBlast, 1);
+    expect(at(sorted[sorted.length - 1]!)).toBeCloseTo(blast + closeAfterBlast + closeSweep, 1);
+    // Mirror gates across the middle line go at the same moment, whatever gate the ring started from.
     for (const entry of plan) {
-      expect(entry.open + entry.gate).toBeCloseTo(Math.max(2.0 + JAYCE_RING_TIMING.closeAfterBlast + entry.open - firstOpen, entry.launch + entry.flight), 9);
+      const twin = plan.find(other => Math.abs(other.point[0] - (2 * cx - entry.point[0])) < 1 && Math.abs(other.point[2] - entry.point[2]) < 1);
+      if (twin) expect(at(twin)).toBeCloseTo(at(entry), 1);
     }
-    // The first opened closes first.
-    const byOpen = [...plan].sort((a, b) => a.open - b.open);
-    for (let i = 1; i < byOpen.length; i++) expect(byOpen[i]!.open + byOpen[i]!.gate).toBeGreaterThanOrEqual(byOpen[i - 1]!.open + byOpen[i - 1]!.gate);
-    expect(JAYCE_RING_TIMING.closeAfterBlast).toBe(0.8);
+    // A crystal landing late keeps its gate up until it lands.
+    const late = jayceRingPlan(BOARD, cells(3), () => 5, from, blast);
+    for (const entry of late) expect(entry.open + entry.release!).toBeGreaterThanOrEqual(5 - 1e-9);
+  });
+  it('maps a let-go time onto the gate row, with no stop, the row running on as a stop leaves it', () => {
+    const plan = jayceRingPlan(BOARD, cells(3), land, undefined, 2.0);
+    const gates = mapSkillTimeline(jayceSkills[JAYCE_RING_SKILL]!, 'jayce', ['a'], [0, 0, 0], plan).spawns.filter(s => s.system === JAYCE_RING_GATE);
+    expect(gates.map(g => [g.letGo, g.duration])).toEqual(plan.map(p => [p.release, p.gate]));
+    expect(gates.every(g => g.stopAfter === undefined)).toBe(true);
+    expect(gates.every(g => !g.fadeOut)).toBe(true);
+    // Without the round's moment nothing is let go early: the rows run their whole length.
+    const plain = mapSkillTimeline(jayceSkills[JAYCE_RING_SKILL]!, 'jayce', ['a'], [0, 0, 0], jayceRingPlan(BOARD, cells(3), land)).spawns.filter(s => s.system === JAYCE_RING_GATE);
+    expect(plain.every(g => g.letGo === undefined)).toBe(true);
   });
 
   it('maps a plan cue to one gate row and one crystal row a plan entry, the crystal flying from its gate onto its cell', () => {
@@ -100,28 +124,30 @@ describe("Jayce's 3-star gate ring", () => {
   });
 
   it("the bridge builds the ring from the crystals the rules threw on his 3-star back-row cast, one gate a crystal", () => {
-    const plays: { skill: string; plan?: readonly StrikePlan[] }[] = [];
+    const plays: { skill: string; plan?: readonly StrikePlan[] }[] = [], log: string[] = [];
     let star = 3, form: 'front' | 'back' = 'back';
     const bridge = createBatch2VfxBridge({
       unit: id => id === 'jy' ? { definitionId: 'jayce', form, starLevel: star, alive: true, root: { position: { x: 60, y: 0, z: 300 } } } : { definitionId: 'amumu', form: 'front', starLevel: 2, alive: true },
-      board: () => BOARD as never, play: (_c, _s, _targets, _a, context) => { plays.push({ skill: context.skill!, plan: context.strikePlan }); return true; } });
+      board: () => BOARD as never, play: (_c, _s, _targets, _a, context) => { plays.push({ skill: context.skill!, plan: context.strikePlan }); log.push(`play ${context.skill}`); return true; },
+      letGoSystems: (source, systems) => log.push(`let go ${source} ${systems.join(',')}`) });
     // The receipt names only the nearest enemy, as the rules' does; the crystals come as their own events on the cast's tick.
     const cast = { type: 'cast', sourceId: 'jy', tick: 1, eventSeq: 1, actionSeq: 7, completed: true, actualManaSpent: 60, refundedMana: 0, targetIds: ['e0'], completionCell: { col: 3, row: 6 } } as never;
     const thrown = (n: number, total = n) => Array.from({ length: n }, (_, k) => ({ type: 'jayceCrystal', tick: 1, unitId: 'jy', phase: 'thrown', crystal: k, count: total, cell: { col: k % 7, row: 4 + (k % 4) } })) as never[];
-    const run = (events: never[]) => { plays.length = 0; bridge.begin([cast, ...events]); bridge.action('cast', 'jy', ['e0'], cast); };
+    const run = (events: never[]) => { plays.length = 0; log.length = 0; bridge.begin([cast, ...events]); bridge.action('cast', 'jy', ['e0'], cast); };
     run(thrown(20));
     expect(plays[0]).toMatchObject({ skill: JAYCE_RING_SKILL });
     expect(plays[0]!.plan).toHaveLength(20);
     // Crystal k lands on its own cell's centre.
     plays[0]!.plan!.forEach((entry, k) => expect(entry.to).toEqual([BOARD.origin.x + Math.sqrt(3) * BOARD.hexRadius * (k % 7 + ((4 + k % 4) % 2) / 2), 0, BOARD.origin.y + 1.5 * BOARD.hexRadius * (4 + k % 4)]));
-    // The gates close one by one, starting a measured while past the round's last explosion (the rules', mirrored), the
-    // first opened first, in the rhythm they opened in.
-    const plan = plays[0]!.plan!, firstOpen = Math.min(...plan.map(e => e.open));
-    const startClose = jayceLastGoesOffTick(20) * 0.05 + JAYCE_RING_TIMING.closeAfterBlast;
-    for (const entry of plan) expect(entry.open + entry.gate).toBeCloseTo(startClose + entry.open - firstOpen, 9);
-    expect(new Set(plan.map(e => (e.open + e.gate).toFixed(3))).size).toBeGreaterThan(1);
+    // The gates are let go from when the round goes off together (the rules', mirrored), and the last ring's standing
+    // gates are let go first, as this ring's first gate opens at once.
+    expect(plays[0]!.plan).toEqual(jayceRingPlan(BOARD, plays[0]!.plan!.map(e => e.to), land, [60, 0, 300], jayceTogetherBlastTick(20) * 0.05));
+    expect(plays[0]!.plan!.every(e => e.release !== undefined)).toBe(true);
+    expect(Math.min(...plays[0]!.plan!.map(e => e.open))).toBe(0);
+    expect(log).toEqual([`let go jy ${JAYCE_RING_GATE}`, `play ${JAYCE_RING_SKILL}`]);
     // A part of the throw (or none) is no ring: his cast plays as at other stars.
     run(thrown(19, 20)); expect(plays[0]).toMatchObject({ skill: 'jayce-back' }); expect(plays[0]!.plan).toBeUndefined();
+    expect(log.some(line => line.startsWith('let go'))).toBe(false);
     run([]); expect(plays[0]).toMatchObject({ skill: 'jayce-back' });
     star = 2; run(thrown(3)); expect(plays[0]).toMatchObject({ skill: 'jayce-back' }); expect(plays[0]!.plan).toBeUndefined();
     star = 3; form = 'front'; run(thrown(3)); expect(plays[0]).toMatchObject({ skill: 'jayce-front' });

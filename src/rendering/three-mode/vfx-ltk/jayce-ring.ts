@@ -17,11 +17,15 @@ export const JAYCE_RING_STAR = 3;
  * `openBefore` is measured off the live footage (量自正式服画面, Fable 12-08): with 0.2 s our gates started standing about
  * 0.2 s after the original's. The gates are no rule tick; the crystals' landings are.
  */
-export const JAYCE_RING_TIMING = Object.freeze({ flight: 0.3, openBefore: 0.4, closeAfterLast: 1.0, closeAfterBlast: 0.8 } as const);
+export const JAYCE_RING_TIMING = Object.freeze({ flight: 0.3, openBefore: 0.4, closeAfterLast: 1.0, closeAfterBlast: 0.8, closeSweep: 1.2, letGo: 0.5 } as const);
 /*
- * With the round's last explosion known (jayceRingPlan's `lastBlastSeconds`), the gates close one by one instead, starting
- * `closeAfterBlast` past it and in the rhythm they opened in, the first opened first: measured off the live footage
- * (量自正式服画面, Fable 12-09: the original's gates start closing about 0.8 s after the round goes off together).
+ * With the moment the round goes off together known (jayceRingPlan's `blastSeconds`), the gates are let go one by one
+ * instead, each then playing its own closing (cue-overrides.ts LIFE_HELD_LAYERS holds them standing until then): the gate
+ * at the middle of the board's near side (the bottom of the screen) `closeAfterBlast` past it, measured off the live
+ * footage (量自正式服画面, Fable 12-09), then the rest outward along both sides at once, the one at the middle of the far
+ * side last, `closeSweep` after the first (暂定, provisional: the footage on hand ends before the original's last gate
+ * closes). A gate is never let go before its crystal lands. `letGo` is how long a gate's row runs on once let go, as a stop
+ * leaves a run (runtime.ts stopSystems).
  */
 /** Gates stand this far outside the outermost hex centres (in hex widths), and their centre this high (in hex widths). */
 const GATE_MARGIN_HEXES = 1.1, GATE_HEIGHT_HEXES = 0.55;
@@ -32,7 +36,7 @@ export interface RingBoard { readonly columns: number; readonly rows: number; re
  * `count` points evenly spaced by arc length on an ellipse just outside the board's hexes, every side covered, with the
  * board's centre for each to face. The first stands nearest `from` (the caster) and the rest go round from there.
  */
-export function gateRing(board: RingBoard, count: number, from?: WorldPoint): { point: WorldPoint; facing: WorldPoint }[] {
+export function gateRing(board: RingBoard, count: number, from?: WorldPoint): { point: WorldPoint; facing: WorldPoint; share: number }[] {
   if (!(count > 0)) return [];
   const step = Math.sqrt(3) * board.hexRadius, rowStep = 1.5 * board.hexRadius;
   const left = board.origin.x, right = board.origin.x + step * (board.columns - 0.5);
@@ -57,8 +61,11 @@ export function gateRing(board: RingBoard, count: number, from?: WorldPoint): { 
   const startAngle = ((start % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
   const startDistance = lengths[Math.round(startAngle / (2 * Math.PI) * samples)]!;
   return Array.from({ length: count }, (_, index) => {
-    const [x, z] = at(angleAt(startDistance + total * index / count));
-    return { point: [x, GATE_HEIGHT_HEXES * step, z] as WorldPoint, facing: [cx, GATE_HEIGHT_HEXES * step, cz] as WorldPoint };
+    const distance = (startDistance + total * index / count) % total;
+    const [x, z] = at(angleAt(distance));
+    // How far round from the middle of the near side (the ellipse's start, the camera's side) to the far side's middle, 0 to 1.
+    const share = Math.min(distance, total - distance) / (total / 2);
+    return { point: [x, GATE_HEIGHT_HEXES * step, z] as WorldPoint, facing: [cx, GATE_HEIGHT_HEXES * step, cz] as WorldPoint, share };
   });
 }
 
@@ -68,14 +75,14 @@ export function gateRing(board: RingBoard, count: number, from?: WorldPoint): { 
  * cast), and its gate stands until every gate closes together, `closeAfterLast` past the last crystal's landing.
  */
 export function jayceRingPlan(board: RingBoard, cells: readonly WorldPoint[], landSeconds: (k: number) => number, from?: WorldPoint,
-  lastBlastSeconds?: number): StrikePlan[] {
-  const { flight, openBefore, closeAfterLast, closeAfterBlast } = JAYCE_RING_TIMING;
+  blastSeconds?: number): StrikePlan[] {
+  const { flight, openBefore, closeAfterLast, closeAfterBlast, closeSweep, letGo } = JAYCE_RING_TIMING;
   const lands = cells.map((_, k) => landSeconds(k)), together = Math.max(...lands) + closeAfterLast;
-  const opens = lands.map(land => Math.max(0, Math.max(0, land - flight) - openBefore)), firstOpen = Math.min(...opens);
-  // Each gate's close: all together past the last landing, or one by one past the round's last explosion (see above).
-  const closeOf = (k: number) => lastBlastSeconds === undefined ? together : lastBlastSeconds + closeAfterBlast + (opens[k]! - firstOpen);
-  return gateRing(board, cells.length, from).map((gate, k) => {
-    const land = lands[k]!, launch = Math.max(0, land - flight), open = opens[k]!;
-    return { ...gate, to: cells[k]!, open, gate: Math.max(closeOf(k), land) - open, launch, flight: land - launch };
+  return gateRing(board, cells.length, from).map(({ point, facing, share }, k) => {
+    const land = lands[k]!, launch = Math.max(0, land - flight), open = Math.max(0, launch - openBefore);
+    const base = { point, facing, to: cells[k]!, open, launch, flight: land - launch };
+    if (blastSeconds === undefined) return { ...base, gate: together - open };
+    const release = Math.max(blastSeconds + closeAfterBlast + share * closeSweep, land) - open;
+    return { ...base, gate: release + letGo, release };
   });
 }
