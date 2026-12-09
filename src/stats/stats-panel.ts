@@ -98,6 +98,7 @@ function viewIncludesUnit(event: DisplayCombatEvent, id: string): boolean {
     case 'jayceCrystal': return event.unitId === id;
     case 'swainAscensionExtended': return event.unitId === id || event.victimId === id;
     case 'abilityProjectileLaunched': case 'abilityProjectileLanded': return event.sourceId === id || event.targetId === id;
+    case 'caitlynShotFired': return event.sourceId === id || event.centreId === id;
     default: return event.unitId === id;
   }
 }

@@ -11,12 +11,12 @@ import { byDistance, enemies, grantShield, origin, path, variable, type S13Unit 
  * (abilityProjectileLaunched) and settles on its arrival tick (abilityProjectileLanded, then its effect). A target that died
  * in flight takes nothing and no other one is picked (hit false), as ranged basic attacks do.
  */
-export type AbilityProjectileSkill = 'maddie-shot' | 'heimerdinger-rocket' | 'lux-shield' | 'mordekaiser-claw' | 'mel-barrage' | 'jinx-rocket' | 'mel-bolt' | 'cassiopeia-bolt' | 'swain-crow' | 'swain-crow-onward' | 'nami-wave' | 'zoe-star' | 'tristana-ricochet';
-export const ABILITY_PROJECTILE_SKILLS: readonly AbilityProjectileSkill[] = ['maddie-shot', 'heimerdinger-rocket', 'lux-shield', 'mordekaiser-claw', 'mel-barrage', 'jinx-rocket', 'mel-bolt', 'cassiopeia-bolt', 'swain-crow', 'swain-crow-onward', 'nami-wave', 'zoe-star', 'tristana-ricochet'];
+export type AbilityProjectileSkill = 'maddie-shot' | 'heimerdinger-rocket' | 'lux-shield' | 'mordekaiser-claw' | 'mel-barrage' | 'jinx-rocket' | 'mel-bolt' | 'cassiopeia-bolt' | 'swain-crow' | 'swain-crow-onward' | 'nami-wave' | 'zoe-star' | 'tristana-ricochet' | 'silco-jar';
+export const ABILITY_PROJECTILE_SKILLS: readonly AbilityProjectileSkill[] = ['maddie-shot', 'heimerdinger-rocket', 'lux-shield', 'mordekaiser-claw', 'mel-barrage', 'jinx-rocket', 'mel-bolt', 'cassiopeia-bolt', 'swain-crow', 'swain-crow-onward', 'nami-wave', 'zoe-star', 'tristana-ricochet', 'silco-jar'];
 /** The champion each projectile belongs to. */
 export const ABILITY_PROJECTILE_OWNER: Readonly<Record<AbilityProjectileSkill, string>> =
   { 'maddie-shot': 'maddie', 'heimerdinger-rocket': 'heimerdinger', 'lux-shield': 'lux', 'mordekaiser-claw': 'mordekaiser', 'mel-barrage': 'mel', 'jinx-rocket': 'jinx', 'mel-bolt': 'mel', 'cassiopeia-bolt': 'cassiopeia',
-    'swain-crow': 'swain-ranged', 'swain-crow-onward': 'swain-ranged', 'nami-wave': 'nami', 'zoe-star': 'zoe', 'tristana-ricochet': 'tristana' };
+    'swain-crow': 'swain-ranged', 'swain-crow-onward': 'swain-ranged', 'nami-wave': 'nami', 'zoe-star': 'zoe', 'tristana-ricochet': 'tristana', 'silco-jar': 'silco' };
 /** A skillShot task: before launch (arrivalTick absent) it runs on its launch tick; after, on arrivalTick (= executeAtTick).
  * fromId: the unit a projectile flies on from (Swain's onward crows: his target), else it leaves from its caster. */
 export interface SkillShotState { readonly skill: AbilityProjectileSkill; readonly arrivalTick?: number; readonly fromId?: string }
@@ -117,6 +117,8 @@ export function executeSkillShot(ctx: AbilityContext, unit: S13Unit, task: Comba
     // Swain's back-row crows (12-01): his target's magic damage, then each nearby enemy's, where their crows land.
     case 'swain-crow': damage('magic', false); break;
     case 'swain-crow-onward': damage('magic', true); break;
+    // Silco's jar (12-08): his magic damage on the target it was thrown at, when it breaks there.
+    case 'silco-jar': damage('magic', false); break;
     case 'lux-shield': grantShield(target, task.source, task.amount, ctx.tick + luxShieldTicks(unit), ctx.tick, ctx.events); break;
   }
 }
