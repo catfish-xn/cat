@@ -56,7 +56,7 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
     vi.spyOn(console, 'info').mockImplementation(() => {});
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { callbacks.set(++nextId, callback); return nextId; });
     vi.stubGlobal('cancelAnimationFrame', (id: number) => callbacks.delete(id));
-    const manifest = { schemaVersion: 1, models: { ...Object.fromEntries(['toy', 'vander', 'selfcast', 'mordekaiser', 'renata', 'singed', 'ambessa', 'jumper', 'leblanc', ...RULE_END_CHAMPIONS, ...Object.keys(SUSTAIN_INDEX), ...SUSTAIN_OVERRIDDEN, ...Object.keys(BATCH1_TIMELINES)].map(id => [id, { path: `${id}.glb` }])),
+    const manifest = { schemaVersion: 1, models: { ...Object.fromEntries(['toy', 'vander', 'selfcast', 'mordekaiser', 'renata', 'singed', 'ambessa', 'jumper', 'leblanc', 'jinx', ...RULE_END_CHAMPIONS, ...Object.keys(SUSTAIN_INDEX), ...SUSTAIN_OVERRIDDEN, ...Object.keys(BATCH1_TIMELINES)].map(id => [id, { path: `${id}.glb` }])),
       // Listed cast clips (overhead-follow.ts CAST_TRAVEL_CLIPS): Ambessa's chain strike, Smeech's leap on the jumper's skeleton.
       ambessa: { path: 'ambessa.glb', animations: { idle: 'idle', attack: 'attack', cast: 'tft13_ambessa_spellchain_strike', death: 'death' } },
       smeech: { path: 'smeech.glb', animations: { idle: 'idle', attack: 'attack', cast: 'spell', death: 'death' } } },
@@ -106,6 +106,40 @@ describe('real 3D renderer catch-up and effect cleanup', () => {
   afterEach(() => {
     mounted?.dispose(); mounted = undefined; vi.restoreAllMocks(); vi.unstubAllGlobals();
     vi.doUnmock('three'); vi.doUnmock('../src/rendering/three-mode/asset-reader'); vi.resetModules();
+  });
+
+  it('a melee swing sped up to fit its attack interval hands the runtime its sped-up cue times; a ranged attack the rules land keeps its own (12-09)', async () => {
+    const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'selfcast' }, { ...frame.pieces[0], id: 'b', team: 'enemy', x: 250 }] };
+    listener.frame(board); await flush(); await advance();
+    const plays = vi.spyOn(debug().ltk, 'play');
+    const attackOptions = () => plays.mock.calls.filter(call => call[3] === 'attack').map(call => call[4] as { release?: { atSeconds: number; clipSeconds: number; tailSpeed: number; paced?: true } } | undefined);
+    // Attacks 0.5 s apart: the 1 s synthetic swing plays in 0.9 of that, so its cues come 0.45 / 1 as early.
+    for (const tick of [10, 20, 30]) { listener.events([{ type: 'attack', tick, eventSeq: tick, attackerId: 'a', targetId: 'b' }]); await advance(500); }
+    const melee = attackOptions().at(-1)?.release;
+    expect(melee).toMatchObject({ clipSeconds: 1, paced: true });
+    expect(melee!.atSeconds).toBeCloseTo(0.45, 6); expect(melee!.tailSpeed).toBeCloseTo(1 / 0.45, 6);
+    // The same swing with the rules' landing (a ranged hero's attackLaunched): no sped-up times, its landing times it.
+    plays.mockClear();
+    listener.events([{ type: 'attack', tick: 40, eventSeq: 40, attackerId: 'a', targetId: 'b' },
+      { type: 'attackLaunched', tick: 40, eventSeq: 41, attackerId: 'a', targetId: 'b', arrivalTick: 44, projectile: 'flight', critical: false } as unknown as CombatViewEvent]);
+    await advance(500);
+    const ranged = attackOptions().at(-1) as { release?: unknown; landing?: unknown } | undefined;
+    expect(ranged?.landing).toBeDefined(); expect(ranged?.release).toBeUndefined();
+  });
+
+  it('a batch 2 ranged hero (Jinx): a sped-up plain swing reaches the runtime through the bridge with its sped-up times; one the rules land does not (12-09)', async () => {
+    const board: BoardFrame = { ...frame, pieces: [{ ...frame.pieces[0], definitionId: 'jinx' }, { ...frame.pieces[0], id: 'b', team: 'enemy', x: 250 }] };
+    listener.frame(board); await flush(); await advance();
+    const plays = vi.spyOn(debug().ltk, 'play');
+    const last = () => plays.mock.calls.filter(call => call[3] === 'attack').at(-1)?.[4] as { skill?: string; release?: { atSeconds: number; paced?: true }; landing?: unknown } | undefined;
+    for (const tick of [10, 20, 30]) { listener.events([{ type: 'attack', tick, eventSeq: tick, attackerId: 'a', targetId: 'b' }]); await advance(500); }
+    // The bridge's own play (skill 'jinx') carries the sped-up times: the path reaches the runtime.
+    expect(last()).toMatchObject({ skill: 'jinx', release: { paced: true } }); expect(last()!.release!.atSeconds).toBeCloseTo(0.45, 6);
+    plays.mockClear();
+    listener.events([{ type: 'attack', tick: 40, eventSeq: 40, attackerId: 'a', targetId: 'b' },
+      { type: 'attackLaunched', tick: 40, eventSeq: 41, attackerId: 'a', targetId: 'b', arrivalTick: 44, projectile: 'flight', critical: false } as unknown as CombatViewEvent]);
+    await advance(500);
+    expect(last()?.skill).toBe('jinx'); expect(last()?.landing).toBeDefined(); expect(last()?.release).toBeUndefined();
   });
 
   it('batch 1: catches up Zeri attack forms, plays only her third-attack beam and resets at the round boundary', async () => {

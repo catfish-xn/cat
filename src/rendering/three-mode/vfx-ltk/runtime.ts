@@ -269,7 +269,10 @@ export interface LtkPlayOptions {
    * the release only moves with it (its flight and impact are not part of the recovery the tail speeds up). Each cue still
    * moves at most 2 s either way and never before the start. The default ltk.play path and the batch2 bridge take it.
    */
-  release?: { atSeconds: number; clipSeconds: number; tailSpeed: number };
+  release?: { atSeconds: number; clipSeconds: number; tailSpeed: number;
+    /** A swing only sped up to fit the attack interval (attack-landing.ts pacedAttackRelease): a melee swing's cues follow it;
+     * an attack whose cues fire a projectile keeps its times. */
+    paced?: true };
   /**
    * A ranged attack's landing as the rules time it (attackLaunched / attackLanded display events): its projectile lands and its
    * hit plays `seconds` after the attack event, on the arrival tick (landingCues). Applied after `release`.
@@ -1059,7 +1062,7 @@ export function createLtkRuntime(library: VfxLibrary, scene: Object3D, findUnit:
       if (context.release !== undefined) {
         const { atSeconds: at, clipSeconds: clip, tailSpeed: tail } = context.release;
         if (![at, clip, tail].every(Number.isFinite) || at < 0 || clip <= 0 || tail <= 0) return false;
-        selected = selected?.map(cue => (cue.action ?? 'cast') === 'attack' ? { ...cue, delay: releaseCueDelay(cue, { atSeconds: at, clipSeconds: clip, tailSpeed: tail }) } : cue);
+        if (!(context.release.paced && selected?.some(cue => (cue.action ?? 'cast') === 'attack' && cue.event === 'projectile'))) selected = selected?.map(cue => (cue.action ?? 'cast') === 'attack' ? { ...cue, delay: releaseCueDelay(cue, { atSeconds: at, clipSeconds: clip, tailSpeed: tail }) } : cue);
       } else if (context.releaseShift !== undefined) {
         if (!Number.isFinite(context.releaseShift)) return false;
         const shift = Math.min(2, Math.max(-2, context.releaseShift));

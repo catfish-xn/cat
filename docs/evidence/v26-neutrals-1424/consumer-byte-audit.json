@@ -3076,9 +3076,9 @@
     },
     "tests/rendering3d-catchup.test.ts": {
       "previousBytes": 25182,
-      "currentBytes": 67869,
+      "currentBytes": 71105,
       "previousSha256": "2255836a1fafe4766ebc69c57cd2c6ed11d6eb77defa8f83dc2486cd747c412c",
-      "currentSha256": "40d053353e9c4b48f2e589822fcb3d7f6dbabde6c8e16f9c851912eda43cea1d",
+      "currentSha256": "6dc4c4df5dbaf2df54f45c805e99a7b47217505c6f6b9ac1c5ba1e46018198fd",
       "firstDifferentByte": 1280
     },
     "tests/rendering3d-champion-arena-scale.test.ts": {
@@ -4930,12 +4930,20 @@
       "currentSha256": "662fa134f5f7f84868a5ca3cbcba29fe8902aa1ca74a24642017a0256872b91b",
       "firstDifferentByte": 0
     },
+    "tests/vfx-ltk-attack-pace.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 2961,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "06bdda2d6fd8fda50dd0d450715406e7437faf24c5858c70347f0b276ac0a3ec",
+      "firstDifferentByte": 0
+    },
     "tests/vfx-ltk-attack-release-map.test.ts": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 7030,
+      "currentBytes": 7759,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "d4bebe91b9ec1dd45d052762e8651db6a75fadd7a1833b804d4b0ce4bebbd85c",
+      "currentSha256": "c7b703cfc3ad57533341a0bec29c48def8587b8d468eb8bdea5b862d102e61c4",
       "firstDifferentByte": 0
     },
     "tests/vfx-ltk-attack-yield-slot-free.test.ts": {

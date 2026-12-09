@@ -87,6 +87,14 @@ describe('attack cue segment mapping (LtkPlayOptions.release)', () => {
       // Before the release every cue scales with the head, projectiles and hits included.
       expect(releaseCueDelay({ delay: 0.2, event: 'hit' }, release)).toBeCloseTo(0.1);
     });
+    it('a swing only sped up to fit (paced) brings a melee hit sooner, and leaves an attack that fires a projectile as it was', async () => {
+      // Synthetic: a 0.8 s clip played in 0.4 s; a hit 0.6 s in comes at 0.3 s.
+      const paced = { atSeconds: 0.4, clipSeconds: 0.8, tailSpeed: 2, paced: true } as const;
+      const plain = await firstDrawnStep([hit(0.6)]);
+      expect(await firstDrawnStep([hit(0.6)], { release: paced })).toBeLessThan(plain - 20);
+      const shot: TimelineCue = { system: 'sample', action: 'attack', event: 'projectile', delay: 0.6, duration: 1, travelSeconds: 0.2 };
+      expect(await firstDrawnStep([shot, hit(0.6)], { release: paced })).toBe(await firstDrawnStep([shot, hit(0.6)]));
+    });
     it('rejects a non-number, negative or zero release', () => {
       const library = createVfxLibrary('/root/', { readJson: async () => ({ version: 1, systems: {}, assets: {}, skills: { jinx: [hit(0.5)] } }), readTexture: async () => new Texture() });
       const runtime = createLtkRuntime(library, new Scene(), () => undefined);
