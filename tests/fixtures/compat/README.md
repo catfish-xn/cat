@@ -200,3 +200,7 @@ skipped as above; the export equals the old file with that one substitution. SHA
 2026-12-09 Sett either side: identity-only refresh, `contentDigest` (×2) `aec833e6` → `02645892` (`S13_COMBAT_RULES.settEitherSide`);
 `m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed. Exported with the same command, v24 gameplay check
 skipped as above; the export equals the old file with that one substitution. SHA-256: `30408065a3fa96ab7174a81dc8d8d3b5997eabd586462eeb53ab6b29cae09808`.
+
+2026-12-09 Silco jar and Caitlyn bombs landing, on Sett either side: identity-only refresh, `contentDigest` (×2) `02645892` → `47049bed`
+(`S13_COMBAT_RULES.silcoJarLanding`, `caitlynBombLanding`); `m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte
+changed: the file is the previous one with that one substitution. SHA-256: `4b7fdca70f0281aeef225c35c4913cb7a72f8d99579d86c69a7c6532dd1eda9e`.

@@ -121,4 +121,9 @@ export const S13_COMBAT_RULES = Object.freeze({
   // The ranged attack wind-up's cancel cases (11-24 Fable): the wind-up holds only for the attacker's current target; when that target changes (dies,
   // turns unselectable, is forced away) or the attacker cannot act this tick, it is cancelled.
   rangedAttackWindupCancel: 'ranged-attack-windup-cancels-when-current-target-changes-or-attacker-idle-v1',
+  // Caitlyn's Air Raid (12-08, timing only): each shot is fired CAITLYN_SHOT_FLIGHT_TICKS before it lands and lands
+  // CAITLYN_SHOT_LAND_TICKS after its old moment, on its centre's cell at the fire (cast-windup.ts); a fired shot lands after her death.
+  caitlynBombLanding: 'caitlyn-bombs-fire-late-settle-on-landing-cell-v1',
+  // Silco's jar (12-08, timing only): it settles where it breaks, SILCO_JAR_LAND_TICKS after the cast; no monstrosity strikes before.
+  silcoJarLanding: 'silco-jar-settles-on-landing-v1',
 });

@@ -1,5 +1,5 @@
 import { zoeStarHitTicks } from '../src/simulation/cast-windup';
-import { DARIUS_SPIN_TICKS, LUX_SELF_SHIELD_TICKS, LUX_SHIELD_FLIGHT_TICKS, maddieShotFlightTicks } from '../src/simulation/cast-windup';
+import { CAITLYN_SHOT_LAND_TICKS, DARIUS_SPIN_TICKS, LUX_SELF_SHIELD_TICKS, LUX_SHIELD_FLIGHT_TICKS, maddieShotFlightTicks } from '../src/simulation/cast-windup';
 import { rangedAttackFlightTicks } from '../src/simulation/cast-windup';
 import { stepLanded } from './helpers/landing';
 import { BATCH3_SUMMON_UNITS, TRAINING_DUMMY_ID, TOWER_DUMMY_ID } from '../src/simulation/content/batch3-summons';
@@ -157,9 +157,14 @@ describe('M5 independent finite combat rules', () => {
     expect(result.state.units.find(u => u.id === 'e')!.statuses!.filter(s => s.kind === 'resistanceFlat')).toHaveLength(21);
   });
   it('Caitlyn commits four bomb centers over five seconds and consumes one word per center', () => {
-    const result = advance(battle([hero('caitlyn'), dummy()], { rngState: 42 }), 100);
-    expect(packets(result.events).filter(p => p.source.ownerId === 'p').map(p => p.tick)).toEqual([1, 1, 26, 26, 51, 51, 76, 76]);
-    expect(result.state.rngDraws).toBe(4);
+    // Landing (12-08): each bomb's two packets now come when it lands, CAITLYN_SHOT_LAND_TICKS after its old moment; spacing unchanged.
+    // The longer window reaches her basic attacks after the raid, so only her skill packets are counted.
+    const result = advance(battle([hero('caitlyn'), dummy()], { rngState: 42 }), 100 + CAITLYN_SHOT_LAND_TICKS);
+    expect(packets(result.events).filter(p => p.source.ownerId === 'p' && p.source.sourceKind === 'ability').map(p => p.tick)).toEqual([1, 26, 51, 76].flatMap(t => [t + CAITLYN_SHOT_LAND_TICKS, t + CAITLYN_SHOT_LAND_TICKS]));
+    // One draw per centre; each basic attack after the raid draws once of its own.
+    const attacks = packets(result.events).filter(p => p.source.ownerId === 'p' && p.source.sourceKind === 'attack');
+    expect(attacks.map(p => p.tick)).toEqual([109, 129]);
+    expect(result.state.rngDraws).toBe(4 + attacks.length);
   });
   it('Vander remains immobile and cannot autoattack for exactly 50 ticks', () => {
     const initial = stepCombat(battle([hero('vander', 'p', { mechanics: [mechanic('p', 'lowCostAllies', { count: 3 })] }), dummy()]));
@@ -358,9 +363,10 @@ describe('M5 independent finite combat rules', () => {
     // 12-01: Zoe's star lands on her target zoeStarHitTicks(0) after the cast; the amount is unchanged (was the cast step).
     const zoeOne = advance(battle([hero('zoe'), dummy()]), 1 + zoeStarHitTicks(0));
     expect(packets(zoeOne.events).filter(p => p.source.ownerId === 'p' && p.source.sourceKind === 'ability').map(p => p.raw)).toEqual([140]);
-    const caitlyn = stepCombat(battle([hero('caitlyn'), dummy()], { rngState: 42 }));
+    // Landing (12-08): Caitlyn's first bomb settles when it lands, CAITLYN_SHOT_LAND_TICKS after the cast tick.
+    const caitlyn = advance(battle([hero('caitlyn'), dummy()], { rngState: 42 }), 1 + CAITLYN_SHOT_LAND_TICKS);
     expect(packets(caitlyn.events).map(p => p.raw)).toEqual([200, 280]);
-    expect(caitlyn.state.units.find(u => u.id === 'e')!.statuses![0]).toMatchObject({ kind: 'resistanceFlat', amount: -20, startsAtTick: 2 });
+    expect(caitlyn.state.units.find(u => u.id === 'e')!.statuses![0]).toMatchObject({ kind: 'resistanceFlat', amount: -20, startsAtTick: 2 + CAITLYN_SHOT_LAND_TICKS });
   });
   it('Kog passive and Darius initial spin use distinct noncritical magic/physical coefficients', () => {
     const kog = stepLanded(battle([hero('kogmaw', 'p', { mana: 0, abilityPower: 150 }), dummy()], { rngState: 42 }));

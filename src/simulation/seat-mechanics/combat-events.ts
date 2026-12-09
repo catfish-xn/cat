@@ -53,6 +53,11 @@ export type G23CombatEventData =
   | { readonly type: 'attackLanded'; readonly tick: number; readonly attackerId: string; readonly targetId: string; readonly hit: boolean }
   /** Display only, no rule effect: a takedown of victimId extended Swain's demon form from beforeUntilTick to untilTick (once per victim). */
   | { readonly type: 'jayceCrystal'; readonly tick: number; readonly unitId: string; readonly phase: 'thrown' | 'landed' | 'exploded'; readonly crystal: number; readonly count: number; readonly cell: { readonly col: number; readonly row: number } }
+  /**
+   * Display only, no rule effect (12-08): one Air Raid shot of Caitlyn's is fired on this tick (shot: its place in the cast,
+   * from 0) at centreId, who stands on centreCell; it lands there on landTick, where its damage settles.
+   */
+  | { readonly type: 'caitlynShotFired'; readonly tick: number; readonly sourceId: string; readonly centreId: string; readonly centreCell: HexCell; readonly landTick: number; readonly shot: number }
   | { readonly type: 'swainAscensionExtended'; readonly tick: number; readonly unitId: string; readonly victimId: string; readonly beforeUntilTick: number; readonly untilTick: number }
   /**
    * Display only, no rule effect (landing batch, 11-20): one projectile of a skill (skill names it; ordinal of count in the
