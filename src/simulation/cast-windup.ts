@@ -63,8 +63,10 @@ export const RENNI_SLAM_AFTER_STUN_TICKS = 2;
  * on that tick still lets it go, one before does not; once let go it walks on (g2PowderMonkey / v20Powder). Renata's missiles
  * leave RENATA_MISSILE_FLIGHT_TICKS before they land.
  */
-export function releasedLanding(task: { kind: string; executeAtTick: number; ordinal?: number; source: { definitionId: string }; shot?: { arrivalTick?: number } }, tick: number): boolean {
+export function releasedLanding(task: { kind: string; executeAtTick: number; ordinal?: number; source: { definitionId: string }; shot?: { arrivalTick?: number }; cell?: unknown; cancellable?: boolean }, tick: number): boolean {
   if (task.kind === 'g2PowderMonkey' || task.kind === 'attackLanding') return true;
+  // An Air Raid bomb past its moment in the raid (committed, then fired, then landing) comes even if she died.
+  if (task.kind === 'caitlyn') return task.cell !== undefined || task.cancellable === false;
   if (task.kind === 'skillShot') return task.shot?.arrivalTick !== undefined; // a skill projectile in flight lands even if its caster died
   if (task.kind === 'g2PowderRelease') return task.executeAtTick <= tick;
   // Nami's wave: released NAMI_WAVE.releaseTicks after the cast, i.e. (firstHitTicks - releaseTicks) + ordinal × bounceTicks before
@@ -277,3 +279,19 @@ export const AKALI_DASH_HIT_TICKS = 17;
  */
 export const VANDER_STRIKE_HIT_TICKS = 11, MORDEKAISER_SLAM_HIT_TICKS = 16;
 export function meleeStrikeWindupTicks(ticks: number, intervalTicks: number): number { return Math.max(0, Math.min(ticks, Math.floor(intervalTicks / 2))); }
+
+/**
+ * Caitlyn's Air Raid (12-08, timing only; 指挥线 ruling): her shots keep their spacing over RaidDuration, but shot n now lands,
+ * settling its damage, CAITLYN_SHOT_LAND_TICKS after its old moment (the cast tick + n of the spacing). It is fired, its centre
+ * picked, CAITLYN_SHOT_FLIGHT_TICKS before it lands, and it lands on the cell that centre stood on when it was fired. Both
+ * measured on official-server footage (1★, 60 fps, four shots, read from the mana bar emptying: landings about 2.02-2.05 s after
+ * the old moments; the blue aim line shows about 0.35 s before each landing), provisional, not original data.
+ * docs/S13_RULES_GAP.md (凯特琳炸弹落地结算).
+ */
+export const CAITLYN_SHOT_LAND_TICKS = 41, CAITLYN_SHOT_FLIGHT_TICKS = 7;
+/**
+ * Silco's jar (12-08, timing only): thrown on the cast, it settles its damage when it breaks on its target, SILCO_JAR_LAND_TICKS
+ * later (skill projectile 'silco-jar'); a target that died meanwhile takes nothing and no other one is picked. His monstrosities
+ * never strike before it breaks. Self-chosen and provisional, not original data: the moment the drawn jar breaks on its target.
+ */
+export const SILCO_JAR_LAND_TICKS = 12;

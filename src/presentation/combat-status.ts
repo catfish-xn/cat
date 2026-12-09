@@ -191,7 +191,7 @@ export function eventUnitId(event: LedgerCombatEvent): string | null {
     case 'attackLaunched': case 'attackLanded': case 'attackWindup': case 'attackWindupCancelled': return event.attackerId;
     case 'jayceCrystal':
     case 'swainAscensionExtended': return event.unitId;
-    case 'abilityProjectileLaunched': case 'abilityProjectileLanded': return event.sourceId;
+    case 'abilityProjectileLaunched': case 'abilityProjectileLanded': case 'caitlynShotFired': return event.sourceId;
     default: return event.unitId;
   }
 }

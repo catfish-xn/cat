@@ -1,5 +1,5 @@
-import { CASSIOPEIA_BOLT_LAUNCH_TICKS, SEVIKA_FLAME_FIRST_TICKS, SEVIKA_PUNCH_HIT_TICKS, SWAIN_CROW_TICKS, SWAIN_PULSE_TICKS, SWAIN_PULSES_PER_SECOND } from './cast-windup';
-import { scheduleShot } from './ability-projectile';
+import { CASSIOPEIA_BOLT_LAUNCH_TICKS, SEVIKA_FLAME_FIRST_TICKS, SEVIKA_PUNCH_HIT_TICKS, SILCO_JAR_LAND_TICKS, SWAIN_CROW_TICKS, SWAIN_PULSE_TICKS, SWAIN_PULSES_PER_SECOND } from './cast-windup';
+import { launchShot, scheduleShot } from './ability-projectile';
 import { splitTotal } from './m8/periodic';
 import { recordAerialMovement } from './augment-pool-batch5-g3-combat';
 import { SMEECH_RELEAP_AFTER_KILL_TICKS, SMEECH_RELEAP_FLIGHT_TICKS } from './cast-windup';
@@ -130,10 +130,14 @@ export function planG23Cast(ctx:AbilityContext,u:S13Unit,t:S13Unit,seq:number):s
       for(const x of foes().filter(x=>cells.some(c=>c.col===x.cell.col&&c.row===x.cell.row))){strike(x,physical('PercentAttackDamage'),'physical',true);applyStatus(x,origin(u),'stun',0,Math.round(v('StunDuration')*20),ctx.tick,ctx.events);}break;
     }
     case 'silco':{
-      strike(t,mag('Damage'));const targets=foes();
+      // His jar (12-08, timing only): thrown now, it settles where it breaks, SILCO_JAR_LAND_TICKS later (skill projectile
+      // 'silco-jar'; amount taken now; a target dead by then takes nothing, no other one is picked). His monstrosities come
+      // as before, but none strikes before the jar breaks.
+      launchShot(ctx,u,{key:'',kind:'skillShot',source:origin(u),executeAtTick:ctx.tick,targetId:t.id,amount:mag('Damage'),ordinal:0,total:1,
+        cancellable:false,actionSeq:seq,shot:{skill:'silco-jar'}},t.id,ctx.tick+SILCO_JAR_LAND_TICKS);ids.push(t.id);const targets=foes();
       for(let minion=0;minion<v('MinionsSpawned');minion++){
         const target=minion<v('MinionsThatAttackCurrentTarget')?t:targets[(minion-v('MinionsThatAttackCurrentTarget')+1)%targets.length];
-        for(let i=0;i<v('MinionNumAttacks');i++)later(ctx,u,target,'g23Magic',Math.round((i+1)*v('MinionDuration')*20/v('MinionNumAttacks')),mag('MinionDamage'),seq,minion*v('MinionNumAttacks')+i,v('MinionsSpawned')*v('MinionNumAttacks'));
+        for(let i=0;i<v('MinionNumAttacks');i++)later(ctx,u,target,'g23Magic',Math.max(SILCO_JAR_LAND_TICKS,Math.round((i+1)*v('MinionDuration')*20/v('MinionNumAttacks'))),mag('MinionDamage'),seq,minion*v('MinionNumAttacks')+i,v('MinionsSpawned')*v('MinionNumAttacks'));
       }break;
     }
     case 'renata':{
