@@ -370,9 +370,9 @@
     },
     "tests/augment-pool-batch5-g4-swarm.test.ts": {
       "previousBytes": 11599,
-      "currentBytes": 18406,
+      "currentBytes": 18592,
       "previousSha256": "6de4ab0abe4dec13ff7a5c7067c40998128e721b01c266802e979da77a7be653",
-      "currentSha256": "8cd1fd99986c7022e8e310a33705667d056bc19623420941d569c103a91d950c",
+      "currentSha256": "8162a0e0d215dfa0d43fc78e56c94c9946e226b92b91bbad72c3941a59ccb4e5",
       "firstDifferentByte": 1726
     },
     "tests/augment-pool-batch5-g5-pipeline-claims.test.ts": {
@@ -1160,9 +1160,9 @@
     },
     "tests/fixtures/compat/README.md": {
       "previousBytes": 3112,
-      "currentBytes": 18455,
+      "currentBytes": 18857,
       "previousSha256": "de949903c9e6ce684a551c7df84b1feede2aed3c8bff84aa13196c5bee89ec4d",
-      "currentSha256": "a8a000414cd455f93f386e6214be3b914c8d40c150ae32e16c77e23072b35036",
+      "currentSha256": "7f5039c2ade08d42a1b8453a561fc3ecf7d2352d4e590499a3005054691b430c",
       "firstDifferentByte": 3112
     },
     "tests/fixtures/compat/pre-spoils-v26-seed42.json": {
@@ -1170,7 +1170,7 @@
       "previousBytes": 0,
       "currentBytes": 28449,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "4b7fdca70f0281aeef225c35c4913cb7a72f8d99579d86c69a7c6532dd1eda9e",
+      "currentSha256": "6c1f94624c270daa70751ee443412c1adf08a0df69394b8bfa5598893d8adbe1",
       "firstDifferentByte": 0
     },
     "tests/fixtures/cue-dropped-systems.ts": {
@@ -1326,17 +1326,17 @@
     "tests/fixtures/m8-b8-terminal-2146.json.gz": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 17788,
+      "currentBytes": 17787,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "199a393798af4dfacc9df2b8d52e9df9efa2a660ec7b5c0b467b0c8f323c464f",
+      "currentSha256": "81fff3d40589f3e88882a89daa46e8c4d5f5c647334de8e3662591298f0107df",
       "firstDifferentByte": 0
     },
     "tests/fixtures/m8-b8-terminal-2253.json.gz": {
       "previousExists": false,
       "previousBytes": 0,
-      "currentBytes": 23882,
+      "currentBytes": 23883,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "currentSha256": "9bb8d567e1b8496e1e3462d4ff51e79b634c1e40cd84134d861c76db3cd5d5c0",
+      "currentSha256": "a84c66bab20aba0b62d879ea078ae71a029b138aa0f8f644e270729d3e0ace3a",
       "firstDifferentByte": 0
     },
     "tests/fixtures/m8-golden-states.cjs": {
@@ -1879,6 +1879,14 @@
       "currentSha256": "16888799a3348914eb5b401dc745becba3d7a31487878f986e2f169051ddf0dc",
       "firstDifferentByte": 0
     },
+    "tests/junker-king-display.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 7975,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "b20a3a0b2c008f2369f8b6543d9500fff831054ed9027a10c2f3d0aa957bf373",
+      "firstDifferentByte": 0
+    },
     "tests/knockup-status.test.ts": {
       "previousBytes": 4240,
       "currentBytes": 9717,
@@ -2082,9 +2090,9 @@
     },
     "tests/m6-playback-checkpoints.test.ts": {
       "previousBytes": 7455,
-      "currentBytes": 26385,
+      "currentBytes": 26510,
       "previousSha256": "081c1baa395fb4be4a879018c09a577893092f6a508254c8b2a1da01c6af0ab7",
-      "currentSha256": "3f2db1165467470786be003841bf25e6ec189bc29e76395979147c5af486e0f2",
+      "currentSha256": "4beb1a057804994eb7b33725200ce9cf504392fcd9132675c47b89233d3aeb21",
       "firstDifferentByte": 732
     },
     "tests/m6-save-format-v9.test.ts": {
@@ -6095,6 +6103,14 @@
       "currentBytes": 4595,
       "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "currentSha256": "66e24efb7fd2cb4375766c34c8dd64b0761a751b10c1ba0b41cbc82f80812859",
+      "firstDifferentByte": 0
+    },
+    "tests/zz-jkflip.test.ts": {
+      "previousExists": false,
+      "previousBytes": 0,
+      "currentBytes": 4000,
+      "previousSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "currentSha256": "dd5de80fc76a0a9498125b00f3b9eced21fb19d5435c45976df02f901e71c926",
       "firstDifferentByte": 0
     }
   }

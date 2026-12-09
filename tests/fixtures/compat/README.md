@@ -204,3 +204,7 @@ skipped as above; the export equals the old file with that one substitution. SHA
 2026-12-09 Silco jar and Caitlyn bombs landing, on Sett either side: identity-only refresh, `contentDigest` (×2) `02645892` → `47049bed`
 (`S13_COMBAT_RULES.silcoJarLanding`, `caitlynBombLanding`); `m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte
 changed: the file is the previous one with that one substitution. SHA-256: `4b7fdca70f0281aeef225c35c4913cb7a72f8d99579d86c69a7c6532dd1eda9e`.
+
+2026-12-09 Junker King display events, on Silco jar and Caitlyn bombs landing: identity-only refresh, `contentDigest` (×2) `47049bed` → `139e2d63`
+(`S13_COMBAT_RULES.junkerKingDisplay`); `m8.loot.frozen.replayDigest` unchanged (`9c98c8ef`); no other byte changed: the file is the
+previous one with that one substitution. SHA-256: `6c1f94624c270daa70751ee443412c1adf08a0df69394b8bfa5598893d8adbe1`.
